@@ -12,6 +12,7 @@ import Sic.Core.Positivity.Substitution
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Nesting.BlockVariables
 import Sic.Core.Soundness.Recursors.Nested
+import Sic.Core.Soundness.Rules
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Typing.Induction
 import Sic.Core.Typing.Inversion
@@ -125,7 +126,7 @@ at the marks `marks`, are read by `rd` at their nestings, at the second pair of 
 substitutions, when they are read without position at the first pair, whose substitutions of the
 context are equal.
 The marks are those of a block `𝒟` whose names are fresh. -/
-def ReadsNested {α I : Type} (sig : Signature) (ι : Interpretation)
+def ReadsNested {α I : Type} (sig : Signature) (ι : Interpretation) (tie : Bool)
     (rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop) (sigT : Signature)
     (marks : TypeDeclaration → Name → Nat → Prop) : Prop :=
   ∀ {k : Nat} {Γ : Scope} {ctx : Context k Γ} {A T : Term k Γ}, HasType sigT ctx A T →
@@ -135,7 +136,7 @@ def ReadsNested {α I : Type} (sig : Signature) (ι : Interpretation)
       (∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
         Term.Positive (marks decl) x (A.rename β)) →
       EqSubst sig ι (ctx.atLevels ρ) (fun x => σ₁ (β x)) (fun x => σ₂ (β x)) →
-      NestSubst sig ι rd (ctx.atLevels ρ) @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂' → ∀ s,
+      NestSubst sig ι tie rd (ctx.atLevels ρ) @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂' → ∀ s,
       rd s .plain .plain (((A.rename β).atLevels ρ).subst σ₁)
         (((A.rename β).atLevels ρ).subst σ₂) →
       rd s ((A.rename β).nest (fun _ => none) @ν₁)
@@ -149,7 +150,7 @@ position, at the parameters that `heads` marks, and one of whose arguments has a
 by `rdH` at its nesting, at the second pair of two pairs of substitutions, when it is read by `rd`
 without position at the first pair, and when its arguments give the parameters of the type two pairs
 of substitutions, read by `rd` at the nestings of the arguments. -/
-def ReadsHeads {α I : Type} (sig : Signature) (ι : Interpretation)
+def ReadsHeads {α I : Type} (sig : Signature) (ι : Interpretation) (tie : Bool)
     (rd rdH : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop) (sigT : Signature)
     (marks heads : TypeDeclaration → Name → Nat → Prop) : Prop :=
   ∀ {k : Nat} {Γ Δ : Scope} {ctx : Context k Γ} {D : Name} {qs : List Quality}
@@ -163,7 +164,7 @@ def ReadsHeads {α I : Type} (sig : Signature) (ι : Interpretation)
       EqSubst sig ι (ctx.atLevels ρ) (fun x => σ₁ (β x)) (fun x => σ₂ (β x)) →
       (∀ {e : Scope.Entry} (x : Var Γ' e), (ν₁ x).isPlain = (ν₂ x).isPlain) →
       (∀ {params : Context k Δ}, HasInstanceArgs sigT ctx as params →
-        NestSubst sig ι rd (params.atLevels ρ) (fun x => x)
+        NestSubst sig ι tie rd (params.atLevels ρ) (fun x => x)
           (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁))
           (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₂))
           (((as.rename β).atLevels ρ).subst σ₁).toSubst
@@ -184,14 +185,14 @@ position, and one of whose arguments has a position, is read by `rd` at its nest
 pair of two pairs of substitutions, when it is read without position at the first pair, and when its
 arguments give the parameters of the type two pairs of substitutions, at the nestings of the
 arguments. -/
-def ReadsInstances {α I : Type} (sig : Signature) (ι : Interpretation)
+def ReadsInstances {α I : Type} (sig : Signature) (ι : Interpretation) (tie : Bool)
     (rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop) (sigT : Signature)
     (marks : TypeDeclaration → Name → Nat → Prop) : Prop :=
-  ReadsHeads sig ι rd rd sigT marks marks
+  ReadsHeads sig ι tie rd rd sigT marks marks
 
 section
 
-variable {α I : Type} {rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop}
+variable {α I : Type} {tie : Bool} {rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop}
 
 /-! ## Readings
 
@@ -327,6 +328,8 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
   dr : NestUse → Reading.Codata α I
   /-- The sorts in which the destructors are read. -/
   ok : I → Universe 0 → Prop
+  /-- The condition under which the types at the positions have their meaning when they are read. -/
+  tied : Bool
   /-- Equal types of a sort that a sort of the reading bounds are read without position. -/
   plain : ∀ {use : NestUse} {i : I} {κ κ₁ : Universe 0} {A₁ A₂ : Term 0 []}, ok i κ → κ₁ ≼ κ →
     ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁) → rd use i .plain .plain A₁ A₂
@@ -356,6 +359,7 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
   positions gives them.
   Its destructors are neither nested nor recursive to another type of its block, except at the use
   `map`, and at the use `below` none of them is recursive.
+  The arguments give the parameters two pairs of substitutions read at their nestings.
   When a destructor has a position of the block, the signature has the prelude, and the instances of
   the types that the type reaches at the uniform arguments of each pair of arguments, at arguments
   of the parameters that vary that the equality relates, are closed under its recursive
@@ -379,6 +383,10 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
     EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
       ((as₁.uniform decl.varying).withVarying (as₁'.varying decl.varying)).toSubst
       ((as₂.uniform decl.varying).withVarying (as₂'.varying decl.varying)).toSubst →
+    NestSubst sig ι tied (rd use.inner)
+      ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) (fun x => x)
+      (Nesting.ofArgs νs₁) (Nesting.ofArgs νs₂) as₁.toSubst as₂.toSubst as₁'.toSubst
+      as₂'.toSubst →
     rd use.inner i .plain .plain (.inst D qs ls ps as₁) (.inst D qs ls ps as₂) →
     ∃ j, ok j ((decl.sort hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) ∧
       ((∀ m₁ m₂ : Name → α,
@@ -481,7 +489,7 @@ theorem Term.nestQuality (hS : TypingSound sig ι) {sigT : Signature}
       (∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
         Term.Positive marks x (A.rename β)) →
       EqSubst sig ι (ctx.atLevels ρ) (fun x => σ₁ (β x)) (fun x => σ₂ (β x)) →
-      NestSubst sig ι rd (ctx.atLevels ρ) @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂' →
+      NestSubst sig ι tie rd (ctx.atLevels ρ) @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂' →
       ((A.rename β).nest (fun _ => none) @ν₁).isPlain = false → ∀ q v n,
       Computesι sig ι (((A.rename β).atLevels ρ).subst σ₁) v → v.IsTypeOfSort sig q n →
       (∃ k, (((A.rename β).atLevels ρ).subst σ₁').IsTypeOfSort sig q k) ∧
@@ -559,9 +567,11 @@ types, is read at the marks of the block and at nestings of the context, at the 
 pair of two pairs of substitutions.
 The type `A₀` is read by `rdH` where it is so at its nesting when it is read by `rd` without
 position at the first pair, which gives the type variables a type of the sort of the block, and the
-instances of the types that the nesting of the type holds are read by `rd` at their marks. -/
+instances of the types that the nesting of the type holds are read by `rd` at their marks.
+Under the condition `tie`, the instances of the block are equal types, which the first pair gives
+the type variables, so that the two pairs are the same. -/
 theorem Term.reads_blockFamilies {rd rdH : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop}
-    (hS : TypingSound sig ι) (hd : sig.Distinct) {sigT : Signature}
+    {tie : Bool} (hS : TypingSound sig ι) (hd : sig.Distinct) {sigT : Signature}
     (hent : sig.ValidEntries ι sigT) (hpre : sigT.HasPrelude) {decl : TypeDeclaration}
     (hdecl : .typeDeclaration decl ∈ sig) (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names)
     (J : Instance decl.sorts decl.grades) {Γ : Scope}
@@ -579,15 +589,22 @@ theorem Term.reads_blockFamilies {rd rdH : I → Nest α → Nest α → Term 0 
     (hposΓ : ∀ {e : Scope.Entry} (y : Var Γ e), (ν₁ y).isPlain = false →
       Term.Positive marks (Ren.weakenBy _ decl.names.length y) A₀)
     (hσ : EqSubst sig ι (ctx.atLevels ρ) σ₁ σ₂)
-    (hNS : NestSubst sig ι rd (ctx.atLevels ρ) (fun x => x) @ν₁ @ν₂ σ₁ σ₂ σ₁' σ₂')
+    (hNS : NestSubst sig ι tie rd (ctx.atLevels ρ) (fun x => x) @ν₁ @ν₂ σ₁ σ₂ σ₁' σ₂')
     (f₁ f₂ : Name → α)
+    (hinst : tie = true → ∀ D ∈ decl.names, ∀ τ₁ τ₂, EqSubst sig ι
+      (Context.empty.append (((decl.varyingTelescope J Level.var as).atLevels ρ).subst σ₁)) τ₁ τ₂ →
+      ValidEqTerm₀ sig ι
+        (((decl.blockInstance J D (as.boundVarying decl.varying)).atLevels ρ).subst
+          (Subst.append σ₁' τ₁))
+        (((decl.blockInstance J D (as.boundVarying decl.varying)).atLevels ρ).subst
+          (Subst.append σ₂' τ₂)) (.sort ((decl.sort J).atLevels ρ)))
     (hread : ∀ {Λ₁ Λ₂ : Nesting α (Γ.extendBy (.family decl.varyingParams) decl.names.length)}
       {θ₁ θ₂ θ₁' θ₂' : Subst 0 [] (Γ.extendBy (.family decl.varyingParams) decl.names.length)},
       (∀ {e : Scope.Entry} (y : Var Γ e), Λ₁ (Ren.weakenBy _ decl.names.length y) = ν₁ y) →
       EqSubst sig ι ((ctx.blockVariables (decl.varyingTelescope J Level.var as) (decl.sort J)
         decl.names.length).atLevels ρ) θ₁ θ₂ →
-      NestSubst sig ι rd ((ctx.blockVariables (decl.varyingTelescope J Level.var as) (decl.sort J)
-        decl.names.length).atLevels ρ) (fun x => x) @Λ₁ @Λ₂ θ₁ θ₂ θ₁' θ₂' →
+      NestSubst sig ι tie rd ((ctx.blockVariables (decl.varyingTelescope J Level.var as)
+        (decl.sort J) decl.names.length).atLevels ρ) (fun x => x) @Λ₁ @Λ₂ θ₁ θ₂ θ₁' θ₂' →
       (A₀.nest (fun _ => none) @Λ₁).isPlain = false → ∀ s,
       rd s .plain .plain ((A₀.atLevels ρ).subst θ₁) ((A₀.atLevels ρ).subst θ₂) →
       rdH s (A₀.nest (fun _ => none) @Λ₁) (A₀.nest (fun _ => none) @Λ₂)
@@ -625,6 +642,10 @@ theorem Term.reads_blockFamilies {rd rdH : I → Nest α → Nest α → Term 0 
   let g' : Subst 0 [] Γ → Subst 0 [] Γ → Name →
       Term 0 (Scope.extend [] decl.varyingParams.length) :=
     fun σ σ' D => if held D then g σ' D else ((U.atLevels ρ).subst σ).weakenClosed
+  -- The first pair gives the type variables the instances only when these have their meaning.
+  let u : Subst 0 [] Γ → Subst 0 [] Γ → Name →
+      Term 0 (Scope.extend [] decl.varyingParams.length) :=
+    fun σ σ' D => if tie = true then g' σ σ' D else ((U.atLevels ρ).subst σ).weakenClosed
   have hctx : WfCtx sigT ctx := WfCtx.of_blockVariables _ (contextPresuppositions.hasType hA₀)
   have hU : ValidEqTerm₀ sig ι ((U.atLevels ρ).subst σ₁) ((U.atLevels ρ).subst σ₂)
       (.sort ((decl.sort J).atLevels ρ)) := by
@@ -632,33 +653,47 @@ theorem Term.reads_blockFamilies {rd rdH : I → Nest α → Nest α → Term 0 
       .inst hpre.unit.hasDeclaredType ⟨⟨rfl, rfl⟩, rfl⟩ trivial (by exact .nil hctx)
     rw [show decl.sort J = ⟨.type, (decl.sort J).level⟩ by rw [← hq]]
     exact (hS.hasType hent h ρ).2 σ₁ σ₂ hσ
-  have hE : EqSubst sig ι ((ctx.blockVariables (decl.varyingTelescope J Level.var as) (decl.sort J)
-      decl.names.length).atLevels ρ)
-      (Subst.snocNames (e := e₀) σ₁ (fun _ => ((U.atLevels ρ).subst σ₁).weakenClosed) decl.names)
-      (Subst.snocNames (e := e₀) σ₂ (fun _ => ((U.atLevels ρ).subst σ₂).weakenClosed)
-        decl.names) := by
-    rw [Context.atLevels, Context.blockVariables_substLevels]
-    exact EqSubst.blockVariables hσ decl.names fun _ _ τ₁ τ₂ _ => by
+  have hu : ∀ D ∈ decl.names, ∀ τ₁ τ₂, EqSubst sig ι
+      (Context.empty.append (((decl.varyingTelescope J Level.var as).atLevels ρ).subst σ₁)) τ₁ τ₂ →
+      ValidEqTerm₀ sig ι ((u σ₁ σ₁' D).subst τ₁) ((u σ₂ σ₂' D).subst τ₂)
+        (.sort ((decl.sort J).atLevels ρ)) := fun D hD τ₁ τ₂ hτ => by
+    by_cases ht : tie = true
+    · by_cases hh : held D
+      · simp only [u, g', g, ht, hh, ↓reduceIte]
+        rw [Term.subst_append, Term.subst_append]
+        exact hinst ht D hD τ₁ τ₂ hτ
+      · simp only [u, g', ht, hh, ↓reduceIte]
+        rw [Term.subst_weakenClosed, Term.subst_weakenClosed]
+        exact hU
+    · simp only [u, ht, Bool.false_eq_true, ↓reduceIte]
       rw [Term.subst_weakenClosed, Term.subst_weakenClosed]
       exact hU
-  have hNSb : NestSubst sig ι rd ((ctx.blockVariables (decl.varyingTelescope J Level.var as)
+  have hE : EqSubst sig ι ((ctx.blockVariables (decl.varyingTelescope J Level.var as) (decl.sort J)
+      decl.names.length).atLevels ρ)
+      (Subst.snocNames (e := e₀) σ₁ (u σ₁ σ₁') decl.names)
+      (Subst.snocNames (e := e₀) σ₂ (u σ₂ σ₂') decl.names) := by
+    rw [Context.atLevels, Context.blockVariables_substLevels]
+    exact EqSubst.blockVariables hσ decl.names hu
+  have hNSb : NestSubst sig ι tie rd ((ctx.blockVariables (decl.varyingTelescope J Level.var as)
       (decl.sort J) decl.names.length).atLevels ρ) (fun x => x)
       (Nesting.snocNames e₀ @ν₁ (n f₁) decl.names) (Nesting.snocNames e₀ @ν₂ (n f₂) decl.names)
-      (Subst.snocNames (e := e₀) σ₁ (fun _ => ((U.atLevels ρ).subst σ₁).weakenClosed) decl.names)
-      (Subst.snocNames (e := e₀) σ₂ (fun _ => ((U.atLevels ρ).subst σ₂).weakenClosed) decl.names)
+      (Subst.snocNames (e := e₀) σ₁ (u σ₁ σ₁') decl.names)
+      (Subst.snocNames (e := e₀) σ₂ (u σ₂ σ₂') decl.names)
       (Subst.snocNames (e := e₀) σ₁' (g' σ₁ σ₁') decl.names)
       (Subst.snocNames (e := e₀) σ₂' (g' σ₂ σ₂') decl.names) := by
     rw [Context.atLevels, Context.blockVariables_substLevels]
-    refine NestSubst.blockVariables hNS (fun D => ?_) (fun D h => ?_) decl.names
-      fun D hD h τ₁ τ₂ hτ => ?_
+    refine NestSubst.blockVariables hNS (fun D => ?_) (fun D h => ?_) (fun ht D => ?_)
+      decl.names fun D hD h τ₁ τ₂ hτ => ?_
     · by_cases hh : held D <;> simp only [n, hh, ↓reduceIte] <;> rfl
     · by_cases hh : held D
       · simp only [n, hh, ↓reduceIte] at h
         exact nomatch h
-      · simp only [g', hh, ↓reduceIte, and_self]
+      · simp only [u, g', hh, ↓reduceIte, ite_self, and_self]
+    · simp only [u, ht, ↓reduceIte, and_self]
     · by_cases hh : held D
       · simp only [n, g', hh, ↓reduceIte, g]
         rw [Term.subst_append, Term.subst_append]
+        have hU := hu D hD τ₁ τ₂ hτ
         refine ⟨fun s hr => hdir D hD hh s _ _ hU hr τ₁ τ₂ hτ, fun q v k hv hk => ?_⟩
         obtain ⟨w, hw, k', hk'⟩ := hU.isTypeOfSort
         cases Computesι.det hd hw hv
@@ -755,7 +790,8 @@ def NestUse.Admits (use : NestUse) (S : Name → Prop) (ν : Nest Name) : Prop :
 the levels and at the marks `m₁` and `m₂`, at two pairs of arguments: the arguments of the first
 pair are equal, and the instances at the uniform arguments of the second pair and at arguments of
 the parameters that vary that the equality relates beside those of the first pair are read at the
-marks, in the sort of the block. -/
+marks, in the sort of the block, and are equal types of this sort under the condition of the
+reading. -/
 structure Reading.BlockAt (R : Reading sig ι α I) (i : I) (decl : TypeDeclaration)
     (J : Instance decl.sorts decl.grades) (S : Name → Prop) (ρ : Fin decl.levels → Nat)
     (m₁ m₂ : Name → α) (a₁ a₂ a₁' a₂' : InstanceArgs 0 [] decl.scope) : Prop where
@@ -774,6 +810,15 @@ structure Reading.BlockAt (R : Reading sig ι α I) (i : I) (decl : TypeDeclarat
         ((a₁'.uniform decl.varying).withVarying bs₁).toSubst)
       (((decl.blockInstance J D (.identity decl.scope)).atLevels ρ).subst
         ((a₂'.uniform decl.varying).withVarying bs₂).toSubst)
+  /-- The instances are equal types under the condition of the reading. -/
+  inst : R.tied = true → ∀ D ∈ decl.names, ∀ bs₁ bs₂ : Args 0 [] decl.varyingParams,
+    EqSubst sig ι ((decl.params J).atLevels ρ) ((a₁.uniform decl.varying).withVarying bs₁).toSubst
+      ((a₂.uniform decl.varying).withVarying bs₂).toSubst →
+    ValidEqTerm₀ sig ι
+      (((decl.blockInstance J D (.identity decl.scope)).atLevels ρ).subst
+        ((a₁'.uniform decl.varying).withVarying bs₁).toSubst)
+      (((decl.blockInstance J D (.identity decl.scope)).atLevels ρ).subst
+        ((a₂'.uniform decl.varying).withVarying bs₂).toSubst) (.sort ((decl.sort J).atLevels ρ))
 
 /-- The scope `Γ` of destructors of a codata type of a block, at the arguments `ā` of its parameters
 in the context `ctx`, is read at two nestings and at two pairs of substitutions of a scope that the
@@ -786,7 +831,7 @@ structure Reading.ScopeAt (R : Reading sig ι α I) (use : NestUse) {k : Nat} (�
   /-- The substitutions of the first pair are equal. -/
   eqSubst : EqSubst sig ι (ctx.atLevels ρ) (fun x => θ₁ (β x)) (fun x => θ₂ (β x))
   /-- The substitutions of the second pair are read at the nestings. -/
-  nest : NestSubst sig ι (R.rd use) (ctx.atLevels ρ) @β @ν₁ @ν₂ @θ₁ @θ₂ @θ₁' @θ₂'
+  nest : NestSubst sig ι R.tied (R.rd use) (ctx.atLevels ρ) @β @ν₁ @ν₂ @θ₁ @θ₂ @θ₁' @θ₂'
   /-- The first substitution of the first pair gives the arguments `ā₁`. -/
   args₁ : (as.atLevels ρ).subst (fun x => θ₁ (β x)) = a₁
   /-- The first substitution of the second pair gives the arguments `ā₁'`. -/
@@ -918,7 +963,7 @@ variable {R : Reading sig ι α I} {use : NestUse} {sigT : Signature} {decl : Ty
 
 /-- A result typed in a signature before the block is read. -/
 theorem Reading.readsResults (hS : TypingSound sig ι) (hent : sig.ValidEntries ι sigT)
-    (hread : ReadsNested sig ι (R.rd use) sigT (use.marks sigT))
+    (hread : ReadsNested sig ι R.tied (R.rd use) sigT (use.marks sigT))
     (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names)
     (hB : HasType sigT (ctx.append Θ) B (.sort κ₁)) :
     R.ReadsResults use (use.marks sigT decl) J as ctx κ₁ Θ B := by
@@ -1028,7 +1073,7 @@ theorem Reading.readsResults_recursive (hS : TypingSound sig ι) (hent : sig.Val
 abstractions of its types, is read. -/
 theorem Reading.readsResults_nestedBlock (hS : TypingSound sig ι) (hd : sig.Distinct)
     (hent : sig.ValidEntries ι sigT) (hpre : sigT.HasPrelude)
-    (hread : ReadsNested sig ι (R.rd use) sigT (use.marks sigT))
+    (hread : ReadsNested sig ι R.tied (R.rd use) sigT (use.marks sigT))
     (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names)
     (hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying, use.marks sigT decl D j →
       j < decl.uniformScope.length)
@@ -1083,6 +1128,15 @@ theorem Reading.readsResults_nestedBlock (hS : TypingSound sig ι) (hd : sig.Dis
     have hsc' := hsc.append Θ (τ₁ := τ₁) (τ₂ := τ₂) hτ
     Term.reads_blockFamilies (rd := R.rd .map) (rdH := R.rd .map) hS hd hent hpre hblk.entry fresh J
       (as.rename (Ren.weakenN ps.length)) hq hA₀ hpos ρ hposΓ hsc'.eqSubst hsc'.nest.comp m₁ m₂
+      (fun ht D hD τ₁' τ₂' hτ' => by
+        obtain ⟨b₁, rfl⟩ := Subst.exists_args _ @τ₁'
+        obtain ⟨b₂, rfl⟩ := Subst.exists_args _ @τ₂'
+        rw [decl.blockInstance_boundVarying_atLevels_subst,
+          decl.blockInstance_boundVarying_atLevels_subst, hsc'.args₁', hsc'.args₂']
+        rw [decl.varyingTelescope_atLevels_subst, hsc'.args₁] at hτ'
+        exact hblk.inst ht D hD _ _
+          (EqSubst.withVarying decl.varying _ (EqSubst.split_varying decl.varying _ hblk.args).1
+            hτ'))
       (fun hΛ hE hNS _ s hr => by
         have h := hread hA₀ decl fresh ρ (fun x => x) (fun e x hx => by
           rw [Term.rename_id]
@@ -1189,14 +1243,14 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
     {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
     {ds : Destructors decl.levels Γ ns} (h : WfDestructors sigT decl J @ν₀ as ctx ds (decl.sort J))
     (hent : sig.ValidEntries ι sigT)
-    (hread : ReadsNested sig ι (R.rd use) sigT (use.marks sigT))
+    (hread : ReadsNested sig ι R.tied (R.rd use) sigT (use.marks sigT))
     (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names)
     (hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying, use.marks sigT decl D j →
       j < decl.uniformScope.length) :
     R.ReadsDestructors use (use.marks sigT decl) J @ν₀ as ctx ds := by
   suffices H : Derivations.Conclusion
       (wfDestructors := fun sigT decl J {Γ _} ν₀ as ctx ds κ _ => κ = decl.sort J →
-        sig.ValidEntries ι sigT → ReadsNested sig ι (R.rd use) sigT (use.marks sigT) →
+        sig.ValidEntries ι sigT → ReadsNested sig ι R.tied (R.rd use) sigT (use.marks sigT) →
         (∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names) →
         (∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying,
           use.marks sigT decl D j → j < decl.uniformScope.length) →
@@ -1662,7 +1716,7 @@ theorem WfFields.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : 
     {ps : List Parameter} {ν₀ : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
     {ctx : Context decl.levels Γ} {Θ : Telescope decl.levels Γ ps} {κ : Universe decl.levels}
     (h : WfFields sigT decl J @ν₀ as ctx Θ κ) (hent : sig.ValidEntries ι sigT)
-    (hread : ReadsNested sig ι (R.rd .map) sigT sigT.MapsIn)
+    (hread : ReadsNested sig ι R.tied (R.rd .map) sigT sigT.MapsIn)
     (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names)
     (hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying, sigT.MapsIn decl D j →
       j < decl.uniformScope.length)
@@ -1685,13 +1739,13 @@ theorem WfFields.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : 
       (as.atLevels ρ).subst (fun x => θ₁' (β x)) = a₁' →
       (as.atLevels ρ).subst (fun x => θ₂' (β x)) = a₂' →
       EqSubst sig ι (ctx.atLevels ρ) (fun x => θ₁ (β x)) (fun x => θ₂ (β x)) →
-      NestSubst sig ι (R.rd .map) (ctx.atLevels ρ) @β @ν₁ @ν₂ @θ₁ @θ₂ @θ₁' @θ₂' →
+      NestSubst sig ι R.tied (R.rd .map) (ctx.atLevels ρ) @β @ν₁ @ν₂ @θ₁ @θ₂ @θ₁' @θ₂' →
       R.tr i (Nest.marks decl.names m₁) (Nest.marks decl.names m₂) @ν₁ @ν₂
         ((Θ.rename β).atLevels ρ) θ₁' θ₂' := by
   intro hnn hn hν₀ hpos ha₁ ha₁' ha₂' hE hNS
   suffices H : Derivations.Conclusion
       (wfFields := fun sigT decl J {Γ} ν₀ as ctx {ps} Θ κ _ =>
-        sig.ValidEntries ι sigT → ReadsNested sig ι (R.rd .map) sigT sigT.MapsIn →
+        sig.ValidEntries ι sigT → ReadsNested sig ι R.tied (R.rd .map) sigT sigT.MapsIn →
         (∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names) →
         (∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying,
           sigT.MapsIn decl D j → j < decl.uniformScope.length) →
@@ -1716,7 +1770,7 @@ theorem WfFields.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : 
         (as.atLevels ρ).subst (fun x => θ₁' (β x)) = a₁' →
         (as.atLevels ρ).subst (fun x => θ₂' (β x)) = a₂' →
         EqSubst sig ι (ctx.atLevels ρ) (fun x => θ₁ (β x)) (fun x => θ₂ (β x)) →
-        NestSubst sig ι (R.rd .map) (ctx.atLevels ρ) @β @ν₁ @ν₂ @θ₁ @θ₂ @θ₁' @θ₂' →
+        NestSubst sig ι R.tied (R.rd .map) (ctx.atLevels ρ) @β @ν₁ @ν₂ @θ₁ @θ₂ @θ₁' @θ₂' →
         R.tr i (Nest.marks decl.names m₁) (Nest.marks decl.names m₂) @ν₁ @ν₂
           ((Θ.rename β).atLevels ρ) θ₁' θ₂') from
     H.wfFields h hent hread fresh hu ρ m₁ m₂ ha hblock hnn hn hν₀ hpos ha₁ ha₁' ha₂' hE hNS
@@ -1937,7 +1991,7 @@ mutual
 
 theorem Term.nestReads (hS : TypingSound sig ι) {sigT : Signature}
     (hent : sig.ValidEntries ι sigT) {marks : TypeDeclaration → Name → Nat → Prop}
-    (hinst : ReadsInstances sig ι rd sigT marks)
+    (hinst : ReadsInstances sig ι tie rd sigT marks)
     (decl : TypeDeclaration) (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names) {k : Nat}
     (ρ : Fin k → Nat) {Γ : Scope} {ctx : Context k Γ} {T : Term k Γ} {Γ' : Scope}
     (β : Ren Γ' Γ) {ν₁ ν₂ : Nesting α Γ'} {σ₁ σ₂ σ₁' σ₂' : Subst 0 [] Γ'} :
@@ -1945,7 +1999,7 @@ theorem Term.nestReads (hS : TypingSound sig ι) {sigT : Signature}
       (∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
         Term.Positive (marks decl) x (A.rename β)) →
       EqSubst sig ι (ctx.atLevels ρ) (fun x => σ₁ (β x)) (fun x => σ₂ (β x)) →
-      NestSubst sig ι rd (ctx.atLevels ρ) @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂' → ∀ s,
+      NestSubst sig ι tie rd (ctx.atLevels ρ) @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂' → ∀ s,
       rd s .plain .plain (((A.rename β).atLevels ρ).subst σ₁)
         (((A.rename β).atLevels ρ).subst σ₂) →
       rd s ((A.rename β).nest (fun _ => none) @ν₁)
@@ -1987,7 +2041,7 @@ theorem Term.nestReads (hS : TypingSound sig ι) {sigT : Signature}
       have args_nestSubst : ∀ {params : Context k Δ}, HasInstanceArgs sigT ctx as params →
           (∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
             InstanceArgs.Positive (marks decl) (marks decl D) x (as.rename β)) →
-          NestSubst sig ι rd (params.atLevels ρ) (fun x => x)
+          NestSubst sig ι tie rd (params.atLevels ρ) (fun x => x)
             (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁))
             (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₂))
             (((as.rename β).atLevels ρ).subst σ₁).toSubst
@@ -2019,7 +2073,7 @@ theorem Term.nestReads (hS : TypingSound sig ι) {sigT : Signature}
 
 theorem InstanceArgs.nestSubst (hS : TypingSound sig ι) {sigT : Signature}
     (hent : sig.ValidEntries ι sigT) {marks : TypeDeclaration → Name → Nat → Prop}
-    (hinst : ReadsInstances sig ι rd sigT marks)
+    (hinst : ReadsInstances sig ι tie rd sigT marks)
     (decl : TypeDeclaration) (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names) {k : Nat}
     (ρ : Fin k → Nat) {Γ : Scope} {ctx : Context k Γ} {Γ' : Scope}
     (β : Ren Γ' Γ) {ν₁ ν₂ : Nesting α Γ'} {σ₁ σ₂ σ₁' σ₂' : Subst 0 [] Γ'} (head : Nat → Prop) :
@@ -2028,8 +2082,8 @@ theorem InstanceArgs.nestSubst (hS : TypingSound sig ι) {sigT : Signature}
       (∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
         InstanceArgs.Positive (marks decl) head x (as.rename β)) →
       EqSubst sig ι (ctx.atLevels ρ) (fun x => σ₁ (β x)) (fun x => σ₂ (β x)) →
-      NestSubst sig ι rd (ctx.atLevels ρ) @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂' →
-      NestSubst sig ι rd (params.atLevels ρ) (fun x => x)
+      NestSubst sig ι tie rd (ctx.atLevels ρ) @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂' →
+      NestSubst sig ι tie rd (params.atLevels ρ) (fun x => x)
         (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁))
         (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₂))
         (((as.rename β).atLevels ρ).subst σ₁).toSubst (((as.rename β).atLevels ρ).subst σ₂).toSubst
@@ -2037,6 +2091,7 @@ theorem InstanceArgs.nestSubst (hS : TypingSound sig ι) {sigT : Signature}
         (((as.rename β).atLevels ρ).subst σ₂').toSubst
   | _, .nil, _, .nil _, _, _, _ =>
     { isPlain := fun x => (nomatch x), left := fun x => (nomatch x), right := fun x => (nomatch x),
+      tied := fun _ _ x => (nomatch x),
       var := fun x => (nomatch x), secondOrder := fun X => (nomatch X),
       varQuality := fun x => (nomatch x), secondOrderQuality := fun X => (nomatch X) }
   | _, .snoc (e := .var) as a, _, .var (A := A₀) has ha, hpos, hE, hNS => by
@@ -2062,6 +2117,8 @@ theorem InstanceArgs.nestSubst (hS : TypingSound sig ι) {sigT : Signature}
       (t₁' := ((a.rename β).atLevels ρ).subst σ₁') (t₂' := ((a.rename β).atLevels ρ).subst σ₂')
       (Term.nest_isPlain_congr (fun _ x => hNS.isPlain x) _)
       (fun h => (hNS.plain_eq ρ hposa h).1) (fun h => (hNS.plain_eq ρ hposa h).2)
+      (fun t => ⟨Term.subst_congr (fun x => (hNS.tied t x).1) _,
+        Term.subst_congr (fun x => (hNS.tied t x).2) _⟩)
       (fun _ s hr => Term.nestReads hS hent hinst decl fresh ρ β a ha hposa hE hNS s
         hr)
       (fun hpl => Term.nestQuality hS hent ρ β a ha hposa hE hNS hpl)).congr_subst
@@ -2122,6 +2179,8 @@ theorem InstanceArgs.nestSubst (hS : TypingSound sig ι) {sigT : Signature}
       (Term.nest_isPlain_congr (Nesting.liftN_isPlain_congr ps.length fun _ x => hNS.isPlain x) _)
       (fun h => (hNS.plain_eq_liftN ps.length ρ hposB h).1)
       (fun h => (hNS.plain_eq_liftN ps.length ρ hposB h).2)
+      (fun t => ⟨Term.subst_congr (Subst.liftN_congr _ fun x => (hNS.tied t x).1) _,
+        Term.subst_congr (Subst.liftN_congr _ fun x => (hNS.tied t x).2) _⟩)
       (fun _ s τ₁ τ₂ hτ hr => ?_) (fun hpl τ₁ τ₂ hτ q v n hv => ?_)).congr_subst
       (fun x => by cases x <;> rfl) (fun x => by cases x <;> rfl) (fun x => by cases x <;> rfl)
       (fun x => by cases x <;> rfl)
@@ -2135,7 +2194,7 @@ theorem InstanceArgs.nestSubst (hS : TypingSound sig ι) {sigT : Signature}
         exact hNS.append _ τ₁ τ₂
     · rw [Term.subst_append] at hv
       rw [Term.subst_append, Term.subst_append]
-      refine Term.nestQuality (rd := rd) (ν₂ := Nesting.liftN ps.length @ν₂)
+      refine Term.nestQuality (tie := tie) (rd := rd) (ν₂ := Nesting.liftN ps.length @ν₂)
         (σ₂ := Subst.append σ₂ τ₂) hS hent ρ (Ren.liftN ps.length @β) B hB hposB' ?_ ?_ hpl q v n
         hv
       · rw [Context.atLevels, Context.substLevels_append]
@@ -2148,8 +2207,8 @@ end
 
 theorem ReadsInstances.readsNested (hS : TypingSound sig ι) {sigT : Signature}
     (hent : sig.ValidEntries ι sigT) {marks : TypeDeclaration → Name → Nat → Prop}
-    (hinst : ReadsInstances sig ι rd sigT marks) :
-    ReadsNested sig ι rd sigT marks :=
+    (hinst : ReadsInstances sig ι tie rd sigT marks) :
+    ReadsNested sig ι tie rd sigT marks :=
   fun hA decl fresh ρ _ β _ _ _ _ _ _ hpos hE hNS s hr =>
     Term.nestReads hS hent hinst decl fresh ρ β _ hA hpos hE hNS s hr
 
@@ -2158,7 +2217,8 @@ arguments are strictly positive at the marks of the inner use in the variables w
 theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (hd : sig.Distinct)
     (hpre : sig.HasPrelude) (use : NestUse) :
     (sigT : Signature) → sig.ValidEntries ι sigT →
-      ReadsHeads sig ι (R.rd use.inner) (R.rd use) sigT (use.inner.marks sigT) (use.marks sigT)
+      ReadsHeads sig ι R.tied (R.rd use.inner) (R.rd use) sigT (use.inner.marks sigT)
+        (use.marks sigT)
   | sigT, hent => fun hA decl fresh ρ _ β _ _ _ _ _ _ hposA hE hiso ih hpl s hr => by
     rename_i k Γ Δ ctx D qs ls ps as _ Γ' ν₁ ν₂ σ₁ σ₂ σ₁' σ₂'
     obtain ⟨declF, hΔ, hI, hD, hadm, has⟩ := hA.inst_inv
@@ -2193,12 +2253,12 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
     have hentF : sig.ValidEntries ι sigF :=
       fun e he => hent e (Signature.subset_of_cons_suffix hsuf he)
     have freshF : ∀ e ∈ sigF, ∀ D' ∈ declF.names, D' ∉ e.names := hdecl.fresh
-    have hinstF : ReadsInstances sig ι (R.rd use.inner) sigF (use.inner.marks sigF) := by
-      have h : ReadsHeads sig ι (R.rd use.inner.inner) (R.rd use.inner) sigF
+    have hinstF : ReadsInstances sig ι R.tied (R.rd use.inner) sigF (use.inner.marks sigF) := by
+      have h : ReadsHeads sig ι R.tied (R.rd use.inner.inner) (R.rd use.inner) sigF
           (use.inner.inner.marks sigF) (use.inner.marks sigF) :=
         Reading.readsHeads R hS hd hpre use.inner sigF hentF
       rwa [use.inner_inner] at h
-    have hread : ReadsNested sig ι (R.rd use.inner) sigF (use.inner.marks sigF) :=
+    have hread : ReadsNested sig ι R.tied (R.rd use.inner) sigF (use.inner.marks sigF) :=
       ReadsInstances.readsNested hS hentF hinstF
     have hI' := hI.atLevels ρ
     have hinst : ∀ σ : Subst 0 [] Γ',
@@ -2265,8 +2325,8 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
             (((((as.rename β).atLevels ρ).subst σ₂).uniform declF.varying).withVarying
               ((((as.rename β).atLevels ρ).subst σ₂').varying declF.varying)).toSubst) ∧
           ∀ bs₁ bs₂ : Args 0 [] declF.varyingParams,
-            NestSubst sig ι (R.rd use.inner) ((declF.params hI.inst).atLevels ρF) (fun x => x)
-              (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁))
+            NestSubst sig ι R.tied (R.rd use.inner) ((declF.params hI.inst).atLevels ρF)
+              (fun x => x) (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁))
               (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₂))
               ((((as.rename β).atLevels ρ).subst σ₁).uniform declF.varying |>.withVarying
                 bs₁).toSubst
@@ -2408,7 +2468,7 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
               (hpF _ hadm T hT.2.1) hctxF
           ⟨hpre, hcl fun y hy => hNS₀.left y (hplainOf y hy),
             hcl fun y hy => hNS₀.right y (hplainOf y hy)⟩)
-        hadm hctxF hargs hr
+        hadm hctxF hargs hNS₀ hr
       have hDF : D ∈ declF.names := hT.2.2 ▸ TypeDeclaration.codata_name_mem_names hT.2.1
       refine hfin fun m₁ m₂ hblock T' hT' hTr bs₁ bs₂ hVR => ?_
       -- At a use that no map resumes, the type reaches itself only.
@@ -2419,7 +2479,14 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
         (S := declF.Reaches hI'.inst D)
         ⟨hTm.1, hok, hVR, fun D' hD' hS' c₁ c₂ hc' => by
           simp only [InstanceArgs.uniform_withVarying] at hc' ⊢
-          exact hblock D' hD' hS' c₁ c₂ hc'⟩
+          exact hblock D' hD' hS' c₁ c₂ hc',
+          fun ht D' hD' c₁ c₂ hc' => by
+            simp only [InstanceArgs.uniform_withVarying] at hc' ⊢
+            rw [InstanceArgs.toSubst_inj fun y => (hNS₀.tied ht y).1,
+              InstanceArgs.toSubst_inj fun y => (hNS₀.tied ht y).2]
+            exact ValidTypeDeclaration.codataInstanceRel_sort hd hTm.1 (hent.hasCodataType hT).2
+              hTm.2.1 hI' hadm D' hD' _ _
+              ⟨_, _, hc', Term.LevelEquiv.refl _, Term.LevelEquiv.refl _⟩⟩
         (fun ν hν => ⟨fun D' hD' => .step hTr hT' hν hD', fun hu νs hνs => by
           replace hu : use ≠ .map := fun h => hu (congrArg NestUse.inner h)
           rcases hTdir hu T' hT' (hone hu) _ ν hν with h | h <;> rw [h] at hνs <;> cases hνs⟩)
@@ -2448,8 +2515,8 @@ decreasing_by
 theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig ι)
     (hd : sig.Distinct) (hpre : sig.HasPrelude) (use : NestUse) (sigT : Signature)
     (hent : sig.ValidEntries ι sigT) :
-    ReadsInstances sig ι (R.rd use.inner) sigT (use.inner.marks sigT) := by
-  have h : ReadsHeads sig ι (R.rd use.inner.inner) (R.rd use.inner) sigT
+    ReadsInstances sig ι R.tied (R.rd use.inner) sigT (use.inner.marks sigT) := by
+  have h : ReadsHeads sig ι R.tied (R.rd use.inner.inner) (R.rd use.inner) sigT
       (use.inner.inner.marks sigT) (use.inner.marks sigT) :=
     R.readsHeads hS hd hpre use.inner sigT hent
   rwa [use.inner_inner] at h

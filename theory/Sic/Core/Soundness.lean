@@ -1145,8 +1145,8 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
         -- at the use `below`.
         obtain ⟨use, hread, hfield⟩ : ∃ use : NestUse,
             (∀ {α J : Type} (R : Reading sigM ι α J), R.ReadsFieldType use I as ctx κ A₀ η) ∧
-            ∀ {E : IndexRel (Term 0 [])} {τ₁ τ₂ : Nest Name} {A₁ A₂ : Term 0 []},
-              NestPos sigM ι E use τ₁ τ₂ A₁ A₂ → NestPos sigM ι E .field τ₁ τ₂ A₁ A₂ := by
+            ∀ {tie : Bool} {E : IndexRel (Term 0 [])} {τ₁ τ₂ : Nest Name} {A₁ A₂ : Term 0 []},
+              NestPos sigM ι tie E use τ₁ τ₂ A₁ A₂ → NestPos sigM ι tie E .field τ₁ τ₂ A₁ A₂ := by
           rcases Term.NestedPositive.inst_or_positive sig decl A₀ with
             ⟨D, qs₀, ls₀, ps₀, Δ, as₀, rfl⟩ | hP
           · obtain ⟨declF, -, -, hD, -, -⟩ := hA₀.inst_inv
@@ -1163,7 +1163,8 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
           hA₀ hκ hq hmem hκI (fun z => (hpos z).toPositive) η use hread hσ ((has η).2 σ₁ σ₂ hσ)
         rw [hn] at h
         refine ⟨h.1, fun _ => h.2.1, hfield h.2.2.1, fun hu => ?_,
-          fun hi => ⟨_, Universe.substLevels_bounded _ hκ, h.2.2.2.2 hi⟩⟩
+          fun hi => have ⟨he, hs⟩ := h.2.2.2.2 hi
+            ⟨⟨_, Universe.substLevels_bounded _ hκ, he⟩, hfield hs⟩⟩
         have hs : (κ₁.atLevels η).quality = .type := Quality.eq_type_of_not_erased hp hu
         obtain ⟨⟨k₁, h₁⟩, ⟨k₂, h₂⟩⟩ := h.2.2.2.1 nofun
         rw [hs] at h₁ h₂

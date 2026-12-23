@@ -490,7 +490,7 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
     · rename_i νs hr
       obtain ⟨hκ₁, hBn, -⟩ := hv
       have hνs : Nest.All (· ∈ names) (.inst νs) := hr ▸ hrs 0
-      have hBeq := fun τ₁ τ₂ hτ => (hBn τ₁ τ₂ hτ).2.2.2 hI'
+      have hBeq := fun τ₁ τ₂ hτ => ((hBn τ₁ τ₂ hτ).2.2.2 hI').1
       have hhead := (DesRel.headNested hd hS (νs := Nest.mapList R νs) (by rw [hr]; rfl)
         (fun ts hτ v hv => (hBeq _ _ hτ).computes_isTypeOfSort v hv) ho hf₁ hf₂).1
       refine ⟨⟨_, rfl, fun ts us hτ => hBeq _ _ hτ⟩, fun ts us hτ => ?_⟩
@@ -533,7 +533,7 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
     · rename_i νs hr
       obtain ⟨-, hBn, hds⟩ := hv
       obtain ⟨-, hrest⟩ := DesRel.headNested hd hS (νs := Nest.mapList R νs) (by rw [hr]; rfl)
-        (fun ts hτ v hv => ((hBn _ _ hτ).2.2.2 hI').computes_isTypeOfSort v hv) ho hf₁ hf₂
+        (fun ts hτ v hv => ((hBn _ _ hτ).2.2.2 hI').1.computes_isTypeOfSort v hv) ho hf₁ hf₂
       obtain ⟨S', hS', ho'⟩ := hrest (f₁ d' ps')
       exact h.sound hd hE hPE hR hRE hRI hI (hds (f₁ d' ps') (f₂ d' ps')) hrs' hS' ho' hf₁.tail
         hf₂.tail
@@ -1159,12 +1159,12 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
             (.sort (hpos.sort.substLevels L))) →
         (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append ((Θ.substLevels L).subst
             (hpos.obsSubst o₁ θ))) τ₁ τ₂ →
-          NestPos sig ι Pos .map (.inst νs) (.inst νs)
+          NestPos sig ι false Pos .map (.inst νs) (.inst νs)
             ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₁ θ) τ₁))
             ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₂ θ') τ₂))) →
         (∀ Pos₁ : IndexRel (Term 0 []), ValidEqDestructors₀ sig ι κ names E Pos₁ rs nested
             (ds.substLevels L) θ θ →
-          NestPos sig ι Pos₁ .map (.inst νs) (.inst νs)
+          NestPos sig ι false Pos₁ .map (.inst νs) (.inst νs)
             ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₁ θ) ts.toSubst))
             ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₁ θ) ts.toSubst))) →
         ValidEqTerm₀ sig ι ((o₁ d ps).subst ts.toSubst) ((o₂ d ps).subst us.toSubst)
@@ -1249,7 +1249,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
             (.sort (hpos.sort.substLevels L))) →
         (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append ((Θ'.substLevels L).subst
             (hpos.obsSubst o₁ (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))))) τ₁ τ₂ →
-          NestPos sig ι Pos .map (.inst νs) (.inst νs)
+          NestPos sig ι false Pos .map (.inst νs) (.inst νs)
             ((B'.substLevels L).subst (Subst.append
               (hpos.obsSubst o₁ (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))) τ₁))
             ((B'.substLevels L).subst (Subst.append
@@ -1258,7 +1258,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
             (fun i => rs (i + 1)) (fun i => ns (i + 1)) (ds.substLevels L)
             (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))
             (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps)) →
-          NestPos sig ι Pos₁ .map (.inst νs) (.inst νs)
+          NestPos sig ι false Pos₁ .map (.inst νs) (.inst νs)
             ((B'.substLevels L).subst (Subst.append
               (hpos.obsSubst o₁ (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))) ts.toSubst))
             ((B'.substLevels L).subst (Subst.append
@@ -1373,7 +1373,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
             simp only [hr0] at hm₁
             exact hm₁.2.2 _ _) hr'⟩
         have hτ := (hT ts us).1 hts
-        have hBeq := fun τ₁ τ₂ h => (hBn τ₁ τ₂ h).2.2.2 hI'
+        have hBeq := fun τ₁ τ₂ h => ((hBn τ₁ τ₂ h).2.2.2 hI').1
         have hA := hBeq _ _ hτ
         have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
         rcases hnv d p q ς ps _ Θ B ψ .here ts us hτ νs hr0 hΘ0 hBeq
@@ -1472,7 +1472,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
           (∀ νs, B.blockNest decl.names = .inst νs → ∀ τ₁ τ₂,
             EqSubst sig ι (Context.empty.append ((Θ.substLevels hI.levelSubst).subst
               (hpos.obsSubstOf T.name qs ls ps a₁ v))) τ₁ τ₂ →
-            NestPos sig ι (((decl.params hI.inst).atLevels
+            NestPos sig ι false (((decl.params hI.inst).atLevels
                 fun i => (hI.levelSubst i).closedValue).positionRel
               sig ι (fun D => (decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
                 fun i => (hI.levelSubst i).closedValue) decl.varying a₁.toSubst a₂.toSubst)
@@ -1482,7 +1482,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
               ((B.substLevels hI.levelSubst).subst (Subst.append
                 (hpos.obsSubstOf T.name qs ls ps a₂ w) τ₂))) →
           (∀ νs, B.blockNest decl.names = .inst νs →
-            NestPos sig ι (((decl.params hI.inst).atLevels
+            NestPos sig ι false (((decl.params hI.inst).atLevels
                 fun i => (hI.levelSubst i).closedValue).positionRel
               sig ι (fun D => (decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
                 fun i => (hI.levelSubst i).closedValue) decl.varying a₁.toSubst a₁.toSubst)
@@ -1560,7 +1560,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
           (∀ νs, B.blockNest decl.names = .inst νs → ∀ τ₁ τ₂,
             EqSubst sig ι (Context.empty.append ((Θ.substLevels Lρ).subst
               (hpos.obsSubstOf T'.name qs ls ps a₁ v))) τ₁ τ₂ →
-            NestPos sig ι (((decl.params I).atLevels ρ).positionRel sig ι
+            NestPos sig ι false (((decl.params I).atLevels ρ).positionRel sig ι
                 (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ)
                 decl.varying a₁.toSubst a₂.toSubst) .map (.inst νs) (.inst νs)
               ((B.substLevels Lρ).subst
@@ -1568,7 +1568,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
               ((B.substLevels Lρ).subst
                 (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₂ w) τ₂))) →
           (∀ νs, B.blockNest decl.names = .inst νs →
-            NestPos sig ι (((decl.params I).atLevels ρ).positionRel sig ι
+            NestPos sig ι false (((decl.params I).atLevels ρ).positionRel sig ι
                 (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ)
                 decl.varying a₁.toSubst a₁.toSubst) .map (.inst νs) (.inst νs)
               ((B.substLevels Lρ).subst
@@ -2338,7 +2338,7 @@ theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Univer
         (.inr ⟨hds (o₁ d ps) (o₁ d ps), R, fun i => hR (i + 1)⟩) hRF' (hG (o₁ d ps)) hGf
         hf₁.tail hf₂.tail⟩
       have htt := hSp.left hts
-      have hBt := ((hBn _ _ ((hT ts ts).1 htt)).2.2.2 hI).computes_isTypeOfSort
+      have hBt := ((hBn _ _ ((hT ts ts).1 htt)).2.2.2 hI).1.computes_isTypeOfSort
       refine (NestRel.congr_computes_inst hd (hrs ▸ hF ts htt) hBt ?_).1 (hA ts us hts)
       rcases hf₁.head_or with h₁ | h₁ | h₁
       · exact .inl h₁

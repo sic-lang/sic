@@ -1124,7 +1124,7 @@ theorem RunNestRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       Nest.All (fun Y => ∀ B, RunLeafCongr sig ι (Y B)) τ →
       Nest.All (RunLeafOfTypes sig ι) τ → Nest.All Term.LevelInvariant τ →
       ∀ {ν : Nest Name}, Nest.Rel (RunResultLeaf sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb EI) ν τ →
-      NestPos sig ι EI .below ν ν A A →
+      NestPos sig ι false EI .below ν ν A A →
       ∀ t, ValidTerm₀ sig ι t A → NestedRunsAt sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb ν A t R
   | .plain _ _, _, _, _, _, hν, _, _, _ => by
     cases hν with
@@ -1202,7 +1202,7 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       Nesting.All (RunLeafOfTypes sig ι) @ν' → Nesting.All Term.LevelInvariant @ν' →
       {ν : Nesting Name Γ} →
       Nesting.Rel (RunResultLeaf sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb EI) @ν @ν' →
-      NestDesPos sig ι (Sum.elim EI Pb) .below (Nest.marks names .inr) (Nest.marks names .inr)
+      NestDesPos sig ι false (Sum.elim EI Pb) .below (Nest.marks names .inr) (Nest.marks names .inr)
         (Nesting.map .inl @ν) (Nesting.map .inl @ν) ds @θ @θ →
         {nE : Nat} → {rs : Nat → Nest NestLeaf} →
         (∀ i, ds.nestAt names i = .plain → rs i = .plain) → {SE : ObsRel} →
@@ -1502,7 +1502,7 @@ theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hτq : Nest.All (RunLeafOfTypes sig ι) τ)
     (hτm : Nest.All (fun Y => ∀ B, (Y B).Monotone) τ) (hτl : Nest.All Term.LevelInvariant τ)
     {ν : Nest Name} (hν : Nest.Rel (RunResultLeaf sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb EI) ν τ)
-    (hP : NestPos sig ι EI .field ν ν A A)
+    (hP : NestPos sig ι false EI .field ν ν A A)
     {t e A' : Term 0 []} (ht : ValidTerm₀ sig ι t A) {mr : Lifting.Result 0}
     (hres : Term.NestedResult sig v ρ₁ φ ν A t e) (hL : Term.Lifts sig v ρ₁ ν t A A' mr)
     {σ : Shape} {π χ : Grade}
@@ -1515,7 +1515,7 @@ theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     ∃ w H₂ tr, Eval P ϖ H₁ (c :: E₀) (Target.nested ρ ϱ σ Ns₀) w H₂ tr ∧ H₁.Extends H₂ ∧
       RunsAs sig ι P H₂ e w A' := by
   have hmono : R.Monotone := levelRel_runNest_mono hd hR hτm
-  have hfin : NestPos sig ι EI .below ν ν A A → ∃ w H₂ tr,
+  have hfin : NestPos sig ι false EI .below ν ν A A → ∃ w H₂ tr,
       Eval P ϖ H₁ (c :: E₀) (Target.nested ρ ϱ σ Ns₀) w H₂ tr ∧ H₁.Extends H₂ ∧
         RunsAs sig ι P H₂ e w A' := fun hP' => by
     refine RunNestRel.nestedRuns hd hord hr hb hbn hprop hR hτ hτq hτl hν hP' t ht e A' mr _

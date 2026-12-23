@@ -872,7 +872,7 @@ theorem NestPos.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
     (hU : (sig.interpret ι).SecondPasses) {β : Type} {E : β → Term 0 [] → Term 0 [] → Prop}
     (hE : ∀ b A₁ A₂ A₁' A₂', E b A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
       E b A₁' A₂') {use : NestUse} {ν ν₂ : Nest β} {A₁ A₂ : Term 0 []}
-    (h : NestPos sig ι E use ν ν₂ A₁ A₂) : ResumedMotive sig ι E ν A₁ A₂ :=
+    (h : NestPos sig ι false E use ν ν₂ A₁ A₂) : ResumedMotive sig ι E ν A₁ A₂ :=
   (NestPos.induction hd (PosInduction.resumed hd hpre hU) hE h).2
 
 end Sic.Core

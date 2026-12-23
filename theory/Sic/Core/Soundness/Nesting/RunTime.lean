@@ -1082,6 +1082,7 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
   rd _ _ := RunNestReads sig ι 𝒫 n
   dr _ _ := @RunNestDesReads sig ι 𝒫 n
   ok := RunNestReadsOk n
+  tied := false
   plain := fun hn hκ h _ _ => by
     obtain ⟨w₁, w₂, R, hc₁, hc₂, hR₁, hR₂⟩ :=
       h.runFieldRel 𝒫 (Nat.le_trans (hκ.2 Fin.elim0) hn)
@@ -1093,7 +1094,7 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
   direct := fun _ _ h => h.1
   ok_of_plain := fun hn _ _ _ => hn
   inst := by
-    intro _ _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI _ _ hcl hadm hctx hargs hr
+    intro _ _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI _ _ hcl hadm hctx hargs _ hr
     obtain ⟨RE, hrE, -⟩ := hr .plain .plain
     cases hrE with
     | plain hc hR =>

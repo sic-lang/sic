@@ -58,7 +58,7 @@ theorem NestRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A F →
       Nest.All (fun x => LeafCongr sig ι x) τ →
       ∀ {ν : Nest Name}, Nest.Rel (SkeletonResultLeaf sig ι P v ρ₁ φ block ϱ Ns₀ E₀ Hb EI) ν τ →
-      NestPos sig ι EI .below ν ν A A →
+      NestPos sig ι false EI .below ν ν A A →
       ∀ t t', F t t' → ∀ R, NestedRunsAt sig ι P v ρ₁ φ block .zero ϱ Ns₀ E₀ Hb ν A t R
   | .plain _ _, _, _, hν, _, _, _, _, _ => by
     cases hν with
@@ -148,7 +148,7 @@ theorem NestDesRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       ds.Direct names D₀ →
       Nesting.All (fun x => LeafCongr sig ι x) @ν' → {ν : Nesting Name Γ} →
       Nesting.Rel (SkeletonResultLeaf sig ι P v ρ₁ φ block ϱ Ns₀ E₀ Hb EI) @ν @ν' →
-      NestDesPos sig ι (Sum.elim EI Pb) .below (Nest.marks names .inr) (Nest.marks names .inr)
+      NestDesPos sig ι false (Sum.elim EI Pb) .below (Nest.marks names .inr) (Nest.marks names .inr)
         (Nesting.map .inl @ν) (Nesting.map .inl @ν) ds @θ @θ →
       {o₁ o₂ f₁ : Observations} → S o₁ o₂ →
         ObsEquiv sig ι s ds f₁ o₁ →
@@ -331,7 +331,7 @@ theorem RunsAs.nestedSkeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hF : NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A F)
     (hτ : Nest.All (fun x => LeafCongr sig ι x) τ)
     {ν : Nest Name} (hν : Nest.Rel (SkeletonResultLeaf sig ι P v ρ₁ φ block ϱ Ns₀ E₀ Hb EI) ν τ)
-    (hP : NestPos sig ι EI .field ν ν A A)
+    (hP : NestPos sig ι false EI .field ν ν A A)
     {t t' e A' : Term 0 []} (ht : F t t') {mr : Lifting.Result 0}
     (hres : Term.NestedResult sig v ρ₁ φ ν A t e) (hL : Term.Lifts sig v ρ₁ ν t A A' mr)
     {σ : Shape} {π χ : Grade}
@@ -342,7 +342,7 @@ theorem RunsAs.nestedSkeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hH₁ : H.Extends H₁) :
     ∃ w H₂ tr, Eval P ϖ H₁ (c :: E₀) (Target.nested .zero ϱ σ Ns₀) w H₂ tr ∧ H₁.Extends H₂ ∧
       RunsAs sig ι P H₂ e w A' := by
-  have hfin : NestPos sig ι EI .below ν ν A A → ∃ w H₂ tr,
+  have hfin : NestPos sig ι false EI .below ν ν A A → ∃ w H₂ tr,
       Eval P ϖ H₁ (c :: E₀) (Target.nested .zero ϱ σ Ns₀) w H₂ tr ∧ H₁.Extends H₂ ∧
         RunsAs sig ι P H₂ e w A' := fun hP' =>
     NestRel.skeletonRuns hd hord hb hbn hF hτ hν hP' t t' ht (fun _ _ _ => False) e A' mr _ hres

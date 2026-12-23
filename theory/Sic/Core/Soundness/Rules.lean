@@ -582,14 +582,18 @@ theorem ValidFieldsΓ.nested {Γ Δ : Scope} {ps : List Parameter} {ctx : Contex
             (Nest.map Q₁ (.inst νs)) (A.subst σ₁) R ∧
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             (Nest.map Q₂ (.inst νs)) (A.subst σ₂) R) ∧
-      NestPos sig ι (params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst)
+      NestPos sig ι false
+        (params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst)
         .field (.inst νs) (.inst νs) (A.subst σ₁) (A.subst σ₂) ∧
       (p.usage ∉ Mode.oneOne.erased →
         (A.subst σ₁).ComputesToType sig ι ∧ (A.subst σ₂).ComputesToType sig ι) ∧
       ((∀ D ∈ names, ∀ B₁ B₂,
           params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst D B₁ B₂ →
           ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
-        ∃ κ₁, κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι (A.subst σ₁) (A.subst σ₂) (.sort κ₁)))
+        (∃ κ₁, κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι (A.subst σ₁) (A.subst σ₂) (.sort κ₁)) ∧
+        NestPos sig ι true
+          (params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst)
+          .field (.inst νs) (.inst νs) (A.subst σ₁) (A.subst σ₂)))
     (hΘ : ValidFieldsΓ sig ι ctx params names inst as n (fun i => rs (i + 1)) Θ κ) :
     ValidFieldsΓ sig ι ctx params names inst as n rs (.cons q p A (Θ.rename Ren.weaken)) κ := by
   refine ⟨hΘ.1, fun σ₁ σ₂ h => ?_⟩
@@ -771,7 +775,7 @@ theorem ValidDestructorsΓ.nestedBlock {Γ Δ : Scope} {d : Name} {ns : List Nam
             (Nest.map Q₁ (.inst νs)) (B.subst (Subst.append σ₁ τ₁)) R ∧
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             (Nest.map Q₂ (.inst νs)) (B.subst (Subst.append σ₂ τ₂)) R) ∧
-        NestPos sig ι (params.positionRel sig ι inst n (as.subst σ₁).toSubst
+        NestPos sig ι false (params.positionRel sig ι inst n (as.subst σ₁).toSubst
             (as.subst σ₂).toSubst)
           .map (.inst νs) (.inst νs) (B.subst (Subst.append σ₁ τ₁))
           (B.subst (Subst.append σ₂ τ₂)) ∧
@@ -779,7 +783,11 @@ theorem ValidDestructorsΓ.nestedBlock {Γ Δ : Scope} {d : Name} {ns : List Nam
             params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst D B₁ B₂ →
             ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
           ValidEqTerm₀ sig ι (B.subst (Subst.append σ₁ τ₁)) (B.subst (Subst.append σ₂ τ₂))
-            (.sort κ₁)))
+            (.sort κ₁) ∧
+          NestPos sig ι true (params.positionRel sig ι inst n (as.subst σ₁).toSubst
+              (as.subst σ₂).toSubst)
+            .map (.inst νs) (.inst νs) (B.subst (Subst.append σ₁ τ₁))
+            (B.subst (Subst.append σ₂ τ₂))))
     (hds : ValidDestructorsΓ sig ι ctx params inst names as n (fun i => rs (i + 1))
       (fun i => nested (i + 1)) ds κ) :
     ValidDestructorsΓ sig ι ctx params inst names as n rs nested
