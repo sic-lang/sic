@@ -328,7 +328,7 @@ theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
     refine fun hb hadm hΔ hΘ hp hc fresh _ hΔ_ih hΘ_ih => ?_
     obtain ⟨_, hadm⟩ := hadm; exact hΔ_ih _ hadm
   case wfTypeDeclaration_codata =>
-    refine fun hb hadm hΔ hd hp hc fresh _ hΔ_ih hd_ih => ?_
+    refine fun hb hadm hΔ hd hp hf hc fresh _ hΔ_ih hd_ih => ?_
     obtain ⟨_, hadm⟩ := hadm; exact hΔ_ih _ hadm
 
 /-- The judgments hold in well-formed signatures.
@@ -376,7 +376,32 @@ theorem contextPresuppositions : ContextPresuppositions := jointPresuppositions.
 theorem WfTypeDeclaration.fresh {sig : Signature} {decl : TypeDeclaration} :
     WfTypeDeclaration sig decl → ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names
   | .data _ _ _ _ _ _ h _ => h
-  | .codata _ _ _ _ _ _ h _ => h
+  | .codata _ _ _ _ _ _ _ h _ => h
+
+/-- The parameters in which a type of a well-formed declaration is strictly positive are uniform. -/
+theorem WfTypeDeclaration.positive_uniform {sig : Signature} {decl : TypeDeclaration}
+    (h : WfTypeDeclaration sig decl) {D : Name} {i : Nat} (hi : i < decl.scope.length)
+    (hp : decl.Positive D i) : i < decl.uniformScope.length := by
+  suffices hu : i + decl.varying < decl.scope.length by
+    rw [Scope.length_extend] at hu
+    exact Nat.lt_of_add_lt_add_right hu
+  cases h with
+  | data hb _ _ _ _ _ _ hu =>
+    rcases hp with ⟨T, hT, -, hp⟩ | ⟨T, hT, -⟩
+    · exact hu T hT i hi hp
+    · simp [TypeDeclaration.codataTypes, hb] at hT
+  | codata hb _ _ _ _ _ _ _ hu =>
+    rcases hp with ⟨T, hT, -⟩ | ⟨T, hT, -, hp⟩
+    · simp [TypeDeclaration.dataTypes, hb] at hT
+    · exact hu T hT i hi hp
+
+/-- The parameters in which a type of a well-formed declaration is strictly positive at the marks of
+the maps are uniform. -/
+theorem WfTypeDeclaration.mapsIn_uniform {sig : Signature} {decl : TypeDeclaration}
+    (h : WfTypeDeclaration sig decl) {D : Name} (hD : D ∈ decl.names) {i : Nat}
+    (hi : i < decl.uniformScope.length + decl.varying) (hm : sig.MapsIn decl D i) :
+    i < decl.uniformScope.length :=
+  h.positive_uniform (Scope.length_extend _ _ ▸ hi) (hm.positive h.fresh hD)
 
 theorem WfSig.typeDeclaration_inv {decl : TypeDeclaration} {sig : Signature} :
     WfSig (.typeDeclaration decl :: sig) → WfTypeDeclaration sig decl ∧ decl.names.Nodup
@@ -410,7 +435,7 @@ theorem WfSig.distinct : {sig : Signature} → WfSig sig → sig.Distinct
             refine ⟨hc, fun T hT => ?_⟩
             simp only [TypeDeclaration.codataTypes, hb] at hT
             nomatch hT
-          | codata hb _ _ _ _ hc _ =>
+          | codata hb _ _ _ _ _ hc _ =>
             refine ⟨fun T hT => ?_, hc⟩
             simp only [TypeDeclaration.dataTypes, hb] at hT
             nomatch hT

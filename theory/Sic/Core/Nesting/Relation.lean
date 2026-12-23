@@ -185,6 +185,26 @@ theorem Nest.ofArgs_rel₃ {r : α → β → γ → Prop} {ns : List (Nest α)}
 
 mutual
 
+theorem Nest.Rel₃.map {α' β' γ' : Type} {r : α → β → γ → Prop} {r' : α' → β' → γ' → Prop}
+    {f : α → α'} {g : β → β'} {h : γ → γ'} (hr : ∀ a b c, r a b c → r' (f a) (g b) (h c))
+    {n : Nest α} {m : Nest β} {o : Nest γ} :
+    Nest.Rel₃ r n m o → Nest.Rel₃ r' (n.map f) (m.map g) (o.map h)
+  | .plain => .plain
+  | .direct h => .direct (hr _ _ _ h)
+  | .inst h => .inst (Nest.ListRel₃.map hr h)
+
+theorem Nest.ListRel₃.map {α' β' γ' : Type} {r : α → β → γ → Prop} {r' : α' → β' → γ' → Prop}
+    {f : α → α'} {g : β → β'} {h : γ → γ'} (hr : ∀ a b c, r a b c → r' (f a) (g b) (h c))
+    {ns : List (Nest α)} {ms : List (Nest β)} {os : List (Nest γ)} :
+    Nest.ListRel₃ r ns ms os →
+      Nest.ListRel₃ r' (Nest.mapList f ns) (Nest.mapList g ms) (Nest.mapList h os)
+  | .nil => .nil
+  | .cons h hs => .cons (Nest.Rel₃.map hr h) (Nest.ListRel₃.map hr hs)
+
+end
+
+mutual
+
 theorem Nest.All.map_rel₃ {δ : Type} {p : δ → Prop} {r : α → β → γ → Prop} {f : δ → α}
     {g : δ → β} {h : δ → γ} (hr : ∀ x, p x → r (f x) (g x) (h x)) :
     {n : Nest δ} → Nest.All p n → Nest.Rel₃ r (n.map f) (n.map g) (n.map h)
@@ -245,6 +265,10 @@ theorem Nest.mapList_id : (ns : List (Nest α)) → Nest.mapList id ns = ns
 
 end
 
+theorem Nest.map_rel (f : α → β) (n : Nest α) : Nest.Rel (fun b a => b = f a) (n.map f) n := by
+  have h := Nest.map_rel₃ (r := fun b a _ => b = f a) (f := f) (g := id) (h := id) (fun _ => rfl) n
+  rwa [Nest.map_id] at h
+
 theorem Nesting.lift_rel₃ {Γ : Scope} {e₀ : Scope.Entry} {r : α → β → γ → Prop}
     {ν₁ : Nesting α Γ} {ν₂ : Nesting β Γ} {ν₃ : Nesting γ Γ} (h : Nesting.Rel₃ r @ν₁ @ν₂ @ν₃) :
     Nesting.Rel₃ r (Nesting.lift (e := e₀) @ν₁) (Nesting.lift @ν₂) (Nesting.lift @ν₃) :=
@@ -267,6 +291,30 @@ theorem Nesting.ofArgs_rel₃ {r : α → β → γ → Prop} :
   | _, _, _, _, .nil, _, x => by cases x <;> exact .plain
   | _, _, _, _, .cons h _, _, .zero => h
   | _, _, _, _, .cons _ hs, _, .succ x => Nesting.ofArgs_rel₃ hs _ x
+
+/-- The nestings of the parameters at the two kinds of positions are related as those of the
+arguments. -/
+theorem innerNesting_rel {α β : Type} {r : α → β → Prop} {Δ : Scope} {ns : List (Nest α)}
+    {ms : List (Nest β)} (h : Nest.ListRel₃ (fun a b _ => r a b) ns ms ms) :
+    Nesting.Rel (Sum.LiftRel r Eq) (innerNesting (Δ := Δ) ns) (innerNesting ms) :=
+  fun _ x => (Nesting.ofArgs_rel₃ h _ x).map fun _ _ _ h => .inl h
+
+/-- The nestings of the scope of a destructor hold what those of the destructors hold. -/
+theorem Destructors.Pos.nesting_all {k : Nat} {α : Type} {o : α → Prop} {d : Name}
+    {p q ς : Grading.Grade} {ps : List Parameter} :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
+      {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
+      {ψ : ResultOwnership Grading.Grade ps.length} → {ν : Nesting α Γ} →
+      (hpos : ds.Pos d p q ς Ξ Θ B ψ) → Nesting.All o @ν → Nesting.All o (hpos.nesting @ν)
+  | _, _, _, _, _, _, _, _, .here, h => h
+  | _, _, _, _, _, _, _, _, .there hpos, h => hpos.nesting_all (Nesting.lift_rel₃ h)
+
+/-- The nestings of the parameters inside a declared type hold what those of its arguments hold. -/
+theorem innerNesting_all {α : Type} {o : α → Prop} {o' : Name → Prop} {Δ : Scope}
+    {νs : List (Nest α)} (h : Nest.ListRel₃ (fun a _ _ => o a) νs νs νs) :
+    Nesting.All (Sum.elim o o') (innerNesting (Δ := Δ) νs) :=
+  fun _ x => (Nesting.ofArgs_rel₃ h _ x).map (f := Sum.inl) (g := Sum.inl) (h := Sum.inl)
+    fun _ _ _ h => h
 
 /-- The marks `m₁`, `m₂` and `m₃` mark the same types, with objects that `r` relates. -/
 def Nest.MarksRel₃ (r : α → β → γ → Prop) (m₁ : Name → Option α) (m₂ : Name → Option β)
@@ -350,19 +398,14 @@ theorem Term.nest_rel_of_nest_eq {r : α → β → β → Prop} {m : Name → O
     Nest.Rel₃ r (B.nest (fun _ => none) @ν₁) (B.nest m @ν₂) (B.nest m @ν₂) :=
   hm ▸ Term.nest_rel₃ h B
 
-/-- A type that holds no type of the block or is an instance of one has a position at the names of
-the block when its nesting at other marks of the block, whose positions relate to its own, has one.
--/
-theorem Term.nest_marks_ne_plain {r : Name → β → β → Prop} {names : List Name} {f : Name → β}
-    {Γ : Scope} {ν₁ : Nesting Name Γ} {ν₂ : Nesting β Γ} {D : Name} {B : Term k Γ}
-    (hν : Nesting.Rel₃ r @ν₁ @ν₂ @ν₂)
-    (h : B.blockNest names = .plain ∨ B.blockNest names = .direct D)
-    (hB : B.nest (Nest.marks names f) @ν₂ ≠ .plain) :
-    B.nest (Nest.marks names id) @ν₁ ≠ .plain := fun hB₁ => by
-  have hp := Term.blockNest_eq_plain_of_marks h hB₁
-  rw [Term.nest_marks_of_blockNest names id (fun _ _ => rfl) _ B hp] at hB₁
-  rw [Term.nest_marks_of_blockNest names f (fun _ _ => rfl) _ B hp] at hB
-  exact hB ((Term.nest_rel₃ hν B).eq_plain.1.2 hB₁)
+/-- A type that holds no type of the block has no position at the marks of the block when its
+nesting at no mark, whose positions relate to its own, has none. -/
+theorem Term.nest_marks_eq_plain_of_rel {r : α → β → β → Prop} {names : List Name} {f : Name → β}
+    {Γ : Scope} {ν₁ : Nesting α Γ} {ν₂ : Nesting β Γ} {B : Term k Γ}
+    (hν : Nesting.Rel₃ r @ν₁ @ν₂ @ν₂) (hB : B.blockNest names = .plain)
+    (h : B.nest (fun _ => none) @ν₁ = .plain) : B.nest (Nest.marks names f) @ν₂ = .plain :=
+  (Term.nest_marks_of_blockNest names f (fun _ _ => rfl) _ B hB).trans
+    ((Term.nest_rel₃ hν B).eq_plain.1.2 h)
 
 theorem InstanceArgs.nest_rel₃ {r : α → β → γ → Prop} {Γ Δ : Scope} {ν₁ : Nesting α Γ}
     {ν₂ : Nesting β Γ} {ν₃ : Nesting γ Γ} (h : Nesting.Rel₃ r @ν₁ @ν₂ @ν₃)
@@ -416,6 +459,45 @@ theorem InstanceArgs.nest_all {p : α → Prop} {mark : Name → Option α}
   | _, _, _, _, .nil => .nil
   | _, _, _, h, .snoc as B =>
     .cons (Term.nest_all hm (Nesting.liftN_rel₃ _ h) B) (InstanceArgs.nest_all hm h as)
+
+end
+
+mutual
+
+/-- The objects at the positions of the nesting of a type satisfy what those of the nestings of the
+variables and of the types of the block that it holds satisfy. -/
+theorem Term.nest_all_of_holds {p : α → Prop} {names : List Name} {f : Name → α} :
+    {Γ : Scope} → {ν : Nesting α Γ} → Nesting.All p @ν → (B : Term k Γ) →
+      (∀ D, (B.blockNest names).Holds D → p (f D)) → Nest.All p (B.nest (Nest.marks names f) @ν)
+  | _, _, h, .var x _, _ => h _ x
+  | _, _, h, .inst D _ _ _ as, hf => by
+    by_cases hD : D ∈ names
+    · simp only [Term.nest, Nest.marks, hD, ↓reduceIte]
+      refine .direct (hf D ?_)
+      simp only [Term.blockNest, Term.nest, Nest.marks, hD, ↓reduceIte]
+      exact .direct
+    · simp only [Term.nest, Nest.marks, hD, ↓reduceIte]
+      exact Nest.ofArgs_rel₃ (InstanceArgs.nest_all_of_holds h as fun E ν hν hE =>
+        hf E (Term.holds_of_mem_nest hD hν hE))
+  | _, _, _, .sort _, _ => .plain
+  | _, _, _, .const _ _ _ _, _ => .plain
+  | _, _, _, .ctor _ _ _ _ _ _ _, _ => .plain
+  | _, _, _, .recursor _ _ _ _ _ _ _ _ _ _ _ _, _ => .plain
+  | _, _, _, .obs _ _ _ _ _ _ _ _, _ => .plain
+  | _, _, _, .corec _ _ _ _ _ _ _ _ _, _ => .plain
+  | _, _, _, .equality .., _ | _, _, _, .refl .., _ | _, _, _, .transp .., _ => .plain
+  | _, _, _, .propExt .., _ | _, _, _, .coind .., _ => .plain
+
+theorem InstanceArgs.nest_all_of_holds {p : α → Prop} {names : List Name} {f : Name → α} :
+    {Γ Δ : Scope} → {ν : Nesting α Γ} → Nesting.All p @ν → (as : InstanceArgs k Γ Δ) →
+      (∀ D, ∀ μ ∈ as.nest (Nest.marks names id) Nesting.plain, μ.Holds D → p (f D)) →
+      Nest.ListRel₃ (fun a _ _ => p a) (as.nest (Nest.marks names f) @ν)
+        (as.nest (Nest.marks names f) @ν) (as.nest (Nest.marks names f) @ν)
+  | _, _, _, _, .nil, _ => .nil
+  | _, _, _, h, .snoc as B, hf =>
+    .cons (Term.nest_all_of_holds (Nesting.liftN_rel₃ _ h) B fun D =>
+        hf D _ (InstanceArgs.blockNest_mem_nest names as B))
+      (InstanceArgs.nest_all_of_holds h as fun D μ hμ => hf D μ (.tail _ hμ))
 
 end
 

@@ -1076,6 +1076,11 @@ theorem Constructor.fieldsAt_subst {j g k' : Nat} {Γ Δ Ξ : Scope} (c : Constr
     (c.fieldsAt I ls as).subst θ = c.fieldsAt I ls (as.subst θ) :=
   Telescope.subst_subst_of (InstanceArgs.toSubst_subst θ as) _
 
+theorem Constructor.fieldsAt_rename {j g k' : Nat} {Γ Δ Ξ : Scope} (c : Constructor j g k' Ξ)
+    (I : Instance j g) (ls : Fin k' → Level k) (as : InstanceArgs k Δ Ξ) (α : Ren Γ Δ) :
+    (c.fieldsAt I ls as).rename α = c.fieldsAt I ls (as.rename α) := by
+  rw [Telescope.rename_eq_subst, Constructor.fieldsAt_subst, ← InstanceArgs.rename_eq_subst]
+
 theorem Constructor.fieldsAt_substLevels {j g k' k'' : Nat} {Γ Δ : Scope} (c : Constructor j g k' Δ)
     (I : Instance j g) (ls : Fin k' → Level k) (as : InstanceArgs k Γ Δ) (ls' : Fin k → Level k'') :
     (c.fieldsAt I ls as).substLevels ls' =

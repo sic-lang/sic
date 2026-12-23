@@ -514,4 +514,44 @@ theorem Term.subst_lift_single {Γ : Scope} (σ : Subst k [] Γ) (v : Term k [])
         (Term.subst_subst_of
           (fun x => (Subst.append_eq_liftN (n := 1) σ (Subst.closedSingle v) x).symm) C)))
 
+/-! ## Type Variables of a Block
+
+The type variables of a block are second-order variables after the context, which a substitution
+followed by an abstraction for each name of the block replaces. -/
+
+theorem Var.cases_extendBy {Γ : Scope} {e : Scope.Entry} :
+    (n : Nat) → {b : Scope.Entry} → (x : Var (Γ.extendBy e n) b) →
+      (∃ y : Var Γ b, x = Ren.weakenBy e n y) ∨
+        ∃ z : Var (Scope.extendBy [] e n) b, x = Ren.liftBy e n Ren.empty z
+  | 0, _, x => .inl ⟨x, rfl⟩
+  | _ + 1, _, .zero => .inr ⟨.zero, rfl⟩
+  | n + 1, _, .succ x => by
+    rcases Var.cases_extendBy n x with ⟨y, rfl⟩ | ⟨z, rfl⟩
+    · exact .inl ⟨y, rfl⟩
+    · exact .inr ⟨.succ z, rfl⟩
+
+theorem Var.extendBy_entry {e : Scope.Entry} :
+    (n : Nat) → {b : Scope.Entry} → Var (Scope.extendBy [] e n) b → b = e
+  | 0, _, x => nomatch x
+  | _ + 1, _, .zero => rfl
+  | n + 1, _, .succ x => Var.extendBy_entry n x
+
+theorem Subst.snocNames_weakenBy {Γ Δ : Scope} {e : Scope.Entry} (θ : Subst k Γ Δ)
+    (f : Name → Term k (Γ.extend e.params.length)) :
+    (names : List Name) → {b : Scope.Entry} → (y : Var Δ b) →
+      Subst.snocNames θ f names (Ren.weakenBy e names.length y) = θ y
+  | [], _, _ => rfl
+  | _ :: names, _, y => Subst.snocNames_weakenBy θ f names y
+
+theorem Subst.snocNames_liftBy {e : Scope.Entry} :
+    (names : List Name) → (z : Var (Scope.extendBy [] e names.length) e) →
+      ∃ D, D ∈ names ∧ ∀ {k' : Nat} {Γ Δ : Scope} (θ : Subst k' Γ Δ)
+        (f : Name → Term k' (Γ.extend e.params.length)),
+        Subst.snocNames θ f names (Ren.liftBy e names.length Ren.empty z) = f D
+  | [], z => nomatch z
+  | D :: _, .zero => ⟨D, List.mem_cons_self, fun _ _ => rfl⟩
+  | _ :: names, .succ z =>
+    let ⟨D, hD, h⟩ := Subst.snocNames_liftBy names z
+    ⟨D, List.mem_cons_of_mem _ hD, h⟩
+
 end Sic.Core

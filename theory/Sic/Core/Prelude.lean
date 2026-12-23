@@ -1129,6 +1129,17 @@ theorem States.stateOf_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Leve
     | none => rfl
     | some x => rfl
 
+theorem Term.positions_substLevels {k' : Nat} {Γ : Scope} {ps : List Parameter}
+    (ls' : Fin k → Level k') (κ : Universe k) (r χ : Grade) (S : Telescope k Γ ps)
+    (κs : List (Universe k)) (T : Term k Γ) :
+    (Term.positions κ r χ S κs T).substLevels ls' =
+      Term.positions (κ.substLevels ls') r χ (S.substLevels ls')
+        (κs.map (Universe.substLevels ls')) (T.substLevels ls') := by
+  simp only [Term.positions, Term.substLevels, InstanceArgs.substLevels,
+    Telescope.packLevel_subst, Universe.substLevels, List.map]
+  erw [Telescope.pack_substLevels, Telescope.packLevel_subst]
+  rfl
+
 theorem Term.positionAt_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k')
     (names : List Name) (κ : Universe k) (r χ : Grade) (Ss : States k Γ) (D : Name)
     (T : Term k Γ) :
@@ -1144,11 +1155,7 @@ theorem Term.positionAt_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Lev
     rw [Term.varyingTerms_substLevels, Telescope.instantiateTerms_substLevels]
     cases S.instantiateTerms (T.varyingTerms n) with
     | none => rfl
-    | some S' =>
-      simp only [Option.map, Term.positions, Term.substLevels, InstanceArgs.substLevels,
-        Telescope.packLevel_subst, Universe.substLevels, List.map]
-      erw [Telescope.pack_substLevels, Telescope.packLevel_subst]
-      rfl
+    | some S' => exact Term.positions_substLevels ls' κ r χ S' κs T
 
 mutual
 

@@ -436,40 +436,6 @@ theorem Family.lfp_rel_at {E₁ E₂ : IndexRel Idx} {F₁ F₂ : Family Idx α 
         ((hE₁ D).right hbb') hc a a' ((hb₁ X hX D b b' hbb' a).1 hFX) ha))⟩
   exact hx.2 b₀ hx.1 c₀ h₀ a' ha
 
-/-- An element of the least fixed point given by a first datum, at an argument `b` that `I w` pairs
-with an argument `c`, has an element that `ρ w` pairs with it, which the least fixed point given by
-a second datum holds at `c` when `c` is in its support, when the steps do so for families that do
-so, the witness `w` telling how the arguments and the elements are paired.
-The families of the second datum that the steps receive hold everything outside its support. -/
-theorem Family.lfp_exists_at {W β : Type} {E₁ E₂ : IndexRel Idx} {F₁ : Family Idx α → Family Idx α}
-    {F₂ : Family Idx β → Family Idx β} (I : W → Name → Idx → Idx → Prop)
-    (ρ : W → Name → α → β → Prop) (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D))
-    (hb₁ : Family.Bisim E₁ F₁) (hm₂ : Family.Mono E₂ F₂)
-    (hF : ∀ (X : Family Idx α) (Y : Family Idx β), X.Respects E₁ → Y.Respects E₂ →
-      (∀ D c a, (E₂ D c c → Y D c a) → Y D c a) →
-      (∀ w D b c a, X D b a → I w D b c → ∃ a', ρ w D a a' ∧ Y D c a') →
-      ∀ w D b c, E₁ D b b → I w D b c → ∀ a, F₁ X D b a →
-        ∃ a', ρ w D a a' ∧ (E₂ D c c → F₂ Y D c a'))
-    {w : W} {D : Name} {b₀ c₀ : Idx} (hI : I w D b₀ c₀) {a : α} (h : Family.lfp E₁ F₁ D b₀ a) :
-    ∃ a', ρ w D a a' ∧ (E₂ D c₀ c₀ → Family.lfp E₂ F₂ D c₀ a') := by
-  let X : Family Idx α := fun D b a =>
-    E₁ D b b ∧ ∀ w b', E₁ D b b' → ∀ c, I w D b' c →
-      ∃ a', ρ w D a a' ∧ (E₂ D c c → Family.lfp E₂ F₂ D c a')
-  have hX : X.Respects E₁ := fun D b b' hb a =>
-    ⟨fun h => ⟨(hE₁ D).right hb, fun w b'' h₁ => h.2 w b'' ((hE₁ D).trans hb h₁)⟩,
-      fun h => ⟨(hE₁ D).left hb, fun w b'' h₁ => h.2 w b'' ((hE₁ D).trans ((hE₁ D).symm hb) h₁)⟩⟩
-  let Y : Family Idx β := fun D c a => E₂ D c c → Family.lfp E₂ F₂ D c a
-  have hY : Y.Respects E₂ := fun D b b' hb a =>
-    ⟨fun h _ => (Family.lfp_respects D b b' hb a).1 (h ((hE₂ D).left hb)),
-      fun h _ => (Family.lfp_respects D b b' hb a).2 (h ((hE₂ D).right hb))⟩
-  have hx := h X hX fun D b hb a hFX => ⟨hb, fun w b' hbb' c hI' => by
-    obtain ⟨a', ha', hF₂⟩ := hF X Y hX hY (fun _ _ _ h hc => h hc hc)
-      (fun w D b c a hx hI => hx.2 w b hx.1 c hI) w D b' c ((hE₁ D).right hbb') hI' a
-      ((hb₁ X hX D b b' hbb' a).1 hFX)
-    exact ⟨a', ha', fun hc => Family.lfp_closed hm₂ D c hc a' (hm₂ Y _ hY Family.lfp_respects
-      (fun _ _ hd _ hy => hy hd) D c hc a' (hF₂ hc))⟩⟩
-  exact hx.2 w b₀ hx.1 c₀ hI
-
 /-- An element of the least fixed point satisfies a predicate `C` at each argument of the support
 of `E` related to its own, when the step does so for families whose elements do so: the induction
 on the least fixed point, read at the arguments that `E` relates. -/
@@ -764,20 +730,20 @@ theorem IndexRel.Matches.symm {E₁ E₂ R : IndexRel Idx} (h : IndexRel.Matches
   fun D c b hR c' b' =>
     ⟨(h D b c hR b' c').2.1, (h D b c hR b' c').1, fun h₂ h₁ => (h D b c hR b' c').2.2 h₁ h₂⟩
 
-/-- The relation `E` at the type named `D` only. -/
-def IndexRel.only (E : IndexRel Idx) (D : Name) : IndexRel Idx :=
-  fun D' b b' => D' = D ∧ E D' b b'
+/-- The relation `E` at the types whose names satisfy `S` only. -/
+def IndexRel.on (E : IndexRel Idx) (S : Name → Prop) : IndexRel Idx :=
+  fun D b b' => S D ∧ E D b b'
 
-theorem IndexRel.only_isPer {E : IndexRel Idx} (hE : ∀ D, IsPer (E D)) (D : Name) :
-    ∀ D', IsPer (E.only D D') :=
-  fun D' => ⟨fun ⟨e, h⟩ => ⟨e, (hE D').symm h⟩, fun ⟨e, h⟩ ⟨_, h'⟩ => ⟨e, (hE D').trans h h'⟩⟩
+theorem IndexRel.on_isPer {E : IndexRel Idx} (hE : ∀ D, IsPer (E D)) (S : Name → Prop) :
+    ∀ D, IsPer (E.on S D) :=
+  fun D => ⟨fun ⟨hD, h⟩ => ⟨hD, (hE D).symm h⟩, fun ⟨hD, h⟩ ⟨_, h'⟩ => ⟨hD, (hE D).trans h h'⟩⟩
 
-/-- Relations whose classes match match at the type named `D` only. -/
-theorem IndexRel.Matches.only {E₁ E₂ R : IndexRel Idx} (h : IndexRel.Matches E₁ E₂ R) (D : Name) :
-    IndexRel.Matches (E₁.only D) (E₂.only D) (R.only D) :=
-  fun D' b c ⟨e, hR⟩ b' c' =>
-    ⟨fun ⟨_, h'⟩ => ⟨e, (h D' b c hR b' c').1 h'⟩, fun ⟨_, h'⟩ => ⟨e, (h D' b c hR b' c').2.1 h'⟩,
-      fun ⟨_, h₁⟩ ⟨_, h₂⟩ => ⟨e, (h D' b c hR b' c').2.2 h₁ h₂⟩⟩
+/-- Relations whose classes match match at the types whose names satisfy `S` only. -/
+theorem IndexRel.Matches.on {E₁ E₂ R : IndexRel Idx} (h : IndexRel.Matches E₁ E₂ R)
+    (S : Name → Prop) : IndexRel.Matches (E₁.on S) (E₂.on S) (R.on S) :=
+  fun D b c ⟨hD, hR⟩ b' c' =>
+    ⟨fun ⟨_, h'⟩ => ⟨hD, (h D b c hR b' c').1 h'⟩, fun ⟨_, h'⟩ => ⟨hD, (h D b c hR b' c').2.1 h'⟩,
+      fun ⟨_, h₁⟩ ⟨_, h₂⟩ => ⟨hD, (h D b c hR b' c').2.2 h₁ h₂⟩⟩
 
 /-- The family that gives an argument what the family `X` gives the arguments that `R` relates to
 it. -/

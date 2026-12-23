@@ -351,6 +351,13 @@ theorem Term.atCtor_rename_weaken {Γ Δ : Scope} (C : Term k Γ) (D : Name) (qs
 The recursor on a new variable, over the new variables of the parameters that vary, gives the
 recursive result of a term of a type of the block. -/
 
+theorem InstanceArgs.toSubst_boundVarying_of_lt {Γ Δ : Scope} (n : Nat)
+    (as : InstanceArgs k Γ (Δ.extend n)) {e : Scope.Entry} (x : Var (Δ.extend n) e)
+    (hx : x.level < Δ.length) : (as.boundVarying n).toSubst x =
+      (as.toSubst x).rename (Ren.liftN e.params.length (Ren.weakenN _)) := by
+  rw [InstanceArgs.boundVarying, ← InstanceArgs.uniform_rename,
+    InstanceArgs.toSubst_uniform_withVarying _ _ x hx, InstanceArgs.toSubst_rename]
+
 theorem InstanceArgs.boundVarying_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (n : Nat)
     (as : InstanceArgs k Δ (Ξ.extend n)) :
     (as.boundVarying n).subst (Subst.liftN _ θ) = (as.subst θ).boundVarying n := by

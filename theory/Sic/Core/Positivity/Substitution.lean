@@ -65,18 +65,22 @@ theorem Var.skip_level_ne {e' : Scope.Entry} : {Γ : Scope} → {e : Scope.Entry
 Two substitutions that give the same abstractions to the variables that occur in a term give it the
 same term, and so do they to a telescope and to arguments. -/
 
-theorem Subst.eq_of_each {β : Type} {Ξ Γ : Scope} (f : Subst k Ξ Γ → β)
-    (P : ∀ {e : Scope.Entry}, Var Γ e → Prop)
-    (hf : ∀ {e : Scope.Entry} (x : Var Γ e) (σ σ' : Subst k Ξ Γ), P x →
+/-- A function of the values `F` of the variables of a scope, which is the same at values that
+differ at one variable that satisfies `P`, is the same at values that differ at such variables. -/
+theorem Var.eq_of_each {β : Type} {Γ : Scope} {F : Scope.Entry → Type}
+    (f : (∀ {e : Scope.Entry}, Var Γ e → F e) → β) (P : ∀ {e : Scope.Entry}, Var Γ e → Prop)
+    (hf : ∀ {e : Scope.Entry} (x : Var Γ e) (σ σ' : ∀ {e : Scope.Entry}, Var Γ e → F e), P x →
       (∀ {e' : Scope.Entry} (y : Var Γ e'), y.level ≠ x.level → σ y = σ' y) → f @σ = f @σ')
-    {σ σ' : Subst k Ξ Γ} (h : ∀ {e : Scope.Entry} (x : Var Γ e), σ x = σ' x ∨ P x) :
+    {σ σ' : ∀ {e : Scope.Entry}, Var Γ e → F e}
+    (h : ∀ {e : Scope.Entry} (x : Var Γ e), σ x = σ' x ∨ P x) :
     f @σ = f @σ' := by
-  let mix : Nat → Subst k Ξ Γ := fun i _ x => if x.level < i then σ x else σ' x
+  let mix : Nat → ∀ {e : Scope.Entry}, Var Γ e → F e :=
+    fun i _ x => if x.level < i then σ x else σ' x
   have hmix : ∀ i, f (mix i) = f @σ' := by
     intro i
     induction i with
     | zero =>
-      have e : @Eq (Subst k Ξ Γ) (mix 0) @σ' :=
+      have e : @Eq (∀ {e : Scope.Entry}, Var Γ e → F e) (mix 0) @σ' :=
         funext fun _ => funext fun x => ite_eq_right (Nat.not_lt_zero _)
       rw [e]
     | succ i ih =>
@@ -84,7 +88,8 @@ theorem Subst.eq_of_each {β : Type} {Ξ Γ : Scope} (f : Subst k Ξ Γ → β)
       by_cases hi : i < Γ.length
       · obtain ⟨e, x, hx⟩ := Var.exists_level Γ i hi
         rcases h x with hσ | hP
-        · have e' : @Eq (Subst k Ξ Γ) (mix (i + 1)) (mix i) := funext fun e' => funext fun y => by
+        · have e' : @Eq (∀ {e : Scope.Entry}, Var Γ e → F e) (mix (i + 1)) (mix i) :=
+              funext fun e' => funext fun y => by
             show (if y.level < i + 1 then σ y else σ' y) = if y.level < i then σ y else σ' y
             by_cases hy : y.level = i
             · have := Var.eq_of_level x y (hx.trans hy.symm)
@@ -100,18 +105,20 @@ theorem Subst.eq_of_each {β : Type} {Ξ Γ : Scope} (f : Subst k Ξ Γ → β)
           by_cases hlt : y.level < i
           · rw [ite_eq_left (by omega), ite_eq_left hlt]
           · rw [ite_eq_right (by omega), ite_eq_right hlt]
-      · have e' : @Eq (Subst k Ξ Γ) (mix (i + 1)) (mix i) := funext fun e' => funext fun y => by
+      · have e' : @Eq (∀ {e : Scope.Entry}, Var Γ e → F e) (mix (i + 1)) (mix i) :=
+            funext fun e' => funext fun y => by
           show (if y.level < i + 1 then σ y else σ' y) = if y.level < i then σ y else σ' y
           have := y.level_lt
           rw [ite_eq_left (by omega), ite_eq_left (by omega)]
         rw [e']
-  have e : @Eq (Subst k Ξ Γ) (mix Γ.length) @σ :=
+  have e : @Eq (∀ {e : Scope.Entry}, Var Γ e → F e) (mix Γ.length) @σ :=
     funext fun _ => funext fun x => ite_eq_left x.level_lt
   rw [← hmix Γ.length, e]
 
 theorem Term.subst_eq_of_avoids {Ξ Γ : Scope} {A : Term k Γ} {σ σ' : Subst k Ξ Γ}
     (h : ∀ {e : Scope.Entry} (x : Var Γ e), σ x = σ' x ∨ A.Avoids x) : A.subst σ = A.subst σ' :=
-  Subst.eq_of_each (fun σ => A.subst σ) (fun x => A.Avoids x)
+  Var.eq_of_each (F := fun e => Term k (Ξ.extend e.params.length)) (fun σ => A.subst σ)
+    (fun x => A.Avoids x)
     (fun x σ σ' ⟨A', hA'⟩ hσ => by
       show A.subst σ = A.subst σ'
       rw [hA', Term.subst_rename_of (θ' := fun y => σ (x.skip y)) (fun _ => rfl),
@@ -121,7 +128,8 @@ theorem Term.subst_eq_of_avoids {Ξ Γ : Scope} {A : Term k Γ} {σ σ' : Subst 
 theorem Telescope.subst_eq_of_avoids {Ξ Γ : Scope} {ps : List Parameter} {Θ : Telescope k Γ ps}
     {σ σ' : Subst k Ξ Γ} (h : ∀ {e : Scope.Entry} (x : Var Γ e), σ x = σ' x ∨ Θ.Avoids x) :
     Θ.subst σ = Θ.subst σ' :=
-  Subst.eq_of_each (fun σ => Θ.subst σ) (fun x => Θ.Avoids x)
+  Var.eq_of_each (F := fun e => Term k (Ξ.extend e.params.length)) (fun σ => Θ.subst σ)
+    (fun x => Θ.Avoids x)
     (fun x σ σ' ⟨Θ', hΘ'⟩ hσ => by
       show Θ.subst σ = Θ.subst σ'
       rw [hΘ', Telescope.subst_rename_of (θ' := fun y => σ (x.skip y)) (fun _ => rfl),
@@ -131,7 +139,8 @@ theorem Telescope.subst_eq_of_avoids {Ξ Γ : Scope} {ps : List Parameter} {Θ :
 theorem Args.subst_eq_of_avoids {Ξ Γ : Scope} {ps : List Parameter} {ts : Args k Γ ps}
     {σ σ' : Subst k Ξ Γ} (h : ∀ {e : Scope.Entry} (x : Var Γ e), σ x = σ' x ∨ ts.Avoids x) :
     ts.subst σ = ts.subst σ' :=
-  Subst.eq_of_each (fun σ => ts.subst σ) (fun x => ts.Avoids x)
+  Var.eq_of_each (F := fun e => Term k (Ξ.extend e.params.length)) (fun σ => ts.subst σ)
+    (fun x => ts.Avoids x)
     (fun x σ σ' ⟨ts', hts'⟩ hσ => by
       show ts.subst σ = ts.subst σ'
       rw [hts', Args.subst_rename_of (θ' := fun y => σ (x.skip y)) (fun _ => rfl),
@@ -176,6 +185,51 @@ theorem Args.Avoids.substLevels {k' : Nat} {Γ : Scope} {e : Scope.Entry} {x : V
     {ps : List Parameter} {ts : Args k Γ ps} (ls' : Fin k → Level k') :
     ts.Avoids x → (ts.substLevels ls').Avoids x
   | ⟨ts', hts'⟩ => ⟨ts'.substLevels ls', by rw [hts', Args.substLevels_rename]⟩
+
+/-! ## Levels of the Strictly Positive Types
+
+A type, arguments, fields or destructors strictly positive in a variable are so at other levels. -/
+
+mutual
+
+theorem Term.Positive.substLevels {marks : Name → Nat → Prop} {k' : Nat}
+    (L : Fin k → Level k') : {Γ : Scope} → {e : Scope.Entry} → {x : Var Γ e} → {A : Term k Γ} →
+      Term.Positive marks x A → Term.Positive marks x (A.substLevels L)
+  | _, _, _, _, .absent h => .absent (h.substLevels L)
+  | _, _, _, _, .var h => by
+    rw [Term.substLevels]
+    exact .var (h.substLevels L)
+  | _, _, _, _, .inst h => by
+    rw [Term.substLevels]
+    exact .inst (InstanceArgs.Positive.substLevels L h)
+
+theorem InstanceArgs.Positive.substLevels {marks : Name → Nat → Prop} {k' : Nat}
+    (L : Fin k → Level k') {head : Nat → Prop} : {Γ Δ : Scope} → {e : Scope.Entry} →
+      {x : Var Γ e} → {as : InstanceArgs k Γ Δ} → InstanceArgs.Positive marks head x as →
+        InstanceArgs.Positive marks head x (as.substLevels L)
+  | _, _, _, _, _, .nil => .nil
+  | _, _, _, _, _, .positive hm has hB =>
+    .positive hm (InstanceArgs.Positive.substLevels L has) (Term.Positive.substLevels L hB)
+  | _, _, _, _, _, .absent has hB =>
+    .absent (InstanceArgs.Positive.substLevels L has) (hB.substLevels L)
+
+end
+
+theorem Telescope.Positive.substLevels {marks : Name → Nat → Prop} {k' : Nat}
+    (L : Fin k → Level k') {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} {ps : List Parameter}
+    {Θ : Telescope k Γ ps} (h : Telescope.Positive marks x Θ) :
+    Telescope.Positive marks x (Θ.substLevels L) := by
+  induction h with
+  | nil => exact .nil
+  | cons hA _ ih => exact .cons (hA.substLevels L) ih
+
+theorem Destructors.Positive.substLevels {marks : Name → Nat → Prop} {k' : Nat}
+    (L : Fin k → Level k') {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} {ns : List Name}
+    {ds : Destructors k Γ ns} (h : Destructors.Positive marks x ds) :
+    Destructors.Positive marks x (ds.substLevels L) := by
+  induction h with
+  | nil => exact .nil
+  | cons hΘ hB _ ih => exact .cons (hΘ.substLevels L) (hB.substLevels L) ih
 
 /-! ## Variables That Occur
 

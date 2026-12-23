@@ -480,7 +480,8 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
       hd.corecCase h hqp hSs hgl hgs hi
     obtain ⟨sig', hrn⟩ := hd.resumedNestCase h hqp c.hi c.hd
     have hat : sig.resumedNestAt D qs ps c.i =
-        c.B.resumedNest (Signature.resumedMaps sig') decl.names ResumedNesting.plain := by
+        c.B.resumedNest (Signature.resumedMaps sig')
+          (ResumedNest.positions decl.names) ResumedNesting.plain := by
       simp only [Signature.resumedNestAt, List.getD_eq_getElem?_getD, hrn, Option.getD_some]
     refine ⟨decl.varyingParams.length, ps''.length, c.ps₁.length, g, c.p, hg, hpg, ?_⟩
     rw [List.headD_drop_map hargs, List.headD_drop_map hrn, ← hat]

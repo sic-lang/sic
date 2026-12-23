@@ -665,6 +665,25 @@ theorem InstanceArgs.LevelEquiv.withVarying {k : Nat} {Γ : Scope} : {Δ : Scope
   | Δ, _ + 1, _, _, .cons _ _, .cons _ _, h, .cons hB hbs =>
     InstanceArgs.LevelEquiv.withVarying (Δ := .var :: Δ) (.snoc (e := .var) h hB) hbs
 
+/-- The arguments `b̄` of the parameters that vary, beside the uniform arguments of two instances
+equal up to the values of their levels, are equal up to these values. -/
+theorem InstanceArgs.LevelEquiv.uniform_withVarying {decl : TypeDeclaration}
+    {as as' : InstanceArgs 0 [] decl.scope} (h : InstanceArgs.LevelEquiv as as')
+    (bs : Args 0 [] decl.varyingParams) :
+    Subst.LevelEquiv ((as.uniform decl.varying).withVarying bs).toSubst
+      ((as'.uniform decl.varying).withVarying bs).toSubst :=
+  (InstanceArgs.LevelEquiv.withVarying (h.split decl.varying).1 (Args.LevelEquiv.refl bs)).toSubst
+
+/-- The arguments that vary of two instances equal up to the values of their levels, beside the
+uniform arguments of `ā`, are equal up to these values. -/
+theorem InstanceArgs.LevelEquiv.withVarying_varying {decl : TypeDeclaration}
+    {as as' : InstanceArgs 0 [] decl.scope} (h : InstanceArgs.LevelEquiv as as')
+    (a : InstanceArgs 0 [] decl.scope) :
+    Subst.LevelEquiv ((a.uniform decl.varying).withVarying (as.varying decl.varying)).toSubst
+      ((a.uniform decl.varying).withVarying (as'.varying decl.varying)).toSubst :=
+  (InstanceArgs.LevelEquiv.withVarying (InstanceArgs.LevelEquiv.refl (a.uniform decl.varying))
+    (h.split decl.varying).2).toSubst
+
 theorem Args.LevelEquiv.snocVarying {k : Nat} {Γ : Scope} : {n : Nat} →
     {bs₁ bs₂ : Args k Γ (List.replicate n ⟨.zero, .zero⟩)} → {t₁ t₂ : Term k Γ} →
       Args.LevelEquiv bs₁ bs₂ → Term.LevelEquiv t₁ t₂ →
@@ -672,6 +691,60 @@ theorem Args.LevelEquiv.snocVarying {k : Nat} {Γ : Scope} : {n : Nat} →
   | 0, .nil, .nil, _, _, .nil, ht => .cons ht .nil
   | _ + 1, .cons _ _, .cons _ _, _, _, .cons hB hbs, ht =>
     .cons hB (Args.LevelEquiv.snocVarying hbs ht)
+
+/-- Arguments equal up to their levels to those with the uniform arguments of others are equal to
+these at each uniform parameter. -/
+theorem InstanceArgs.LevelEquiv.toSubst_of_uniform {k : Nat} {Γ Δ : Scope} {n : Nat}
+    {as as' : InstanceArgs k Γ (Δ.extend n)} {bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)}
+    (h : InstanceArgs.LevelEquiv ((as.uniform n).withVarying bs) as') {e : Scope.Entry}
+    (x : Var (Δ.extend n) e) (hx : x.level < Δ.length) :
+    Term.LevelEquiv (as.toSubst x) (as'.toSubst x) := by
+  rw [← InstanceArgs.toSubst_uniform_withVarying as bs x hx]
+  exact h.toSubst x
+
+theorem InstanceArgs.LevelEquiv.of_toSubst {k : Nat} {Γ : Scope} : {Δ : Scope} →
+    {as as' : InstanceArgs k Γ Δ} →
+      (∀ (e : Scope.Entry) (x : Var Δ e), Term.LevelEquiv (as.toSubst x) (as'.toSubst x)) →
+        InstanceArgs.LevelEquiv as as'
+  | _, .nil, .nil, _ => .nil
+  | _, .snoc _ _, .snoc _ _, h =>
+    .snoc (InstanceArgs.LevelEquiv.of_toSubst fun e x => h e (.succ x)) (h _ .zero)
+
+/-- Arguments equal up to their levels at the uniform parameters where `P` holds, beside arguments
+that vary equal up to their levels, are equal up to them where `P` holds. -/
+theorem InstanceArgs.withVarying_toSubst_levelEquiv {k : Nat} {Γ Δ : Scope} {n : Nat}
+    {as as' : InstanceArgs k Γ (Δ.extend n)} {bs bs' : Args k Γ (List.replicate n ⟨.zero, .zero⟩)}
+    (hbs : Args.LevelEquiv bs bs') {e : Scope.Entry} (x : Var (Δ.extend n) e)
+    (h : x.level < Δ.length → Term.LevelEquiv (as.toSubst x) (as'.toSubst x)) :
+    Term.LevelEquiv (((as.uniform n).withVarying bs).toSubst x)
+      (((as'.uniform n).withVarying bs').toSubst x) := by
+  by_cases hx : x.level < Δ.length
+  · rw [InstanceArgs.toSubst_uniform_withVarying _ _ _ hx,
+      InstanceArgs.toSubst_uniform_withVarying _ _ _ hx]
+    exact h hx
+  · rw [InstanceArgs.toSubst_withVarying_of_le Δ.length (as.uniform n) (as'.uniform n) bs
+      (fun y hy => absurd (Var.level_lt y) (Nat.not_lt.2 hy)) x (Nat.not_lt.1 hx)]
+    exact ((InstanceArgs.LevelEquiv.refl _).withVarying hbs).toSubst x
+
+/-- Arguments equal up to their levels at the parameters that vary have arguments that vary equal
+up to their levels. -/
+theorem InstanceArgs.varying_levelEquiv {k : Nat} {Γ Δ : Scope} {n : Nat}
+    {as as' : InstanceArgs k Γ (Δ.extend n)}
+    (h : ∀ (e : Scope.Entry) (x : Var (Δ.extend n) e), Δ.length ≤ x.level →
+      Term.LevelEquiv (as.toSubst x) (as'.toSubst x)) :
+    Args.LevelEquiv (as.varying n) (as'.varying n) := by
+  have h' : InstanceArgs.LevelEquiv as ((as.uniform n).withVarying (as'.varying n)) :=
+    .of_toSubst fun e x => by
+      by_cases hx : x.level < Δ.length
+      · rw [InstanceArgs.toSubst_uniform_withVarying _ _ _ hx]
+        exact .refl _
+      · rw [InstanceArgs.toSubst_withVarying_of_le Δ.length (as.uniform n) (as'.uniform n)
+          (as'.varying n) (fun y hy => absurd (Var.level_lt y) (Nat.not_lt.2 hy)) x
+          (Nat.not_lt.1 hx), InstanceArgs.withVarying_split]
+        exact h e x (Nat.not_lt.1 hx)
+  have h' := (h'.split n).2
+  rwa [show (((as.uniform n).withVarying (as'.varying n)).split n).2 = as'.varying n from
+    InstanceArgs.varying_withVarying _ _] at h'
 
 theorem InstanceArgs.LevelEquiv.boundVarying {k : Nat} {Γ Δ : Scope} (n : Nat)
     {as₁ as₂ : InstanceArgs k Γ (Δ.extend n)} (h : InstanceArgs.LevelEquiv as₁ as₂) :

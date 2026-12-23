@@ -227,6 +227,12 @@ theorem TypeDeclaration.codata_name_mem_names {decl : TypeDeclaration}
     T.name ∈ decl.names :=
   decl.names_eq ▸ List.mem_append_right _ (List.mem_map_of_mem hT)
 
+theorem Signature.HasDeclaredType.mem_names {sig : Signature} {D : Name} {decl : TypeDeclaration}
+    (h : sig.HasDeclaredType D decl) : D ∈ decl.names := by
+  rcases h.2 with ⟨T, hT, rfl⟩ | ⟨T, hT, rfl⟩
+  · exact TypeDeclaration.name_mem_names hT
+  · exact TypeDeclaration.codata_name_mem_names hT
+
 theorem TypeDeclaration.codataTypes_nodup {decl : TypeDeclaration} (h : decl.names.Nodup) :
     (decl.codataTypes.map (·.name)).Nodup :=
   (List.nodup_append.1 (decl.names_eq ▸ h)).2.1

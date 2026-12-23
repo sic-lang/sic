@@ -8,7 +8,6 @@ import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors
-import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Rules
 import Sic.Core.Soundness.Substitution
@@ -856,7 +855,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
           (fun d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ hr _ hΘe hBe =>
             hvB d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ
               (Term.blockName_eq_none_of_plain ((hpos.nestAt_index _).symm.trans hr)) hΘe hBe)
-          (fun d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ νs hr hΘe hBe _ =>
+          (fun d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ νs hr hΘe hBe _ _ =>
             have hN := (hpos.nestAt_index _).symm.trans hr
             have hbn : B.blockName decl.names = none := by
               cases hb : B.blockName decl.names with

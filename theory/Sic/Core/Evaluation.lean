@@ -69,12 +69,12 @@ The branch of a destructor whose result nests positions below a codata type that
 instance of this type, whose positions the evaluation resumes when they are observed: a new value of
 the heap wraps the value of the branch with the closure, and each observation of it observes the
 value that it wraps by the same destructor, then resumes the result by the resumption of the result
-of this destructor, the result of a recursive destructor by the map of its block again.
+of this destructor, where the map resumes the types of its own block by itself again.
 The branch of a destructor whose result nests positions below a data type that has a map gives an
 instance of this type, whose positions the evaluation resumes at once, since a constructor computes
 nothing when it is read: it rebuilds the constructor into a new one of the same multiplicities and
-requirements, whose fields it resumes, each by the resumption of its field, a recursive field by
-the map of its block again, at the ownership `1` that a field gives its value.
+requirements, whose fields it resumes, each by the resumption of its field, where the map resumes
+the types of its own block by itself again, at the ownership `1` that a field gives its value.
 The value `↯` of an instance stays as it is, since the run never reads it.
 
 [Eriksson, Abel and Danielsson](https://doi.org/10.1145/3828677) run a machine with a heap, an
@@ -263,8 +263,8 @@ inductive EvalResumeFields : Heap → (n : Nat) → List Nat → TargetCorecBran
   /-- No field. -/
   | nil {H : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
       {ks : ResumptionCtors} : EvalResumeFields H n E Ps ks .nil [] [] H
-  /-- The first field, whose resumption unfolds a recursive field into the map of the block, and
-  the others. -/
+  /-- The first field, resumed by its resumption unfolded by the map of the block, and the others.
+  -/
   | cons {H H₁ H₂ : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
       {ks : ResumptionCtors} {ρ : Multiplicity} {ϰ : Resumption} {fs : ResumptionFields}
       {a a' : Nat} {as as' : List Nat}

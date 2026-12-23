@@ -672,8 +672,8 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
     simp only [hSj]
     have hX := Term.resumedNest_plain_isPlain (names := decl.names)
       (Signature.resumedMaps_isPlain sig') c.B
-    generalize hXd : c.B.resumedNest (Signature.resumedMaps sig') decl.names
-      ResumedNesting.plain = X at hX ⊢
+    generalize hXd : c.B.resumedNest (Signature.resumedMaps sig')
+      (ResumedNest.positions decl.names) ResumedNesting.plain = X at hX ⊢
     refine ⟨?_, fun hk => ?_⟩
     rotate_left
     · cases X with

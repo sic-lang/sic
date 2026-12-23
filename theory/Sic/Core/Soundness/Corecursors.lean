@@ -1,14 +1,12 @@
 module
 
-public import Sic.Core.Meaning.Equality.Properties
-public import Sic.Core.Meaning.Levels.Substitution
+public import Sic.Core.Soundness.DeclaredTypes
 public import Sic.Core.Soundness.Signature
 import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Soundness.Closed
-import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Rules
@@ -1164,6 +1162,11 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
           NestPos sig ι Pos .map (.inst νs) (.inst νs)
             ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₁ θ) τ₁))
             ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₂ θ') τ₂))) →
+        (∀ Pos₁ : IndexRel (Term 0 []), ValidEqDestructors₀ sig ι κ names E Pos₁ rs nested
+            (ds.substLevels L) θ θ →
+          NestPos sig ι Pos₁ .map (.inst νs) (.inst νs)
+            ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₁ θ) ts.toSubst))
+            ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₁ θ) ts.toSubst))) →
         ValidEqTerm₀ sig ι ((o₁ d ps).subst ts.toSubst) ((o₂ d ps).subst us.toSubst)
             ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₁ θ) ts.toSubst)) ∨
           ∀ F, NestRel sig ι n (fun m _ => levelRel sig ι m) s (Nest.map R (.inst νs))
@@ -1187,7 +1190,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
   | _, _, .nil, _, _, _, _, _, _, _, h, _, _, _, _, _ => by
     cases h
     trivial
-  | _, _, .cons (d := d) (ps := ps) p q ς Θ B _ ψ ds, rs, _, θ, θ', hm, hrsN, _, h,
+  | _, _, .cons (d := d) (ps := ps) p q ς Θ B κ₁ ψ ds, rs, ns, θ, θ', hm, hrsN, _, h,
       o₁, o₂, hv, hnv, hr => by
     have ih := levelRel_isPer_lt (ι := ι) hd n
     have hI' : ∀ D ∈ names, ∀ B₁ B₂, Pos D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ) :=
@@ -1221,7 +1224,12 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
             (hpos.obsSubst o₁ (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))) ts.toSubst)) :=
       fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos ts us hτ =>
         hv d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos) ts us hτ
-    have hnv' : ∀ (d' : Name) (p' q' ς' : Grade) (ps' : List Parameter) (Ξ' : Scope)
+    have hnv' : (∀ Pos₁ : IndexRel (Term 0 []), ValidEqDestructors₀ sig ι κ names E Pos₁ rs ns
+          ((Destructors.cons (d := d) p q ς Θ B κ₁ ψ ds).substLevels L) θ θ →
+        ValidEqDestructors₀ sig ι κ names E Pos₁ (fun i => rs (i + 1)) (fun i => ns (i + 1))
+          (ds.substLevels L) (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))
+          (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))) →
+        ∀ (d' : Name) (p' q' ς' : Grade) (ps' : List Parameter) (Ξ' : Scope)
         (Θ' : Telescope k' Ξ' ps') (B' : Term k' (Ξ'.extend ps'.length))
         (ψ' : ResultOwnership Grade ps'.length) (hpos : ds.Pos d' p' q' ς' Ξ' Θ' B' ψ')
         (ts us : Args 0 [] ps'),
@@ -1246,6 +1254,16 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
               (hpos.obsSubst o₁ (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))) τ₁))
             ((B'.substLevels L).subst (Subst.append
               (hpos.obsSubst o₂ (Subst.snoc (e := .secondOrder ps ψ) θ' (o₂ d ps))) τ₂))) →
+        (∀ Pos₁ : IndexRel (Term 0 []), ValidEqDestructors₀ sig ι κ names E Pos₁
+            (fun i => rs (i + 1)) (fun i => ns (i + 1)) (ds.substLevels L)
+            (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))
+            (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps)) →
+          NestPos sig ι Pos₁ .map (.inst νs) (.inst νs)
+            ((B'.substLevels L).subst (Subst.append
+              (hpos.obsSubst o₁ (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))) ts.toSubst))
+            ((B'.substLevels L).subst (Subst.append
+              (hpos.obsSubst o₁ (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps)))
+              ts.toSubst))) →
         ValidEqTerm₀ sig ι ((o₁ d' ps').subst ts.toSubst) ((o₂ d' ps').subst us.toSubst)
             ((B'.substLevels L).subst (Subst.append
               (hpos.obsSubst o₁ (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))) ts.toSubst)) ∨
@@ -1254,8 +1272,9 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
                 (hpos.obsSubst o₁ (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))) ts.toSubst))
               F →
             F ((o₁ d' ps').subst ts.toSubst) ((o₂ d' ps').subst us.toSubst) :=
-      fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos ts us hτ =>
-        hnv d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos) ts us hτ
+      fun htail d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos ts us hτ νs hr hΘ hB hP hP₁ =>
+        hnv d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos) ts us hτ νs hr hΘ hB hP
+          fun Pos₁ hm₁ => hP₁ Pos₁ (htail Pos₁ hm₁)
     have hr' : ∀ (d' : Name) (p' q' ς' : Grade) (ps' : List Parameter) (Ξ' : Scope)
         (Θ' : Telescope k' Ξ' ps') (B' : Term k' (Ξ'.extend ps'.length))
         (ψ' : ResultOwnership Grade ps'.length) (hpos : ds.Pos d' p' q' ς' Ξ' Θ' B' ψ')
@@ -1307,8 +1326,20 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
           have htt := hSp.left hts
           obtain ⟨v, hv''⟩ := hB ts htt
           exact (hF ts htt v hv'').validEqTerm hd hv'' (hA ts us hts)
+        have hcond₁ : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append ((Θ.substLevels L).subst θ))
+            τ₁ τ₂ → ValidEqTerm₀ sig ι ((o₁ d ps).subst τ₁) ((o₁ d ps).subst τ₂)
+              ((B.substLevels L).subst (Subst.append θ τ₁)) := fun τ₁ τ₂ hτ => by
+          obtain ⟨ts, rfl⟩ := Subst.exists_args ps @τ₁
+          obtain ⟨us, rfl⟩ := Subst.exists_args ps @τ₂
+          have hts := (hT ts us).2 hτ
+          have htt := hSp.left hts
+          obtain ⟨v, hv''⟩ := hB ts htt
+          exact (hF ts htt v hv'').validEqTerm hd hv'' (hff ts us hts)
         exact ⟨hA, DesRel.of_obsRel hd hn hs hE hPE hR₀ hR₀E hR₀I hRR₀ hI L ds (hds _ _ hcond) hrsN'
-          (hG _ hff) hv' hnv' hr'⟩
+          (hG _ hff) hv' (hnv' fun _ hm₁ => by
+            have hm₁ := hm₁.cons_inv.2
+            simp only [hr0] at hm₁
+            exact hm₁.2 _ _ hcond₁) hr'⟩
     · rename_i D hr0
       obtain ⟨hκ₁, hBP, hds⟩ := hm
       cases h with
@@ -1318,7 +1349,10 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
         subst hrs
         have hT := TelRel.eqSubst_iff_plain hd hΘ
         refine ⟨fun ts us hts => ?_, DesRel.of_obsRel hd hn hs hE hPE hR₀ hR₀E hR₀I hRR₀ hI L ds
-          (hds (o₁ d ps) (o₂ d ps)) hrsN' (hG _) hv' hnv' hr'⟩
+          (hds (o₁ d ps) (o₂ d ps)) hrsN' (hG _) hv' (hnv' fun _ hm₁ => by
+            have hm₁ := hm₁.cons_inv.2
+            simp only [hr0] at hm₁
+            exact hm₁.2.2 _ _) hr'⟩
         refine (hF ts ((TelRel.isPer hd ih (fun _ => .plain) hΘ).left hts) _ _).2 ?_
         exact hr d p q ς ps _ Θ B ψ .here ts us ((hT ts us).1 hts) D hr0
           (congrArg Universe.quality hκ₁) hΘ0 hBP
@@ -1334,13 +1368,19 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
           fun ts h => hr0 ▸ hF ts h
         have hT := TelRel.eqSubst_iff_plain hd hΘ
         refine ⟨fun ts us hts => ?_, DesRel.of_obsRel hd hn hs hE hPE hR₀ hR₀E hR₀I hRR₀ hI L ds
-          (hds (o₁ d ps) (o₂ d ps)) hrsN' (hG _) hv' hnv' hr'⟩
+          (hds (o₁ d ps) (o₂ d ps)) hrsN' (hG _) hv' (hnv' fun _ hm₁ => by
+            have hm₁ := hm₁.cons_inv.2
+            simp only [hr0] at hm₁
+            exact hm₁.2.2 _ _) hr'⟩
         have hτ := (hT ts us).1 hts
         have hBeq := fun τ₁ τ₂ h => (hBn τ₁ τ₂ h).2.2.2 hI'
         have hA := hBeq _ _ hτ
         have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
         rcases hnv d p q ς ps _ Θ B ψ .here ts us hτ νs hr0 hΘ0 hBeq
-            (fun τ₁ τ₂ h => (hBn τ₁ τ₂ h).2.2.1) with he | hF'
+            (fun τ₁ τ₂ h => (hBn τ₁ τ₂ h).2.2.1) (fun _ hm₁ => by
+              have hm₁ := hm₁.cons_inv.2
+              simp only [hr0] at hm₁
+              exact (hm₁.2.1 _ _ ((hT ts ts).1 (hSp.left hts))).2.2.1) with he | hF'
         · obtain ⟨F₀, hF₀, -⟩ := (hBn _ _ hτ).1 R₀ R₀ hR₀I hR₀I hR₀E
           have hagree := NestRel.validEqTerm_of_agree hd hνs hE
             (NestLeaf.agree_of_fieldRel hd hR₀ hR₀E hI) hR₀I (hBn _ _ hτ).1
@@ -1374,7 +1414,7 @@ theorem DesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names : 
     S o₁ o₂ :=
   DesRel.of_obsRel hd rfl rfl hE hPE hR hRE hRI (fun _ _ _ _ h => h) hI L ds hm hrsN h
     (fun d p q ς ps Ξ Θ B ψ hpos ts us hτ _ _ _ _ => hv d p q ς ps Ξ Θ B ψ hpos ts us hτ)
-    (fun d p q ς ps Ξ Θ B ψ hpos ts us hτ _ _ _ _ _ =>
+    (fun d p q ς ps Ξ Θ B ψ hpos ts us hτ _ _ _ _ _ _ =>
       .inl (hv d p q ς ps Ξ Θ B ψ hpos ts us hτ))
     (fun d p q ς ps Ξ Θ B ψ hpos ts us hτ D hD _ _ hP => by
       have hDn : D ∈ names := by
@@ -1390,8 +1430,12 @@ and give a pair of `P` or a proof of the result in a block of propositions, whos
 positions take no step.
 The premise on the observations knows the result type of a destructor that is not recursive to be
 a proposition when the destructor records a sort of propositions, the sort that a recursive
-destructor records to be of the quality of its block, and the results of a recursive destructor at
-equal arguments to be at the positions of the arguments of the corecursors. -/
+destructor records to be of the quality of its block, the results of a recursive destructor at
+equal arguments to be at the positions of the arguments of the corecursors, and those of a nested
+destructor to hold at their positions types that these arguments relate, both between the two
+corecursors and on the side of the first one alone.
+A pair of `P` that an observation gives is at an instance related to the result of the destructor,
+at its arguments or at equal ones. -/
 theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
     (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
@@ -1437,6 +1481,16 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
                 (hpos.obsSubstOf T.name qs ls ps a₁ v) τ₁))
               ((B.substLevels hI.levelSubst).subst (Subst.append
                 (hpos.obsSubstOf T.name qs ls ps a₂ w) τ₂))) →
+          (∀ νs, B.blockNest decl.names = .inst νs →
+            NestPos sig ι (((decl.params hI.inst).atLevels
+                fun i => (hI.levelSubst i).closedValue).positionRel
+              sig ι (fun D => (decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
+                fun i => (hI.levelSubst i).closedValue) decl.varying a₁.toSubst a₁.toSubst)
+              .map (.inst νs) (.inst νs)
+              ((B.substLevels hI.levelSubst).subst (Subst.append
+                (hpos.obsSubstOf T.name qs ls ps a₁ v) ts.toSubst))
+              ((B.substLevels hI.levelSubst).subst (Subst.append
+                (hpos.obsSubstOf T.name qs ls ps a₁ v) ts.toSubst))) →
           ValidEqTerm₀ sig ι (.obs T.name qs ls ps a₁ v d ts.terms)
               (.obs T.name qs ls ps a₂ w d us.terms)
               ((B.substLevels hI.levelSubst).subst (Subst.append
@@ -1445,7 +1499,8 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
               ∃ v' w', ((decl.sort hI.inst).quality = .type →
                   Computesι sig ι (.obs T.name qs ls ps a₁ v d ts.terms) v' ∧
                     Computesι sig ι (.obs T.name qs ls ps a₂ w d us.terms) w') ∧
-                ((∃ a', Term.LevelEquiv (.inst D' qs ls ps a') ((B.substLevels hI.levelSubst).subst
+                ((∃ a', decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) D'
+                    (.inst D' qs ls ps a') ((B.substLevels hI.levelSubst).subst
                     (Subst.append (hpos.obsSubstOf T.name qs ls ps a₁ v) ts.toSubst)) ∧
                   P D' a' v' w') ∨ (decl.sort hI.inst).quality = .prop ∧
                   ValidEqTerm₀ sig ι v' w' ((B.substLevels hI.levelSubst).subst (Subst.append
@@ -1459,7 +1514,8 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
                   A₁ A₂ →
                 (∃ v' w', ((decl.sort hI.inst).quality = .type →
                     Computesι sig ι x v' ∧ Computesι sig ι y w') ∧
-                  ((∃ a', Term.LevelEquiv (.inst D' qs ls ps a') A₁ ∧ P D' a' v' w') ∨
+                  ((∃ a', decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) D'
+                    (.inst D' qs ls ps a') A₁ ∧ P D' a' v' w') ∨
                     (decl.sort hI.inst).quality = .prop ∧ ValidEqTerm₀ sig ι v' w' A₁)) ∨
                   ValidEqTerm₀ sig ι x y A₁ → R D' A₁ x y) →
               ∀ F, NestRel sig ι hI.sort.level.closedValue
@@ -1511,6 +1567,14 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
                 (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ v) τ₁))
               ((B.substLevels Lρ).subst
                 (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₂ w) τ₂))) →
+          (∀ νs, B.blockNest decl.names = .inst νs →
+            NestPos sig ι (((decl.params I).atLevels ρ).positionRel sig ι
+                (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ)
+                decl.varying a₁.toSubst a₁.toSubst) .map (.inst νs) (.inst νs)
+              ((B.substLevels Lρ).subst
+                (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ v) ts.toSubst))
+              ((B.substLevels Lρ).subst
+                (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ v) ts.toSubst))) →
           ValidEqTerm₀ sig ι (((v.observation T'.name qs ls ps a₁) d ps').subst ts.toSubst)
               (((w.observation T'.name qs ls ps a₂) d ps').subst us.toSubst)
               ((B.substLevels Lρ).subst (Subst.append
@@ -1521,7 +1585,8 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
                     ts.toSubst) v' ∧
                   Computesι sig ι (((w.observation T'.name qs ls ps a₂) d ps').subst
                     us.toSubst) w') ∧
-                ((∃ a', Term.LevelEquiv (.inst D' qs ls ps a') ((B.substLevels Lρ).subst
+                ((∃ a', decl.instanceRel sig ι I ρ D' (.inst D' qs ls ps a')
+                    ((B.substLevels Lρ).subst
                     (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ v) ts.toSubst)) ∧
                   P D' a' v' w') ∨ (decl.sort I).quality = .prop ∧
                   ValidEqTerm₀ sig ι v' w' ((B.substLevels Lρ).subst (Subst.append
@@ -1534,7 +1599,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
                   decl.varying a₁.toSubst a₂.toSubst D' A₁ A₂ →
                 (∃ v' w', ((decl.sort I).quality = .type →
                     Computesι sig ι x v' ∧ Computesι sig ι y w') ∧
-                  ((∃ a', Term.LevelEquiv (.inst D' qs ls ps a') A₁ ∧ P D' a' v' w') ∨
+                  ((∃ a', decl.instanceRel sig ι I ρ D' (.inst D' qs ls ps a') A₁ ∧ P D' a' v' w') ∨
                     (decl.sort I).quality = .prop ∧ ValidEqTerm₀ sig ι v' w' A₁)) ∨
                   ValidEqTerm₀ sig ι x y A₁ → R D' A₁ x y) →
               ∀ F, NestRel sig ι (decl.sortAt I L).level.closedValue
@@ -1546,7 +1611,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
       fun T' hT' a₁ v w h => by
     obtain ⟨a₂, r₁, r₂, ss₁, ss₂, Ss₁, Ss₂, gs₁, gs₂, has, hv₁, hw₂, hob⟩ := hP T' hT' a₁ v w h
     refine ⟨a₂, r₁, r₂, ss₁, ss₂, Ss₁, Ss₂, gs₁, gs₂, has, hv₁, hw₂,
-      fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ hcp hrq hri hnp => ?_⟩
+      fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ hcp hrq hri hnp hnp₁ => ?_⟩
     rw [Term.observation_subst_args, Term.observation_subst_args]
     have hri' := fun D' hD' τ₁ τ₂ hτ₁₂ => Context.positionRel_levelEquiv
       (hri D' hD' τ₁ τ₂ ((EqSubst.substLevels_iff_atLevels L Θ (Subst.LevelEquiv.refl _)).1 hτ₁₂))
@@ -1555,19 +1620,24 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
     have hτ' := (EqSubst.substLevels_iff_atLevels L Θ (Subst.LevelEquiv.refl _)).2 hτ
     have hcp' := fun hn hq => (hcp hn hq).levelEquiv hd
       (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _)).symm
+    have hnp₁' := fun νs hN => NestPos.levelEquiv
+      (by intro _ _ _ _ _ h h₁ h₂; exact Context.positionRel_levelEquiv h h₁ h₂)
+      (hnp₁ νs hN)
+      (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _)).symm
+      (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _)).symm
     have hnp' := fun νs hN τ₁ τ₂ hτ₁₂ => NestPos.levelEquiv
       (by intro _ _ _ _ _ h h₁ h₂; exact Context.positionRel_levelEquiv h h₁ h₂)
       (hnp νs hN τ₁ τ₂ ((EqSubst.substLevels_iff_atLevels L Θ (Subst.LevelEquiv.refl _)).1 hτ₁₂))
       (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _)).symm
       (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _)).symm
-    exact (hob d p q ς ps' Ξ Θ B ψ hpos ts us hτ' hcp' hrq hri' hnp').imp
+    exact (hob d p q ς ps' Ξ Θ B ψ hpos ts us hτ' hcp' hrq hri' hnp' hnp₁').imp
       (fun he => he.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
         (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _)))
       fun h => by
         rcases h with ⟨D', hD', v', w', hc, hp⟩ | ⟨νs, hN, hF⟩
         · exact .inl ⟨D', hD', v', w', hc, hp.imp
-            (fun ⟨a', he, hp⟩ => ⟨a', he.trans (Term.closedValues_levelEquiv L B
-              (Subst.LevelEquiv.refl _)), hp⟩)
+            (fun ⟨a', ⟨τ₁, τ₂, hτ, h₁, h₂⟩, hp⟩ => ⟨a', ⟨τ₁, τ₂, hτ, h₁, h₂.trans
+              (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _))⟩, hp⟩)
             fun ⟨hq, he⟩ => ⟨hq, he.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
               (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _))⟩⟩
         · exact .inr ⟨νs, hN, fun R hRl hRP F hF' => hF R hRl hRP F
@@ -1584,12 +1654,6 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
       EqSubst sig ι ((decl.params I).substLevels L) a₁.toSubst a₂.toSubst →
       decl.instanceRel sig ι I ρ D' (.inst D' qs ls ps a₁) (.inst D' qs ls ps a₁) :=
     fun D' _ _ has => (hE.isPer D').left (decl.instanceRel_inst hI D' has)
-  have hpar : ∀ D' a' v' w', (∃ T'' ∈ decl.codataTypes, T''.name = D') → P D' a' v' w' →
-      ∃ a'₂ : InstanceArgs 0 [] decl.scope,
-        EqSubst sig ι ((decl.params I).substLevels L) a'.toSubst a'₂.toSubst := by
-    rintro D' a' v' w' ⟨T'', hT'', rfl⟩ h
-    obtain ⟨a'₂, -, -, -, -, -, -, -, -, has, -⟩ := hP T'' hT'' a' v' w' h
-    exact ⟨a'₂, has⟩
   obtain ⟨a₂, r₁, r₂, ss₁, ss₂, Ss₁, Ss₂, gs₁, gs₂, has, rfl, rfl, -⟩ := hP T hT a v w hvw
   have hinst : ValidEqTerm₀ sig ι (.inst T.name qs ls ps a) (.inst T.name qs ls ps a₂)
       (.sort hI.sort) :=
@@ -1635,6 +1699,8 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
       obtain ⟨a₂, r₁, r₂, ss₁, ss₂, Ss₁, Ss₂, gs₁, gs₂, has, rfl, rfl, hob⟩ :=
         pair_obs T' hT' a₁ v₀ w₀ hab
       have hDs := hv.destructorsAtClosedLevels hI hadm has
+      have hDs₁ := hv.destructorsAtClosedLevels hI hadm
+        ((decl.eqArgs_isPer hI (hv.params I hadm _)).left has)
       refine ⟨_, _, ⟨r₁, qs, ls, ps, _, a₁, ss₁, Ss₁, gs₁, rfl, rfl⟩,
         ⟨r₂, qs, ls, ps, _, a₂, ss₂, Ss₂, gs₂, rfl, rfl⟩, ?_⟩
       refine DesRel.of_obsRel hd (decl.sort_atLevels_closedValue hI).symm rfl
@@ -1654,12 +1720,13 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
           have hbn := Term.blockName_eq_none_of_plain hN
           (hob d p q ς ps' Ξ Θ B ψ hpos ts us hτ (fun _ => hcp)
             (fun _ hD' => nomatch hbn.symm.trans hD') (fun _ hD' => nomatch hbn.symm.trans hD')
+            (fun _ hN' => nomatch hN.symm.trans hN')
             (fun _ hN' => nomatch hN.symm.trans hN')).resolve_right
             fun h => by
               rcases h with ⟨_, hD', -⟩ | ⟨_, hN', -⟩
               · exact nomatch hbn.symm.trans hD'
               · exact nomatch hN.symm.trans hN')
-        (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ νs hr _ hBs hNP =>
+        (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ νs hr _ hBs hNP hNP₁ =>
           have hN := (hpos.nestAt_index _).symm.trans hr
           have hbn : B.blockName decl.names = none := by
             cases hb : B.blockName decl.names with
@@ -1668,7 +1735,10 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
           (hob d p q ς ps' Ξ Θ B ψ hpos ts us hτ
             (fun _ hq => (hBs ts.toSubst us.toSubst hτ).computesToProp hq)
             (fun _ hD' => nomatch hbn.symm.trans hD') (fun _ hD' => nomatch hbn.symm.trans hD')
-            (fun _ hN' => by cases Nest.inst.inj (hN.symm.trans hN'); exact hNP)).imp_right
+            (fun _ hN' => by cases Nest.inst.inj (hN.symm.trans hN'); exact hNP)
+            (fun _ hN' => by
+              cases Nest.inst.inj (hN.symm.trans hN')
+              exact hNP₁ _ (hDs₁ T' hT'))).imp_right
             fun h => by
               rcases h with ⟨_, hD', -⟩ | ⟨_, hN', hF⟩
               · exact nomatch hbn.symm.trans hD'
@@ -1678,10 +1748,9 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
                     obtain ⟨T'', hT'', rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT' hD'
                     intro A' hA'
                     rcases hxy with ⟨v', w', hc, ⟨a', hle, hPx⟩ | ⟨hq, -⟩⟩ | he
-                    · obtain ⟨_, has'⟩ := hpar _ a' v' w' ⟨T'', hT'', rfl⟩ hPx
-                      obtain ⟨hv', hw'⟩ := hc hs
+                    · obtain ⟨hv', hw'⟩ := hc hs
                       exact ⟨v', w', hv', hw', .inr ⟨⟨T'', hT'', rfl⟩, a',
-                        hE.levelEquiv _ _ _ _ (hA _ has') (hle.trans hA'), hPx⟩⟩
+                        hE.levelEquiv _ _ _ _ hle hA', hPx⟩⟩
                     · exact nomatch hs.symm.trans hq
                     · obtain ⟨ls₁, -, b₁, -, e₁, -, hls₁, -, -, -, -⟩ :=
                         decl.positionRel_inv_args hI (hv.params I hadm _) hPos
@@ -1702,6 +1771,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
             rw [← hpos.recursionAt_index, hD'] at hD''
             cases hD''
             exact hBP)
+          (fun _ hn => by rw [← hpos.nestAt_index, hD₀] at hn; cases hn)
           (fun _ hn => by rw [← hpos.nestAt_index, hD₀] at hn; cases hn) with
         he | ⟨D'', hD'', v', w', hc, hP'⟩ | ⟨_, hn, -⟩
       · have hBts := hBP ts.toSubst us.toSubst hτ
@@ -1721,10 +1791,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
         cases hD''
         obtain ⟨hv', hw'⟩ := hc hs
         rcases hP' with ⟨a', hle, hP'⟩ | ⟨hq, -⟩
-        · have hT'' := hrec hT' hD'
-          obtain ⟨_, has'⟩ := hpar D' a' v' w' hT'' hP'
-          exact ⟨v', w', hv', hw', .inr ⟨hT'', a',
-            hE.levelEquiv _ _ _ _ (hA D' has') (hle.trans hA'), hP'⟩⟩
+        · exact ⟨v', w', hv', hw', .inr ⟨hrec hT' hD', a', hE.levelEquiv _ _ _ _ hle hA', hP'⟩⟩
         · exact nomatch hs.symm.trans hq
       · rw [← hpos.nestAt_index, hD₀] at hn
         cases hn
@@ -1769,6 +1836,8 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
       obtain ⟨a₂, r₁, r₂, ss₁, ss₂, Ss₁, Ss₂, gs₁, gs₂, has, rfl, rfl, hob⟩ :=
         pair_obs T' hT' a₁ v₀ w₀ hab
       have hDs := hv.destructorsAtClosedLevels hI hadm has
+      have hDs₁ := hv.destructorsAtClosedLevels hI hadm
+        ((decl.eqArgs_isPer hI (hv.params I hadm _)).left has)
       have hDS := DesRel.atLevels_of_substLevels hd (fun _ => Nest.map_rel₃
         (fun D' _ _ hB => BlockTruths.leaf_levelEquiv _ D' hB) _)
         (hS _ hXr T' hT' ls hI a₁ (hA T'.name has))
@@ -1786,12 +1855,13 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
           have hbn := Term.blockName_eq_none_of_plain hN
           (hob d p q ς ps' Ξ Θ B ψ hpos ts us hτ (fun _ => hcp)
             (fun _ hD' => nomatch hbn.symm.trans hD') (fun _ hD' => nomatch hbn.symm.trans hD')
+            (fun _ hN' => nomatch hN.symm.trans hN')
             (fun _ hN' => nomatch hN.symm.trans hN')).resolve_right
             fun h => by
               rcases h with ⟨_, hD', -⟩ | ⟨_, hN', -⟩
               · exact nomatch hbn.symm.trans hD'
               · exact nomatch hN.symm.trans hN')
-        (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ νs hr _ hBs hNP =>
+        (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ νs hr _ hBs hNP hNP₁ =>
           have hN := (hpos.nestAt_index _).symm.trans hr
           have hbn : B.blockName decl.names = none := by
             cases hb : B.blockName decl.names with
@@ -1800,7 +1870,10 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
           (hob d p q ς ps' Ξ Θ B ψ hpos ts us hτ
             (fun _ hq => (hBs ts.toSubst us.toSubst hτ).computesToProp hq)
             (fun _ hD' => nomatch hbn.symm.trans hD') (fun _ hD' => nomatch hbn.symm.trans hD')
-            (fun _ hN' => by cases Nest.inst.inj (hN.symm.trans hN'); exact hNP)).imp_right
+            (fun _ hN' => by cases Nest.inst.inj (hN.symm.trans hN'); exact hNP)
+            (fun _ hN' => by
+              cases Nest.inst.inj (hN.symm.trans hN')
+              exact hNP₁ _ (hDs₁ T' hT'))).imp_right
             fun h => by
               rcases h with ⟨_, hD', -⟩ | ⟨_, hN', hF⟩
               · exact nomatch hbn.symm.trans hD'
@@ -1810,9 +1883,8 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
                     obtain ⟨T'', hT'', rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT' hD'
                     intro A' hA'
                     rcases hxy with ⟨v', w', -, ⟨a', hle, hPx⟩ | ⟨-, he⟩⟩ | he
-                    · obtain ⟨_, has'⟩ := hpar _ a' v' w' ⟨T'', hT'', rfl⟩ hPx
-                      exact .inr ⟨⟨T'', hT'', rfl⟩, a',
-                        hE.levelEquiv _ _ _ _ (hA _ has') (hle.trans hA'), v', w', hPx⟩
+                    · exact .inr ⟨⟨T'', hT'', rfl⟩, a',
+                        hE.levelEquiv _ _ _ _ hle hA', v', w', hPx⟩
                     all_goals
                       obtain ⟨ls₁, -, b₁, -, e₁, -, hls₁, -, -, -, -⟩ :=
                         decl.positionRel_inv_args hI (hv.params I hadm _) hPos
@@ -1846,6 +1918,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
                 rw [← hpos.recursionAt_index, hD'] at hD''
                 cases hD''
                 exact hBP)
+              (fun _ hn => by rw [← hpos.nestAt_index, hD₀] at hn; cases hn)
               (fun _ hn => by rw [← hpos.nestAt_index, hD₀] at hn; cases hn) with
             he | ⟨D'', hD'', v', w', -, ⟨a', hle, hP'⟩ | ⟨-, he⟩⟩ | ⟨_, hn, -⟩
           · rw [Destructors.Pos.obsSubstOf_def, e₁] at he
@@ -1853,9 +1926,8 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
           · rw [← hpos.recursionAt_index, hD'] at hD''
             cases hD''
             have hT'' := hrec hT' hD'
-            obtain ⟨_, has'⟩ := hpar D' a' v' w' hT'' hP'
             rw [Destructors.Pos.obsSubstOf_def, e₁] at hle
-            exact .inr ⟨hT'', a', hE.levelEquiv _ _ _ _ (hA D' has') (hle.trans hA'), v', w',
+            exact .inr ⟨hT'', a', hE.levelEquiv _ _ _ _ hle hA', v', w',
               hP'⟩
           · rw [Destructors.Pos.obsSubstOf_def, e₁] at he
             exact .inl (hlift he)
@@ -1897,17 +1969,6 @@ theorem Term.LevelEquiv.inst_varying {k : Nat} {Γ Δ Δ' : Scope} {n : Nat} {D 
   cases Scope.extend_inj n hΔ
   cases eq_of_heq has
   exact (ha.symm.split n).2
-
-/-- Closed arguments equal up to their levels give substitutions equal up to their levels. -/
-theorem Args.LevelEquiv.toSubst {k : Nat} :
-    {ps : List Parameter} → {ts₁ ts₂ : Args k [] ps} →
-      Args.LevelEquiv ts₁ ts₂ → Subst.LevelEquiv ts₁.toSubst ts₂.toSubst
-  | [], .nil, .nil, _ => fun x => nomatch x
-  | _ :: _, .cons _ _, .cons _ _, h => by
-    cases h with
-    | cons h hs =>
-      exact Subst.LevelEquiv.append
-        (fun {_} x => by cases x with | zero => exact h | succ y => cases y) hs.toSubst
 
 theorem Destructors.Pos.obsSubstOf_corecAt {k' : Nat} {Γ Δ : Scope} {d : Name} {p q ς : Grade}
     {ps₁ : List Parameter} {ns : List Name} {ds : Destructors k' Δ ns} {Ξ : Scope}
@@ -1960,7 +2021,7 @@ theorem Red.beta_corec (hd : sig.Distinct) {Γ : Scope} {decl : TypeDeclaration}
     (hw : Term.Resumed (sig.interpret ι) decl.names r qs ls ps
       hI.sort
       (ψ.constant.getD .unrestrictedUnrestricted) (Ss.subst σ) (gs.subst σ)
-      (B.blockNest decl.names)
+      ((B.blockNest decl.names).map .corec)
       ((B.substLevels hI.levelSubst).subst (Subst.append
         (hpos.obsSubstOf T.name qs ls ps a
           (.corec r T.name qs ls ps a ss.terms (Ss.subst σ) (gs.subst σ)))

@@ -7,7 +7,6 @@ import Sic.Core.RunTime.Relation.Computation
 import Sic.Core.RunTime.Relation.Levels
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Rules
-import Sic.Core.Typing.Lifting
 import Sic.Core.Typing.Presuppositions
 
 /-!
@@ -110,7 +109,7 @@ theorem WfSig.realizes {ι : Interpretation} {P : Program} {sigM : Signature}
         cases hu with
         | constantDefinition _ hus =>
         rename_i d _ _
-        have hent := WfSig.validEntries hι hwM.distinct hwM.liftsInOrder sig hw
+        have hent := WfSig.validEntries hι hwM sig hw
           ((List.suffix_cons _ sig).trans hs)
         have hf := (fundamentalIn.hasType (hΓ := Scope.FirstOrder.nil) hwM
           (hwM.validEntries_self hι) hent hrest
@@ -134,7 +133,7 @@ theorem WfSig.realizes {ι : Interpretation} {P : Program} {sigM : Signature}
           rw [hσ₀, Signature.instanceType, Term.subst_weakenClosed]
           cases hq : (d.sort hqp.inst).quality
           case prop =>
-            have hAv := soundnessIn.hasType hwM.distinct hwM.liftsInOrder hent (hA hqp.inst)
+            have hAv := soundnessIn.hasType hwM hent (hA hqp.inst)
             obtain ⟨v, hv, hp⟩ :=
               ValidTerm₀.computesToProp_substLevels (fun ρ => (hAv ρ).empty) hq (ls.getFin hl)
             exact ⟨v, hv, .inl hp⟩

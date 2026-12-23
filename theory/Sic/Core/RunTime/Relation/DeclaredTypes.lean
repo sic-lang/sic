@@ -407,6 +407,30 @@ theorem ValidTypeDeclaration.runBlockRel_runsAs (hd : sig.Distinct) {decl : Type
   have hR := RunFieldRel.univ hU
   exact ⟨hR.runsAs hc, hR.of_runsAs hd hc⟩
 
+/-- The terms of the fields without position that the relation of run time relates to addresses are
+equal to themselves at their fields. -/
+theorem RunTelRel.eqSubst_of_plain (hd : sig.Distinct) {n : Nat} :
+    {ps : List Parameter} → {Θ : Telescope 0 [] ps} → {rs : Nat → Nest RunNestLeaf} →
+      {S : RunFieldsRel} → RunTelRel sig ι P n (fun m _ => levelRel sig ι m) rs Θ S →
+      (∀ i, rs i = .plain) → {H : Heap} → {ts : Terms 0 []} → {bs : List Nat} → S H ts bs →
+      ∃ us : Args 0 [] ps, ts = us.terms ∧
+        EqSubst sig ι (Context.empty.append Θ) us.toSubst us.toSubst
+  | _, _, _, _, .nil, _, _, ts, bs, h => by
+    cases ts <;> cases bs <;>
+      first | exact ⟨.nil, rfl, (EqSubst.empty_iff _ _).2 trivial⟩ | exact h.elim
+  | _, _, _, _, .cons hA hF _ _ hG _, hrs, _, ts, bs, h => by
+    cases ts with
+    | nil => exact h.elim
+    | cons t ts =>
+    cases bs with
+    | nil => exact h.elim
+    | cons b bs =>
+    obtain ⟨us, rfl, hus⟩ :=
+      RunTelRel.eqSubst_of_plain hd (hG t h.1.1) (fun i => hrs (i + 1)) h.2
+    exact ⟨.cons t us, rfl, EqSubst.args_cons_iff.2
+      ⟨(NestRel.plain_validEqTerm_iff hd (.plain hA hF) t t).1 h.1.1, hus⟩⟩
+  | _, _, _, _, .nested hrs' .., hrs, _, _, _, _ => absurd (hrs 0) hrs'
+
 theorem RunsAs.ctor_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasDataType D decl T)
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -415,7 +439,6 @@ theorem RunsAs.ctor_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     (hnr : ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors, ∀ i,
       (c.fields hI.inst).nestAt decl.names i = .plain)
     {as : InstanceArgs 0 [] decl.scope} {H : Heap} {t : Term 0 []} {a : Nat}
-    (htv : ValidTerm₀ sig ι t (.inst D qs ls ps as))
     (ht : RunsAs sig ι P H t a (.inst D qs ls ps as)) :
     ∃ T' ∈ decl.dataTypes, T'.name = D ∧ ∃ con ∈ T'.constructors,
       ∃ (ts : Args 0 [] (con.params hI.inst)) (i : Nat) (bs : List Nat),
@@ -429,13 +452,6 @@ theorem RunsAs.ctor_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           ts.toSubst ts.toSubst ∧
         RunsAsArgs sig ι P H (Parameter.grades (con.params hI.inst)) ts bs
           (con.fieldsAt hI.inst hI.levelSubst as) := by
-  obtain ⟨T', hT', hn, con, hc, ts, ts₂, ⟨qs', ls', ps', Δ', as', hct⟩,
-    ⟨qs₂, ls₂, ps₂, Δ₂, as₂, hct₂⟩, hts⟩ := ValidEqTerm₀.ctor_inv h hI hs hnr htv
-  have he : ts.terms = ts₂.terms := by
-    have e := Computesι.det hd hct hct₂
-    injection e
-  have e₀ := Args.terms_inj he
-  subst e₀
   have hw : Computesι sig ι (.inst D qs ls ps as) (.inst D qs ls ps as) :=
     (Whnf.inst ..).computes
   obtain ⟨v, hcv, hor⟩ := ht
@@ -447,22 +463,18 @@ theorem RunsAs.ctor_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       exact nomatch hs.symm.trans hs'
     | codata hc' _ hv' => exact (hd.inst_data_codata h hc' hv').elim
   obtain ⟨n, E, S, hE, hv₀, hS, hb, hm, rfl⟩ := HasRun.data hd h hI.toAsMany hR hs
-  cases Computesι.det hd htw hct
-  obtain ⟨T'', hT'', hn'', c, hc', i, fs, bs, hIs, hi, ha, hSc⟩ :=
+  obtain ⟨T', hT', rfl, c, hc, i, fs, bs, ⟨_, _, _, _, _, rfl⟩, hi, ha, hSc⟩ :=
     DataType.runBlockRel_inv hE.isPer hm hb hv₀ hrel
-  have e₁ : T'' = T' := List.eq_of_nodup_map (TypeDeclaration.dataTypes_nodup (hd.nodup h.1))
-    hT'' hT' (hn''.trans hn.symm)
-  subst e₁
-  obtain ⟨-, hcn, rfl⟩ := hIs.inj ⟨_, _, _, _, _, rfl⟩
-  have e₂ : c = con := List.eq_of_nodup_map (hd.constructors_nodup ⟨h.1, hT', hn⟩) hc' hc hcn
-  subst e₂
-  subst hn
-  exact ⟨T'', hT', rfl, c, hc, ts, i, bs, ⟨_, _, _, _, _, hct⟩, hi, ha, hts,
-    RunsAsArgs.of_runTelRel (hS _ Family.lfp_respects T'' hT' c hc ls hI as hv₀)
+  have hS' := hS (Family.lfp E (DataType.runBlockStep sig hI.inst decl.dataTypes S))
+    Family.lfp_respects T' hT' c hc ls hI as hv₀
+  obtain ⟨ts, rfl, hts⟩ := RunTelRel.eqSubst_of_plain hd hS'
+    (fun j => by rw [hnr T' hT' c hc j]; rfl) hSc
+  exact ⟨T', hT', rfl, c, hc, ts, i, bs, ⟨_, _, _, _, _, htw⟩, hi, ha, hts,
+    RunsAsArgs.of_runTelRel hS'
       (Telescope.nestHeads_of_not _ fun j ⟨_, h⟩ => by
-        rw [hnr T'' hT' c hc j] at h
+        rw [hnr T' hT' c hc j] at h
         exact nomatch h)
-      (fun j => by rw [hnr T'' hT' c hc j]; exact .plain) _
+      (fun j => by rw [hnr T' hT' c hc j]; exact .plain) _
       (fun _ _ hI' hgl => (Parameter.grades_of_getElem? hI') ▸ hgl) ts hts bs hSc⟩
 
 /-- The rule `(c)` at run time, for closed terms. -/

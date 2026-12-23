@@ -13,6 +13,8 @@ renamed under it.
 A variable of a scope keeps its nesting under new variables, which have no position.
 A type keeps its nesting when levels replace its level variables, since the nesting does not read
 the levels, and so do the variables of the scope of a destructor.
+A function on the objects of the nestings of the variables and of the marks maps those of the
+nesting of a type.
 
 ADE have no declared types, and no nesting.
 -/
@@ -188,6 +190,14 @@ theorem Telescope.nestInAt_substLevels {k' : Nat} (mark : Name → Option α)
     (Θ : Telescope k Γ ps) : (Θ.substLevels ls').nestInAt mark @ν = Θ.nestInAt mark @ν :=
   funext fun i => by rw [Telescope.nestInAt, Telescope.nestInAt, Telescope.nestIn_substLevels]
 
+theorem Telescope.nest_substLevels {k k' : Nat} (names : List Name) (L : Fin k → Level k') :
+    {Γ : Scope} → {ps : List Parameter} → (Θ : Telescope k Γ ps) →
+      (Θ.substLevels L).nest names = Θ.nest names
+  | _, [], .nil => rfl
+  | _, _ :: _, .cons _ _ A Θ => by
+    rw [Telescope.substLevels, Telescope.nest, Telescope.nest, Term.blockNest,
+      Term.nest_substLevels, ← Term.blockNest, Telescope.nest_substLevels names L Θ]
+
 theorem Destructors.Pos.nesting_substLevels {k' : Nat} (L : Fin k → Level k') {d : Name}
     {p q ς : Grading.Grade} {ps : List Parameter} :
     {Γ : Scope} → {nms : List Name} → {ds : Destructors k Γ nms} → {Ξ : Scope} →
@@ -288,30 +298,56 @@ theorem Nest.ofArgs_map {β : Type} (f : α → β) (ns : List (Nest α)) :
   rw [hall]
   split <;> rfl
 
+mutual
+
+theorem Nest.map_map {β γ : Type} (g : α → β) (f : β → γ) : (n : Nest α) →
+    (n.map g).map f = n.map fun a => f (g a)
+  | .plain => rfl
+  | .direct _ => rfl
+  | .inst ns => congrArg Nest.inst (Nest.mapList_map g f ns)
+
+theorem Nest.mapList_map {β γ : Type} (g : α → β) (f : β → γ) : (ns : List (Nest α)) →
+    Nest.mapList f (Nest.mapList g ns) = Nest.mapList (fun a => f (g a)) ns
+  | [] => rfl
+  | n :: ns => by
+    rw [Nest.mapList, Nest.mapList, Nest.mapList, Nest.map_map g f n, Nest.mapList_map g f ns]
+
+end
+
 theorem Nesting.lift_map {β : Type} (f : α → β) {Γ : Scope} {e₀ : Scope.Entry} {ν : Nesting α Γ}
     {ν' : Nesting β Γ} (h : ∀ (e : Scope.Entry) (x : Var Γ e), (ν x).map f = ν' x) :
     ∀ (e : Scope.Entry) (x : Var (e₀ :: Γ) e),
       (Nesting.lift @ν x).map f = Nesting.lift @ν' x :=
-  fun _ x =>
-    match x with
-    | .zero => rfl
-    | .succ x => h _ x
+  Nesting.lift_apply (s := (·.map f)) rfl h
 
-theorem Nesting.liftN_map {β : Type} (f : α → β) :
-    {Γ : Scope} → (n : Nat) → {ν : Nesting α Γ} → {ν' : Nesting β Γ} →
-      (∀ (e : Scope.Entry) (x : Var Γ e), (ν x).map f = ν' x) →
-      ∀ (e : Scope.Entry) (x : Var (Γ.extend n) e),
-        (Nesting.liftN n @ν x).map f = Nesting.liftN n @ν' x
-  | _, 0, _, _, h => h
-  | _, n + 1, _, _, h => Nesting.liftN_map f n (Nesting.lift_map f h)
+theorem Nesting.liftN_map {β : Type} (f : α → β) {Γ : Scope} (n : Nat) {ν : Nesting α Γ}
+    {ν' : Nesting β Γ} (h : ∀ (e : Scope.Entry) (x : Var Γ e), (ν x).map f = ν' x) :
+    ∀ (e : Scope.Entry) (x : Var (Γ.extend n) e),
+      (Nesting.liftN n @ν x).map f = Nesting.liftN n @ν' x :=
+  Nesting.liftN_apply (s := (·.map f)) rfl n h
+
+/-- The nestings under a new entry, mapped by `f`, are the mapped nestings under it. -/
+theorem Nesting.map_lift {β : Type} (f : α → β) {Γ : Scope} {e₀ : Scope.Entry} (ν : Nesting α Γ) :
+    @Nesting.map _ _ (e₀ :: Γ) f (Nesting.lift @ν) = @Nesting.lift _ _ e₀ (Nesting.map f @ν) :=
+  funext fun _ => funext fun x => Nesting.lift_map f (fun _ _ => rfl) _ x
+
+/-- The nestings under `n` new variables, mapped by `f`, are the mapped nestings under them. -/
+theorem Nesting.map_liftN {β : Type} (f : α → β) {Γ : Scope} (n : Nat) (ν : Nesting α Γ) :
+    @Nesting.map _ _ (Γ.extend n) f (Nesting.liftN n @ν) =
+      @Nesting.liftN _ _ n (Nesting.map f @ν) :=
+  funext fun _ => funext fun x => Nesting.liftN_map f n (fun _ _ => rfl) _ x
+
+theorem Nest.marks_map {β : Type} (names : List Name) (f : α → β) (g : Name → α) :
+    (fun D => (Nest.marks names g D).map f) = Nest.marks names fun D => f (g D) :=
+  funext fun D => by
+    unfold Nest.marks
+    split <;> rfl
 
 /-- The marks of a block that give each type its name, mapped by `f`, are the marks that give each
 type its image by `f`. -/
 theorem Nest.marks_id_map {β : Type} (names : List Name) (f : Name → β) :
     (fun D => (Nest.marks names id D).map f) = Nest.marks names f :=
-  funext fun D => by
-    unfold Nest.marks
-    split <;> rfl
+  Nest.marks_map names f id
 
 mutual
 
@@ -346,6 +382,59 @@ theorem InstanceArgs.nest_map {β : Type} (f : α → β) (mark : Name → Optio
       Term.nest_map f mark (Nesting.liftN_map f _ h) B, InstanceArgs.nest_map f mark h as]
 
 end
+
+/-- The nesting of a type at the types of a block, mapped by `f`, is the one that marks each type of
+the block by its image. -/
+theorem Term.blockNest_map {β : Type} {Γ : Scope} (names : List Name) (f : Name → β)
+    (B : Term k Γ) : (B.blockNest names).map f = B.nest (Nest.marks names f) Nesting.plain :=
+  (Term.nest_map f (Nest.marks names id) (ν := Nesting.plain) (ν' := Nesting.plain)
+    (fun _ _ => rfl) B).trans
+      (congrArg (fun m => B.nest m Nesting.plain) (Nest.marks_id_map names f))
+
+theorem Nesting.ofArgs_map {β : Type} (f : α → β) : {Γ : Scope} → (ns : List (Nest α)) →
+    ∀ (e : Scope.Entry) (x : Var Γ e),
+      (Nesting.ofArgs ns x).map f = Nesting.ofArgs (Nest.mapList f ns) x
+  | _ :: _, [], _, .zero | _ :: _, [], _, .succ _ => rfl
+  | _ :: _, _ :: _, _, .zero => rfl
+  | _ :: _, _ :: ns, _, .succ x => Nesting.ofArgs_map f ns _ x
+
+theorem innerNesting_map {β γ : Type} {Δ : Scope} (g : β ⊕ Name → γ) (νs : List (Nest β))
+    (e : Scope.Entry) (x : Var Δ e) :
+    (innerNesting νs x).map g = Nesting.ofArgs (Nest.mapList (fun b => g (.inl b)) νs) x := by
+  rw [innerNesting, Nesting.map, Nest.map_map, Nesting.ofArgs_map]
+
+theorem Telescope.nestInAt_map {β : Type} (f : α → β) (m : Name → Option α) :
+    {Γ : Scope} → {ν : Nesting α Γ} → {ν' : Nesting β Γ} →
+      (∀ (e : Scope.Entry) (x : Var Γ e), (ν x).map f = ν' x) → {ps : List Parameter} →
+      (Θ : Telescope k Γ ps) → (i : Nat) →
+      (Θ.nestInAt m @ν i).map f = Θ.nestInAt (fun D => (m D).map f) @ν' i
+  | _, _, _, _, [], .nil, _ => rfl
+  | _, _, _, h, _ :: _, .cons _ _ A _, 0 => Term.nest_map f m h A
+  | _, _, _, h, _ :: _, .cons _ _ _ Θ, i + 1 =>
+    Telescope.nestInAt_map f m (Nesting.lift_map f h) Θ i
+
+/-- The nestings of the fields of a block at variables without position hold what `g` gives the
+names of the block at the positions of `Telescope.nestAt`. -/
+theorem Telescope.nestInAt_plain {β : Type} (names : List Name) (g : Name → β) :
+    {Γ : Scope} → {ν : Nesting β Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), ν x = .plain) →
+      {ps : List Parameter} → (Θ : Telescope k Γ ps) → (i : Nat) →
+      Θ.nestInAt (Nest.marks names g) @ν i = (Θ.nestAt names i).map g
+  | _, _, _, [], .nil, _ => rfl
+  | _, ν, hν, _ :: _, .cons _ _ A _, 0 => by
+    show A.nest (Nest.marks names g) @ν = (A.blockNest names).map g
+    rw [Term.blockNest, Term.nest_map g _ (ν := Nesting.plain) (ν' := @ν)
+      (fun _ x => (hν _ x).symm), Nest.marks_id_map]
+  | _, _, hν, _ :: _, .cons _ _ _ Θ, i + 1 =>
+    Telescope.nestInAt_plain names g (Nesting.lift_plain hν) Θ i
+
+theorem Destructors.Pos.nesting_map {β : Type} (f : α → β) {d : Name}
+    {p q ς : Sic.Grading.Grade} {ps : List Parameter} {Γ : Scope} {ns : List Name}
+    {ds : Destructors k Γ ns} {Ξ : Scope} {Θ : Telescope k Ξ ps}
+    {B : Term k (Ξ.extend ps.length)} {ψ : ResultOwnership Sic.Grading.Grade ps.length}
+    {ν : Nesting α Γ} {ν' : Nesting β Γ} (h : Destructors.Pos d p q ς ds Ξ Θ B ψ)
+    (hν : ∀ (e : Scope.Entry) (x : Var Γ e), (ν x).map f = ν' x) :
+    ∀ (e : Scope.Entry) (x : Var Ξ e), (h.nesting @ν x).map f = h.nesting @ν' x :=
+  h.nesting_apply (s := (·.map f)) rfl hν
 
 /-! ## Substitutions by Marked Instances
 
@@ -630,6 +719,21 @@ theorem InstanceArgs.nest_eq_of_toSubst (mark : Name → Option α) {Γ : Scope}
     exact List.cons_eq_cons.2 ⟨h _ .zero,
       InstanceArgs.nest_eq_of_toSubst mark as νs (Nat.succ.inj hl) fun e y => h e (.succ y)⟩
 
+theorem Nest.all_plain_unique : {ns ms : List (Nest α)} → ns.length = ms.length →
+    ns.all Nest.isPlain = true → ms.all Nest.isPlain = true → ns = ms
+  | [], [], _, _, _ => rfl
+  | .plain :: _, .plain :: _, hl, h, h' =>
+    congrArg (.plain :: ·) (Nest.all_plain_unique (Nat.succ.inj hl) h h')
+
+theorem Nest.ofArgs_inj {ns ms : List (Nest α)} (hl : ns.length = ms.length)
+    (h : Nest.ofArgs ns = Nest.ofArgs ms) : ns = ms := by
+  unfold Nest.ofArgs at h
+  split at h <;> split at h
+  · exact Nest.all_plain_unique hl ‹_› ‹_›
+  · cases h
+  · cases h
+  · exact Nest.inst.inj h
+
 /-- Each argument of an instance is an instance at the positions of the nesting of its
 parameter. -/
 theorem InstanceArgs.instancesAt_toSubst {α : Type} {k : Nat} {Γ : Scope} :
@@ -652,6 +756,20 @@ theorem InstanceArgs.instancesAt_of_toSubst {α : Type} {k : Nat} {Γ : Scope} :
   | _, _ :: _, .nil, _ => trivial
   | _, _ :: νs, .snoc as _, h =>
     ⟨h _ .zero, InstanceArgs.instancesAt_of_toSubst νs as fun e y => h e (.succ y)⟩
+
+/-- The arguments of an instance at the positions of the nesting of its arguments are so at the
+positions of theirs. -/
+theorem InstanceArgs.instancesAt_of_ofArgs {α : Type} {k : Nat} {Γ Δ : Scope}
+    {νs : List (Nest α)} {D : Name} {qs : List Quality} {ls : List (Level k)}
+    {ps : List Grading.Grade}
+    {as : InstanceArgs k Γ Δ} (h : (Term.inst D qs ls ps as).InstancesAt (Nest.ofArgs νs)) :
+    as.InstancesAt νs := by
+  unfold Nest.ofArgs at h
+  split at h
+  · refine InstanceArgs.instancesAt_of_toSubst _ _ fun e x => ?_
+    rw [Nest.isPlain_iff.1 (Nesting.isPlain_ofArgs_of_all (by assumption) x)]
+    trivial
+  · exact h
 
 /-- A substitution that gives each variable an instance at each position of its nesting does so
 under new variables, which have no position. -/
@@ -724,23 +842,6 @@ theorem Destructors.Pos.instancesAt_obsSubst {k' : Nat} {Γ' : Scope} {d : Name}
     match x with
     | .zero => trivial
     | .succ x => h _ x
-
-/-- Arguments that are instances at the positions of their nestings stay so when their arguments
-that vary are replaced, when only the uniform parameters have positions. -/
-theorem InstanceArgs.instancesAt_withVarying {α : Type} {k : Nat} {Γ Δ : Scope} (n : Nat)
-    (νs : List (Nest α))
-    (h : ∀ (e : Scope.Entry) (x : Var (Δ.extend n) e), Nesting.ofArgs νs x ≠ .plain →
-      x.level < Δ.length)
-    {as : InstanceArgs k Γ (Δ.extend n)} (has : as.InstancesAt νs)
-    (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) :
-    ((as.uniform n).withVarying bs).InstancesAt νs := by
-  refine InstanceArgs.instancesAt_of_toSubst νs _ fun e x => ?_
-  rcases Nat.lt_or_ge x.level Δ.length with hl | hl
-  · rw [InstanceArgs.toSubst_uniform_withVarying as bs x hl]
-    exact InstanceArgs.instancesAt_toSubst νs as has e x
-  · cases hc : Nesting.ofArgs νs x with
-    | plain => trivial
-    | _ => exact absurd (h e x fun e' => nomatch hc.symm.trans e') (Nat.not_lt.2 hl)
 
 /-! ## Nestings of the Arguments That Vary
 

@@ -2196,4 +2196,22 @@ theorem Context.size_append {k : Nat} :
   | _, _ :: _, ctx, .cons _ _ A Θ =>
     (Context.size_append (ctx.var A) Θ).trans (by simp only [Context.size, List.length_cons]; omega)
 
+/-! ## Arguments of an Instance Under New Variables
+
+The arguments of an instance weakened past the variables that a telescope binds are renamed as they
+are, and are given back by the arguments of the telescope. -/
+
+theorem InstanceArgs.rename_liftN_weakenN {Γ Γ' Δ : Scope} (α : Ren Γ' Γ) (n : Nat)
+    (as : InstanceArgs k Γ Δ) :
+    (as.rename (Ren.weakenN n)).rename (Ren.liftN n α) = (as.rename α).rename (Ren.weakenN n) :=
+  (InstanceArgs.rename_rename_of (α₃ := fun x => (α x).weakenN n)
+    (fun x => Ren.liftN_weakenN n α x) as).trans
+    (InstanceArgs.rename_rename_of (fun _ => rfl) as).symm
+
+theorem InstanceArgs.rename_weakenN_instantiate {Γ Δ : Scope} {ps : List Parameter}
+    (as : InstanceArgs k Γ Δ) (ts : Args k Γ ps) :
+    (as.rename (Ren.weakenN ps.length)).subst₀ ts.toSubst₀ = as :=
+  (InstanceArgs.subst₀_rename_of (σ' := Subst₀.id) (fun x => Args.toSubst₀_weakenN ts x) as).trans
+    (InstanceArgs.subst₀_id_of (fun _ => rfl) as)
+
 end Sic.Core
