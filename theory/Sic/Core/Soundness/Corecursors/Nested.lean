@@ -237,7 +237,7 @@ theorem ValidEqTerm₀.corecStates (hd : sig.Distinct) {decl : TypeDeclaration}
       w = .corec r D' qs ls₁ ps a₂ ts₂.terms (Ss₂.subst σ₂) (gs₂.subst σ₂)
   refine ValidEqTerm₀.corec hd hdecl hv hI hadm corecPairs ?_ (List.mem_of_getElem? hj₀)
     ⟨j₀, T₀, ps₀, S₀, a₀, a₀', ts₀, ts₀', hj₀, rfl, hS₀, hEa.left ha₀, ha₀, hu₀, hts₀, rfl, rfl⟩
-  rintro T' hT' a v w ⟨j, T'', ps'', S', a₀, a₂, ts₁, ts₂, hj, hn', hSj, haa₀, ha, hu, hts,
+  rintro T' hT' a v w ⟨j, T'', ps'', S', a₀, a₂, ts₁, ts₂, hj, hn', hSj, h₀a, ha, hu, hts,
     rfl, rfl⟩
   cases List.eq_of_nodup_map hn (List.mem_of_getElem? hj) hT' hn'
   let Pos : InstanceArgs 0 [] decl.scope → IndexRel (Term 0 []) := fun b =>
@@ -322,7 +322,7 @@ theorem ValidEqTerm₀.corecStates (hd : sig.Distinct) {decl : TypeDeclaration}
   have hbv := hg.2 c ps'' S' g₁ g₂ hSj hg₁ hg₂
   have hctx := ValidCtx₀.append_left hbv.1.1
   have hσa := EqSubst.append_varyingTelescope hI.inst L as₁
-    (hσ.left (ValidCtx₀.append_left (ValidCtx₀.append_left hctx))) haa₀ hu
+    (hσ.left (ValidCtx₀.append_left (ValidCtx₀.append_left hctx))) h₀a hu
   replace hts := (EqSubst.telescope_iff hctx hσa _ _).2 hts
   have hb := ValidEqTerm₀.corecBranch hpos
     hbv
