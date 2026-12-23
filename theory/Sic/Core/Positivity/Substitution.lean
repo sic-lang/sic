@@ -34,6 +34,18 @@ theorem Var.level_lt : {Γ : Scope} → {e : Scope.Entry} → (x : Var Γ e) →
   | _ :: _, _, .zero => Nat.lt_succ_self _
   | _ :: _, _, .succ x => Nat.lt_succ_of_lt x.level_lt
 
+/-- A variable of a scope keeps its level under new variables. -/
+theorem Var.level_weakenN : (n : Nat) → {Γ : Scope} → {e : Scope.Entry} → (x : Var Γ e) →
+    (x.weakenN n).level = x.level
+  | 0, _, _, _ => rfl
+  | n + 1, Γ, _, x => Var.level_weakenN n (Γ := .var :: Γ) (.succ x)
+
+/-- The renaming that skips the last new variable keeps the level of each variable. -/
+theorem Var.level_weakenTop : (n : Nat) → {Γ : Scope} → {e : Scope.Entry} →
+    (x : Var (Γ.extend n) e) → (Ren.weakenTop n x).level = x.level
+  | 0, _, _, _ => rfl
+  | n + 1, Γ, _, x => Var.level_weakenTop n (Γ := .var :: Γ) x
+
 theorem Var.exists_level : (Γ : Scope) → (i : Nat) → i < Γ.length →
     ∃ (e : Scope.Entry) (x : Var Γ e), x.level = i
   | e :: Γ, i, h =>

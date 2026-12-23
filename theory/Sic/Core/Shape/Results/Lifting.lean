@@ -3,6 +3,7 @@ module
 public import Sic.Core.Lifting.Extension
 public import Sic.Core.Lifting.Functionality
 public import Sic.Core.Shape.Results.Substitution
+import Sic.Core.Positivity.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
 
@@ -539,12 +540,6 @@ theorem TypeDeclaration.liftingScope_blockShapes (decl : TypeDeclaration) (D : N
       cases h
       exact ⟨.self, by simp only [Shape.selfBlock, ↓reduceIte]; rfl⟩
     · cases h
-
-/-- The renaming that skips the last new variable keeps the level of each variable. -/
-theorem Var.level_weakenTop : (n : Nat) → {Γ : Scope} → {e : Scope.Entry} →
-    (x : Var (Γ.extend n) e) → (Ren.weakenTop n x).level = x.level
-  | 0, _, _, _ => rfl
-  | n + 1, Γ, _, x => Var.level_weakenTop n (Γ := .var :: Γ) x
 
 /-- The shapes of the parameters at positions of a scope `Γ` are, in `Γ` extended, those of `Γ`
 lifted: the new variables have no shape. -/
