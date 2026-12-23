@@ -52,6 +52,7 @@ theorem TypeDeclaration.ReachedInstance.levelEquiv {decl : TypeDeclaration} {qs 
   have ⟨l, hI, as₁, hA, hl, bs, h⟩ := h
   ⟨l, hI, as₁, hA, hl.trans hls, bs,
     h.trans (InstanceArgs.LevelEquiv.withVarying (has.split _).1 (Args.LevelEquiv.refl _))⟩
+
 mutual
 
 /-- The type `A` holds at each position `b` of the nesting `λ` a type of `E b`, and at each instance
