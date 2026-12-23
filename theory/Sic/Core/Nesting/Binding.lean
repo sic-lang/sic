@@ -165,6 +165,60 @@ theorem Nesting.ofArgs_all_plain {ns : List (Nest α)} (h : ns.all Nest.isPlain 
     {Γ : Scope} (e : Scope.Entry) (x : Var Γ e) : Nesting.ofArgs ns x = .plain :=
   Nest.isPlain_iff.1 (Nesting.isPlain_ofArgs_of_all h x)
 
+theorem Nesting.ofArgs_plain_of_ofArgs {α : Type} {μs μs' : List (Nest α)}
+    (h : Nest.ofArgs μs = Nest.ofArgs μs') {Γ : Scope} {e : Scope.Entry} {y : Var Γ e}
+    (hy : Nesting.ofArgs μs y = .plain) : Nesting.ofArgs μs' y = .plain := by
+  unfold Nest.ofArgs at h
+  split at h <;> split at h
+  · exact Nesting.ofArgs_all_plain ‹_› e y
+  · cases h
+  · cases h
+  · exact Nest.inst.inj h ▸ hy
+
+mutual
+
+/-- A nesting whose positions `q` all replace by none has none for `g` when `g` replaces by none
+those that `q` does. -/
+theorem Nest.bind_plain_of {β γ δ : Type} {q : β → Nest γ} {g : β → Nest δ}
+    (h : ∀ b, q b = .plain → g b = .plain) :
+    (ν : Nest β) → ν.bind q = .plain → ν.bind g = .plain
+  | .plain, _ => rfl
+  | .direct b, hq => h b hq
+  | .inst νs, hq => by
+    refine ite_eq_left (Nest.bindList_plain_of h νs ?_)
+    have hq : Nest.ofArgs (Nest.bindList q νs) = .plain := hq
+    unfold Nest.ofArgs at hq
+    split at hq
+    · assumption
+    · cases hq
+
+theorem Nest.bindList_plain_of {β γ δ : Type} {q : β → Nest γ} {g : β → Nest δ}
+    (h : ∀ b, q b = .plain → g b = .plain) : (νs : List (Nest β)) →
+    (Nest.bindList q νs).all Nest.isPlain = true → (Nest.bindList g νs).all Nest.isPlain = true
+  | [], _ => rfl
+  | ν :: νs, hq => by
+    rw [Nest.bindList, List.all_cons, Bool.and_eq_true] at hq ⊢
+    exact ⟨Nest.isPlain_iff.2 (Nest.bind_plain_of h ν (Nest.isPlain_iff.1 hq.1)),
+      Nest.bindList_plain_of h νs hq.2⟩
+
+end
+
+mutual
+
+/-- A nesting whose positions are all replaced by none has none. -/
+theorem Nest.bind_plain {α β : Type} : (ν : Nest α) → ν.bind (fun _ => (.plain : Nest β)) = .plain
+  | .plain | .direct _ => rfl
+  | .inst νs => ite_eq_left (Nest.bindList_plain νs)
+
+theorem Nest.bindList_plain {α β : Type} : (νs : List (Nest α)) →
+    (Nest.bindList (fun _ => (.plain : Nest β)) νs).all Nest.isPlain = true
+  | [] => rfl
+  | ν :: νs => by
+    rw [Nest.bindList, List.all_cons, Nest.bind_plain ν, Nest.bindList_plain νs]
+    rfl
+
+end
+
 /-! ## Types Without Bound Positions -/
 
 theorem Nesting.liftN_bind_plain {f : α → Nest β} : {Γ : Scope} → (n : Nat) →

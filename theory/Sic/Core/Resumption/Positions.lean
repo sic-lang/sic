@@ -127,6 +127,28 @@ end
 
 /-! ## Nesting of the Results of a Map -/
 
+theorem InstanceArgs.toSubst_targetIn :
+    {Γ Δ : Scope} → (Ss : States k Γ) → (νs : List (Nest Position)) → (as : InstanceArgs k Γ Δ) →
+      ∀ {e : Scope.Entry} (y : Var Δ e), Nesting.ofArgs νs y = .plain →
+        (InstanceArgs.targetIn names κ r Ss νs as).toSubst y = as.toSubst y
+  | _, _, _, [], .snoc _ _, _, _, _ => rfl
+  | _, _, _, ν :: νs, .snoc as B, _, .zero, hy => by
+    show Term.targetIn _ _ _ _ _ ν B = B
+    rw [show ν = .plain from hy]
+    cases B <;> rfl
+  | _, _, Ss, _ :: νs, .snoc as _, _, .succ y, hy => InstanceArgs.toSubst_targetIn Ss νs as y hy
+
+theorem InstanceArgs.toSubst_positionsIn :
+    {Γ Δ : Scope} → (Ss : States k Γ) → (νs : List (Nest Name)) → (as : InstanceArgs k Γ Δ) →
+      ∀ {e : Scope.Entry} (y : Var Δ e), Nesting.ofArgs νs y = .plain →
+        (InstanceArgs.positionsIn names κ r Ss νs as).toSubst y = as.toSubst y
+  | _, _, _, [], .snoc _ _, _, _, _ => rfl
+  | _, _, _, ν :: νs, .snoc as B, _, .zero, hy => by
+    show Term.positionsIn _ _ _ _ _ ν B = B
+    rw [show ν = .plain from hy]
+    cases B <;> rfl
+  | _, _, Ss, _ :: νs, .snoc as _, _, .succ y, hy => InstanceArgs.toSubst_positionsIn Ss νs as y hy
+
 namespace TypeDeclaration.AsMany
 
 variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}

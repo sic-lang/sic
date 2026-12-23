@@ -190,6 +190,14 @@ theorem Telescope.nestInAt_substLevels {k' : Nat} (mark : Name → Option α)
     (Θ : Telescope k Γ ps) : (Θ.substLevels ls').nestInAt mark @ν = Θ.nestInAt mark @ν :=
   funext fun i => by rw [Telescope.nestInAt, Telescope.nestInAt, Telescope.nestIn_substLevels]
 
+theorem Telescope.nest_substLevels {k k' : Nat} (names : List Name) (L : Fin k → Level k') :
+    {Γ : Scope} → {ps : List Parameter} → (Θ : Telescope k Γ ps) →
+      (Θ.substLevels L).nest names = Θ.nest names
+  | _, [], .nil => rfl
+  | _, _ :: _, .cons _ _ A Θ => by
+    rw [Telescope.substLevels, Telescope.nest, Telescope.nest, Term.blockNest,
+      Term.nest_substLevels, ← Term.blockNest, Telescope.nest_substLevels names L Θ]
+
 theorem Destructors.Pos.nesting_substLevels {k' : Nat} (L : Fin k → Level k') {d : Name}
     {p q ς : Grading.Grade} {ps : List Parameter} :
     {Γ : Scope} → {nms : List Name} → {ds : Destructors k Γ nms} → {Ξ : Scope} →
