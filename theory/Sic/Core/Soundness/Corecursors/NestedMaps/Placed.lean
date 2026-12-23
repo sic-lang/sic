@@ -265,7 +265,7 @@ theorem PosInduction.placed (hd : sig.Distinct) :
     PosInduction sig ι (PlacedMotive sig ι) (PlacedFieldsMotive sig ι) where
   plain := fun _ _ _ _ => .plain
   direct h := fun _ _ _ _ => .direct ⟨_, h⟩
-  codata {β E decl D T qs ls ls₂ ps as as₂ νs} h hI hls hdir P hP hl hu hS := by
+  codata {β E decl D T qs ls ls₂ ps as as₂ νs} h hI _ hls hdir P hP hl hu hS := by
     intro g hE hin hm
     have hF := fun (l : List (Level 0)) (hI' : decl.AsMany qs l ps)
       (as' : InstanceArgs 0 [] decl.scope) (B : Term 0 [])

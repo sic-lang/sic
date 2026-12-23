@@ -75,8 +75,8 @@ theorem NestPos.levelEquiv :
       NestPos sig ι E' use τ₁ τ₂ A₁' A₂'
   | _, _, _, _, _, _, _, _, _, _, _, .plain, _, _ => .plain
   | _, _, _, hE, _, _, _, _, _, _, _, .direct h, h₁, h₂ => .direct (hE _ _ _ _ _ h h₁ h₂)
-  | _, _, _, hE, _, _, _, _, _, _, _, .codata (decl := decl) (D := D) (qs := qs) (ps := ps) h hI hls
-      hrec hdir hpre P hP hu hS, h₁, h₂ => by
+  | _, _, _, hE, _, _, _, _, _, _, _, .codata (decl := decl) (D := D) (qs := qs) (ps := ps) h hI
+      hadm hls hrec hdir hpre P hP hu hS, h₁, h₂ => by
     cases h₁ with
     | inst _ _ _ hls₁ has₁ =>
       cases h₂ with
@@ -90,7 +90,7 @@ theorem NestPos.levelEquiv :
           fun hl has bs => .inst _ _ _ hl
             (InstanceArgs.LevelEquiv.withVarying (has.split decl.varying).1
               (Args.LevelEquiv.refl bs))
-        refine .codata h hI' (hls₁.symm.trans (hls.trans hls₂)) hrec hdir hpre
+        refine .codata h hI' hadm (hls₁.symm.trans (hls.trans hls₂)) hrec hdir hpre
           (fun y B₁ B₂ => ∃ C₁ C₂, P y C₁ C₂ ∧ Term.LevelEquiv C₁ B₁ ∧ Term.LevelEquiv C₂ B₂)
           ⟨_, _, hP, .inst _ _ _ hls₁ has₁, .inst _ _ _ hls₂ has₂⟩
           (fun hnp y B₁ B₂ ⟨C₁, C₂, hp, e₁, e₂⟩ =>
@@ -229,8 +229,8 @@ theorem NestPos.transport :
   | _, _, _, hr, _, _, hE, _, _, _, _, _, _, _, .direct h₁, .direct h₂, .direct h =>
     hr _ _ _ h₁ h₂ ▸ .direct (hE _ _ _ _ h₁ h)
   | _, _, _, hr, _, _, hE, _, _, _, _, _, _, _, .inst h₁, .inst h₂,
-      .codata h hI hls hrec hdir hpre P hP hu hS =>
-    .codata h hI hls hrec hdir hpre P hP hu fun T' hT' ls₁' ls₂' hI' as₁' as₂' hp =>
+      .codata h hI hadm hls hrec hdir hpre P hP hu hS =>
+    .codata h hI hadm hls hrec hdir hpre P hP hu fun T' hT' ls₁' ls₂' hI' as₁' as₂' hp =>
       NestDesPos.transport (liftRel_eq_unique hr) (elim_of_liftRel hE)
         (Nest.marks_rel₃ _ fun _ => .inr rfl) (Nest.marks_rel₃ _ fun _ => .inr rfl)
         (innerNesting_rel h₁) (innerNesting_rel h₂) (hS T' hT' ls₁' ls₂' hI' as₁' as₂' hp)
@@ -512,7 +512,8 @@ theorem NestPos.ofBelow {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop
     {A₁ A₂ : Term 0 []} : NestPos sig ι E .below τ₁ τ₂ A₁ A₂ → NestPos sig ι E .field τ₁ τ₂ A₁ A₂
   | .plain => .plain
   | .direct h => .direct h
-  | .codata h hI hls _ hdir hpre P hP hu hS => .codata h hI hls nofun hdir hpre P hP hu hS
+  | .codata h hI hadm hls _ hdir hpre P hP hu hS =>
+    .codata h hI hadm hls nofun hdir hpre P hP hu hS
   | .data h hI hls hdir a₁ a₂ hctx ha hS => .data h hI hls hdir a₁ a₂ hctx ha hS
 
 end

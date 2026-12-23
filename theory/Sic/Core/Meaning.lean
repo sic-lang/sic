@@ -361,9 +361,9 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
   /-- A position, which holds types that `E` relates. -/
   | direct {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {a : α}
       {A₁ A₂ : Term 0 []} (h : E a A₁ A₂) : NestPos sig ι E use (.direct a) (.direct a) A₁ A₂
-  /-- Instances of a codata type of the signature at levels of the same values, none of whose
-  destructors is nested or recursive to another type of its block, and, at the use `below`, none of
-  whose destructors is recursive, related by a family `P` of the instances of its block,
+  /-- Admissible instances of a codata type of the signature at levels of the same values, none of
+  whose destructors is nested or recursive to another type of its block, and, at the use `below`,
+  none of whose destructors is recursive, related by a family `P` of the instances of its block,
   whose destructors, at each pair of instances that `P` relates, hold related types at their
   positions, those of the nestings of the arguments and those of the block, which `P` relates.
   The family is a greatest one: the positions of a recursive codata type lie at every depth of its
@@ -377,6 +377,7 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
       {ls₁ ls₂ : List (Level 0)} {ps : List Grade} {as₁ as₂ : InstanceArgs 0 [] decl.scope}
       {νs₁ νs₂ : List (Nest α)} (h : sig.HasCodataType D decl T)
       (hI : decl.AsMany qs ls₁ ps)
+      (hadm : decl.constraint hI.inst)
       (hls : Level.ListEquiv ls₁ ls₂)
       (hrec : use = .below → (T.body hI.inst).Plain decl.names)
       (hdir : (T.body hI.inst).Direct decl.names D)

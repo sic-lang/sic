@@ -265,7 +265,7 @@ theorem PosInduction.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
     intro names r qs ls ps κ χ Ss gs q g S E₁ a A' t w hr hp hA hw
     cases hp with
     | direct hp => exact .direct (hr.resume _ _ _ _ _ _ _ hp h hA hw)
-  codata {α E decl D T qs₀ l₁ l₂ ps₀ as₁ as₂ νs} h hI hls hdir P hP hPl hu hS := by
+  codata {α E decl D T qs₀ l₁ l₂ ps₀ as₁ as₂ νs} h hI hadm hls hdir P hP hPl hu hS := by
     refine ⟨nofun, ?_⟩
     intro names r qs ls ps κ χ Ss gs q g S E₁ a A' t w hr hp hA hw
     let g₁ : α ⊕ Name → Nest Position :=

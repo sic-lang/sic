@@ -1443,7 +1443,7 @@ theorem NestPos.codata_inv (hd : sig.Distinct) {α : Type}
             ((T'.body hI.inst).substLevels hI'.levelSubst) as₁'.toSubst as₂'.toSubst := by
   generalize hA : Term.inst D qs ls ps as = A at hP
   cases hP with
-  | codata h₂ hI₂ hls hrec hdir hpre P hP hu hS =>
+  | codata h₂ hI₂ _ hls hrec hdir hpre P hP hu hS =>
     injection hA with _ _ hD hqs hls' hps has
     subst hD hqs hls' hps
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h₂
@@ -1483,12 +1483,12 @@ theorem NestPos.below_of_plain (hd : sig.Distinct) {α : Type}
   cases hP with
   | plain => exact .plain
   | direct h' => exact .direct h'
-  | codata h₂ hI₂ hls _ hdir hpre P hP hu hS =>
+  | codata h₂ hI₂ hadm hls _ hdir hpre P hP hu hS =>
     injection hA with _ _ hD hqs hls' hps
     subst hD hqs hls' hps
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h₂
     cases eq_of_heq hT
-    exact .codata h₂ hI₂ hls (fun _ => hpl) hdir hpre P hP hu hS
+    exact .codata h₂ hI₂ hadm hls (fun _ => hpl) hdir hpre P hP hu hS
   | data h₂ => exact (hd.inst_data_codata h₂ h hA.symm).elim
 
 /-- Two types whose positions are related at the use `below`, the first an instance of a codata

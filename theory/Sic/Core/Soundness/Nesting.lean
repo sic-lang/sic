@@ -493,7 +493,7 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (E : 
     · rw [← Nesting.map_lift, ← Nesting.map_lift]
       exact hds f₁ f₂ rfl
   inst := by
-    intro _ _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI hrec hdir hcl _ _ hargs _
+    intro _ _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI hrec hdir hcl hadm _ hargs _
     have hinst : ∀ a : InstanceArgs 0 [] decl.scope, Term.LevelEquiv
         (((decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
           fun x => (hI.levelSubst x).closedValue).subst
@@ -502,7 +502,7 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (E : 
       rw [InstanceArgs.withVarying_split]
       exact decl.blockInstance_atLevels_subst hI a D
     refine ⟨(decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').only D, trivial, fun hfin => ?_⟩
-    refine .codata hT hI (Level.ListEquiv.refl _) hrec hdir (fun h => (hcl h).1)
+    refine .codata hT hI hadm (Level.ListEquiv.refl _) hrec hdir (fun h => (hcl h).1)
       ((decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').only D)
       ⟨rfl, _, _, hargs, hinst as₁', hinst as₂'⟩
       (fun _ _ _ _ ⟨rfl, bs₁, bs₂, _, e₁, e₂⟩ => ⟨bs₁, bs₂,

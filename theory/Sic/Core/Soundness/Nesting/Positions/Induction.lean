@@ -50,14 +50,14 @@ structure PosInduction (M : PosMotive) (MF : PosFieldsMotive) : Prop where
   /-- A position. -/
   direct : ∀ {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {a : α} {A₁ A₂ : Term 0 []},
     E a A₁ A₂ → M E (.direct a) A₁ A₂
-  /-- An instance of a codata type, whose family `P` relates only its instances at the uniform
-  arguments of the two instances and at levels of the same values as theirs, and is closed under
-  the change of the levels, and whose destructors have the property at each pair of `P`. -/
+  /-- An admissible instance of a codata type, whose family `P` relates only its instances at the
+  uniform arguments of the two instances and at levels of the same values as theirs, and is closed
+  under the change of the levels, and whose destructors have the property at each pair of `P`. -/
   codata : ∀ {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls ls₂ : List (Level 0)} {ps : List Grade} {as as₂ : InstanceArgs 0 [] decl.scope}
     {νs : List (Nest α)}, sig.HasCodataType D decl T → ∀ hI : decl.AsMany qs ls ps,
-    Level.ListEquiv ls ls₂ → (T.body hI.inst).Direct decl.names D →
+    decl.constraint hI.inst → Level.ListEquiv ls ls₂ → (T.body hI.inst).Direct decl.names D →
     ∀ P : Name → Term 0 [] → Term 0 [] → Prop,
     P D (.inst D qs ls ps as) (.inst D qs ls₂ ps as₂) →
     (∀ y B₁ B₂ B₁' B₂', P y B₁ B₂ → Term.LevelEquiv B₁ B₁' → Term.LevelEquiv B₂ B₂' →
@@ -146,14 +146,14 @@ theorem PosInduction.levelEquiv (hM : PosInduction sig ι M MF) (hd : sig.Distin
     cases ho with
     | direct ho => exact hM.direct (hE _ _ _ _ _ ho h h₁ h₂)
   | α, _, _, o, hE, _, _, _, _, _, _, _, ho, .codata (decl := decl) (D := D) (T := T) (qs := qs)
-      (ps := ps) h hI hls _ hdir _ P hP hu hS, h₁, h₂ => by
+      (ps := ps) h hI hadm hls _ hdir _ P hP hu hS, h₁, h₂ => by
     cases ho with
     | inst ho =>
     cases h₁ with
     | inst _ _ _ hls₁ has₁ =>
     cases h₂ with
     | inst _ _ _ hls₂ has₂ =>
-    refine hM.codata h (hI.levelEquiv hls₁) (hls₁.symm.trans (hls.trans hls₂)) hdir
+    refine hM.codata h (hI.levelEquiv hls₁) hadm (hls₁.symm.trans (hls.trans hls₂)) hdir
       (fun y B₁ B₂ => (y = D ∧ ∃ bs₁ bs₂ : Args 0 [] decl.varyingParams,
           Term.LevelEquiv B₁ (.inst D qs _ ps ((_ : InstanceArgs 0 [] _).withVarying bs₁)) ∧
           Term.LevelEquiv B₂ (.inst D qs _ ps ((_ : InstanceArgs 0 [] _).withVarying bs₂))) ∧
