@@ -42,19 +42,18 @@ theorem Signature.Distinct.pairCase (hd : sig.Distinct) (hpre : sig.HasPrelude) 
 
 theorem RunsAs.unpack (hd : sig.Distinct) (hpre : sig.HasPrelude) {H : Heap} :
     {ps : List Parameter} → (Θ : Telescope 0 [] ps) → (κs : List (Universe 0)) → (l : Level 0) →
-      {x : Term 0 []} → {a : Nat} → ValidTerm₀ sig ι x (Θ.pack κs l) →
-      RunsAs sig ι P H x a (Θ.pack κs l) →
+      {x : Term 0 []} → {a : Nat} → RunsAs sig ι P H x a (Θ.pack κs l) →
       ∃ (ts : Args 0 [] ps) (as : List Nat), Term.Packs sig ι x ts.terms ∧
         EqSubst sig ι (Context.empty.append Θ) ts.toSubst ts.toSubst ∧
         Unpack H ps.length a (ps.map (·.usage.run)) (ps.map (·.requirement.run)) as ∧
         RunsAsArgs sig ι P H (Parameter.grades ps) ts as Θ
-  | [], .nil, _, l, _, _, hx, hr => by
+  | [], .nil, _, l, _, _, hr => by
     obtain ⟨T', hT', -, con, hc, ts, i, bs, hct, -, ha, -, hruns⟩ := RunsAs.ctor_inv hd hpre.unit
       (qs := []) (ls := [l]) (ps := []) ⟨⟨rfl, rfl⟩, rfl⟩ rfl
       (fun T' hT' c hc i => by
         obtain rfl := List.mem_singleton.1 hT'
         rcases hc with _ | ⟨_, ⟨⟩⟩
-        rfl) hx hr
+        rfl) hr
     obtain rfl := List.mem_singleton.1 hT'
     rcases hc with _ | ⟨_, ⟨⟩⟩
     match ts, bs, hruns with
@@ -63,7 +62,7 @@ theorem RunsAs.unpack (hd : sig.Distinct) (hpre : sig.HasPrelude) {H : Heap} :
         .zero (ha : H[_]? = some (Value.ctor i [] [] [])), trivial⟩
       simp only [Args.terms, Term.Packs]
       exact hct
-  | _ :: _, .cons q p A Θ, κs, l, _, _, hx, hr => by
+  | _ :: _, .cons q p A Θ, κs, l, _, _, hr => by
     obtain ⟨T', hT', -, con, hc, ts, i, bs, hct, hi, ha, hts, hruns⟩ := RunsAs.ctor_inv hd hpre.pair
       (qs := [(κs.headD ⟨.type, l⟩).quality])
       (ls := [(κs.headD ⟨.type, l⟩).level, Telescope.packLevel κs.tail l])
@@ -71,22 +70,18 @@ theorem RunsAs.unpack (hd : sig.Distinct) (hpre : sig.HasPrelude) {H : Heap} :
       (fun T' hT' c hc i => by
         obtain rfl := List.mem_singleton.1 hT'
         rcases hc with _ | ⟨_, ⟨⟩⟩
-        rcases i with _ | _ | _ <;> rfl) hx hr
+        rcases i with _ | _ | _ <;> rfl) hr
     obtain rfl := List.mem_singleton.1 hT'
     rcases hc with _ | ⟨_, ⟨⟩⟩
     obtain rfl := hd.pairCase hpre hi
     match ts, bs, hts, hruns with
     | .cons t (.cons y .nil), [b, c], hts, hruns =>
-      obtain ⟨ht, hys⟩ := EqSubst.args_cons_iff.1 hts
-      obtain ⟨hy, -⟩ := EqSubst.args_cons_iff.1 hys
+      obtain ⟨ht, -⟩ := EqSubst.args_cons_iff.1 hts
       obtain ⟨hb, hc', -⟩ := hruns
-      have hy' : ValidTerm₀ sig ι y ((Θ.subst₀ (Subst₀.single t)).pack κs.tail l) := by
-        rw [← Telescope.pack_subst₀, ← Prelude.pairSecond (Θ.pack κs.tail l)]
-        exact hy
       have hry : RunsAs sig ι P H y c ((Θ.subst₀ (Subst₀.single t)).pack κs.tail l) := by
         rw [← Telescope.pack_subst₀, ← Prelude.pairSecond (Θ.pack κs.tail l)]
         exact hc' (by decide : Grade.one ∉ Mode.oneOne.erased)
-      obtain ⟨ts', as', hp', hτ, hu, hrs⟩ := RunsAs.unpack hd hpre _ κs.tail l hy' hry
+      obtain ⟨ts', as', hp', hτ, hu, hrs⟩ := RunsAs.unpack hd hpre _ κs.tail l hry
       obtain ⟨qs₁, ls₁, ps₁, Δ₁, as₁, hc₁⟩ := hct
       have ha' : _ = some (Value.ctor 0 [p.usage.run, .one] [p.requirement.run, .one] [b, c]) := ha
       have hone : ∀ πs : List Multiplicity, πs.map (Multiplicity.one * ·) = πs := fun πs => by
@@ -128,8 +123,7 @@ theorem Signature.Distinct.doneCase (hd : sig.Distinct) (hpre : sig.HasPrelude) 
 
 theorem RunsAs.resume (hd : sig.Distinct) (hpre : sig.HasPrelude) {κ : Universe 0}
     (hκ : κ.quality = .type) {r χ : Grade} {ps' : List Parameter} {S : Telescope 0 [] ps'}
-    {κs : List (Universe 0)} {T g : Term 0 []}
-    (hgv : ValidTerm₀ sig ι g (Term.positions κ r χ S κs T)) {H : Heap} {w : Nat}
+    {κs : List (Universe 0)} {T g : Term 0 []} {H : Heap} {w : Nat}
     (hg : RunsAs sig ι P H g w (Term.positions κ r χ S κs T)) (n : Nat) (E : List Nat)
     (Ps : TargetCorecBranches n) (D' : Name) (qs : List Quality) (ls : List (Level 0))
     (ps : List Grade) {Δ : Scope} (as : InstanceArgs 0 [] Δ) (Ss : States 0 [])
@@ -153,7 +147,7 @@ theorem RunsAs.resume (hd : sig.Distinct) (hpre : sig.HasPrelude) {κ : Universe
       (ps := [r, Prelude.doneGrade κ.quality, χ]) ⟨⟨rfl, rfl⟩, rfl⟩ rfl
       (fun T' hT' c hc i => by
         obtain rfl := List.mem_singleton.1 hT'
-        rcases hc with _ | ⟨_, _ | ⟨_, ⟨⟩⟩⟩ <;> cases i <;> rfl) hgv hg
+        rcases hc with _ | ⟨_, _ | ⟨_, ⟨⟩⟩⟩ <;> cases i <;> rfl) hg
   obtain rfl := List.mem_singleton.1 hT'
   rcases hc with _ | ⟨_, _ | ⟨_, ⟨⟩⟩⟩
   · obtain rfl := hd.nextCase hpre hi
@@ -184,7 +178,7 @@ theorem RunsAs.resume (hd : sig.Distinct) (hpre : sig.HasPrelude) {κ : Universe
         have ha' : H[w]? = some (.ctor 0 [r.run] [Grade.one.run] [b]) := ha
         rw [(Mode.erased_values.1 _).1 hrS] at ha'
         exact .erased ha'
-      · obtain ⟨ts', bs', hp', hτ, hu, hrs⟩ := RunsAs.unpack hd hpre S κs _ hx (hruns.1 hrS)
+      · obtain ⟨ts', bs', hp', hτ, hu, hrs⟩ := RunsAs.unpack hd hpre S κs _ (hruns.1 hrS)
         refine ⟨_, _, ?_, List.prefix_append _ _, .inl ⟨ts', bs', ps'.map (·.requirement.run),
           hred ts' hp', hτ,
           RunsAsArgs.of_counted (fun l h => (by decide : ∀ r u : Grade,

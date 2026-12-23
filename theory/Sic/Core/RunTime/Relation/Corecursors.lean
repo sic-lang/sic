@@ -330,7 +330,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         simp only [TypeDeclaration.idxOf_codataTypes hnd hj₃, States.arity, hS₃]
         rfl
       simp only [hk]
-      obtain ⟨v', H₅, hres, hH₅, hnext | ⟨rfl, hdone⟩⟩ := RunsAs.resume hd hpre' hs hx hrx
+      obtain ⟨v', H₅, hres, hH₅, hnext | ⟨rfl, hdone⟩⟩ := RunsAs.resume hd hpre' hs hrx
         m E₁ (Ps.rename g₁) T₃.name qs ls ps a' (Ss.subst σ) (gs.subst σ) ψ' hψ'
       · obtain ⟨ts₃, bs₃, ϱs₃, hred', hτ₃, hbs₃, rfl, hϱs₃, rfl⟩ := hnext
         rw [Telescope.subst_liftN_subst₀_closed] at hτ₃ hbs₃
