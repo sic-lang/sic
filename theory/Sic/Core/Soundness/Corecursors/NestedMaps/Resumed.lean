@@ -112,6 +112,26 @@ def Signature.SecondPasses (sig : Signature) : Prop :=
           (ψ.constant.getD .unrestrictedUnrestricted) Ss' gs' ((B.blockNest decl.names).map .corec)
           ((B.substLevels hI.levelSubst).subst θ) x w
 
+/-- The second pass of each map exists, since the type of a map has no nested destructor: it takes
+no step at a plain destructor, and resumes one position at a recursive one. -/
+theorem Signature.secondPasses {sig : Signature} (hd : sig.Distinct) : sig.SecondPasses := by
+  intro names r qs ls ps κ χ Ss gs νs decl D T h qs₀ ls₀ ps₀ hI as a t ss Ss' gs' hr
+    d p q ς ps' Ξ Θ B ψ hpos θ x
+  generalize hw : Term.corec Grade.one D qs₀ ls₀ ps₀ a ss Ss' gs' = w at hr
+  generalize hA : Term.inst D qs₀ ls₀ ps₀ as = A at hr
+  cases hr with
+  | data => cases hw
+  | codata h' _ _ hdir =>
+    injection hA with _ _ hD
+    subst hD
+    obtain ⟨rfl, -⟩ := hd.hasCodataType_unique h' h
+    rcases (hdir T h.2.1 h.2.2 hI.inst).pos hpos with hB | hB
+    · rw [hB]
+      exact ⟨x, .plain⟩
+    · obtain ⟨-, _, _, _, _, _, rfl⟩ := Term.blockNest_direct_inv B hB
+      rw [hB]
+      exact ⟨_, .block trivial⟩
+
 /-! ## Resumption at the Positions -/
 
 /-- What the proof of a resumption asks of the positions: the nestings `g b` at which the reduction
