@@ -1,6 +1,9 @@
 module
 
 public import Sic.Core.RunTime.Relation
+import Sic.Core.Meaning.Judgments
+import Sic.Core.RunTime.Relation.Computation
+import Sic.Core.Soundness.Substitution
 
 /-!
 # Substitutions at Run Time
@@ -81,6 +84,27 @@ theorem RunsAsSubst.append {sig : Signature} {ι : Interpretation} {P : Program}
     have ih := RunsAsSubst.append (ctx.var A) Θ hσ₁ (hΘ ▸ hts)
     rw [Subst.append_cons, List.reverse_cons, List.append_assoc]
     exact ih
+
+/-- Arguments of a telescope at a closed substitution of its context, related to their addresses,
+are related to them at an equal substitution, at which the types of the telescope are equal. -/
+theorem RunsAsArgs.telescope {sig : Signature} {ι : Interpretation} {P : Program}
+    (hd : sig.Distinct) {H : Heap} :
+    {Γ : Scope} → {ps : List Parameter} → {ctx : Context 0 Γ} → {Θ : Telescope 0 Γ ps} →
+      ValidCtx₀ sig ι (ctx.append Θ) → {σ₁ σ₂ : Subst 0 [] Γ} → EqSubst sig ι ctx σ₁ σ₂ →
+      {g : Nat → Grade} → {ts : Args 0 [] ps} → {bs : List Nat} →
+      EqSubst sig ι (Context.empty.append (Θ.subst σ₁)) ts.toSubst ts.toSubst →
+      RunsAsArgs sig ι P H g ts bs (Θ.subst σ₁) → RunsAsArgs sig ι P H g ts bs (Θ.subst σ₂)
+  | _, [], _, .nil, _, _, _, _, _, .nil, _, _, h => h
+  | _, _ :: _, _, .cons _ _ _ _, _, _, _, _, _, .cons _ _, [], _, h => (h : False).elim
+  | _, _ :: _, ctx, .cons q p A Θ, hV, σ₁, σ₂, hσ, _, .cons t ts, _ :: _, hts, h => by
+    have hA := ((validCtx₀_var ctx A).1 (ValidCtx₀.append_left (Θ := Θ) hV)).2 σ₁ σ₂ hσ
+    obtain ⟨h, hs⟩ := h
+    obtain ⟨ht, hts⟩ := EqSubst.args_cons_iff.1 hts
+    refine ⟨fun hg => (h hg).conv hd ht.2 hA.2, ?_⟩
+    rw [Telescope.subst_lift_single_snoc] at hts hs ⊢
+    exact RunsAsArgs.telescope hd (ctx := ctx.var A) hV
+      ((EqSubst.var_iff ctx A (Subst.snoc (e := .var) σ₁ t) (Subst.snoc (e := .var) σ₂ t)).2
+        ⟨hσ, ht⟩) hts hs
 
 /-- The cells `cs` of the variables of a telescope, the last one first, before those of the context,
 bind their addresses `bs` at the grades `g` of the variables, when each variable that the grades
