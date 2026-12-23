@@ -846,8 +846,8 @@ arguments that vary are those of the motive that the lifting gives `E`. -/
 theorem Term.Lifts.direct_scope {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {E : Name}
     {u : Term k Γ'} {A : Term k Γ} {A' : Term k Γ'} {m : Lifting.Result k}
     (h : Term.Lifts sig v ρ (.direct E) u A A' m) :
-    ∃ (b : Lifting.BlockMotive k Γ' Γ) (Δ : Scope) (D : Name) (qs : List Quality) (ls : List (Level k))
-      (ps : List Grade) (as : InstanceArgs k Γ (Δ.extend b.varying)),
+    ∃ (b : Lifting.BlockMotive k Γ' Γ) (Δ : Scope) (D : Name) (qs : List Quality)
+      (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ (Δ.extend b.varying)),
       ρ.block E = some b ∧ A = .inst D qs ls ps as := by
   generalize hn : Nest.direct E = n at h
   cases h with
