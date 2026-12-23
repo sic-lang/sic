@@ -104,26 +104,26 @@ arguments that vary of its instance. -/
 theorem Term.NestedResult.inv_direct {k : Nat} {Γ : Scope} {ρ : Lifting k Γ Γ} {nv : Nat}
     {ℱ : Name → Term k
       ((Γ.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend 1)}
-    {D : Name} {A t e : Term k Γ} (h : Term.NestedResult sig v ρ ℱ (.direct D) A t e) :
-    ∃ (Δ : Scope) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
+    {E : Name} {A t e : Term k Γ} (h : Term.NestedResult sig v ρ ℱ (.direct E) A t e) :
+    ∃ (Δ : Scope) (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
       (as : InstanceArgs k Γ (Δ.extend nv)),
-      A = .inst D qs ls ps as ∧ e = (ℱ D).motiveAt (as.varying nv) t := by
+      A = .inst D qs ls ps as ∧ e = (ℱ E).motiveAt (as.varying nv) t := by
   cases h with
-  | block _ => exact ⟨_, _, _, _, _, rfl, rfl⟩
-  | inst _ hn => exact absurd rfl (hn D)
+  | block _ => exact ⟨_, _, _, _, _, _, rfl, rfl⟩
+  | inst _ hn => exact absurd rfl (hn E)
 
 /-- A type lifted at a position that holds a type of the block is the motive of this type at the
 arguments that vary of its instance. -/
-theorem Term.Lifts.inv_direct {k : Nat} {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {D : Name}
+theorem Term.Lifts.inv_direct {k : Nat} {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {E : Name}
     {u : Term k Γ'} {A : Term k Γ} {A' : Term k Γ'} {m : Lifting.Result k}
-    (h : Term.Lifts sig v ρ (.direct D) u A A' m) :
-    ∃ (b : Lifting.BlockMotive k Γ' Γ) (Δ : Scope) (qs : List Quality) (ls : List (Level k))
-      (ps : List Grade) (as : InstanceArgs k Γ (Δ.extend b.varying)),
-      ρ.block D = some b ∧ A = .inst D qs ls ps as ∧
+    (h : Term.Lifts sig v ρ (.direct E) u A A' m) :
+    ∃ (b : Lifting.BlockMotive k Γ' Γ) (Δ : Scope) (D : Name) (qs : List Quality)
+      (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ (Δ.extend b.varying)),
+      ρ.block E = some b ∧ A = .inst D qs ls ps as ∧
         A' = b.motive.motiveAt ((as.varying b.varying).rename ρ.ren) u := by
   cases h with
-  | block hb => exact ⟨_, _, _, _, _, _, hb, rfl, rfl⟩
-  | inst _ _ hn => exact absurd rfl (hn D)
+  | block hb => exact ⟨_, _, _, _, _, _, _, hb, rfl, rfl⟩
+  | inst _ _ hn => exact absurd rfl (hn E)
 
 /-- The recursive results at a position that holds a type of the block of a recursor, whose lifting
 gives the types of the block their motives, are equal when the result of the first term, at the
@@ -135,8 +135,8 @@ theorem ResultSoundAt.ofMotives_direct {names : List Name} {qs : List Quality}
     {ρ₂ : Lifting 0 [] []} {φ₁ φ₂ : ResultFamily nv} {D : Name} {A₁ A₂ t₁ t₂ : Term 0 []}
     (H : ∀ C, Cs.get (names.idxOf D) =
         some ⟨(List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length, C⟩ →
-      ∀ (Δ : Scope) (qs₁ : List Quality) (ls₁ : List (Level 0)) (ps₁ : List Grade)
-        (as₁ : InstanceArgs 0 [] (Δ.extend nv)), A₁ = .inst D qs₁ ls₁ ps₁ as₁ →
+      ∀ (Δ : Scope) (F : Name) (qs₁ : List Quality) (ls₁ : List (Level 0)) (ps₁ : List Grade)
+        (as₁ : InstanceArgs 0 [] (Δ.extend nv)), A₁ = .inst F qs₁ ls₁ ps₁ as₁ →
       ∀ e₂, Term.NestedResult sig v ρ₂ φ₂ (.direct D) A₂ t₂ e₂ →
       ValidType₀ sig ι (C.motiveAt (as₁.varying nv) t₁) →
       ValidEqTerm₀ sig ι ((φ₁ D).motiveAt (as₁.varying nv) t₁) e₂
@@ -144,8 +144,8 @@ theorem ResultSoundAt.ofMotives_direct {names : List Name} {qs : List Quality}
     ResultSoundAt sig ι v (Lifting.ofMotives names qs ls ps Θ asR l χ Cs) ρ₂ φ₁ φ₂ (.direct D)
       A₁ A₂ t₁ t₂ := by
   intro e₁ e₂ A' m he₁ he₂ hL hty
-  obtain ⟨Δ₁, qs₁, ls₁, ps₁, as₁, rfl, rfl⟩ := he₁.inv_direct
-  obtain ⟨b, Δ₂, qs₂, ls₂, ps₂, as₂, hb, hA, rfl⟩ := hL.inv_direct
+  obtain ⟨Δ₁, F, qs₁, ls₁, ps₁, as₁, rfl, rfl⟩ := he₁.inv_direct
+  obtain ⟨b, Δ₂, _, qs₂, ls₂, ps₂, as₂, hb, hA, rfl⟩ := hL.inv_direct
   obtain ⟨-, C, hC, rfl⟩ := Lifting.ofMotives_block_inv hb
   obtain ⟨hΔ, -, -, -, -, has⟩ := Term.inst.inj hA
   obtain rfl := Scope.extend_inj nv hΔ
@@ -155,7 +155,7 @@ theorem ResultSoundAt.ofMotives_direct {names : List Name} {qs : List Quality}
     Args.rename_id_of (fun _ => rfl) _
   dsimp only at hty ⊢
   rw [hid] at hty ⊢
-  exact H C hC Δ₁ qs₁ ls₁ ps₁ as₁ rfl e₂ he₂ hty
+  exact H C hC Δ₁ F qs₁ ls₁ ps₁ as₁ rfl e₂ he₂ hty
 
 /-! ## Equality of the Recursive Results
 

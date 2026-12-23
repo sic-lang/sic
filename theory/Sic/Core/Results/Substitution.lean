@@ -396,11 +396,11 @@ theorem Term.NestedResult.substLevels {k' : Nat} (ls' : Fin k → Level k') {nv 
       {A t e : Term k Γ} → Term.NestedResult sig v ρ φ n A t e →
         Term.NestedResult sig v (ρ.substLevels ls') (fun E => (φ E).substLevels ls') n
           (A.substLevels ls') (t.substLevels ls') (e.substLevels ls')
-  | _, ρ, φ, _, _, t, _, .block (D := D) (b := b) hD => by
+  | _, ρ, φ, _, _, t, _, .block (E := E) (b := b) hE => by
     rw [Term.substLevels, Term.motiveAt_substLevels, ← InstanceArgs.varying_substLevels]
     refine Term.NestedResult.block (b := b.substLevels ls') ?_
-    show (ρ.block D).map _ = _
-    rw [hD]
+    show (ρ.block E).map _ = _
+    rw [hE]
     rfl
   | _, _, φ, _, _, _, _,
       .inst (decl := decl) (t := t) (D := D) (qs := qs) (ls := ls) (ms := ms) (ps := ps)

@@ -349,19 +349,19 @@ inductive Term.NestedResult (sig : Signature) (v : Lifting.Variables) {n : Nat} 
     {Γ : Scope} → Lifting k Γ Γ →
       (Name → Term k ((Γ.extend (List.replicate n (⟨.zero, .zero⟩ : Parameter)).length).extend 1)) →
       Nest Name → Term k Γ → Term k Γ → Term k Γ → Prop where
-  /-- A term of an instance of a type of the block, at a position that holds this type: `ℱ` at the
-  arguments that vary of the instance and at the term.
+  /-- A term of an instance of a declared type, at a position that holds the type `E` of the block:
+  `ℱ` at `E`, at the arguments that vary of the instance and at the term.
   The position tells that the uniform arguments of the instance are those that the motive of the
   type is over, which a well-formed declaration ensures, so the rule does not compare them.
   RFC: `\mathsf{res}_T` -/
   | block {Γ : Scope} {ρ : Lifting k Γ Γ}
       {ℱ : Name → Term k
         ((Γ.extend (List.replicate n (⟨.zero, .zero⟩ : Parameter)).length).extend 1)}
-      {t : Term k Γ} {Δ : Scope} {D : Name} {qs : List Quality} {ls : List (Level k)}
+      {t : Term k Γ} {Δ : Scope} {E D : Name} {qs : List Quality} {ls : List (Level k)}
       {ps : List Grade} {as : InstanceArgs k Γ (Δ.extend n)} {b : Lifting.BlockMotive k Γ Γ}
-      (hD : ρ.block D = some b) :
-      Term.NestedResult sig v ρ ℱ (.direct D) (.inst D qs ls ps as) t
-        ((ℱ D).motiveAt (as.varying n) t)
+      (hE : ρ.block E = some b) :
+      Term.NestedResult sig v ρ ℱ (.direct E) (.inst D qs ls ps as) t
+        ((ℱ E).motiveAt (as.varying n) t)
   /-- A term of an instance of a codata type whose nesting is not a position, of which a uniform
   argument at least is lifted: the corecursor of the lifting of this instance at the arguments that
   vary of the instance and at the term, with one state, empty, over the parameters that vary of the

@@ -344,12 +344,12 @@ theorem Term.Lifts.hasResult (hM : Signature.LiftingsHaveResults sig sig) :
   | _, _, _, _, _, _, _, _, .var hx _ => by
     intro Γ₂ θ θ' ρ₂ hs
     exact nomatch (hs.motive _).symm.trans hx
-  | _, _, _, _, _, _, _, _, .block (D := D) (b := b) hD => by
+  | _, _, _, _, _, _, _, _, .block (E := E) (b := b) hE => by
     intro Γ₂ θ θ' ρ₂ hs nv hv φ t
-    obtain rfl := hv D _ ((hs.block D).trans (by rw [hD]; rfl))
+    obtain rfl := hv E _ ((hs.block E).trans (by rw [hE]; rfl))
     rw [Term.subst]
     refine ⟨_, Term.NestedResult.block (b := b.subst θ θ') ?_⟩
-    rw [hs.block, hD]
+    rw [hs.block, hE]
     rfl
   | _, _, _, _, _, _, _, _, .inst h hD hn hI hνs hasu has _ hvn hS hL _ => by
     intro Γ₂ θ θ' ρ₂ hs _ hv φ t

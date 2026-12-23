@@ -536,14 +536,14 @@ An instance of a type of the block lifted, at a position that holds this type, i
 this type at the arguments that vary of the instance and at the term. -/
 
 theorem Term.Lifts.direct_inv {v : Lifting.Variables} {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
-    {D : Name} {u : Term k Γ'} {A : Term k Γ} {A' : Term k Γ'} {m : Lifting.Result k}
-    (h : Term.Lifts sig v ρ (.direct D) u A A' m) {b : Lifting.BlockMotive k Γ' Γ}
-    (hb : ρ.block D = some b) {Δ : Scope} {qs : List Quality} {ls : List (Level k)}
+    {E D : Name} {u : Term k Γ'} {A : Term k Γ} {A' : Term k Γ'} {m : Lifting.Result k}
+    (h : Term.Lifts sig v ρ (.direct E) u A A' m) {b : Lifting.BlockMotive k Γ' Γ}
+    (hb : ρ.block E = some b) {Δ : Scope} {qs : List Quality} {ls : List (Level k)}
     {ps : List Grade} {as : InstanceArgs k Γ (Δ.extend b.varying)}
     (hA : A = .inst D qs ls ps as) :
     A' = b.motive.motiveAt ((as.varying b.varying).rename ρ.ren) u ∧
       m = ⟨b.level, b.factor, b.ownership⟩ := by
-  generalize hn : Nest.direct D = n at h
+  generalize hn : Nest.direct E = n at h
   cases h with
   | var => cases hn
   | block hD =>
@@ -554,7 +554,7 @@ theorem Term.Lifts.direct_inv {v : Lifting.Variables} {Γ' Γ : Scope} {ρ : Lif
     obtain rfl := Scope.extend_inj _ hΔ
     cases eq_of_heq has
     exact ⟨rfl, rfl⟩
-  | inst _ _ hn' => exact absurd hn.symm (hn' D)
+  | inst _ _ hn' => exact absurd hn.symm (hn' E)
 
 /-! ## Motive of the Lifting Itself
 
@@ -841,21 +841,21 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
         (hI.length_lifted has.length_eq)]
   · exact Term.substLevels_subst_cast _ _ _ B'
 
-/-- A type lifted at a position of a type `D` of the block is an instance of `D` whose arguments
-that vary are those of the motive that the lifting gives `D`. -/
-theorem Term.Lifts.direct_scope {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {D : Name}
+/-- A type lifted at a position of a type `E` of the block is an instance of a declared type, whose
+arguments that vary are those of the motive that the lifting gives `E`. -/
+theorem Term.Lifts.direct_scope {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {E : Name}
     {u : Term k Γ'} {A : Term k Γ} {A' : Term k Γ'} {m : Lifting.Result k}
-    (h : Term.Lifts sig v ρ (.direct D) u A A' m) :
-    ∃ (b : Lifting.BlockMotive k Γ' Γ) (Δ : Scope) (qs : List Quality) (ls : List (Level k))
+    (h : Term.Lifts sig v ρ (.direct E) u A A' m) :
+    ∃ (b : Lifting.BlockMotive k Γ' Γ) (Δ : Scope) (D : Name) (qs : List Quality) (ls : List (Level k))
       (ps : List Grade) (as : InstanceArgs k Γ (Δ.extend b.varying)),
-      ρ.block D = some b ∧ A = .inst D qs ls ps as := by
-  generalize hn : Nest.direct D = n at h
+      ρ.block E = some b ∧ A = .inst D qs ls ps as := by
+  generalize hn : Nest.direct E = n at h
   cases h with
   | var => cases hn
   | block hD =>
     cases hn
-    exact ⟨_, _, _, _, _, _, hD, rfl⟩
-  | inst _ _ hn' => exact absurd hn.symm (hn' D)
+    exact ⟨_, _, _, _, _, _, _, hD, rfl⟩
+  | inst _ _ hn' => exact absurd hn.symm (hn' E)
 
 /-- The declared result of a destructor of a codata type, recursive to this type, is an instance of
 it at arguments of its scope, whose arguments that vary the lifting of the type reads. -/
@@ -884,7 +884,7 @@ theorem TypeDeclaration.Lifts.result_direct {decl : TypeDeclaration} {D : Name}
     hb'.pos (hsig.destructors_nodup hT) (hd.substLevels (Level.lifted S.length)) hd'
   rw [Term.blockNest_substLevels, hB] at hL₀
   obtain ⟨-, qs', ls', ps', Δ₀, bs₀, rfl⟩ := Term.blockNest_direct_inv B hB
-  obtain ⟨b, Δ, _, _, _, as, hbD, hA⟩ := hL₀.direct_scope
+  obtain ⟨b, Δ, _, _, _, _, as, hbD, hA⟩ := hL₀.direct_scope
   injection hA with _ hΔ
   rw [Lifting.liftN_block] at hbD
   have hv := hbl D
@@ -1002,7 +1002,7 @@ theorem TypeDeclaration.Lifts.observation_direct {decl : TypeDeclaration} {D : N
   refine ⟨m, hps, hΘ, fun {Δ qs' ls' ps'} bsB hbsB => ?_⟩
   rw [hB] at hL₁
   rw [← hA₀']
-  obtain ⟨b, Δ₀, qs₀, ls₀, ps₀, as₀, hbD, rfl⟩ := hL₁.direct_scope
+  obtain ⟨b, Δ₀, _, qs₀, ls₀, ps₀, as₀, hbD, rfl⟩ := hL₁.direct_scope
   obtain ⟨rfl, -⟩ := hL₁.direct_inv hbD rfl
   rw [Lifting.liftN_block, hbl] at hbD
   simp only [TypeDeclaration.liftingScope, ↓reduceIte, Option.map_some, Option.some.injEq] at hbD
@@ -1066,7 +1066,7 @@ theorem TypeDeclaration.Lifts.blockNest_direct {decl : TypeDeclaration} {D : Nam
   obtain ⟨_, hps, ρ₁, _, -, -, -, -, hL₀, hbl⟩ :=
     (hb I).pos (hsig.destructors_nodup hT) (hd.substLevels (Level.lifted S.length)) hd'
   rw [Term.blockNest_substLevels, hB] at hL₀
-  obtain ⟨b, _, _, _, _, _, hbD, hA⟩ := hL₀.direct_scope
+  obtain ⟨b, _, _, _, _, _, _, hbD, hA⟩ := hL₀.direct_scope
   obtain ⟨hB', -⟩ := hL₀.direct_inv hbD hA
   rw [Lifting.liftN_block, hbl] at hbD
   simp only [TypeDeclaration.liftingScope, ↓reduceIte, Option.map_some, Option.some.injEq] at hbD

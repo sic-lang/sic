@@ -634,7 +634,7 @@ where
         exact he
       exact Term.sort_instantiate _ _ ▸ HasType.secondOrder (hρ.secondOrder hx hX).2
         (HasArgs.snoc (stableUnderRenaming.hasArgs hts hρ.ren) he')
-    | .block (D := D) hD, _, hb, _, _ => nomatch (hb D).symm.trans hD
+    | .block (E := E) hE, _, hb, _, _ => nomatch (hb E).symm.trans hE
     | .inst hd hD _ hI _ hasu has _ _ _ hL _, hρ, hb, hA, he =>
       Term.Lifts.hasType_inst hρ hd hD hI hasu has hL hA he
         (fun hargs S₂ mv hS hlv => args has hρ hb hargs S₂ mv hS hlv)

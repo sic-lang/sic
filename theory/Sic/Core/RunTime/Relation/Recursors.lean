@@ -243,11 +243,11 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       H₄ hH₄
     obtain ⟨_, -, b₁, -, rfl, -, f₁, -⟩ := TypeDeclaration.positionRel_inv hI hctx₀ hA
     rw [ha] at f₁
-    obtain ⟨_, _, _, _, _, hA₁, rfl⟩ := hres.inv_direct
+    obtain ⟨_, _, _, _, _, _, hA₁, rfl⟩ := hres.inv_direct
     obtain ⟨hΔ, -, -, -, -, has₁⟩ := Term.inst.inj hA₁
     obtain rfl := Scope.extend_inj decl.varying hΔ
     cases has₁
-    obtain ⟨_, _, _, _, _, _, hb', hA₂, rfl⟩ := hL.inv_direct
+    obtain ⟨_, _, _, _, _, _, _, hb', hA₂, rfl⟩ := hL.inv_direct
     obtain ⟨hD', C₀, hC₀, rfl⟩ := Lifting.ofMotives_block_inv hb'
     obtain ⟨hΔ', -, -, -, -, has₂⟩ := Term.inst.inj hA₂
     obtain rfl := Scope.extend_inj decl.varying hΔ'
@@ -365,11 +365,11 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
           | direct hPR =>
           obtain ⟨_, -, b₁, -, rfl, -, f₁, -⟩ := TypeDeclaration.positionRel_inv hI hctx₀ hPR
           rw [InstanceArgs.uniform_withVarying] at f₁
-          obtain ⟨_, _, _, _, _, hA₁, rfl⟩ := hres.inv_direct
+          obtain ⟨_, _, _, _, _, _, hA₁, rfl⟩ := hres.inv_direct
           obtain ⟨hΔ, -, -, -, -, has₁⟩ := Term.inst.inj hA₁
           obtain rfl := Scope.extend_inj decl.varying hΔ
           cases has₁
-          obtain ⟨_, _, _, _, _, _, hb₁, hA₂, rfl⟩ := hL.inv_direct
+          obtain ⟨_, _, _, _, _, _, _, hb₁, hA₂, rfl⟩ := hL.inv_direct
           obtain ⟨hD', C₀, hC₀, rfl⟩ := Lifting.ofMotives_block_inv hb₁
           obtain ⟨hΔ', -, -, -, -, has₂⟩ := Term.inst.inj hA₂
           obtain rfl := Scope.extend_inj decl.varying hΔ'
@@ -621,11 +621,11 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     obtain ⟨_, -, b₁, -, rfl, -, f₁, -⟩ := TypeDeclaration.positionRel_inv hI hctx₀ hA
     rw [ha] at f₁
     obtain ⟨v, w, hcv, hcw, hXv⟩ := hx _ (Term.LevelEquiv.refl _)
-    obtain ⟨_, _, _, _, _, hA₁, rfl⟩ := hres.inv_direct
+    obtain ⟨_, _, _, _, _, _, hA₁, rfl⟩ := hres.inv_direct
     obtain ⟨hΔ, -, -, -, -, has₁⟩ := Term.inst.inj hA₁
     obtain rfl := Scope.extend_inj decl.varying hΔ
     cases has₁
-    obtain ⟨_, _, _, _, _, _, hb', hA₂, rfl⟩ := hL.inv_direct
+    obtain ⟨_, _, _, _, _, _, _, hb', hA₂, rfl⟩ := hL.inv_direct
     obtain ⟨hD', C₀, hC₀, rfl⟩ := Lifting.ofMotives_block_inv hb'
     obtain ⟨hΔ', -, -, -, -, has₂⟩ := Term.inst.inj hA₂
     obtain rfl := Scope.extend_inj decl.varying hΔ'
@@ -777,11 +777,11 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
           | direct hPR =>
           obtain ⟨_, -, b₁, -, rfl, -, f₁, -⟩ := TypeDeclaration.positionRel_inv hI hctx₀ hPR
           rw [InstanceArgs.uniform_withVarying] at f₁
-          obtain ⟨_, _, _, _, _, hA₁, rfl⟩ := hres.inv_direct
+          obtain ⟨_, _, _, _, _, _, hA₁, rfl⟩ := hres.inv_direct
           obtain ⟨hΔ, -, -, -, -, has₁⟩ := Term.inst.inj hA₁
           obtain rfl := Scope.extend_inj decl.varying hΔ
           cases has₁
-          obtain ⟨_, _, _, _, _, _, hb₁, hA₂, rfl⟩ := hL.inv_direct
+          obtain ⟨_, _, _, _, _, _, _, hb₁, hA₂, rfl⟩ := hL.inv_direct
           obtain ⟨hD', C₀, hC₀, rfl⟩ := Lifting.ofMotives_block_inv hb₁
           obtain ⟨hΔ', -, -, -, -, has₂⟩ := Term.inst.inj hA₂
           obtain rfl := Scope.extend_inj decl.varying hΔ'

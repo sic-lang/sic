@@ -101,7 +101,7 @@ def Term.shape (v : Lifting.Variables) (lookup : Shape.Lookup) (block : Name →
   | .var x _ => (Λ x).motive
   | .inst D qs _ ps as =>
     match n with
-    | .direct _ => block D
+    | .direct E => block E
     | _ =>
       match as.shapes v lookup block Λ n.args with
       | some (m :: ms) => (lookup D qs ps (m :: ms)).map fun σ => ⟨.lifting σ.1, σ.2, .linearLinear⟩

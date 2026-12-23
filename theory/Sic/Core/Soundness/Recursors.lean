@@ -680,11 +680,11 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
         obtain ⟨v, w, hvA, haw, hXvw⟩ := hx _ (Term.LevelEquiv.refl _)
         have hB₁ := Family.lfp_support hE.isPer hXvw.1
         obtain ⟨T'', hT'', rfl, -⟩ := DataType.blockRel_inv hE.isPer hm hbisim hB₁ hXvw.1
-        refine ResultSoundAt.ofMotives_direct (fun C hC Δ q l p as hA₁ e₂ he₂ _ => ?_)
+        refine ResultSoundAt.ofMotives_direct (fun C hC Δ _ q l p as hA₁ e₂ he₂ _ => ?_)
         obtain ⟨hΔ, -, -, -, -, has₁⟩ := Term.inst.inj hA₁
         obtain rfl := Scope.extend_inj decl.varying hΔ
         cases has₁
-        obtain ⟨Δ', q', l', p', as', hA₂, rfl⟩ := he₂.inv_direct
+        obtain ⟨Δ', _, q', l', p', as', hA₂, rfl⟩ := he₂.inv_direct
         obtain ⟨hΔ', -, -, -, -, has₂⟩ := Term.inst.inj hA₂
         obtain rfl := Scope.extend_inj decl.varying hΔ'
         cases has₂
@@ -851,11 +851,11 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
         have hYB := hx _ (Term.LevelEquiv.refl _)
         have hB₁ := Family.lfp_support hE.isPer hYB.1
         obtain ⟨T'', hT'', rfl, -⟩ := DataType.blockTruth_inv hE.isPer hm hbisim hB₁ hYB.1
-        refine ResultSoundAt.ofMotives_direct (fun C hC Δ q l p as hA₁ e₂ he₂ _ => ?_)
+        refine ResultSoundAt.ofMotives_direct (fun C hC Δ _ q l p as hA₁ e₂ he₂ _ => ?_)
         obtain ⟨hΔ, -, -, -, -, has₁⟩ := Term.inst.inj hA₁
         obtain rfl := Scope.extend_inj decl.varying hΔ
         cases has₁
-        obtain ⟨Δ', q', l', p', as', -, rfl⟩ := he₂.inv_direct
+        obtain ⟨Δ', _, q', l', p', as', -, rfl⟩ := he₂.inv_direct
         obtain ⟨C'', hC'', rfl⟩ := Motives.get_subst_inv σ₁ hC
         rw [Term.recursorAt_motiveAt, Term.recursorAt_motiveAt, InstanceArgs.uniform_withVarying,
           Term.motiveAt_subst_closed]
@@ -1110,11 +1110,11 @@ theorem EqSubst.recursorResults (hd : sig.Distinct) (hord : sig.LiftsInOrder) {�
     obtain ⟨v, w, hvA, haw, hXvw⟩ := hx _ (Term.LevelEquiv.refl _)
     have hB₁ := Family.lfp_support hE.isPer hXvw
     obtain ⟨T'', hT'', rfl, -⟩ := DataType.blockRel_inv hE.isPer hm hbisim hB₁ hXvw
-    refine ResultSoundAt.ofMotives_direct (fun C hC Δ q l p as₀ hA₁ e₂ he₂ _ => ?_)
+    refine ResultSoundAt.ofMotives_direct (fun C hC Δ _ q l p as₀ hA₁ e₂ he₂ _ => ?_)
     obtain ⟨hΔ, -, -, -, -, has₁⟩ := Term.inst.inj hA₁
     obtain rfl := Scope.extend_inj decl.varying hΔ
     cases has₁
-    obtain ⟨Δ', q', l', p', as'', hA₂, rfl⟩ := he₂.inv_direct
+    obtain ⟨Δ', _, q', l', p', as'', hA₂, rfl⟩ := he₂.inv_direct
     obtain ⟨hΔ', -, -, -, -, has₂⟩ := Term.inst.inj hA₂
     obtain rfl := Scope.extend_inj decl.varying hΔ'
     cases has₂

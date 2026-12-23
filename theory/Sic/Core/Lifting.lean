@@ -659,16 +659,19 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
       {y : Var Γ' a.motive} {m : Lifting.Result k} {ts : Args k Γ a.params}
       (hx : ρ.motive x = some (y, m)) (hts : ts.AvoidsLifted ρ) :
       Term.Lifts sig v ρ .plain u (.var x ts) (.var y ((ts.rename ρ.ren).snoc u)) m
-  /-- An instance of a type of the block lifted, at a position that holds this type: the motive of
-  this type at the arguments that vary of the instance and at the term, of the factor and the
-  ownership that the motive gives the recursive result.
+  /-- An instance of a declared type, at a position that holds the type `E` of the block: the motive
+  of `E` at the arguments that vary of the instance and at the term, of the factor and the ownership
+  that the motive gives the recursive result.
+  The nesting of a type marks an instance of `E` by the name `E` itself, or by the name that stands
+  for `E` in the block, so that the rule does not compare the two names.
   The position tells that the uniform arguments of the instance are those that the motive is over,
   which a well-formed declaration ensures, so the rule does not compare them.
   RFC: `\uparrow_T` -/
-  | block {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {u : Term k Γ'} {D : Name} {qs : List Quality}
-      {ls : List (Level k)} {ps : List Grade} {b : Lifting.BlockMotive k Γ' Γ} {Δ : Scope}
-      {as : InstanceArgs k Γ (Δ.extend b.varying)} (hD : ρ.block D = some b) :
-      Term.Lifts sig v ρ (.direct D) u (.inst D qs ls ps as)
+  | block {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {u : Term k Γ'} {E D : Name}
+      {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+      {b : Lifting.BlockMotive k Γ' Γ} {Δ : Scope} {as : InstanceArgs k Γ (Δ.extend b.varying)}
+      (hE : ρ.block E = some b) :
+      Term.Lifts sig v ρ (.direct E) u (.inst D qs ls ps as)
         (b.motive.motiveAt ((as.varying b.varying).rename ρ.ren) u)
         ⟨b.level, b.factor, b.ownership⟩
   /-- An instance of a declared type of which an argument at least is lifted: the instance of the

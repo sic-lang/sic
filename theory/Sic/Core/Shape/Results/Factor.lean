@@ -99,7 +99,7 @@ theorem Term.shape_of_motives {P : Shape.Motive → Prop} {v : Lifting.Variables
   | _, _, hν, _, .var x _, m, h => hν x m h
   | _, ν, hν, n, .inst D qs _ ps as, m, h => by
     cases n with
-    | direct _ => exact hb D m h
+    | direct E => exact hb E m h
     | plain | inst _ =>
       simp only [Term.shape] at h
       split at h

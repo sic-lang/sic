@@ -748,11 +748,11 @@ theorem Term.Lifts.substLevels {k' : Nat} {sig : Signature} {v : Lifting.Variabl
     show (ρ.motive x).map _ = _
     rw [hx]
     rfl
-  | _, _, ρ, _, e, _, _, _, .block (D := D) (b := b) hD => by
+  | _, _, ρ, _, e, _, _, _, .block (E := E) (b := b) hE => by
     rw [Term.motiveAt_substLevels, Args.substLevels_rename, ← InstanceArgs.varying_substLevels]
     refine Term.Lifts.block (b := b.substLevels ls') ?_
-    show (ρ.block D).map _ = _
-    rw [hD]
+    show (ρ.block E).map _ = _
+    rw [hE]
     rfl
   | _, _, _, _, _, _, _, _, .inst (ls := ls) (ms := ms) h hD hn hI hνs hasu has hv hvn hS hL hπ =>
     by

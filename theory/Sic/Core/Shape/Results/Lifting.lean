@@ -102,8 +102,8 @@ theorem Term.Lifts.shape
     · cases h₁.symm.trans hx
     · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj (h₁.symm.trans hx))
       exact ⟨m', by show (ν x).motive = _; rw [h₂]; rfl, h₃⟩
-  | _, _, _, _, _, _, _, _, .block (D := D) hD, _, _, hb => by
-    obtain ⟨Υ, hΥ⟩ := hb D _ hD
+  | _, _, _, _, _, _, _, _, .block (E := E) hE, _, _, hb => by
+    obtain ⟨Υ, hΥ⟩ := hb E _ hE
     exact ⟨_, hΥ, rfl, rfl⟩
   | _, _, _, n, _, _, _, _, .inst (S := S) h hD hn hI hνs hasu has hv hvn hS hL hπ, ν, hν, hb => by
     obtain ⟨ms', hms', hms⟩ := has.shapes hsub hM hν hb

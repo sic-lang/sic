@@ -397,12 +397,12 @@ theorem Term.Lifts.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Variables
           m₁.LevelEquiv m₂
   | _, _, _, _, _, _, _, _, _, _, _, .var (x := x) hx _, _, hρ₁, _, _ =>
     nomatch (hρ₁ x).symm.trans hx
-  | _, _, _, _, _, _, _, _, _, _, _, .block (D := D) hD, hρ, _, he, hA => by
+  | _, _, _, _, _, _, _, _, _, _, _, .block (E := E) hE, hρ, _, he, hA => by
     cases hA with
     | inst _ _ _ _ hase =>
-      rcases hρ.block D with ⟨h₁, _⟩ | ⟨b₁, b₂, h₁, h₂, hb⟩
-      · exact nomatch h₁.symm.trans hD
-      · cases Option.some.inj (h₁.symm.trans hD)
+      rcases hρ.block E with ⟨h₁, _⟩ | ⟨b₁, b₂, h₁, h₂, hb⟩
+      · exact nomatch h₁.symm.trans hE
+      · cases Option.some.inj (h₁.symm.trans hE)
         cases hb with
         | @mk n _ Θ₂ _ T₂ _ C₂ _ l₂ π χ _ _ hC hl =>
           exact ⟨_, _, .block (b := ⟨n, Θ₂, T₂, C₂, l₂, π, χ⟩) h₂,
@@ -500,12 +500,12 @@ theorem Term.NestedResult.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Va
       (∀ {a} (x : Var Γ a), ρ₁.motive x = none) → (∀ E, Term.LevelEquiv (φ₁ E) (φ₂ E)) →
       Term.LevelEquiv A₁ A₂ → Term.LevelEquiv t₁ t₂ →
         ∃ e₂, Term.NestedResult sig v ρ₂ φ₂ n A₂ t₂ e₂ ∧ Term.LevelEquiv e₁ e₂
-  | _, _, _, _, _, _, _, _, _, _, _, .block (D := D) hD, hρ, _, hφ, hA, ht => by
+  | _, _, _, _, _, _, _, _, _, _, _, .block (E := E) hE, hρ, _, hφ, hA, ht => by
     cases hA with
     | inst _ _ _ _ hase =>
-      rcases hρ.block D with ⟨h₁, _⟩ | ⟨b₁, b₂, h₁, h₂, hb⟩
-      · exact nomatch h₁.symm.trans hD
-      · exact ⟨_, .block h₂, (hφ D).motiveAt (hase.split _).2 ht⟩
+      rcases hρ.block E with ⟨h₁, _⟩ | ⟨b₁, b₂, h₁, h₂, hb⟩
+      · exact nomatch h₁.symm.trans hE
+      · exact ⟨_, .block h₂, (hφ E).motiveAt (hase.split _).2 ht⟩
   | Γ, _, ρ₂, _, φ₂, n, _, _, t₁, t₂, _,
       .inst (decl := decl) (T := T) (D := D) (qs := qs) (ls := ls₁) (ms := ms₁) (ps := ps)
         (as := as₁) (S := S) (ns := ns) (body := body) (as' := as₁') (gs := gs₁) (νs := νs) h hn hI

@@ -305,8 +305,8 @@ theorem Args.evalResults (hd : sig.Distinct) {v : Lifting.Variables} {ρr ϱ : M
     | cons e₁ rs =>
     obtain ⟨he₁, hr⟩ := hr.inv_direct hb₁
     obtain ⟨hQt, hQ'⟩ := hQ
-    have hL := (Term.Lifts.block (sig := sig) (v := v) (u := x.rename ρ.ren) (qs := qs) (ls := ls)
-      (ps := ps₀) (as := as) hD).subst hs
+    have hL := (Term.Lifts.block (sig := sig) (v := v) (D := D) (u := x.rename ρ.ren)
+      (qs := qs) (ls := ls) (ps := ps₀) (as := as) hD).subst hs
     rw [hs.subst_rename₀ x, Term.rename_id_of hid] at hL
     obtain ⟨hvr, hEq'⟩ := (EqSubst.args_cons_subst_iff θ').1 hEq
     obtain ⟨-, hV'⟩ := hV

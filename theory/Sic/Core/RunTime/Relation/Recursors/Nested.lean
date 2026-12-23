@@ -330,7 +330,7 @@ theorem Term.shape_selfBlock_direct {k : Nat} {lookup : Shape.Lookup} {names : L
     m = ⟨.self, .unrestrictedUnrestricted, .linearLinear⟩ := by
   cases B
   case var => simp [Term.blockNest, Term.nest, Nesting.plain] at hB
-  case inst E _ _ _ _ => exact Shape.selfBlock_of (P := (· = _)) rfl D E m h
+  case inst => exact Shape.selfBlock_of (P := (· = _)) rfl D D m h
   all_goals simp [Term.shape] at h
 
 /-- The recursive results of the terms of the instances of a codata type that is plain or
