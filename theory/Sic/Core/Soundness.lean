@@ -1337,7 +1337,7 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
     rw [InstanceArgs.atLevels, InstanceArgs.identity_substLevels, hid, hid]
     exact hσ
   case wfTypeDeclaration_codata =>
-    refine fun hb hadm hΔ hd hp hc fresh _ hΔ_ih hd_ih => fun hwf hι hmem => ?_
+    refine fun hb hadm hΔ hd hp hf hc fresh _ hΔ_ih hd_ih => fun hwf hι hmem => ?_
     unfold ValidTypeDeclaration
     rw [hb]
     refine fun I hI => ⟨soundnessIn.wfCtx hwf hι (hΔ I hI), fun T hT =>

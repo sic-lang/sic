@@ -452,7 +452,7 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
         y.level < decl.uniformScope.length := fun y hy =>
       hdecl.positive_uniform (Var.level_lt y) (.inl ⟨T, hT.2.1, hT.2.2, (hTm y hy T hT.2.1).1⟩)
     cases hdecl with
-    | codata hb _ _ _ _ _ _ _ => exact absurd hT.2.1 (by simp [TypeDeclaration.dataTypes, hb])
+    | codata hb _ _ _ _ _ _ _ _ => exact absurd hT.2.1 (by simp [TypeDeclaration.dataTypes, hb])
     | data hb _ _ hΘF hpF _ freshF _ =>
     obtain ⟨hTd, hTm', rfl⟩ := hT
     rw [hd.resumedMaps_data hsuf hTm' hI.toAsMany ϰs]
@@ -500,7 +500,7 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
   | data hb _ _ _ _ _ _ =>
     have hT' := hT.2.1
     simp [TypeDeclaration.codataTypes, hb] at hT'
-  | codata hb _ _ hds hpF _ freshF _ =>
+  | codata hb _ _ hds hpF _ _ freshF _ =>
     obtain ⟨hTd, hTm, rfl⟩ := hT
     rw [Signature.Distinct.resumedMaps hd hsuf hTm hI.toAsMany ϰs]
     intro θ
@@ -528,11 +528,9 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
         (c.hd.resumedNesting (ResumedNesting.ofArgs (ϰs.map (·.shift)))))
       (Nesting.liftN c.ps₁.length (c.hd.nesting (innerNesting νs))) _
       (fun D _ hD => ⟨hR.step (hmem c) (c.hd.mem_nest decl.names) hD, rfl⟩)
-      (fun e z hz => (c.hd.positive (fun e x hx => hpF hI.inst hadm c.T' (hmem c) x
+      (c.hd.positive fun e x hx => hpF hI.inst hadm c.T' (hmem c) x
         (hTmark c.T' (hmem c) hR x (Nest.isPlain_eq_false
-          fun h => hx (by rw [innerNesting, Nesting.map, h]; rfl)))) e z hz).mono
-          fun _ _ => Signature.PositiveIn.mapsIn
-            (hsig.of_suffix ((List.suffix_cons _ _).trans hsuf)).distinct)
+          fun h => hx (by rw [innerNesting, Nesting.map, h]; rfl))))
       (ResumedNest.Agreeable.liftN _ (c.hd.agreeable_obsSubst o fun x => by
         rw [← ResumedNesting.shift_ofArgs]
         exact ((has.subst θ).toSubst_withVarying hG hU bs x).inner _ _)) ts.toSubst

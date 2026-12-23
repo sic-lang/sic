@@ -96,8 +96,8 @@ theorem NestUse.hasMapAt_of_marks {sig : Signature} (hd : sig.Distinct) {decl : 
     {D : Name} (hD : D ∉ decl.names) {i : Nat} :
     (use : NestUse) → use.marks sig decl D i → sig.HasMapAt D i
   | .map, h => h.resolve_left fun h => hD h.mem_names
-  | .field, h => h.hasMapAt
-  | .below, h => (h.recursiveAt hd hD).hasMapAt
+  | .field, h => h.hasMapAt hd
+  | .below, h => (h.recursiveAt hd hD).hasMapAt hd
 
 /-- The type at the head of a type of a use that no map resumes, declared before the block, may be
 at the head of the type of a nested field at the parameters that the use marks. -/
@@ -1925,10 +1925,10 @@ theorem Context.SecondOrderIn.subst_eq {k : Nat} {Γ : Scope} {ps : List Paramet
 
 A reading reads the nested types of every signature whose entries have their meaning, by an
 induction on their typing.
-An instance whose arguments have positions is an instance of a codata type none of whose destructors
-is nested or recursive to another type of its block, or, in the result of a nested destructor, of a
-data type that has a map.
-Below the head of the type of a nested field, none of the destructors of the codata type is
+An instance whose arguments have positions is, in the result of a nested destructor, an instance of
+a type that has a map.
+In the type of a nested field, it is an instance of a codata type none of whose destructors is
+nested or recursive to another type of its block, and below the head of this type, none of them is
 recursive.
 The formation of the declared type gives the strict positivity of its destructors or of its fields,
 and their typing in the signature before it. -/
@@ -2328,7 +2328,7 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
         hdecl.positive_uniform (Var.level_lt y)
           (.inl ⟨T, hT.2.1, hT.2.2, (data_maps y hy T hT.2.1).1⟩)
       cases hdecl with
-      | codata hb _ _ _ _ _ _ _ => exact absurd hT.2.1 (by simp [TypeDeclaration.dataTypes, hb])
+      | codata hb _ _ _ _ _ _ _ _ => exact absurd hT.2.1 (by simp [TypeDeclaration.dataTypes, hb])
       | data hb _ _ hΘF hpF _ _ _ =>
         have hTm := (hent.hasDataType hT).1
         obtain ⟨hargs, hNSb⟩ := hblockArgs hU
@@ -2383,7 +2383,7 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
         (.inr ⟨T, hT.2.1, hT.2.2, hTmark T hT.2.1 (hT.2.2 ▸ .refl) y hy⟩)
     cases hdecl with
     | data hb _ _ _ _ _ _ _ => exact absurd hT.2.1 (by simp [TypeDeclaration.codataTypes, hb])
-    | codata hb _ _ hds hpF _ _ _ =>
+    | codata hb _ _ hds hpF hfF _ _ _ =>
       have hTm := (hent.hasCodataType hT).1
       obtain ⟨hargs, hNSb⟩ := hblockArgs hU
       have hctxF := ValidTypeDeclaration.params (hent.hasCodataType hT).2 hI.inst hadm ρF
@@ -2405,12 +2405,15 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
           have hcl := fun {a a' : InstanceArgs 0 [] declF.scope} =>
             WfDestructors.supportClosed hS hd (n := hI'.sort.level.closedValue) (a := a)
               (a' := a') hI' (hds hI.inst hadm T hT.2.1) hentF huF
-              (fun y hy => (hpF _ hadm T hT.2.1 y hy).mono fun _ _ h => h.mapsIn hdF) hctxF
+              (hpF _ hadm T hT.2.1) hctxF
           ⟨hpre, hcl fun y hy => hNS₀.left y (hplainOf y hy),
             hcl fun y hy => hNS₀.right y (hplainOf y hy)⟩)
         hadm hctxF hargs hr
       have hDF : D ∈ declF.names := hT.2.2 ▸ TypeDeclaration.codata_name_mem_names hT.2.1
       refine hfin fun m₁ m₂ hblock T' hT' hTr bs₁ bs₂ hVR => ?_
+      -- At a use that no map resumes, the type reaches itself only.
+      have hone : use ≠ .map → T'.name = D := fun hu =>
+        (TypeDeclaration.reaches_iff_of_direct fun T'' h e => hTdir hu T'' h e _).1 hTr
       have h := WfDestructors.reads R hS hd use.inner (hds hI.inst hadm T' hT') hentF hread freshF
         (fun D' hD' j hj h => huF D' hD' j hj (use.mapsIn_of_inner hdF h))
         (S := declF.Reaches hI'.inst D)
@@ -2419,8 +2422,7 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
           exact hblock D' hD' hS' c₁ c₂ hc'⟩
         (fun ν hν => ⟨fun D' hD' => .step hTr hT' hν hD', fun hu νs hνs => by
           replace hu : use ≠ .map := fun h => hu (congrArg NestUse.inner h)
-          have hn := (TypeDeclaration.reaches_iff_of_direct fun T'' h e => hTdir hu T'' h e _).1 hTr
-          rcases hTdir hu T' hT' hn _ ν hν with h | h <;> rw [h] at hνs <;> cases hνs⟩)
+          rcases hTdir hu T' hT' (hone hu) _ ν hν with h | h <;> rw [h] at hνs <;> cases hνs⟩)
         (β := fun x => x)
         (fun e y h => by
           cases hy : (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁) y).isPlain with
@@ -2430,7 +2432,10 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
             exact nomatch h)
         (fun e y hy => by
           rw [Destructors.rename_id_of (fun _ => rfl)]
-          exact (hpF _ hadm T' hT' y (hTmark T' hT' hTr y hy)).mono fun _ _ h => h.inner hdF use)
+          have hp := hTmark T' hT' hTr y hy
+          by_cases hu : use = .map
+          · exact hu ▸ hpF _ hadm T' hT' y hp
+          · exact (hfF _ hadm T' hT' (hone hu ▸ hTdir hu) y hp).mono fun _ _ h => h.inner hdF use)
         ⟨hVR, hNSb bs₁ bs₂, hid _, hid _, hid _⟩
       rw [Destructors.rename_id_of (fun _ => rfl)] at h
       exact h

@@ -59,7 +59,7 @@ theorem Signature.HasCodataType.agreeable (hsig : WfSig sig) {D : Name} {decl : 
   | data hb _ _ _ _ _ _ =>
     have hT := h.2.1
     simp [TypeDeclaration.codataTypes, hb] at hT
-  | codata hb _ _ hds hp _ fresh _ =>
+  | codata hb _ _ hds hp _ _ fresh _ =>
     have hsig' := hsig.of_suffix ((List.suffix_cons _ _).trans hsuf)
     obtain ⟨_, hB, -⟩ := ((hds _ hadm T' hT').inBlock fresh).pos hpos
     exact Term.agreeable_of (f := id) (Signature.instancesAgree sig' hsig'

@@ -98,7 +98,7 @@ theorem Signature.HasCodataType.resumable (hsig : WfSig sig) {D : Name} {decl : 
   | data hb _ _ _ _ _ _ =>
     have hT := h.2.1
     simp [TypeDeclaration.codataTypes, hb] at hT
-  | codata hb _ _ hds _ _ fresh _ =>
+  | codata hb _ _ hds _ _ _ fresh _ =>
     obtain ⟨_, hB, -⟩ := ((hds _ hadm T h.2.1).inBlock fresh).pos hd
     rw [Term.blockNest_map]
     exact Term.resumable_corec (Signature.instancesResumable sig'

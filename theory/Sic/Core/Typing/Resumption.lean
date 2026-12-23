@@ -745,13 +745,13 @@ theorem WfDestructors.independent {sig : Signature} {decl : TypeDeclaration}
     refine ⟨fun _ => ⟨ds₀.rename β, (Destructors.rename_rename_of (fun _ => rfl) ds₀).symm⟩,
       WfDestructors.independent hds _ _ (fun x => (β x).succ) rfl _ h⟩
 
-/-- The instances of the codata types of a well-formed signature that have a map are resumable at
-the nestings of their arguments when these are: the corecursor of the type from the term resumes
-the observation of its state by each of its destructors that is not recursive at the nesting of its
+/-- The instances of the types of a well-formed signature that have a map are resumable at the
+nestings of their arguments when these are: the corecursor of a codata type from the term resumes
+the observation of its state by each destructor of the types that it reaches at the nesting of its
 result, which is strictly positive below the declared types that have a map, in the signature before
 the type, and resumable by recursion on this signature.
-The result of a recursive destructor keeps the nestings of the arguments, since the type declares
-strict positivity in uniform parameters only. -/
+The types of the block that the result of a destructor holds keep the nestings of the arguments,
+since the block declares strict positivity in uniform parameters only. -/
 theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
     (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig' → Entry.typeDeclaration decl ∈ sig) :
     Signature.InstancesResumable sig names r qs ls ps κ χ sig' := by
@@ -777,7 +777,7 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
         Signature.MapsIn sigF decl D j → j < decl.uniformScope.length :=
       fun _ hD _ => hdecl.mapsIn_uniform hD
     cases hdecl with
-    | codata hb _ _ _ _ _ _ _ => exact absurd hT.2.1 (by simp [TypeDeclaration.dataTypes, hb])
+    | codata hb _ _ _ _ _ _ _ _ => exact absurd hT.2.1 (by simp [TypeDeclaration.dataTypes, hb])
     | data hb _ _ hΘF hpF _ freshF _ =>
     have hvar : ∀ (e : Scope.Entry) (y : Var decl.scope e), decl.uniformScope.length ≤ y.level →
         Nesting.ofArgs νs y = .plain := fun e y hy => by
@@ -932,7 +932,7 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
   | data hb _ _ _ _ _ _ =>
     have hT' := hT.2.1
     simp [TypeDeclaration.codataTypes, hb] at hT'
-  | codata hb _ _ hds hpF _ freshF _ =>
+  | codata hb _ _ hds hpF _ _ freshF _ =>
     have hF := hsig.of_suffix ((List.suffix_cons _ _).trans hsuf)
     have hvar : ∀ (e : Scope.Entry) (y : Var decl.scope e), decl.uniformScope.length ≤ y.level →
         Nesting.ofArgs νs y = .plain := fun e y hy => by
@@ -962,9 +962,8 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
         ((hds hI.inst hadm c.T' (hmem c)).inBlock freshF).pos c.hd
       refine ⟨_, hB, InstanceArgs.liftN_of
         (R := fun as Λ => InstanceArgs.UniformNests decl νs as @Λ) (fun h => h.weaken) _
-        (fun y _ => ?_), fun e z hz => (c.hd.positive (fun e x hx => hpF hI.inst hadm c.T' (hmem c)
-          x (hTmark c.T' (hmem c) hR x (Nest.isPlain_eq_false hx))) e z hz).mono
-          fun _ _ => Signature.PositiveIn.mapsIn hF.distinct⟩
+        (fun y _ => ?_), c.hd.positive fun e x hx => hpF hI.inst hadm c.T' (hmem c) x
+          (hTmark c.T' (hmem c) hR x (Nest.isPlain_eq_false hx))⟩
       rw [has₁, ← InstanceArgs.rename_id_of (fun _ => rfl) (InstanceArgs.identity decl.scope),
         InstanceArgs.identity_rename_toSubst]
       exact Nesting.liftN_weakenN _ _ y
