@@ -2,7 +2,6 @@ module
 
 public import Sic.Core.RunTime.Relation.Corecursors.NestedMaps
 public import Sic.Core.Soundness.Corecursors.NestedMaps.Resumed
-import Sic.Core.Resumption.Positions
 import Sic.Core.RunTime.Monotonicity
 import Sic.Core.RunTime.Relation.Computation
 import Sic.Core.Soundness.Corecursors.Nested
@@ -58,15 +57,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
     {c : Nat} (ht : RunsAs sig ι P H t c (A.positionsIn names κ r Grade.one Ss ν)) {n : Nat}
     {R : RunRel} (hR : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) (ν.map Q) A R) :
     ∃ v H', EvalResume H m E₀ Ps (ϰ.erase leaf) resumedOwnership c v H' ∧ R H' y v := by
-  have hs : ν.bind (fun D => .direct D) = ν := by
-    have h := Nest.source_bind (fun D => .direct (Position.corec D)) ν
-    rw [hν, Nest.source_corec] at h
-    exact h.symm
-  have hpl : Term.Placed sig ι .direct (fun D A => ∃ A', E D A A') ν A :=
-    h.placed hd hE (fun D => .direct (.corec D)) (by
-      have hin := hw.instancesAt
-      rw [Nest.source_corec] at hin
-      exact hs.symm ▸ hin) (hν ▸ hw.mapped)
+  obtain ⟨hs, hpl⟩ := h.placed_corec hd hE hν hw
   have hres := (h.res_corec hd hpre hU hE hprop hν hpl hw).congr hd
     (ResumeAction.corec_closed hE) (.refl _) (fun _ => .rfl) fun z => (hy z).symm
   have key : ∀ (D : Name) (ϰ : ResumedNest) (A x y : Term 0 []) (H₀ : Heap) (c : Nat),

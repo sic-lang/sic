@@ -68,6 +68,13 @@ theorem Term.positionsIn_ofArgs_inst {k : Nat} (names : List Name) (κ : Univers
       h]
   · rfl
 
+/-- The types of the positions of a nested type do not depend on the ownership of the states, since
+the arguments of its instance hold positions already built. -/
+theorem Term.positionsIn_inst {k : Nat} (names : List Name) (κ : Universe k) (r χ χ' : Grade)
+    {Γ : Scope} (Ss : States k Γ) (νs : List (Nest Name)) (T : Term k Γ) :
+    T.positionsIn names κ r χ Ss (.inst νs) = T.positionsIn names κ r χ' Ss (.inst νs) := by
+  cases T <;> rfl
+
 theorem InstanceArgs.Positive.snoc_inv {marks : Name → Nat → Prop} {head : Nat → Prop} {Γ Δ : Scope}
     {e e' : Scope.Entry} {x : Var Γ e} {as : InstanceArgs k Γ Δ}
     {B : Term k (Γ.extend e'.params.length)}

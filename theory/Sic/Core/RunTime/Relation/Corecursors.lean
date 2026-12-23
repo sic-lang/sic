@@ -622,26 +622,15 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           have hBL := Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl (Subst.append
             (hpos.obsSubstOf T₁.name qs ls ps a₁
               (.corec r T₁.name qs ls ps a₁ ts₁.terms (Ss.subst σ) (gs.subst σ))) ts₂.toSubst))
-          -- The arguments of an instance hold positions already built, whatever the grade is.
-          have hone : ∀ (χ : Grade) (X : Term 0 []), X.positionsIn decl.names hI.sort r χ
-              (Ss.subst σ) (.inst νs) = X.positionsIn decl.names hI.sort r .one (Ss.subst σ)
-              (.inst νs) := fun _ X => by cases X <;> rfl
-          rw [hone] at hrun
-          -- The positions are instances of the block, which is a universe of types.
-          have hprop : ∀ D A A' k, Pos D A A' → ¬A.IsTypeOfSort sig .prop k := by
-            rintro D A A' k ⟨hD, hE⟩ hk
-            obtain ⟨T₃, hT₃, rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT hD
-            obtain ⟨lsa, -, a', -, rfl, -, hlsa, -⟩ :=
-              decl.positionRel_inv_args hI (hv.params I hadm _) hE
-            exact absurd ((hk.unique hd (.inst hdecl (TypeDeclaration.codata_name_mem_names hT₃)
-              (hI.levelEquiv hlsa) rfl)).1.trans hs) nofun
+          rw [Term.positionsIn_inst _ _ _ _ .one] at hrun
           have hEp : ∀ D A A' B B', Pos D A A' → Term.LevelEquiv A B → Term.LevelEquiv A' B' →
               Pos D B B' := fun _ _ _ _ _ h h₁ h₂ =>
             ⟨h.1, Context.positionRel_levelEquiv h.2 h₁ h₂⟩
           obtain ⟨v, H₄, hev₄, hR'⟩ := RunNestRel.resumed (P := P) (E := Pos) (H := H₃)
             (leaf := fun j => Resumption.ofArity (decide (r ∈ Mode.oneOne.erased))
               (some ((Ss.arity j).getD 0))) hd hpre' (Signature.secondPasses hd.interpret)
-            hpropd hEp hprop
+            hpropd hEp (fun _ _ _ k hA =>
+              decl.positionRel_not_prop hd hdecl hI (hv.params I hadm _) hs hA.1 hA.2 k)
             (fun _ => Resumption.isLeaf_ofArity _ _)
             (fun χ' D A A' x H₄ b' hH₄ hA hx => hleaf hpre' _ χ' D A A' x H₄ b' _
               ((hH₂.trans (hH₂'.trans hH₃)).trans hH₄) hA hx (Multiplicity.le_refl' _))

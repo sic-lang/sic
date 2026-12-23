@@ -104,6 +104,26 @@ theorem NestPos.res_corec (hd : sig.Distinct) (hpre : sig.HasPrelude)
     have h := hw.instancesAt
     rwa [Nest.source_corec] at h
 
+/-- The positions of a type that a corecursor resumes, related to themselves, are placed, and those
+of its nesting are the names at which it does. -/
+theorem NestPos.placed_corec (hd : sig.Distinct) {E : IndexRel (Term 0 [])}
+    (hE : ∀ D A A' B B', E D A A' → Term.LevelEquiv A B → Term.LevelEquiv A' B' → E D B B')
+    {names : List Name} {r : Grade} {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
+    {κ : Universe 0} {χ : Grade} {Ss : States 0 []} {gs : DestructorBranches 0 []}
+    {ν ν' : Nest Name} (hν : ν.bind (fun D => .direct (Position.corec D)) = ν.map .corec)
+    {use : NestUse} {A t w : Term 0 []} (h : NestPos sig ι E use ν ν' A A)
+    (hw : Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss gs (ν.map .corec) A t w) :
+    ν.bind (fun D => .direct D) = ν ∧
+      Term.Placed sig ι .direct (fun D A => ∃ A', E D A A') ν A := by
+  have hs : ν.bind (fun D => .direct D) = ν := by
+    have h := Nest.source_bind (fun D => .direct (Position.corec D)) ν
+    rw [hν, Nest.source_corec] at h
+    exact h.symm
+  refine ⟨hs, h.placed hd hE (fun D => .direct (.corec D)) ?_ (hν ▸ hw.mapped)⟩
+  have hin := hw.instancesAt
+  rw [Nest.source_corec] at hin
+  exact hs.symm ▸ hin
+
 /-- Terms that compute as the resumptions of two equal terms, by the corecursors with the states
 `Ss₁` and `Ss₂`, at two types that hold related types at their positions, are related by the
 equality of the first type at its nesting, whose positions hold `R`, when `R` relates the
@@ -132,15 +152,7 @@ theorem NestRel.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
     (hy₁ : Term.Alike sig ι y₁ w₁) (hy₂ : Term.Alike sig ι y₂ w₂) {n : Nat} {s : Quality}
     {F : TermRel} (hF : NestRel sig ι n (fun m _ => levelRel sig ι m) s (ν.map R) A F) :
     F y₁ y₂ := by
-  have hs : ν.bind (fun D => .direct D) = ν := by
-    have h := Nest.source_bind (fun D => .direct (Position.corec D)) ν
-    rw [hν, Nest.source_corec] at h
-    exact h.symm
-  have hpl : Term.Placed sig ι .direct (fun D A => ∃ A', E₁ D A A') ν A :=
-    h₁.placed hd hE₁ (fun D => .direct (.corec D)) (by
-      have hin := hw₁.instancesAt
-      rw [Nest.source_corec] at hin
-      exact hs.symm ▸ hin) (hν ▸ hw₁.mapped)
+  obtain ⟨hs, hpl⟩ := h₁.placed_corec hd hE₁ hν hw₁
   refine (hF.related (names := names) (κ := κ) (r := r) (Ss := Ss₁) hd (q := .direct)
     (q₂ := .direct) (σ := fun _ => .plain) (R := R) ?_ rfl ?_
     ((h₁.res_corec hd hpre hU hE₁ hprop hν hpl hw₁).congr hd (ResumeAction.corec_closed hE₁)
@@ -394,19 +406,11 @@ theorem ValidEqTerm₀.corecStates (hd : sig.Distinct) {decl : TypeDeclaration}
     replace hb := hb.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
       (Term.LevelEquiv.branchResult _ _ _ _ _ _ hTba)
     simp only [Term.branchResult, hbn] at hb
-    -- The arguments of an instance hold positions already built, whatever the grade is.
-    have hone : ∀ (χ : Grade) (X : Term 0 []), X.positionsIn decl.names hI.sort r χ (Ss₁.subst σ₁)
-        (.inst νs) = X.positionsIn decl.names hI.sort r .one (Ss₁.subst σ₁) (.inst νs) :=
-      fun _ X => by cases X <;> rfl
-    rw [hone] at hb
+    rw [Term.positionsIn_inst _ _ _ _ .one] at hb
     -- The positions are instances of the block, which is a universe of types.
-    have hprop : ∀ D A A' k, D ∈ decl.names ∧ Pos a D A A' → ¬A.IsTypeOfSort sig .prop k := by
-      rintro D A A' k ⟨hD, hE⟩ hk
-      obtain ⟨T₃, hT₃, rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT' hD
-      obtain ⟨lsa, -, a', -, rfl, -, hlsa, -⟩ :=
-        decl.positionRel_inv_args hI (hv.params hI.inst hadm _) hE
-      exact absurd ((hk.unique hd (.inst hdecl (TypeDeclaration.codata_name_mem_names hT₃)
-        (hI.levelEquiv hlsa) rfl)).1.trans hq') nofun
+    have hprop : ∀ D A A' k, D ∈ decl.names ∧ Pos a D A A' → ¬A.IsTypeOfSort sig .prop k :=
+      fun _ _ _ k h =>
+        decl.positionRel_not_prop hd hdecl hI (hv.params hI.inst hadm _) hq' h.1 h.2 k
     have hres' : ∀ {y₁ y₂ : Term 0 []}, _ → _ → F y₁ y₂ := fun hy₁ hy₂ =>
       NestRel.resumed hd hpr' (Signature.secondPasses hd.interpret)
         (E₁ := fun D A A' => D ∈ decl.names ∧ Pos a D A A')

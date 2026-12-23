@@ -557,6 +557,20 @@ theorem TypeDeclaration.positionRel_inv_args (hI : decl.AsMany qs ls ps)
   exact ⟨ls₁, ls₂, b₁, b₂, rfl, rfl, hls₁, hls₂, hb, decl.uniform_of_uniformEquiv hI hu₁,
     decl.uniform_of_uniformEquiv hI hu₂⟩
 
+/-- The type of a position is no proposition, when the block is in a universe of types. -/
+theorem TypeDeclaration.positionRel_not_prop (hd : sig.Distinct)
+    (hdecl : .typeDeclaration decl ∈ sig) (hI : decl.AsMany qs ls ps)
+    (hctx : ValidCtx₀ sig ι ((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue))
+    (hs : (decl.sort hI.inst).quality = .type) {a₁ a₂ : InstanceArgs 0 [] decl.scope} {D : Name}
+    (hD : D ∈ decl.names) {B₁ B₂ : Term 0 []}
+    (h : ((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue).positionRel sig ι
+      (fun D => (decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
+        fun i => (hI.levelSubst i).closedValue) decl.varying a₁.toSubst a₂.toSubst D B₁ B₂)
+    (k : Nat) : ¬B₁.IsTypeOfSort sig .prop k := by
+  intro hk
+  obtain ⟨_, _, _, _, rfl, -, hls, -⟩ := decl.positionRel_inv_args hI hctx h
+  exact absurd ((hk.unique hd (.inst hdecl hD (hI.levelEquiv hls) rfl)).1.trans hs) nofun
+
 /-- Two instances that the relation at the positions of the fields relates, at two equal arguments
 `a₁` and `a₂` of the parameters, are instances of the type of the position that the relation
 between the instances relates to the instances at the uniform arguments of `a₁` and of `a₂`, each
