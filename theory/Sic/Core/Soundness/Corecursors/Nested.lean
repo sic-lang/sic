@@ -201,6 +201,7 @@ theorem ValidEqTerm₀.corecStates (hd : sig.Distinct) {decl : TypeDeclaration}
     (hadm : decl.constraint hI.inst) (hpre' : decl.HasPositions hI.inst → sig.HasPrelude)
     (hnq : decl.HasNested hI.inst → (decl.sort hI.inst).quality = .type)
     {r : Grade}
+    (hU : (sig.interpret ι).SecondPasses)
     (hres : decl.Resumes (sig.interpret ι) hI r)
     {Γ : Scope} {ctx : Context 0 Γ} {as₁ : InstanceArgs 0 Γ decl.scope}
     {Ss₁ Ss₂ : States 0 Γ} {gs₁ gs₂ : DestructorBranches 0 Γ}
@@ -412,7 +413,7 @@ theorem ValidEqTerm₀.corecStates (hd : sig.Distinct) {decl : TypeDeclaration}
       fun _ _ _ k h =>
         decl.positionRel_not_prop hd hdecl hI (hv.params hI.inst hadm _) hq' h.1 h.2 k
     have hres' : ∀ {y₁ y₂ : Term 0 []}, _ → _ → F y₁ y₂ := fun hy₁ hy₂ =>
-      NestRel.resumed hd hpr' (Signature.secondPasses hd.interpret)
+      NestRel.resumed hd hpr' hU
         (E₁ := fun D A A' => D ∈ decl.names ∧ Pos a D A A')
         (E₂ := fun D A A' => D ∈ decl.names ∧ Pos a₂ D A A')
         (fun _ _ _ _ _ h h₁ h₂ => ⟨h.1, Context.positionRel_levelEquiv h.2 h₁ h₂⟩)
@@ -444,6 +445,7 @@ theorem ValidEqTermΓ.corec {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hpre : decl.HasPositions hI₁.inst → sigT.HasPrelude)
     (hnq : decl.HasNested hI₁.inst → (decl.sort hI₁.inst).quality = .type)
     {r : Grade}
+    (hU : (sig.interpret ι).SecondPasses)
     (hres : decl.Resumes (sig.interpret ι) hI₁ r)
     {as₁ as₂ : InstanceArgs 0 Γ decl.scope}
     (has : ValidEqInstanceArgsΓ sig ι ctx as₁ as₂
@@ -481,7 +483,7 @@ theorem ValidEqTermΓ.corec {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
       have h := hss.2 σ₁ σ₂ hσ
       rwa [Telescope.subst_subst₀_toSubst₀, ← InstanceArgs.varying_subst,
         Telescope.subst_liftN_subst₀_closed] at h
-    exact ValidEqTerm₀.corecStates hd h₀.1 hv hI₁ hadm hpre' hnq hres hSs hg hσ hh hS₁
+    exact ValidEqTerm₀.corecStates hd h₀.1 hv hI₁ hadm hpre' hnq hU hres hSs hg hσ hh hS₁
       (has.2 σ₁ σ₂ hσ) (InstanceArgs.LevelEquiv.refl _) hss₀
   refine ⟨⟨hctx, fun σ₁ σ₂ hσ => ?_⟩, fun σ₁ σ₂ hσ => ?_⟩
   · have hI := (ValidEqTerm₀.instCodata hd h₀ hv hI₁ hadm (has.2 σ₁ σ₂ hσ)).trans
@@ -510,6 +512,7 @@ theorem ValidTermΓ.corec {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hpre : decl.HasPositions hI.inst → sigT.HasPrelude)
     (hnq : decl.HasNested hI.inst → (decl.sort hI.inst).quality = .type)
     {r : Grade}
+    (hU : (sig.interpret ι).SecondPasses)
     (hres : decl.Resumes (sig.interpret ι) hI r)
     {as : InstanceArgs 0 Γ decl.scope}
     (has : ValidInstanceArgsΓ sig ι ctx as
@@ -524,7 +527,7 @@ theorem ValidTermΓ.corec {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
         Ss.get j = some ⟨decl.varyingParams.length, ps'', S'⟩)
     (hg : CorecBranchesValid sig ι ctx decl qs ls ps hI as r Ss gs) :
     ValidTermΓ sig ι ctx (.corec r D qs ls ps as ss.terms Ss gs) (.inst D qs ls ps as) :=
-  ValidEqTermΓ.corec hent h hI hI hadm hpre hnq hres has (fun _ => Level.equivalence.refl _)
+  ValidEqTermΓ.corec hent h hI hI hadm hpre hnq hU hres has (fun _ => Level.equivalence.refl _)
     hh hS
     hss (fun j T' hj => have ⟨ps'', S', hS'⟩ := hSs j T' hj; ⟨ps'', S', S', hS', hS'⟩) hg
 
@@ -545,6 +548,7 @@ theorem ValidEqTermΓ.beta {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hpre : decl.HasPositions hI.inst → sigT.HasPrelude)
     (hnq : decl.HasNested hI.inst → (decl.sort hI.inst).quality = .type)
     {r : Grade}
+    (hU : (sig.interpret ι).SecondPasses)
     (hres : decl.Resumes (sig.interpret ι) hI r)
     {as : InstanceArgs 0 Γ decl.scope}
     (has : ValidInstanceArgsΓ sig ι ctx as
@@ -578,7 +582,7 @@ theorem ValidEqTermΓ.beta {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
       (((B₀.substLevels hI.levelSubst).subst
         (Subst.liftN _ (hpos.obsSubstOf D qs ls ps as
           (Term.corec r D qs ls ps as ss.terms Ss gs)))).instantiate bs) := by
-  have hc := ValidTermΓ.corec hent h hI hadm hpre hnq hres has hh hS hss hSs hg
+  have hc := ValidTermΓ.corec hent h hI hadm hpre hnq hU hres has hh hS hss hSs hg
   have hobs := ValidEqTermΓ.obs hent h hI hI hadm hpos has (fun _ => Level.equivalence.refl _)
     hc hbs
   obtain ⟨h₀, hv⟩ := hent.hasCodataType h

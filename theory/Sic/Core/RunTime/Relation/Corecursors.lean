@@ -93,6 +93,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     (hpre : decl.HasPositions hI.inst → sig.HasPrelude)
     (hnq : decl.HasNested hI.inst → (decl.sort hI.inst).quality = .type)
     {r : Grade}
+    (hsec : (sig.interpret ι).SecondPasses)
     (hres : decl.Resumes (sig.interpret ι) hI r)
     (hagree : sig.ResumedNestsAgree D decl hI.toAsMany)
     {Ss : States 0 Γ} {gs : DestructorBranches 0 Γ} {δ : GradeVector Γ.length}
@@ -362,7 +363,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
             Ss.get j = some ⟨decl.varyingParams.length, ps'', S₂'⟩ := fun j T' hj => by
         obtain ⟨ps'', S', hS'⟩ := hSs j T' hj
         exact ⟨ps'', S', S', hS', hS'⟩
-      have hc := ValidEqTerm₀.corecStates hd hdecl hv hI hadm hpre hnq hres hSs₂ hgv hσ
+      have hc := ValidEqTerm₀.corecStates hd hdecl hv hI hadm hpre hnq hsec hres hSs₂ hgv hσ
         hj₁ hS₁ has₁ hu₁ (hstate hpos).1
       have ho := (ValidEqTerm₀.obs hd h₀ hv hI hadm hpos has₁ hc
         ((EqSubst.substLevels_iff_atLevels L Θ (Subst.LevelEquiv.refl _)).2 hτ)).1
@@ -628,7 +629,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
             ⟨h.1, Context.positionRel_levelEquiv h.2 h₁ h₂⟩
           obtain ⟨v, H₄, hev₄, hR'⟩ := RunNestRel.resumed (P := P) (E := Pos) (H := H₃)
             (leaf := fun j => Resumption.ofArity (decide (r ∈ Mode.oneOne.erased))
-              (some ((Ss.arity j).getD 0))) hd hpre' (Signature.secondPasses hd.interpret)
+              (some ((Ss.arity j).getD 0))) hd hpre' hsec
             hpropd hEp (fun _ _ _ k hA =>
               decl.positionRel_not_prop hd hdecl hI (hv.params I hadm _) hs hA.1 hA.2 k)
             (fun _ => Resumption.isLeaf_ofArity _ _)
@@ -721,6 +722,7 @@ theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
     (hpre : decl.HasPositions hI.inst → sig.HasPrelude)
     (hnq : decl.HasNested hI.inst → (decl.sort hI.inst).quality = .type)
     {r : Grade}
+    (hsec : (sig.interpret ι).SecondPasses)
     (hres : decl.Resumes (sig.interpret ι) hI r)
     (hagree : sig.ResumedNestsAgree D decl hI.toAsMany)
     {Ss : States 0 Γ} {gs : DestructorBranches 0 Γ} {γ δ : GradeVector Γ.length}
@@ -803,7 +805,7 @@ theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
     exact hev'
   · rw [Term.corec_subst]
     rw [eS] at hbs
-    exact RunsAs.corec hd h hv hI hadm has hpre hnq hres hagree hSs hgv hgr hδ hpropd
+    exact RunsAs.corec hd h hv hI hadm has hpre hnq hsec hres hagree hSs hgv hgr hδ hpropd
       hσ
       (((hEV.of_counted hδc).mono hH').mono (List.prefix_append _ _))
       ((hEδ.mono hd hH').mono hd (List.prefix_append _ _)) hh hS (eS ▸ hss.2 σ σ hσ)

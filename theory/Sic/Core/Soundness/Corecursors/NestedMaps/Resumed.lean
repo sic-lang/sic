@@ -26,7 +26,7 @@ The map of a codata type resumes the result of each destructor in two passes, wh
 compose: the first one resumes the positions of the arguments and gives the types of the block new
 states of the map, and the second one resumes these states into the corecursor of the map.
 The existence of the second pass is a premise, `Signature.SecondPasses`, since the first pass alone
-does not give it.
+does not give it: it comes from the formation of the declaration of the type.
 The map of a data type rebuilds each constructor, whose recursive fields are its recursive results.
 
 ADE have no declared types, and no nesting.
@@ -91,45 +91,13 @@ theorem ResFields.levelEquiv (hd : sig.Distinct) {k : Prop} {β : Type} {q : β 
 
 /-! ## Second Pass of a Map -/
 
-/-- Each map of a codata type has its second pass: at each destructor, whatever the first pass
-gives, the resumption into the corecursor of the map exists, at the grade `11ᵖ` of the map. -/
+/-- Each map of a codata type has its second pass: at each destructor of its block, whatever the
+first pass gives, the resumption into the corecursor of the map exists, at the grade `11ᵖ` of the
+map, at the admissible instances of the type. -/
 def Signature.SecondPasses (sig : Signature) : Prop :=
-  ∀ {names : List Name} {r : Grade} {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
-    {κ : Universe 0} {χ : Grade} {Ss : States 0 []} {gs : DestructorBranches 0 []}
-    {νs : List (Nest Position)} {decl : TypeDeclaration} {D : Name}
-    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
-    (_ : sig.HasCodataType D decl T) {qs₀ : List Quality} {ls₀ : List (Level 0)}
-    {ps₀ : List Grade} (hI : decl.AsMany qs₀ ls₀ ps₀) {as a : InstanceArgs 0 [] decl.scope}
-    {t : Term 0 []} {ss : Terms 0 []} {Ss' : States 0 []} {gs' : DestructorBranches 0 []},
-    Term.Resumed sig names r qs ls ps κ χ Ss gs (.inst νs) (.inst D qs₀ ls₀ ps₀ as) t
-      (.corec Grade.one D qs₀ ls₀ ps₀ a ss Ss' gs') →
-    ∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
-      {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
-      {ψ : ResultOwnership Grade ps'.length}, (T.body hI.inst).Pos d p q ς Ξ Θ B ψ →
-      ∀ (θ : Subst 0 [] (Ξ.extend ps'.length)) (x : Term 0 []), ∃ w,
-        Term.Resumed sig decl.names Grade.one qs₀ ls₀ ps₀ hI.sort
-          (ψ.constant.getD .unrestrictedUnrestricted) Ss' gs' ((B.blockNest decl.names).map .corec)
-          ((B.substLevels hI.levelSubst).subst θ) x w
-
-/-- The second pass of each map exists, since the type of a map has no nested destructor: it takes
-no step at a plain destructor, and resumes one position at a recursive one. -/
-theorem Signature.secondPasses {sig : Signature} (hd : sig.Distinct) : sig.SecondPasses := by
-  intro names r qs ls ps κ χ Ss gs νs decl D T h qs₀ ls₀ ps₀ hI as a t ss Ss' gs' hr
-    d p q ς ps' Ξ Θ B ψ hpos θ x
-  generalize hw : Term.corec Grade.one D qs₀ ls₀ ps₀ a ss Ss' gs' = w at hr
-  generalize hA : Term.inst D qs₀ ls₀ ps₀ as = A at hr
-  cases hr with
-  | data => cases hw
-  | codata h' _ _ hdir =>
-    injection hA with _ _ hD
-    subst hD
-    obtain ⟨rfl, -⟩ := hd.hasCodataType_unique h' h
-    rcases (hdir T h.2.1 h.2.2 hI.inst).pos hpos with hB | hB
-    · rw [hB]
-      exact ⟨x, .plain⟩
-    · obtain ⟨-, _, _, _, _, _, rfl⟩ := Term.blockNest_direct_inv B hB
-      rw [hB]
-      exact ⟨_, .block trivial⟩
+  ∀ {decl : TypeDeclaration}, .typeDeclaration decl ∈ sig → ∀ {qs : List Quality}
+    {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps),
+    decl.constraint hI.inst → decl.Resumes sig hI Grade.one
 
 /-! ## Resumption at the Positions -/
 
@@ -431,8 +399,9 @@ theorem PosInduction.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
         have hr₁ := hr₁.subst us.toSubst
         rw [States.subst_rename_weakenN_closed, DestructorBranches.subst_rename_weakenN_closed,
           Term.subst_append] at hr₁
-        obtain ⟨w, hw₂⟩ := hU h.interpret hI' hw hpos (Subst.append (hpos.obsSubstOf T'.name qs₀
-          ls' ps₀ a' c) us.toSubst) (u.subst us.toSubst)
+        obtain ⟨j, hj⟩ := List.getElem?_of_mem hTm
+        obtain ⟨w, hw₂⟩ := hU h.interpret.1 hI' hadm hj hpos (Subst.append (hpos.obsSubstOf T'.name
+          qs₀ ls' ps₀ a' c) us.toSubst) Ss' gs' (u.subst us.toSubst)
         refine ⟨u.subst us.toSubst, w, χ₁, ?_, ?_, hr₂ hq us w hw₂⟩
         · rw [hpos.nest_next]
           exact hr₁

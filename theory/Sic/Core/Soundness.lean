@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Lifting.Extension
 public import Sic.Core.Soundness.Corecursors
+public import Sic.Core.Soundness.Corecursors.NestedMaps.Resumed
 public import Sic.Core.Soundness.Nesting
 public import Sic.Core.Soundness.Recursors.Premises
 import Sic.Core.Meaning.Judgments
@@ -261,6 +262,22 @@ theorem Signature.HasCodataType.resumedIn {sig sigT : Signature} {ι : Interpret
     (ls := ls) (ps := ps) (κ := hI.sort) (χ := ψ.constant.getD .unrestrictedUnrestricted) hsig
     ⟨h.1, List.mem_of_getElem? hj, rfl⟩ hI.toAsMany hadm hpos hI.levelSubst φ).exists Ss gs t
   ⟨w, hw.ofTypeDeclarations fun _ he => List.mem_map_of_mem (f := Entry.interpret ι) (hι _ he).1⟩
+
+/-- Each map of a codata type of a well-formed signature has its second pass, since the result of
+each destructor of the type is resumable. -/
+theorem WfSig.secondPasses {sig : Signature} (hwf : WfSig sig) (ι : Interpretation) :
+    (sig.interpret ι).SecondPasses := by
+  intro decl hdecl qs ls ps hI hadm j T' hj d p q ς ps₁ Ξ Θ B ψ hpos φ Ss gs t
+  obtain ⟨e, he, hdecl⟩ := List.mem_map.1 hdecl
+  cases e with
+  | typeDeclaration =>
+    cases hdecl
+    have ⟨w, hw⟩ := (Signature.HasCodataType.resumable (names := decl.names) (r := Grade.one)
+      (qs := qs) (ls := ls) (ps := ps) (κ := hI.sort)
+      (χ := ψ.constant.getD .unrestrictedUnrestricted) hwf
+      ⟨he, List.mem_of_getElem? hj, rfl⟩ hI.toAsMany hadm hpos hI.levelSubst φ).exists Ss gs t
+    exact ⟨w, hw.ofTypeDeclarations fun _ he => List.mem_map_of_mem (f := Entry.interpret ι) he⟩
+  | _ => cases hdecl
 
 /-- Its counterpart in ADE is for the judgments in a context.
 
@@ -582,7 +599,7 @@ theorem soundnessIn : SoundnessIn := by
       simp only [Term.atLevels, Term.substLevels, ← Args.terms_substLevels]
       have hsig := presuppositions.hasInstanceArgs has
       exact ValidTermΓ.corec hι h hI' hadm hpre (h.hasNested_type hsig hI.toAsMany hadm)
-        (h.resumedIn hsig hι hI' hadm r) has' hh
+        (hwf.secondPasses ι) (h.resumedIn hsig hι hI' hadm r) has' hh
         (States.get_substLevels_of _ hS) hss'
         (fun j T' hj =>
           have ⟨ps'', S', hS'⟩ := hSs j T' hj
@@ -770,7 +787,7 @@ theorem soundnessIn : SoundnessIn := by
       simp only [Term.atLevels, Term.substLevels, ← Args.terms_substLevels]
       have hsig := presuppositions.eqInstanceArgs has
       exact ValidEqTermΓ.corec hι h hI₁' hI₂' hadm hpre (h.hasNested_type hsig hI₁.toAsMany hadm)
-        (h.resumedIn hsig hι hI₁' hadm r) has'
+        (hwf.secondPasses ι) (h.resumedIn hsig hι hI₁' hadm r) has'
         (by
           rw [hI₁.levelSubst_atLevels, hI₂.levelSubst_atLevels]
           exact fun i => Level.subst_equal _ (hls i))
@@ -876,7 +893,7 @@ theorem soundnessIn : SoundnessIn := by
       simp only [Term.substLevels, ← Args.terms_substLevels]
       have hsig := presuppositions.hasInstanceArgs has
       have hc := ValidEqTermΓ.beta hι h hI' hadm hpre (h.hasNested_type hsig hI.toAsMany hadm)
-        (h.resumedIn hsig hι hI' hadm r) has'
+        (hwf.secondPasses ι) (h.resumedIn hsig hι hI' hadm r) has'
         hh (States.get_substLevels_of _ hS) hss' hi hd
             (DestructorBranches.get_substLevels_of _ hg)
         (by rw [hI.levelSubst_atLevels]; exact hbs')
