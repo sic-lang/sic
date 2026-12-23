@@ -5,7 +5,6 @@ import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Nesting.Binding
 import Sic.Core.Soundness.Corecursors
-import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature

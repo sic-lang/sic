@@ -1,6 +1,5 @@
 module
 
-public import Sic.Core.Soundness.DeclaredTypes
 public import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Results.Substitution

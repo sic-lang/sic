@@ -2,7 +2,6 @@ module
 
 public import Sic.Core.RunTime.Relation.Recursors.Nested
 import Sic.Core.Meaning.Uniqueness.Per
-import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Substitution.Nesting
 

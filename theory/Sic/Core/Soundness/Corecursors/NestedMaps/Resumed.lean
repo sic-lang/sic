@@ -11,7 +11,6 @@ import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.Corecursors.CodataMaps
 import Sic.Core.Soundness.Corecursors.DataMaps
 import Sic.Core.Soundness.Corecursors.NestedMaps.Resumed.Arguments
-import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature

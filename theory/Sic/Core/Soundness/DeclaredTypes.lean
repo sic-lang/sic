@@ -506,6 +506,18 @@ theorem TypeDeclaration.instanceRel_indexData
     exact ⟨ls', as', hls.symm, rfl⟩
   levelEquiv _ _ _ _ := fun ⟨σ₁, σ₂, h, h₁, h₂⟩ hB => ⟨σ₁, σ₂, h, h₁, h₂.trans hB⟩
 
+/-- The equality of the arguments of the parameters is a partial equivalence relation. -/
+theorem TypeDeclaration.eqArgs_isPer (hI : decl.AsMany qs ls ps)
+    (hctx : ValidCtx₀ sig ι
+      ((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue)) :
+    IsPer fun as₁ as₂ : InstanceArgs 0 [] decl.scope =>
+      EqSubst sig ι hI.params as₁.toSubst as₂.toSubst :=
+  have h := Context.substLevels_levelEquiv
+    (fun i => Level.equivalence.symm (Level.ofNat_closedValue (hI.levelSubst i)))
+    (decl.params hI.inst)
+  ⟨fun h₁ => ((h₁.levelEquiv h).symm hctx).levelEquiv h.symm,
+    fun h₁ h₂ => ((h₁.levelEquiv h).trans hctx (h₂.levelEquiv h)).levelEquiv h.symm⟩
+
 /-- An instance of a type of the block whose uniform arguments are those of the type at the
 arguments `a` has the uniform arguments of `a`, up to their levels. -/
 theorem TypeDeclaration.uniform_of_uniformEquiv (hI : decl.AsMany qs ls ps)
