@@ -478,21 +478,6 @@ termination_by structural h _ => h
 
 end
 
-/-- The two passes of a map at the result of a destructor are one resumption: the first pass resumes
-the positions of the arguments, and gives the types of the block new states, by `next`, which the
-second one resumes into the corecursor of the map, keeping the positions of the arguments. -/
-theorem Res.two_passes (hd : sig.Distinct) {k k' : Prop} {β : Type} {q q' : β ⊕ Name → Nest Name}
-    {a : ResumeAction β} {next map : ResumeAction Name} {ν : Nest (β ⊕ Name)} {A t u w : Term 0 []}
-    (ha : ∀ b A x y z, a b A x y → Term.Alike sig ι z y → a b A x z)
-    (h₁ : Res sig ι k q (Sum.elim a next) ν A t u)
-    (h₂ : Res sig ι k' q' (Sum.elim (fun _ _ y z => Term.Alike sig ι z y)
-      fun D A y z => ∀ x, next D A x y → map D A x z) ν A u w) :
-    Res sig ι k q (Sum.elim a map) ν A t w :=
-  h₁.comp hd (by
-    rintro (b | D) A x y z h h'
-    · exact ha b A x y z h h'
-    · exact h' x h) h₂
-
 /-! ## Terms Related at the Types of the Positions -/
 
 theorem Term.positionsIn_ofArgs_inst_inv {names : List Name} {κ : Universe 0} {r χ : Grade}
