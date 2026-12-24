@@ -94,7 +94,8 @@ def ComputesToProp (sig : Signature) (ι : Interpretation) (A : Term 0 []) : Pro
 The closed judgments and their clauses are stated without the meaning `⊨ Σ` of their signature,
 which they require, so that the meaning of the signatures is defined from them. -/
 
-/-- The clause of `(⊨_type≡)`: `A` and `B` are equal closed types. -/
+/-- The clause of the equality of two closed types: `A` and `B` compute to types with the same
+equality of their terms and the same relations of run time. -/
 def EqTypeClause (sig : Signature) (ι : Interpretation) (A B : Term 0 []) : Prop :=
   ∃ v w R, Computesι sig ι A v ∧ Computesι sig ι B w ∧ HasEq sig ι v R ∧ HasEq sig ι w R ∧
     ∀ P Q, HasRun sig ι P v Q ↔ HasRun sig ι P w Q
@@ -134,7 +135,7 @@ def ValidConstantDeclaration (sig : Signature) (ι : Interpretation) (c : Consta
     Prop :=
   sig.Distinct ∧ c.Clause sig ι
 
-/-- `(⊨_type≡)`: `Σ ⊨ A ≡ B`. -/
+/-- `Σ ⊨ A ≡ B`: the equality of two closed types. -/
 def ValidEqType₀ (sig : Signature) (ι : Interpretation) (A B : Term 0 []) : Prop :=
   sig.Distinct ∧ EqTypeClause sig ι A B
 
@@ -376,6 +377,8 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
   A map resumes the results of any destructor, while at the other uses the destructors hold no other
   type of the block than `D`, and hold it below plain codata types only, and none of them holds a
   type of the block at the use `below`.
+  The Lean asks the condition on the other uses at the instance alone, while the RFC asks it at
+  every instance, as `TypeDeclaration.LiftableCodata` does.
   The family is a greatest one: the positions of a recursive codata type lie at every depth of its
   observations, which a derivation of an inductive relation does not reach.
   When the result of a destructor holds a type of the block, the signature has the prelude, which

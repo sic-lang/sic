@@ -663,8 +663,9 @@ end LeastFixedPoints
 /-! ### Observations
 
 A closed term has the observations of one corecursor at most.
-The relations of the observations and of the abstractions for the destructors, the equality `(eq_d)`
-of the corecursors and the truth of the observations grow with the relations that they read.
+The relations of the observations and of the abstractions for the destructors, the equality
+`corecRel` of the corecursors and the truth of the observations grow with the relations that they
+read.
 These relations are partial equivalence relations when the relations that they read are, and invert
 and compose them as these do. -/
 
@@ -888,8 +889,8 @@ theorem CodataType.blockRel_isPer
     (A : Term 0 []) : IsPer (CodataType.blockRel Ts E G D A) :=
   Family.gfp_isPer hs.step hm (ht.step hn)
 
-/-- Reads `(eq_ν)` as `(eq_d)` for a type whose equality of the destructors reads no relation of the
-block, such as a type without recursive destructor. -/
+/-- Reads `(eq_ν)` as `corecRel` for a type whose equality of the destructors reads no relation of
+the block, such as a type without recursive destructor. -/
 theorem CodataType.blockRel_iff_corecRel (hE : ∀ D, IsPer (E D))
     (hm : Family.Mono E (CodataType.blockStep Ts G)) (hn : (Ts.map (·.name)).Nodup)
     {T : CodataType j g k Δ} (hT : T ∈ Ts) {A : Term 0 []} (hA : E T.name A A) {S₀ : ObsRel}

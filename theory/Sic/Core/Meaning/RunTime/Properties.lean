@@ -252,8 +252,8 @@ theorem runCorecRel_mono {D : Name} {S S' : RunObsRel} {H H' : Heap}
     runCorecRel D S H v a → runCorecRel D S' H' v a :=
   fun ⟨o, hv, hs⟩ => ⟨o, hv, h o a hs⟩
 
-/-- `(®_d)` at two families and two instances is the same when the relations of the observations
-of the type named `D` are. -/
+/-- `runCorecRel` at two families and two instances is the same when the relations of the
+observations of the type named `D` are. -/
 theorem CodataType.runBlockStep_congr {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
     {J J' : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel} {X Y : RunBlockFamily}
     {D : Name} {A A' : Term 0 []}
@@ -300,7 +300,7 @@ theorem CodataType.runBlockRel_iff {j g k : Nat} {Δ : Scope} {Ts : List (Codata
       hag X hX₁ hX₂ T hT _ (hD ▸ hA₁) (hD ▸ hA₂))
     h₁ h₂ (H, v, a)
 
-/-- `(®_ν)` is consistent with `(®_d)` on the support of `E`. -/
+/-- `(®_ν)` is consistent with `runCorecRel` on the support of `E`. -/
 theorem CodataType.runBlockRel_unfold {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
     {E : IndexRel (Term 0 [])} {J : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel}
     (hm : Family.Mono E (CodataType.runBlockStep Ts J)) (hn : (Ts.map (·.name)).Nodup)
@@ -310,7 +310,7 @@ theorem CodataType.runBlockRel_unfold {j g k : Nat} {Δ : Scope} {Ts : List (Cod
   have ⟨_, hT', hD, hc⟩ := Family.gfp_consistent hm T.name A hA (H, v, a) h
   List.eq_of_nodup_map hn hT' hT hD ▸ hc
 
-/-- `(®_ν)` is closed under `(®_d)` on the support of `E`. -/
+/-- `(®_ν)` is closed under `runCorecRel` on the support of `E`. -/
 theorem CodataType.runBlockRel_fold {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
     {E : IndexRel (Term 0 [])} {J : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel}
     (hE : ∀ D, IsPer (E D)) (hm : Family.Mono E (CodataType.runBlockStep Ts J))
@@ -323,8 +323,8 @@ theorem CodataType.runBlockRel_fold {j g k : Nat} {Δ : Scope} {Ts : List (Codat
   Family.gfp_fold hE hm (fun X hX _ _ _ hA => CodataType.runBlockStep_congr fun T hT hD =>
     hb X hX T hT _ _ (hD ▸ hA)) hA ⟨T, hT, rfl, h⟩
 
-/-- Reads `(®_ν)` as `(®_d)` for a type whose relation of the destructors reads no relation of the
-block, such as a type without recursive destructor. -/
+/-- Reads `(®_ν)` as `runCorecRel` for a type whose relation of the destructors reads no relation of
+the block, such as a type without recursive destructor. -/
 theorem CodataType.runBlockRel_iff_runCorecRel {j g k : Nat} {Δ : Scope}
     {Ts : List (CodataType j g k Δ)} {E : IndexRel (Term 0 [])}
     {J : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel} (hE : ∀ D, IsPer (E D))

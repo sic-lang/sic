@@ -912,7 +912,7 @@ theorem InstanceArgs.blockNest_mem_nest (names : List Name) {Γ Δ : Scope} {e :
 the result of a destructor of a type that `E` reaches holds `D`, directly or nested. -/
 inductive TypeDeclaration.Reaches (decl : TypeDeclaration)
     (I : Instance decl.sorts decl.grades) (E : Name) : Name → Prop where
-  /-- The type itself.
+  /-- The type itself, which the RFC also asks to be a type of the block.
   RFC: `\rightsquigarrow_D` -/
   | refl : decl.Reaches I E E
   /-- A type that the result of a destructor of a type reached holds.
