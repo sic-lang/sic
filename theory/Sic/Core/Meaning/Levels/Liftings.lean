@@ -57,6 +57,20 @@ theorem liftN : {Γ' Γ : Scope} → {ρ₁ ρ₂ : Lifting k Γ' Γ} → ρ₁.
   | _, _, _, _, h, 0 => h
   | _, _, _, _, h, n + 1 => h.lift.liftN n
 
+theorem set (h : ρ₁.SameBlockResults ρ₂) (N : Name) {b₁ b₂ : Lifting.BlockMotive k Γ' Γ}
+    (hb : Lifting.Result.LevelEquiv ⟨b₁.level, b₁.factor, b₁.ownership⟩
+      ⟨b₂.level, b₂.factor, b₂.ownership⟩) :
+    (ρ₁.set N b₁).SameBlockResults (ρ₂.set N b₂) := by
+  intro E c₁ c₂ h₁ h₂
+  simp only [Lifting.set] at h₁ h₂
+  by_cases hE : E = N
+  · rw [ite_eq_left hE] at h₁ h₂
+    cases h₁
+    cases h₂
+    exact hb
+  · rw [ite_eq_right hE] at h₁ h₂
+    exact h _ _ _ h₁ h₂
+
 end Lifting.SameBlockResults
 
 /-! ## Results of the Liftings of Two Types -/

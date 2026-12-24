@@ -154,6 +154,42 @@ theorem InstanceArgs.SameHeads.levelEquiv
 
 end
 
+mutual
+
+theorem Term.SameHeads.symm {R' : List (Level k') → List (Level k) → Prop}
+    (hR : ∀ {l l'}, R l l' → R' l' l)
+    {Γ Γ' : Scope} : {ν : Nest β} → {A : Term k Γ} → {A' : Term k' Γ'} →
+      A.SameHeads R ν A' → A'.SameHeads R' ν A
+  | .plain, _, _, _ | .direct _, _, _, _ => trivial
+  | .inst _, _, _, ⟨_, _, _, _, _, _, _, _, e, e', hls, h⟩ =>
+    ⟨_, _, _, _, _, _, _, _, e', e, hR hls, InstanceArgs.SameHeads.symm hR _ _ _ h⟩
+
+theorem InstanceArgs.SameHeads.symm {R' : List (Level k') → List (Level k) → Prop}
+    (hR : ∀ {l l'}, R l l' → R' l' l)
+    {Γ Γ' : Scope} : {Δ : Scope} → (νs : List (Nest β)) → (as : InstanceArgs k Γ Δ) →
+      (as' : InstanceArgs k' Γ' Δ) → as.SameHeads R νs as' → as'.SameHeads R' νs as
+  | _, νs, .nil, .nil, _ => by cases νs <;> trivial
+  | _, [], .snoc _ _, .snoc _ _, _ => trivial
+  | _, _ :: _, .snoc _ _, .snoc _ _, h => ⟨h.1.symm hR, InstanceArgs.SameHeads.symm hR _ _ _ h.2⟩
+
+end
+
+/-- Two types of the same declared types at equal levels stay so when each changes up to the values
+of its levels. -/
+theorem Term.SameHeads.atLevels {ν : Nest β} {A A₁ B B₁ : Term 0 []}
+    (h : A.SameHeads Level.ListEquiv ν B) (hA : Term.LevelEquiv A A₁) (hB : Term.LevelEquiv B B₁) :
+    A₁.SameHeads Level.ListEquiv ν B₁ :=
+  have hR : ∀ {l l₁ l' : List (Level 0)}, Level.ListEquiv l l' → Level.ListEquiv l l₁ →
+    Level.ListEquiv l₁ l' := fun h h' => h'.symm.trans h
+  have hs : ∀ {l l' : List (Level 0)}, Level.ListEquiv l l' → Level.ListEquiv l' l :=
+    fun h => h.symm
+  have h₁ : B.SameHeads Level.ListEquiv ν A₁ :=
+    Term.SameHeads.symm (R := Level.ListEquiv) (R' := Level.ListEquiv) hs
+      (Term.SameHeads.levelEquiv (R := Level.ListEquiv) hR h hA)
+  have h₂ : B₁.SameHeads Level.ListEquiv ν A₁ :=
+    Term.SameHeads.levelEquiv (R := Level.ListEquiv) hR h₁ hB
+  Term.SameHeads.symm (R := Level.ListEquiv) (R' := Level.ListEquiv) hs h₂
+
 /-! ### Arguments of an Instance -/
 
 theorem InstanceArgs.SameHeads.of_nil {Γ Γ' : Scope} : {Δ : Scope} →
@@ -187,6 +223,34 @@ theorem InstanceArgs.SameHeads.uniform {Γ Γ' : Scope} : {Δ : Scope} → (n : 
     | snoc =>
       cases as₁' with
       | snoc => exact ih.of_snoc.2
+
+/-- Arguments that vary have the same declared types as any others at nestings without position. -/
+theorem InstanceArgs.SameHeads.withVarying {Γ : Scope}
+    {R : List (Level 0) → List (Level 0) → Prop} : {Δ : Scope} → (n : Nat) →
+      (νs : List (Nest β)) → {as as' : InstanceArgs 0 Γ Δ} → as.SameHeads R (νs.drop n) as' →
+      (∀ μ ∈ νs.take n, μ = .plain) → (bs bs' : Args 0 Γ (List.replicate n ⟨.zero, .zero⟩)) →
+        (as.withVarying bs).SameHeads R νs (as'.withVarying bs')
+  | _, 0, _, _, _, h, _, .nil, .nil => h
+  | Δ, n + 1, νs, as, as', h, hv, .cons b bs, .cons b' bs' => by
+    refine InstanceArgs.SameHeads.withVarying (Δ := .var :: Δ) n νs
+      (as := .snoc (e := .var) as _) (as' := .snoc (e := .var) as' _) ?_
+      (fun μ hμ => by
+        obtain ⟨i, hi⟩ := List.getElem?_of_mem hμ
+        rw [List.getElem?_take] at hi
+        split at hi
+        · next h => exact hv μ (List.mem_of_getElem? (i := i)
+            ((List.getElem?_take_of_lt (Nat.lt_succ_of_lt h)).trans hi))
+        · cases hi) bs bs'
+    have e : νs.drop (n + 1) = (νs.drop n).tail := by rw [List.tail_drop]
+    rw [e] at h
+    have hh : ∀ μ, (νs.drop n)[0]? = some μ → μ = .plain := fun μ hμ => by
+      rw [List.getElem?_drop] at hμ
+      exact hv μ (List.mem_of_getElem? (i := n)
+        ((List.getElem?_take_of_lt (Nat.lt_succ_self n)).trans hμ))
+    generalize νs.drop n = μs at h hh ⊢
+    cases μs with
+    | nil => exact trivial
+    | cons μ μs => exact ⟨hh μ rfl ▸ trivial, h⟩
 
 /-! ### Types Under a Substitution -/
 
