@@ -98,7 +98,7 @@ theorem levelRel_nest_agree {sig : Signature} {ι : Interpretation} {n : Nat} {s
       ∀ t u, Y A t u ↔ F' t u) τ)
     (h' : NestRel sig ι n (fun m _ => levelRel sig ι m) s' .plain A F') :
     ∀ t u, F t u ↔ F' t u :=
-  NestRel.agree hd (levelRel_isPer_lt hd _) h (.plain hτ) _ _ h'
+  NestRel.agree hd (levelRel_isPer_lt hd _) h hτ _ _ h'
 
 theorem levelRel_run_unique {sig : Signature} {ι : Interpretation} {P : Program}
     (hd : sig.Distinct) (n : Nat) : RunLevelRel.Unique ((levelRel sig ι n).run P) :=

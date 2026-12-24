@@ -659,6 +659,23 @@ abbrev Nesting.Drop {Γ : Scope} (p : α → Prop) (r : α → β → Prop) (ν 
     (ν' : Nesting β Γ) : Prop :=
   Nesting.Drop₃ p (fun a b _ => r a b) ν ν' ν'
 
+mutual
+
+theorem Nest.Drop₃.imp {p p' : α → Prop} {r r' : α → β → γ → Prop} (hp : ∀ a, p a → p' a)
+    (hr : ∀ a b c, r a b c → r' a b c) {n : Nest α} {m : Nest β} {o : Nest γ} :
+    Nest.Drop₃ p r n m o → Nest.Drop₃ p' r' n m o
+  | .plain h => .plain (h.imp fun a _ _ => hp a)
+  | .direct h => .direct (hr _ _ _ h)
+  | .inst h => .inst (Nest.ListDrop₃.imp hp hr h)
+
+theorem Nest.ListDrop₃.imp {p p' : α → Prop} {r r' : α → β → γ → Prop} (hp : ∀ a, p a → p' a)
+    (hr : ∀ a b c, r a b c → r' a b c) {ns : List (Nest α)} {ms : List (Nest β)}
+    {os : List (Nest γ)} : Nest.ListDrop₃ p r ns ms os → Nest.ListDrop₃ p' r' ns ms os
+  | .nil => .nil
+  | .cons h hs => .cons (Nest.Drop₃.imp hp hr h) (Nest.ListDrop₃.imp hp hr hs)
+
+end
+
 theorem Nest.Drop₃.eq_plain {p : α → Prop} {r : α → β → γ → Prop} {n : Nest α} {m : Nest β}
     {o : Nest γ} (h : Nest.Drop₃ p r n m o) (hn : n = .plain) : m = .plain ∧ o = .plain := by
   cases h with
