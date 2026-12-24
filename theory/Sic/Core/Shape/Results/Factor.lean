@@ -333,8 +333,8 @@ theorem Destructors.shape_fits (sig : Signature) (v : Lifting.Variables) {lookup
       exact Multiplicity.mul_fits _ _ _ _
 
 theorem Shape.fits_of_shapes {top : Bool} {sig : Signature} {v : Lifting.Variables}
-    {names : List Name} {qs : List Quality} {ps : List Grade} {χ : Grade} {Γ : Scope} {A : Term k Γ} {n : Nest Name}
-    {σ : Shape} {π χ' : Grade}
+    {names : List Name} {qs : List Quality} {ps : List Grade} {χ : Grade} {Γ : Scope} {A : Term k Γ}
+    {n : Nest Name} {σ : Shape} {π χ' : Grade}
     (h : A.shape v (sig.shapes v .oneOne Grade.run) (sig.blockShapes names qs ps χ) Nesting.plain
       n = some ⟨.lifting top σ, π, χ'⟩) : σ.Fits v.recursion.run :=
   (Term.shape_of_motives (P := fun m => m.next.factor = m.factor.run ∧ m.next.Fits v.recursion.run)
