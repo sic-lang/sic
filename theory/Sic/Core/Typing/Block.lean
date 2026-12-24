@@ -17,7 +17,6 @@ well-formed signature checks before the block: the instances that their nestings
 declared types that the signature has before the block, `Term.Instanced`, and those of the types of
 the block at its uniform parameters, `Term.InBlock`.
 
-
 A property of the nesting of such a result thus follows from the same property of the instances of
 the signature before the block, and of the instances of the block, by recursion on the result.
 Such a result is also strictly positive in the types of the block, which the strict positivity of

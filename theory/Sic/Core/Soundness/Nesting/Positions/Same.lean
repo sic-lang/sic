@@ -6,10 +6,9 @@ public import Sic.Core.Soundness.Nesting.Positions.Induction
 # Types That Are Related at the Same Arguments
 
 This module defines when two types hold related types at the positions of a nesting, as the
-  induction
-on the positions of the nested types reads them, for types that are related at the same arguments
-alone: the type of the results of a corecursor of a lifting is one, since its arguments hold the
-terms observed.
+induction on the positions of the nested types reads them, for types that are related at the same
+arguments alone: the type of the results of a corecursor of a lifting is one, since its arguments
+hold the terms observed.
 
 ADE have no declared types, and no nesting.
 -/
