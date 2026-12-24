@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Meaning.RunTime
+public import Sic.Core.Meaning.StructuralEquality
 
 /-!
 # Meaning
@@ -54,7 +55,8 @@ Pujet: [`kit`][Pujet], in `Definition/LogicalRelation.agda`.
 Pujet: [`logRelRec`][Pujet], in `Definition/LogicalRelation.agda`. -/
 def levelRel (sig : Signature) (ι : Interpretation) (n : Nat) : LevelRel :=
   ⟨UnivRel sig ι n fun m _ => levelRel sig ι m, PropRel sig ι n fun m _ => levelRel sig ι m,
-    fun P => RunUnivRel sig ι P n fun m _ => levelRel sig ι m⟩
+    fun P => RunUnivRel sig ι P n fun m _ => levelRel sig ι m,
+    StructRel sig ι n fun m _ => levelRel sig ι m⟩
 termination_by n
 decreasing_by all_goals assumption
 
@@ -78,6 +80,14 @@ inductive HasRun (sig : Signature) (ι : Interpretation) (P : Program) (v : Term
   /-- A proposition of `Ω_n`, whose closed terms are related to every address.
   RFC: `\circledR_{\mathsf{prop}}` -/
   | prop (n : Nat) (b : Prop) (h : (levelRel sig ι n).prop v b) (hR : ∀ H t a, Q H t a)
+
+/-- `(v, w) ∈ struct(s_n)`, for the universe `s_n` of `v` and `w`: the closed canonical types `v`
+and `w` are structurally equal. -/
+inductive HasStruct (sig : Signature) (ι : Interpretation) (v w : Term 0 []) : Prop where
+  /-- Two types of the universe `U_n`. -/
+  | univ (n : Nat) (h : (levelRel sig ι n).struct v w)
+  /-- Two propositions of `Ω_n`. -/
+  | prop (n : Nat) (h : PropStruct (levelRel sig ι n).prop v w)
 
 /-- `(prop_v)`: `v` is a proposition, a term of a universe of propositions.
 RFC: `\mathsf{prop}_v` -/

@@ -102,6 +102,8 @@ structure LevelRel where
   /-- `(v, Q) ∈ rt(U_n)`: `v` is a type of `U_n`, whose terms are related at run time by `Q` to the
   addresses of the values that the program `𝒫` computes. -/
   run : Program → Term 0 [] → RunRel → Prop
+  /-- `(v, w) ∈ struct(U_n)`: `v` and `w` are two types of `U_n` that have the same structure. -/
+  struct : TermRel
 
 /-- The relations of the sorts of the levels below `n`.
 
