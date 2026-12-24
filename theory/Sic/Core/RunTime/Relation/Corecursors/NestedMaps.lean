@@ -9,10 +9,10 @@ import Sic.Core.RunTime.Monotonicity
 import Sic.Core.RunTime.Relation.Computation
 import Sic.Core.RunTime.Relation.Corecursors.NestedMaps.Agreement
 import Sic.Core.RunTime.Relation.DeclaredTypes
-import Sic.Core.RunTime.Relation.Recursors.Nested
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
+import Sic.Core.Syntax.Signature
 
 /-!
 # Resumption of the Values at Any Nesting

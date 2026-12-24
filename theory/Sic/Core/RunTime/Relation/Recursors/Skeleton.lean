@@ -1,8 +1,11 @@
 module
 
-public import Sic.Core.RunTime.Relation.Recursors.Nested
+public import Sic.Core.Lifting.Extension
+public import Sic.Core.RunTime.Relation.Recursors.Nested.Observations
+public import Sic.Core.Shape.Results.Substitution
 public import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Meaning.Uniqueness.Per
+import Sic.Core.RunTime.Relation.Recursors.Nested
 import Sic.Core.Shape.Results.Factor
 import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Substitution.Nesting
