@@ -1,6 +1,5 @@
 module
 
-public import Sic.Core.Lifting.Condition
 public import Sic.Core.Soundness.Corecursors.Nested
 public import Sic.Core.Soundness.Recursors.Nested.Premises
 public import Sic.Core.Soundness.Recursors.Nested.Resumed
