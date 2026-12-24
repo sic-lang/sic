@@ -839,8 +839,8 @@ theorem Level.closedValue_subst_equiv {k : Nat} {ls₁ ls₂ : Fin k → Level 0
     (l.subst ls₁).closedValue = (l.subst ls₂).closedValue :=
   Level.equal_closed_iff.1 (Level.subst_equiv h l)
 
-/-- `(eq_d)` relates the terms equal up to the values of their levels to two terms that it relates,
-for an equality of the observations that does so. -/
+/-- `corecRel` relates the terms equal up to the values of their levels to two terms that it
+relates, for an equality of the observations that does so. -/
 theorem corecRel_levelEquiv {D : Name} {S S' : ObsRel}
     (h : ∀ o₁ o₂ o₁' o₂', S o₁ o₂ → (∀ d ps, Term.LevelEquiv (o₁ d ps) (o₁' d ps)) →
       (∀ d ps, Term.LevelEquiv (o₂ d ps) (o₂' d ps)) → S' o₁' o₂')

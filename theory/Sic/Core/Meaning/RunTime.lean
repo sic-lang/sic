@@ -145,22 +145,22 @@ def DataType.runBlockRel {j g k : Nat} {Δ : Scope} (sig : Signature) (I : Insta
     (A : Term 0 []) : RunRel :=
   fun H v a => Family.lfp E (DataType.runBlockStep sig I Ts J) D A (H, v, a)
 
-/-- `(®_d)`: the relation of run time of the canonical terms of an instance of the codata type named
-`D`, given the relation `J` of the observations by its destructors. -/
+/-- The relation of run time of the corecursors of an instance of the codata type named `D`, given
+the relation `J` of the observations by its destructors. -/
 def runCorecRel (D : Name) (J : RunObsRel) : RunRel :=
   fun H v a => ∃ o, v.CorecObservations D o ∧ J H o a
 
-/-- `(®_d)` at each type of the codata types `Ts` of a block and each closed instance `A`, where the
-relation `J X T A` of the destructors of each type `T` relates the results of its recursive
-destructors by the family `X`. -/
+/-- `runCorecRel` at each type of the codata types `Ts` of a block and each closed instance `A`,
+where the relation `J X T A` of the destructors of each type `T` relates the results of its
+recursive destructors by the family `X`. -/
 def CodataType.runBlockStep {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
     (J : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel) :
     RunBlockFamily → RunBlockFamily :=
   fun X D A x => ∃ T ∈ Ts, T.name = D ∧ runCorecRel D (J X T A) x.1 x.2.1 x.2.2
 
 /-- `(®_ν)`: the relation of run time of the canonical terms of the instance `A` of the codata type
-named `D` of the block `Ts`, the greatest family that respects `E` and is consistent with `(®_d)`
-on its support.
+named `D` of the block `Ts`, the greatest family that respects `E` and is consistent with
+`runCorecRel` on its support.
 RFC: `\circledR_\nu` -/
 def CodataType.runBlockRel {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
     (E : IndexRel (Term 0 []))
@@ -262,9 +262,9 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   support of a relation `E` between the instances of the block, whatever the family that respects
   `E` given at their recursive destructors, which they read on the support of `E` only, and have
   the same relations at two instances that `E` relates.
-  The Lean also asks that `(®_d)` grow with the family on the support of `E`, which the destructors
-  of run time in `U_n` imply, so that the uniqueness of the relation needs no induction on a second
-  derivation.
+  The Lean also asks that `runCorecRel` grow with the family on the support of `E`, which the
+  destructors of run time in `U_n` imply, so that the uniqueness of the relation needs no induction
+  on a second derivation.
   RFC: `\mathsf{rt}_d` -/
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}

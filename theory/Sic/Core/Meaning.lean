@@ -94,7 +94,8 @@ def ComputesToProp (sig : Signature) (ι : Interpretation) (A : Term 0 []) : Pro
 The closed judgments and their clauses are stated without the meaning `⊨ Σ` of their signature,
 which they require, so that the meaning of the signatures is defined from them. -/
 
-/-- The clause of `(⊨_type≡)`: `A` and `B` are equal closed types. -/
+/-- The clause of the equality of two closed types: `A` and `B` compute to types with the same
+equality of their terms and the same relations of run time. -/
 def EqTypeClause (sig : Signature) (ι : Interpretation) (A B : Term 0 []) : Prop :=
   ∃ v w R, Computesι sig ι A v ∧ Computesι sig ι B w ∧ HasEq sig ι v R ∧ HasEq sig ι w R ∧
     ∀ P Q, HasRun sig ι P v Q ↔ HasRun sig ι P w Q
@@ -134,7 +135,7 @@ def ValidConstantDeclaration (sig : Signature) (ι : Interpretation) (c : Consta
     Prop :=
   sig.Distinct ∧ c.Clause sig ι
 
-/-- `(⊨_type≡)`: `Σ ⊨ A ≡ B`. -/
+/-- `Σ ⊨ A ≡ B`: the equality of two closed types. -/
 def ValidEqType₀ (sig : Signature) (ι : Interpretation) (A B : Term 0 []) : Prop :=
   sig.Distinct ∧ EqTypeClause sig ι A B
 

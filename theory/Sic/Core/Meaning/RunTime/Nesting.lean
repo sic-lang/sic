@@ -926,8 +926,8 @@ end
 /-! ## Codata Types Without Recursive Destructors
 
 The destructors of a codata type none of which is recursive or nested are read at the marks of its
-block as at no mark, so that the relation of run time of `(rt_λD)` is `(®_d)` of the relation of
-these destructors at no mark, and this relation gives the clause. -/
+block as at no mark, so that the relation of run time of `(rt_λD)` is `runCorecRel` of the relation
+of these destructors at no mark, and this relation gives the clause. -/
 
 /-- Nested destructors of run time at marks are so at other marks that give the results of the
 destructors the same nestings. -/
@@ -950,8 +950,8 @@ theorem RunNestDesRel.of_nestInAt_eq {sig : Signature} {ι : Interpretation} {P 
     exact .nested hi hν hΘ hRΘ R hR G
       (fun f => RunNestDesRel.of_nestInAt_eq (hG f) fun i => h (i + 1)) hκB
 
-/-- `(rt_λD)` gives a codata type none of whose destructors is recursive or nested `(®_d)` of the
-relation of its destructors at no mark. -/
+/-- `(rt_λD)` gives a codata type none of whose destructors is recursive or nested `runCorecRel` of
+the relation of its destructors at no mark. -/
 theorem RunNestRel.codata_of_plain {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}

@@ -22,6 +22,8 @@ A proposition declared as a data type is true when one of its constructors has t
 one declared as a codata type when each of its destructors has a result, and an equality
 `t ∼.{s; l}_A u` when `A` is a type of the sort of the quality `s` at the level of `l` whose
 equality of terms relates `t` and `u`.
+The RFC compares the structure of two types of a universe where the Lean compares the equalities of
+their terms.
 
 The universes are defined one level after the other, and at each level by a least relation, which
 gives each type of the level together with the equality of its terms: this induction-recursion is
@@ -230,8 +232,8 @@ def Term.CorecObservations (D : Name) (v : Term 0 []) (o : Observations) : Prop 
     (as : InstanceArgs 0 [] Δ) (ss : Terms 0 []) (Ss : States 0 []) (gs : DestructorBranches 0 []),
     v = .corec r D qs ls ps as ss Ss gs ∧ o = v.observation D qs ls ps as
 
-/-- `(eq_d)`: the equality of the canonical terms of an instance of the codata type named `D`, given
-the equality `G` of the abstractions for its destructors.
+/-- The equality of the corecursors of an instance of the codata type named `D`, given the equality
+`G` of the abstractions for its destructors.
 The instance that a corecursor carries only determines the type of the term, as for `(eq_c)`. -/
 def corecRel (D : Name) (G : ObsRel) : TermRel :=
   fun v w => ∃ o₁ o₂, v.CorecObservations D o₁ ∧ w.CorecObservations D o₂ ∧ G o₁ o₂
@@ -249,7 +251,7 @@ def AbstractionRel {ps : List Parameter} (GΘ : FieldsRel) (F : Terms 0 [] → T
   ∀ ts us : Args 0 [] ps, GΘ ts.terms us.terms →
     F ts.terms (f₁.subst ts.toSubst) (f₂.subst us.toSubst)
 
-/-- `(eq_d)` at each type of the codata types `Ts` of a block and each closed instance `A`, where
+/-- `corecRel` at each type of the codata types `Ts` of a block and each closed instance `A`, where
 the equality `G X T A` of the destructors of each type `T` relates the results of its recursive
 destructors by the family `X`. -/
 def CodataType.blockStep {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
@@ -257,7 +259,7 @@ def CodataType.blockStep {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k
   fun X D A a => ∃ T ∈ Ts, T.name = D ∧ corecRel D (G X T A) a.1 a.2
 
 /-- `(eq_ν)`: the equality of the canonical terms of the instance `A` of the codata type named `D`
-of the block `Ts`, the greatest family that respects `E` and is consistent with `(eq_d)` on its
+of the block `Ts`, the greatest family that respects `E` and is consistent with `corecRel` on its
 support.
 RFC: `\mathsf{eq}_\nu` -/
 def CodataType.blockRel {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
@@ -351,7 +353,7 @@ Pujet: [`_⊩LR_▸_▸_▸_`][Pujet], in `Definition/LogicalRelation.agda`.
 -/
 inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :
     Term 0 [] → TermRel → Prop where
-  /-- `(ty_U)`: the universe `U_k` of the level below `n`, whose terms are its types, equal when
+  /-- The universe `U_k` of the level below `n`, whose terms are its types, equal when
   they have the same equality of their terms and the same relations of run time. -/
   | univ {l : Level 0} {k : Nat} (hl : l.closedValue = k) (hk : k + 1 = n) :
       UnivRel sig ι n below (.sort ⟨.type, l⟩) fun A B =>
@@ -402,8 +404,9 @@ inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   of a relation `E` between the instances of the block, whatever the family that respects `E` given
   at their recursive destructors, which they read on the support of `E` only, and have the same
   equalities at two instances that `E` relates.
-  The Lean also asks that `(eq_d)` grow with the family on the support of `E`, which the destructors
-  in `U_n` imply, so that the uniqueness of the relation needs no induction on a second derivation.
+  The Lean also asks that `corecRel` grow with the family on the support of `E`, which the
+  destructors in `U_n` imply, so that the uniqueness of the relation needs no induction on a second
+  derivation.
   RFC: `\mathsf{ty}_d` -/
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}

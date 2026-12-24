@@ -2928,7 +2928,7 @@ A meaningful declaration gives each instance of a codata type of its block, at e
 support of the relation between the instances, the clause of the graph of its sort, whose relation
 between the instances is that relation and whose equality of the destructors is `desRelAt`. -/
 
-/-- `(eq_d)` grows with the family on the support of the relation between the instances. -/
+/-- `corecRel` grows with the family on the support of the relation between the instances. -/
 theorem ValidTypeDeclaration.codataBlockMono (hd : sig.Distinct)
     (hv : ValidTypeDeclaration sig ι decl)
     (hI : decl.AsMany qs ls ps)
