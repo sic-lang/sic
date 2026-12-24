@@ -208,7 +208,7 @@ theorem NestedRunsAt.inst_coind (he : LiftingPremises sig ι)
   have hnp : ¬ ComputesToProp sig ι (instL bs t) := fun ⟨v', hv', k, b, hk⟩ => by
     cases Computesι.det hd (hIA bs t) hv'
     exact RunUnivRel.not_prop hd (levelRel_run_iff.1 hR₀) (levelRel_prop_iff.1 hk)
-  obtain ⟨nR', Er, Sr, hnR, hEr, hEA, hSr, hrespr, -, rfl⟩ :=
+  obtain ⟨nR', Er, Sr, hnR, hEr, hEA, hSr, hrespr, -, _, hFr, rfl⟩ :=
     HasRun.codata hd hTL hIL (.univ nR hR₀) hs
   subst hnR
   obtain ⟨vE, w₁, w₂, RE, hvE, hw₁, hw₂, hRE, hRw⟩ := hval.2.1 hnp
@@ -247,7 +247,8 @@ theorem NestedRunsAt.inst_coind (he : LiftingPremises sig ι)
   have hXr : X.Respects Er := fun N A₁ A₂ hA x => and_congr_right fun _ =>
     exists_congr fun _ => exists_congr fun _ => exists_congr fun _ => exists_congr fun _ =>
       and_congr_right fun _ => and_congr_right fun _ => and_congr_left' (hdis N A₁ A₂ hA _)
-  refine .inr ⟨_, .univ nR hR₀, _, hwe bs t, Family.gfp_greatest hXr
+  refine .inr ⟨_, .univ nR hR₀, _, hwe bs t,
+    hFr.of_validEqTerm (hIA bs t) hval (hwe bs t) (hwe bs t), Family.gfp_greatest hXr
     (fun N A' hAA x hX => ?_) ⟨rfl, bs, t, R, E, hC, hE, fun h' => h', hEE, hRw, .refl _,
       by simp [H₂], (hHb.trans hH₁).trans (List.prefix_append _ _),
       fun hρ hπ _ f E' hE' ϖ' H₃ hH₃ =>

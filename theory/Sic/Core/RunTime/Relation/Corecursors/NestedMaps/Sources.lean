@@ -221,22 +221,21 @@ theorem RunTelSource.length_eq {m : Name → Option RunNestLeaf} :
     | nil => exact h.elim
     | cons a as => exact congrArg (· + 1) (RunTelSource.length_eq h.2.2)
 
-/-- The relation of the fields gives the source of these fields, when the types used compute to
-types. -/
+/-- The relation of the fields gives the source of these fields. -/
 theorem RunTelRel.source (hd : sig.Distinct) {n : Nat} {m : Name → Option RunNestLeaf} :
     {ps : List Parameter} → {Γ : Scope} → {ν : Nesting RunNestLeaf Γ} → (Θ : Telescope 0 Γ ps) →
       {θ : Subst 0 [] Γ} → {rs : Nat → Nest RunNestLeaf} → {S : RunFieldsRel} →
       RunTelRel sig ι P n (fun m _ => levelRel sig ι m) rs (Θ.subst θ) S →
       (∀ i, rs i = Θ.nestInAt m @ν i) → ∀ {H : Heap} {ts : Terms 0 []} {as : List Nat},
-      S H ts as → (Θ.subst θ).UsedTypes sig ι ts → RunTelSource sig ι P m @ν Θ @θ H ts as
-  | [], _, _, .nil, _, _, _, h, _, H, ts, as, hS, _ => by
+      S H ts as → RunTelSource sig ι P m @ν Θ @θ H ts as
+  | [], _, _, .nil, _, _, _, h, _, H, ts, as, hS => by
     cases h
     cases ts <;> cases as <;> first | trivial | exact hS.elim
-  | _ :: _, _, ν, .cons _ _ A Θ, θ, rs, _, h, hr, H, ts, as, hS, hu => by
+  | _ :: _, _, ν, .cons _ _ A Θ, θ, rs, _, h, hr, H, ts, as, hS => by
     have h₀ : rs 0 = A.nest m @ν := hr 0
-    rw [Telescope.subst] at h hu
+    rw [Telescope.subst] at h
     cases h with
-    | cons hA hF hR G hG hrs =>
+    | cons hA hF hR G hG hrs hκ =>
       cases ts with
       | nil => exact hS.elim
       | cons t ts =>
@@ -244,11 +243,10 @@ theorem RunTelRel.source (hd : sig.Distinct) {n : Nat} {m : Name → Option RunN
       | nil => exact hS.elim
       | cons a as =>
       refine ⟨fun _ => (NestRel.plain_validEqTerm_iff hd (.plain hA hF) _ _).1 hS.1.1,
-        fun hp => ⟨.inr ⟨n, _, (h₀.symm.trans hrs) ▸ .plain hA hR, hS.1.2 hp⟩, hu.1 hp⟩, ?_⟩
+        fun hp => ⟨.inr ⟨n, _, (h₀.symm.trans hrs) ▸ .plain hA hR, hS.1.2 hp⟩, hκ hp⟩, ?_⟩
       have h' := hG t hS.1.1
-      have hu := hu.2
-      rw [Telescope.subst_lift_single_snoc] at h' hu
-      exact RunTelRel.source hd Θ h' (fun i => hr (i + 1)) hS.2 hu
+      rw [Telescope.subst_lift_single_snoc] at h'
+      exact RunTelRel.source hd Θ h' (fun i => hr (i + 1)) hS.2
     | nested hrs hR G hG hκ =>
       cases ts with
       | nil => exact hS.elim
@@ -257,11 +255,10 @@ theorem RunTelRel.source (hd : sig.Distinct) {n : Nat} {m : Name → Option RunN
       | nil => exact hS.elim
       | cons a as =>
       refine ⟨fun h => absurd (h₀.trans h) hrs,
-        fun hp => ⟨.inr ⟨n, _, h₀ ▸ hR, hS.1 hp⟩, hu.1 hp⟩, ?_⟩
+        fun hp => ⟨.inr ⟨n, _, h₀ ▸ hR, hS.1 hp⟩, hκ hp⟩, ?_⟩
       have h' := hG t
-      have hu := hu.2
-      rw [Telescope.subst_lift_single_snoc] at h' hu
-      exact RunTelRel.source hd Θ h' (fun i => hr (i + 1)) hS.2 hu
+      rw [Telescope.subst_lift_single_snoc] at h'
+      exact RunTelRel.source hd Θ h' (fun i => hr (i + 1)) hS.2
 
 /-! ## Sources at the Positions of a Resumption -/
 
@@ -514,9 +511,10 @@ theorem RunNestAs.codata_inv (hd : sig.Distinct)
   · obtain ⟨m, hm', _, hu, rfl⟩ := RunFieldRel.codata_type hd h hI.toAsMany hκ hR
     cases hu with
     | data h' _ hA' => exact (hd.inst_data_codata h' h hA'.symm).elim
-    | codata h' _ hA' _ _ E hE hA₀ S hS hr hb hm =>
+    | codata h' _ hA' _ _ E hE hA₀ S hS hr hb hm _ =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
-      refine .of_runBlockRel hE hA₀ (fun X hX T' hT' ls' hI' as' hE' H o a => ?_) hr hm ht
+      refine .of_runBlockRel hE hA₀ (fun X hX T' hT' ls' hI' as' hE' H o a => ?_) hr hm
+        (have ⟨v, hv, hx⟩ := ht; ⟨v, hv, hx.2⟩)
       refine RunDesRel.source hd (hS X hX T' hT' ls' hI' as' hE') fun i => ?_
       rw [Destructors.nestInAt_substLevels]
       exact (Destructors.nestInAt_plain _ _ (Nesting.ofArgs_all_plain hall) _ i).symm
@@ -540,20 +538,19 @@ theorem RunNestAs.data_inv (hd : sig.Distinct)
   · obtain ⟨m, hm', _, hu, rfl⟩ := RunFieldRel.data_type hd h hI.toAsMany hκ hR
     cases hu with
     | codata h' _ hA' => exact (hd.inst_data_codata h h' hA').elim
-    | data h' _ hA' _ _ E hE hA₀ S hS hr hb hm hq =>
+    | data h' _ hA' _ _ E hE hA₀ S hS hr hb hm _ =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hA'
-      refine .of_runBlockRel hE hA₀ (fun X hX T' hT' c hc ls' hI' as' hE' H ts as h => ?_) hb ht
+      refine .of_runBlockRel hE hA₀ (fun X hX T' hT' c hc ls' hI' as' hE' H ts as h => ?_) hb
+        (have ⟨v, hv, hx⟩ := ht; ⟨v, hv, hx.2⟩)
       refine RunTelRel.source hd _ (hS X hX T' hT' c hc ls' hI' as' hE') (fun i => ?_) h
-        (hq X hX T' hT' c hc ls' hI' as' hE' _ _ _ h)
       rw [Telescope.nestInAt_substLevels]
       exact (Telescope.nestInAt_plain _ _ (Nesting.ofArgs_all_plain hall) _ i).symm
   · cases hR with
     | codata h' _ hA' | codataProp h' _ hA' => exact (hd.inst_data_codata h h' hA').elim
-    | data h' _ hA' _ _ _ E hE hA₀ S hS hr hb hm hq =>
+    | data h' _ hA' _ _ _ E hE hA₀ S hS hr hb hm =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hA'
       refine .of_runBlockRel hE hA₀ (fun X hX T' hT' c hc ls' hI' as' hE' H ts as h => ?_) hb ht
       refine RunTelRel.source hd _ (hS X hX T' hT' c hc ls' hI' as' hE') (fun i => ?_) h
-        (hq X hX T' hT' c hc ls' hI' as' hE' _ _ _ h)
       rw [Telescope.nestInAt_substLevels]
     | dataProp h' _ hA' _ hκ' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hA'
