@@ -98,7 +98,8 @@ def Term.targetIn (names : List Name) (κ : Universe k) (r χ : Grade) :
 termination_by structural _ _ _ T => T
 
 /-- The arguments `ā` of an instance, each at the positions of its nesting in `λ̄` that give a new
-state of a map, `Term.targetIn`, the last one first. -/
+state of a map, `Term.targetIn`, the last one first.
+RFC: `\mathsf{goal}_{\bar\lambda}` -/
 def InstanceArgs.targetIn (names : List Name) (κ : Universe k) (r : Grade) :
     {Γ Δ : Scope} → States k Γ → List (Nest Position) → InstanceArgs k Γ Δ → InstanceArgs k Γ Δ
   | _, _, _, [], as => as
@@ -123,7 +124,8 @@ variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)} {ps 
   {Γ : Scope}
 
 /-- `(x̄. (z : D'(ā'_u, x̄)) : κ)`: the states of the map of a codata type, for the types of the
-block whose names are given, at the arguments `ā'` of the term mapped. -/
+block whose names are given, at the arguments `ā'` of the term mapped.
+RFC: `\mathsf{state}` -/
 def mapStates (hI : decl.AsMany qs ls ps) (as : InstanceArgs k Γ decl.scope) :
     List Name → States k Γ
   | [] => .nil
@@ -175,23 +177,27 @@ the type `T` with the types of the positions of the states `Ss` at `Nest.source 
 nesting `λ` holds at each position, for a corecursor
 of the grade `r` of the block whose names are `names`, at the instance `qs`, `ls`, `ps`, of the sort
 `κ`, with the branches `gs`, and the constant `χ` of the ownership of the result, in a signature.
--/
+RFC: `\mathsf{resume}_{B\lambda}` -/
 inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (κ : Universe k) :
     Grade → {Γ : Scope} → States k Γ → DestructorBranches k Γ → Nest Position → Term k Γ →
       Term k Γ → Term k Γ → Prop where
-  /-- No position: the term itself. -/
+  /-- No position: the term itself.
+  RFC: `\mathsf{resume}_\lambda` -/
   | plain {χ : Grade} {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {T t : Term k Γ} :
       Term.Resumed sig names r qs ls ps κ χ Ss gs .plain T t t
   /-- A position of the corecursor, at the type `D` of its block: the resumption of the position
   into the corecursor of `D` at the arguments of the instance `T`, `Term.observed`.
-  RFC: `\mathsf{resume}` -/
+  RFC: `\mathsf{resume}`
+  RFC: `\mathsf{resume}_\lambda` -/
   | block {χ : Grade} {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {T t : Term k Γ}
       {D : Name} (hT : T.IsInst) :
       Term.Resumed sig names r qs ls ps κ χ Ss gs (.direct (.corec D)) T t
         (Term.observed names (some D) r qs ls ps T Ss gs κ χ t)
   /-- A position of a map, at an instance of a type of its block: the term as a new state of the
-  map. -/
+  map.
+  RFC: `\mathsf{resume}_\lambda`
+  RFC: `\mathsf{again}` -/
   | next {χ : Grade} {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {t : Term k Γ}
       {decl : TypeDeclaration} {E : Name} {qs' : List Quality} {ls' : List (Level k)}
       {ps' : List Grade} {as : InstanceArgs k Γ decl.scope} {νs : List (Nest Position)}
@@ -422,7 +428,8 @@ of their results, since an observation runs one of them.
 At a data type that has a map, it is the meet over the constructors of the type of the sums over
 their fields of their grades times their factors, since a value is one of them.
 An instance of a type of the block of a map around it has the factor `ωωᵖ`, since a value may hold
-any number of them, and any number of observations may follow one another. -/
+any number of them, and any number of observations may follow one another.
+RFC: `\mathsf{factor}_\lambda` -/
 def ResumedNest.factor : ResumedNest → Grade
   | .plain => .zero
   | .direct _ => .one
@@ -474,7 +481,8 @@ def ResumedNestCtors.get : ResumedNestCtors → Nat → Option (Nat × ResumedNe
 mutual
 
 /-- The resumed nesting `ϰ` below one more map: the types of the blocks of the maps around it are
-one map further, where `c` counts the maps of `ϰ` itself that have been crossed. -/
+one map further, where `c` counts the maps of `ϰ` itself that have been crossed.
+RFC: `\mathsf{shift}_\varkappa` -/
 def ResumedNest.shift (ϰ : ResumedNest) (c : Nat := 0) : ResumedNest :=
   match ϰ with
   | .plain => .plain
@@ -549,7 +557,8 @@ abbrev ResumedNest.positions (names : List Name) : Name → Option ResumedNest :
   Nest.marks names fun D => .direct (names.idxOf D)
 
 /-- What the types named `names` of the block of a map give: the type, which the map resumes by
-itself. -/
+itself.
+RFC: `\mathsf{resumed}_\Lambda` -/
 abbrev ResumedNest.recursions (names : List Name) : Name → Option ResumedNest :=
   Nest.marks names fun D => .self 0 (names.idxOf D)
 
@@ -564,7 +573,8 @@ each type of the block, as `Term.nest` reads its nesting, `Λ` gives the resumed
 variables, and `maps` the resumed nesting of an instance of a declared type that has a map at the
 resumed nestings of its arguments.
 An instance of a declared type whose arguments have positions has a map, the one that `maps` gives
-it. -/
+it.
+RFC: `\mathsf{resumed}_\lambda` -/
 def Term.resumedNest {Γ : Scope} (Λ : ResumedNesting Γ) : Term k Γ → ResumedNest
   | .var x _ => Λ x
   | .inst D qs _ ps as =>
@@ -663,7 +673,9 @@ def TypeDeclaration.resumedNestCtors (maps : ResumedMaps) (decl : TypeDeclaratio
 /-- The resumed nesting of an instance of the type `D` of the declaration, at the instance of `hqp`,
 whose parameters have the resumed nestings `ϰs`, the last one first: the resumed nestings of the
 results of the cases of its block, for a codata type, or of the fields of the constructors of its
-block, for a data type, where those of the parameters are below its map. -/
+block, for a data type, where those of the parameters are below its map.
+RFC: `\mathsf{resumed}_\lambda`
+RFC: `\mathsf{resumed}_\Lambda` -/
 def TypeDeclaration.resumedMap (maps : ResumedMaps) (decl : TypeDeclaration) {qs : List Quality}
     {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (D : Name)
     (ϰs : List ResumedNest) : ResumedNest :=
@@ -690,8 +702,7 @@ instance of the qualities `qs` and of the grades `ps`, in the order of the decla
 that of the branches of a corecursor, in the last entry of the signature that declares it, whose
 declaration reads the entries before it.
 A corecursor reads the factor of the uses of its branches from it, and its erasure the resumption
-at run time.
-RFC: `\mathsf{resumed}_d` -/
+at run time. -/
 def Signature.resumedNests : Signature → Name → List Quality → List Grade →
     Option (List ResumedNest)
   | [], _, _, _ => none

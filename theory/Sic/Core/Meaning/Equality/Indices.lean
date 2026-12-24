@@ -44,11 +44,13 @@ abbrev IndexRel (Idx : Type) : Type := Name → Idx → Idx → Prop
 vary. -/
 abbrev Family (Idx α : Type) : Type := Name → Idx → α → Prop
 
-/-- The family `X` gives the same predicate at the arguments that `E` relates. -/
+/-- The family `X` gives the same predicate at the arguments that `E` relates.
+RFC: `\mathsf{resp}_{\mathcal{I}}` -/
 def Family.Respects {Idx α : Type} (E : IndexRel Idx) (X : Family Idx α) : Prop :=
   ∀ D b b', E D b b' → ∀ a, X D b a ↔ X D b' a
 
-/-- The family `X` on the support of `E`, and empty elsewhere. -/
+/-- The family `X` on the support of `E`, and empty elsewhere.
+RFC: `\mathsf{restrict}_{\mathcal{I}}` -/
 def Family.restrict {Idx α : Type} (X : Family Idx α) (E : IndexRel Idx) : Family Idx α :=
   fun D b a => E D b b ∧ X D b a
 

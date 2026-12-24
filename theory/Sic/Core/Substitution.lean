@@ -749,15 +749,13 @@ def Context.size {k : Nat} : {Γ : Scope} → Context k Γ → Nat
   | _, .secondOrder (ps := ps) ctx _ _ _ => ctx.size + ps.length + 1
 
 /-- `κ[T]`: the sort of the type declaration at the instance `I` of the sort and grade variables and
-the levels `ls`.
-RFC: `\mathsf{inst}_T` -/
+the levels `ls`. -/
 def TypeDeclaration.sortAt (decl : TypeDeclaration) (I : Instance decl.sorts decl.grades)
     (ls : Fin decl.levels → Level k) : Universe k :=
   (decl.sort I).substLevels ls
 
 /-- `Θ_c[T]`: the fields of the constructor `c` at the instance `I` of the sort and grade variables,
-the levels `ls` and the arguments `ā` of the parameters, in the scope `Γ` of the arguments.
-RFC: `\mathsf{inst}_T` -/
+the levels `ls` and the arguments `ā` of the parameters, in the scope `Γ` of the arguments. -/
 def Constructor.fieldsAt {j g k' : Nat} {Γ Δ : Scope} (c : Constructor j g k' Δ) (I : Instance j g)
     (ls : Fin k' → Level k) (as : InstanceArgs k Γ Δ) : Telescope k Γ (c.params I) :=
   ((c.fields I).substLevels ls).subst as.toSubst

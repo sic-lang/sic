@@ -700,8 +700,7 @@ The RFC gives in one list the type of the block of a recursive destructor and th
 result of each other destructor.
 The Lean reads the first from `Destructors.recursion`, and keeps of the second whether it has a
 position, which is all that the rules read of it.
-RFC: `\mathsf{nest}_B`
-RFC: `\mathsf{nest}_{\bar d}` -/
+RFC: `\mathsf{nest}_B` -/
 def Destructors.nested : {Γ : Scope} → Nesting α Γ → {ns : List Name} → Destructors k Γ ns →
     List Bool
   | _, _, _, .nil => []
@@ -912,7 +911,8 @@ theorem InstanceArgs.blockNest_mem_nest (names : List Name) {Γ Δ : Scope} {e :
 the result of a destructor of a type that `E` reaches holds `D`, directly or nested. -/
 inductive TypeDeclaration.Reaches (decl : TypeDeclaration)
     (I : Instance decl.sorts decl.grades) (E : Name) : Name → Prop where
-  /-- The type itself. -/
+  /-- The type itself, which the RFC also asks to be a type of the block.
+  RFC: `\rightsquigarrow_D` -/
   | refl : decl.Reaches I E E
   /-- A type that the result of a destructor of a type reached holds. -/
   | step {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {ν : Nest Name}

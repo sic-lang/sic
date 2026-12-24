@@ -145,23 +145,22 @@ def DataType.runBlockRel {j g k : Nat} {Δ : Scope} (sig : Signature) (I : Insta
     (A : Term 0 []) : RunRel :=
   fun H v a => Family.lfp E (DataType.runBlockStep sig I Ts J) D A (H, v, a)
 
-/-- `(®_d)`: the relation of run time of the canonical terms of an instance of the codata type named
-`D`, given the relation `J` of the observations by its destructors.
-RFC: `\circledR_d` -/
+/-- The relation of run time of the corecursors of an instance of the codata type named `D`, given
+the relation `J` of the observations by its destructors. -/
 def runCorecRel (D : Name) (J : RunObsRel) : RunRel :=
   fun H v a => ∃ o, v.CorecObservations D o ∧ J H o a
 
-/-- `(®_d)` at each type of the codata types `Ts` of a block and each closed instance `A`, where the
-relation `J X T A` of the destructors of each type `T` relates the results of its recursive
-destructors by the family `X`. -/
+/-- `runCorecRel` at each type of the codata types `Ts` of a block and each closed instance `A`,
+where the relation `J X T A` of the destructors of each type `T` relates the results of its
+recursive destructors by the family `X`. -/
 def CodataType.runBlockStep {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
     (J : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel) :
     RunBlockFamily → RunBlockFamily :=
   fun X D A x => ∃ T ∈ Ts, T.name = D ∧ runCorecRel D (J X T A) x.1 x.2.1 x.2.2
 
 /-- `(®_ν)`: the relation of run time of the canonical terms of the instance `A` of the codata type
-named `D` of the block `Ts`, the greatest family that respects `E` and is consistent with `(®_d)`
-on its support.
+named `D` of the block `Ts`, the greatest family that respects `E` and is consistent with
+`runCorecRel` on its support.
 RFC: `\circledR_\nu` -/
 def CodataType.runBlockRel {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
     (E : IndexRel (Term 0 []))
@@ -224,9 +223,10 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   The Lean also asks that `(®_c)` grow with the family on the support of `E`, which the telescopes
   of run time in `U_n` imply, so that the uniqueness of the relation needs no induction on a second
   derivation.
-  A field that run time uses has, at each instance of the support of `E` and at the terms that its
-  relation relates, a type that computes only to types of sorts of the quality `type`, as the rules
-  of the fields ask, so that the relation gives the value of each such field.
+  The Lean also asks here that a field that run time uses have, at each instance of the support of
+  `E` and at the terms that its relation relates, a type that computes only to types of sorts of the
+  quality `type`, which the RFC asks of the entries in `(rt_Θ,)` and `(rt_Θλ)`, so that the relation
+  gives the value of each such field.
   RFC: `\mathsf{rt}_D` -/
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -263,9 +263,9 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   support of a relation `E` between the instances of the block, whatever the family that respects
   `E` given at their recursive destructors, which they read on the support of `E` only, and have
   the same relations at two instances that `E` relates.
-  The Lean also asks that `(®_d)` grow with the family on the support of `E`, which the destructors
-  of run time in `U_n` imply, so that the uniqueness of the relation needs no induction on a second
-  derivation.
+  The Lean also asks that `runCorecRel` grow with the family on the support of `E`, which the
+  destructors of run time in `U_n` imply, so that the uniqueness of the relation needs no induction
+  on a second derivation.
   RFC: `\mathsf{rt}_d` -/
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -308,6 +308,8 @@ inductive RunTelRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
   `U_n` bounds, whose first term is one that the equality gives to `A`, related at run time when `p`
   is used at run time, and a rest that is a telescope of run time for each term that the equality
   gives to `A`, since the rest depends on the first term even when it is erased.
+  The RFC also asks here that the sort of `A` be a universe when `p` is used at run time, which the
+  Lean asks of the fields of a data type, in `(rt_D)` and `(rt_λμ)`.
   RFC: `\mathsf{rt}_{\Theta,}` -/
   | cons {rs : Nat → Nest RunNestLeaf} {q : Grade} {p : Parameter} {ps : List Parameter}
       {A v : Term 0 []} {Θ : Telescope 0 [.var] ps} {F : TermRel} {R : RunRel}
@@ -322,7 +324,9 @@ inductive RunTelRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
   type of a sort that `U_n` bounds, whose terms are related by `Q` at run time when `p` is used at
   run time, and a rest that is the same telescope, with the same relation, for every term.
   When the nesting is that of an instance and `p` is used at run time, `A` computes only to types
-  of sorts of the quality `type`, as `(rt_λ|λ)` asks of the result of a destructor.
+  of sorts of the quality `type`.
+  The RFC asks it at a nesting that is a position too, which the Lean asks of the fields of a data
+  type, in `(rt_D)` and `(rt_λμ)`.
   RFC: `\mathsf{rt}_{\Theta\lambda}` -/
   | nested {rs : Nat → Nest RunNestLeaf} {q : Grade} {p : Parameter} {ps : List Parameter}
       {A : Term 0 []} {Θ : Telescope 0 [.var] ps} {Q : RunRel} (hrs : rs 0 ≠ .plain)
@@ -357,8 +361,7 @@ inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
   abstraction that the equality gives to `d`, with the same relation at two abstractions that it
   relates.
   The observation of a term by `d` is one that the equality gives to `d`, related by `(®_x̄)` when
-  `p` is used at run time.
-  RFC: `\mathsf{rt}_{\bar d|}` -/
+  `p` is used at run time. -/
   | cons {D : Name} {rs : Nat → Nest RunNestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q ς : Grade} {κ : Universe 0}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
@@ -390,8 +393,7 @@ inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
   a telescope of run time in `U_n` and whose results are related, at the arguments `t̄` that the
   telescope relates, by the relation that `rs` gives it at the instance `B[θ, t̄]`, followed by
   destructors of run time that do not depend on `d`.
-  The observation of a term by `d` is related by `(®_x̄)` when `p` is used at run time.
-  RFC: `\mathsf{rt}_{\bar d\mathsf{rec}}` -/
+  The observation of a term by `d` is related by `(®_x̄)` when `p` is used at run time. -/
   | recursive {D : Name} {rs : Nat → Nest RunNestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q ς : Grade} {κ : Universe 0}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
@@ -465,7 +467,6 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   admits, in a universe of types that `U_n` bounds, whose canonical terms are related by `(®_ν)`,
   as `(rt_d)` gives them, with the destructors of its block read at the nestings `λ̄` of the
   arguments of its parameters as well as at the positions of the block.
-  The clause reads the destructors of the whole block, as `(ty_λD)` does.
   RFC: `\mathsf{rt}_{\lambda D}` -/
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -508,8 +509,11 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   /-- An instance of a data type of the signature that the constraint of its block admits, in a
   universe of types that `U_n` bounds, whose canonical terms are related by `(®_μ)`, as `(rt_D)`
   gives them, with the fields of the constructors of its block read at the nestings `λ̄` of the
-  arguments of its parameters as well as at the positions of the block, and a field that run time
-  uses at a type that computes only to types of sorts of the quality `type`, as `(rt_D)` asks. -/
+  arguments of its parameters as well as at the positions of the block.
+  The Lean also asks here, as in `(rt_D)`, that a field that run time uses have a type that computes
+  only to types of sorts of the quality `type`, which the RFC asks of the entries in `(rt_Θ,)` and
+  `(rt_Θλ)`, so that the relation gives the value of each such field.
+  RFC: `\mathsf{rt}_{\lambda\mu}` -/
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
@@ -543,7 +547,8 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
       RunNestRel sig ι P n below (.inst νs) A
         ((DataType.runBlockRel sig hI.inst decl.dataTypes E S D A).computed sig ι)
   /-- An instance of a data type of the signature that the constraint of its block admits, in a
-  universe of propositions that `Ω_n` bounds, whose terms, proofs, are erased. -/
+  universe of propositions that `Ω_n` bounds, whose terms, proofs, are erased.
+  RFC: `\mathsf{rt}_{\lambda\mu\Omega}` -/
   | dataProp {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
@@ -578,8 +583,7 @@ inductive RunNestDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n
   which the sort of this quality at the level `n` bounds, followed by destructors of run time for
   each abstraction that the equality gives to `d`.
   The observation of a term by `d` is one that the equality gives to `d`, related by `(®_x̄)` when
-  `p` is used at run time.
-  RFC: `\mathsf{rt}_{\lambda|}` -/
+  `p` is used at run time. -/
   | cons {D : Name} {mark : Name → Option RunNestLeaf} {Γ : Scope}
       {ν : Nesting RunNestLeaf Γ} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q ς : Grade} {κ : Universe 0}
@@ -613,8 +617,7 @@ inductive RunNestDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n
   The observation of a term by `d` is related by `(®_x̄)` when `p` is used at run time.
   A recursive destructor, whose result is an instance of a type of the block, is one of them: the
   nesting of its result is the position that `mark` gives the type, and its results are related by
-  the relation of this position at the instance `B[θ, t̄]`, by `(rt_λT)`.
-  RFC: `\mathsf{rt}_{\lambda|\lambda}` -/
+  the relation of this position at the instance `B[θ, t̄]`, by `(rt_λT)`. -/
   | nested {D : Name} {mark : Name → Option RunNestLeaf} {Γ : Scope}
       {ν : Nesting RunNestLeaf Γ} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q ς : Grade} {κ : Universe 0}

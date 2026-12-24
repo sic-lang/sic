@@ -96,11 +96,11 @@
     "rfcs": {
       "flake": false,
       "locked": {
-        "lastModified": 1797700673,
-        "narHash": "sha256-LKPTY0VyxzyFPPnhJxfIpyiDMO9xD3FJbbujX9UI12A=",
+        "lastModified": 1798138914,
+        "narHash": "sha256-U4X21GrcgRFuZxbyve27FirXv4AyLYzcsBpJEsep2zI=",
         "owner": "sic-lang",
         "repo": "rfcs",
-        "rev": "25ead66bf1e3912e7acdc2f91e151f776081fb0c",
+        "rev": "3e10811ff9d53543306d9855ae142165796c1800",
         "type": "github"
       },
       "original": {

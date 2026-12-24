@@ -158,8 +158,7 @@ inductive Destructors.Positive (marks : Name → Nat → Prop) :
   RFC: `\oplus_{\bar d\varepsilon}` -/
   | nil {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} : Destructors.Positive marks x .nil
   /-- A destructor whose result is strictly positive in the variable, followed by the destructors
-  after it.
-  RFC: `\oplus_{\bar d|}` -/
+  after it. -/
   | cons {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ ps}
       {B : Term k (Γ.extend ps.length)} {κ : Universe k} {ψ : ResultOwnership Grade ps.length}
@@ -203,7 +202,8 @@ def TypeDeclaration.Positive (decl : TypeDeclaration) (D : Name) (i : Nat) : Pro
 
 /-- The codata type `D` of the signature is plain and strictly positive in its parameter at the
 position `i`, at every depth: it declares it, none of its destructors is recursive or nested, at any
-instance, and the declared types through which its destructors hold the parameter are such types. -/
+instance, and the declared types through which its destructors hold the parameter are such types.
+RFC: `\mathsf{flat}_D` -/
 inductive Signature.PlainAt (sig : Signature) : Name → Nat → Prop where
   /-- The marks `marks`, at which the destructors are strictly positive in the parameter at each
   admissible instance, are those of such types. -/
@@ -239,7 +239,8 @@ structure Destructors.Liftable (sig : Signature) (names : List Name) (D : Name) 
   blockPositive : ds.BlockPositive sig.PlainAt names
 
 /-- The codata type `D` of the block has a lifting: at any instance, its destructors may be lifted,
-so that the lifting is a block of one type that the evaluation computes. -/
+so that the lifting is a block of one type that the evaluation computes.
+RFC: `\mathsf{liftable}_D` -/
 def TypeDeclaration.LiftableCodata (sig : Signature) (decl : TypeDeclaration) (D : Name) : Prop :=
   ∀ T ∈ decl.codataTypes, T.name = D → ∀ I, (T.body I).Liftable sig decl.names D
 
@@ -250,8 +251,8 @@ The map of a type of the block is the recursor of the block, which rebuilds each
 constructors.
 The formation of a type strictly positive in the parameter types the fields after a field in which
 it occurs without this field, which the map may then change alone.
-A nested field has no map, since its recursive result is a term of the lifting of its type, which
-the type of the field does not give back. -/
+A block with a nested field has none, while the RFC gives one to a block whose nested fields hold
+its types below plain codata types only. -/
 def TypeDeclaration.DataMapAt (decl : TypeDeclaration) (i : Nat) : Prop :=
   ∀ T ∈ decl.dataTypes, T.positive i ∧ ∀ (I : Instance decl.sorts decl.grades),
     ∀ c ∈ T.constructors, ∀ ν ∈ (c.fields I).nest decl.names, ∀ νs, ν ≠ .inst νs
@@ -267,7 +268,8 @@ def TypeDeclaration.CodataMapAt (decl : TypeDeclaration) (D : Name) (i : Nat) : 
 /-- The codata type `D` of the signature has a lifting at its parameter at the position `i`, so that
 the head of the type of a nested field may be one of its instances: it declares that it is strictly
 positive in it, it has a lifting, and its destructors hold the parameter, at any admissible
-instance, below itself and plain codata types only. -/
+instance, below itself and plain codata types only.
+RFC: `\mathsf{heads}_D` -/
 def Signature.RecursiveAt (sig : Signature) (D : Name) (i : Nat) : Prop :=
   ∃ (decl' : TypeDeclaration) (T : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope),
     sig.HasCodataType D decl' T ∧ T.positive i ∧ decl'.LiftableCodata sig D ∧
@@ -287,7 +289,8 @@ def Signature.HasMapAt (sig : Signature) (D : Name) (i : Nat) : Prop :=
 /-- The strict positivity of the types that a block `𝒟` nests in its destructors, and of the fields
 of its data types and the destructors of its codata types in their parameters, reads that the type
 `D` is strictly positive in its parameter at the position `i`: a type of the block declares it, or
-`D` has a map at it. -/
+`D` has a map at it.
+RFC: `\in_{\oplus\mathcal{D}}` -/
 def Signature.MapsIn (sig : Signature) (decl : TypeDeclaration) (D : Name) (i : Nat) : Prop :=
   decl.Positive D i ∨ sig.HasMapAt D i
 
@@ -298,10 +301,12 @@ A codata type whose destructors are recursive or nested is thus admitted at the 
 the field only, and no lifting of such a type lies below another lifting. -/
 inductive Term.NestedPositive (sig : Signature) (decl : TypeDeclaration) {Γ : Scope}
     {e : Scope.Entry} (x : Var Γ e) : Term k Γ → Prop where
-  /-- A type strictly positive in the variable at the marks of the block. -/
+  /-- A type strictly positive in the variable at the marks of the block.
+  RFC: `\oplus_\lambda` -/
   | positive {A : Term k Γ} (h : Term.Positive (sig.PositiveIn decl) x A) :
       Term.NestedPositive sig decl x A
-  /-- An instance of a codata type that has a lifting. -/
+  /-- An instance of a codata type that has a lifting.
+  RFC: `\oplus_{\lambda D}` -/
   | recursive {Δ : Scope} {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
       {as : InstanceArgs k Γ Δ}
       (h : InstanceArgs.Positive (sig.PositiveIn decl) (sig.RecursiveAt D) x as) :

@@ -21,11 +21,12 @@ in a universe `U_l`, so that a recursor whose motives are propositions takes no 
 types by `(β_⟶)`, which runs the branch of a destructor in the corecursor that it observes, and
 `(d_⟶)`, which reduces the term that an observation observes, both for a destructor whose result
 the block records in a universe, so that an observation whose result is a proposition takes no
-step, and the equality by `(transp_⟶)`, which reduces a transport to its term, whatever its proof,
-for a transport whose motive is in a universe `U_l`, so that a transport whose motive is a
-proposition takes no step.
-Every rule but `(transp_⟶)` is a rule of the equality of the terms, so that a step that reduces no
-transport, at the head of a term or below a recursor or an observation, is an equality of the terms;
+step, and the equality by the step of the transport, which reduces a transport to its term, whatever
+its proof, for a transport whose motive is in a universe `U_l`, so that a transport whose motive is
+a proposition takes no step.
+Every rule but the step of the transport is a rule of the equality of the terms, so that a step that
+reduces no transport, at the head of a term or below a recursor or an observation, is an equality of
+the terms;
 the transport is equal to its term only between equal instances of its motive, `(transp_same)`, and
 its step serves the meaning, in which a true equality makes these two instances equal.
 A head normal form is a sort, an instance of a declared type, a constructor applied to the terms of
@@ -48,7 +49,6 @@ namespace Sic.Core
 open Sic.Grading
 
 /-- `t` is neutral: its reduction is stuck on a variable or on a declared constant.
-RFC: `\mathsf{neutral}_t`
 
 ADE: [`Neutral`][ADE], in `Definition/Untyped/Neutral.agda`. -/
 inductive Neutral (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Prop where
@@ -88,7 +88,6 @@ inductive Neutral (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Prop 
       Neutral sig (.obs D qs ls ps as t d bs)
 
 /-- `t` is a head normal form of the core.
-RFC: `\mathsf{whnf}_t`
 
 ADE: [`Whnf`][ADE], in `Definition/Untyped/Whnf.agda`. -/
 inductive Whnf (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Prop where
@@ -224,7 +223,6 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       Red sig (.obs D' qs' ls' ps' as' (.corec r D qs ls ps as ss Ss gs) d bs) w
   /-- An observation, by a destructor whose result the block of the observed type records in a
   universe at the instance that the observation carries, reduces the term it observes.
-  RFC: `d_{\longrightarrow}`
 
   ADE: [`app-subst`][ADE], in `Definition/Typed.agda`.
 
@@ -239,8 +237,7 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       (hB : (T.body hqp.inst).resultSort d = some κ_B) (hκ : κ_B.quality = .type) :
       Red sig (.obs D qs ls ps as t d bs) (.obs D qs ls ps as t' d bs)
   /-- A transport whose motive is in a universe, by the sort that it carries, reduces to its term,
-  whatever its proof.
-  RFC: `\mathsf{transp}_{\longrightarrow}` -/
+  whatever its proof. -/
   | transp {A t₁ t₂ : Term k Γ} {C : Term k (Γ.extend 1)} {κ : Universe k} {t u : Term k Γ}
       (hκ : κ.quality = .type) :
       Red sig (.transp A t₁ t₂ C κ t u) u

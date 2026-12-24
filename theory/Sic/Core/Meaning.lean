@@ -94,7 +94,8 @@ def ComputesToProp (sig : Signature) (ι : Interpretation) (A : Term 0 []) : Pro
 The closed judgments and their clauses are stated without the meaning `⊨ Σ` of their signature,
 which they require, so that the meaning of the signatures is defined from them. -/
 
-/-- The clause of `(⊨_type≡)`: `A` and `B` are equal closed types. -/
+/-- The clause of the equality of two closed types: `A` and `B` compute to types with the same
+equality of their terms and the same relations of run time. -/
 def EqTypeClause (sig : Signature) (ι : Interpretation) (A B : Term 0 []) : Prop :=
   ∃ v w R, Computesι sig ι A v ∧ Computesι sig ι B w ∧ HasEq sig ι v R ∧ HasEq sig ι w R ∧
     ∀ P Q, HasRun sig ι P v Q ↔ HasRun sig ι P w Q
@@ -134,8 +135,7 @@ def ValidConstantDeclaration (sig : Signature) (ι : Interpretation) (c : Consta
     Prop :=
   sig.Distinct ∧ c.Clause sig ι
 
-/-- `(⊨_type≡)`: `Σ ⊨ A ≡ B`.
-RFC: `\vDash_{\mathsf{type}\equiv}` -/
+/-- `Σ ⊨ A ≡ B`: the equality of two closed types. -/
 def ValidEqType₀ (sig : Signature) (ι : Interpretation) (A B : Term 0 []) : Prop :=
   sig.Distinct ∧ EqTypeClause sig ι A B
 
@@ -311,7 +311,8 @@ inductive NestUse where
   deriving DecidableEq
 
 /-- The use of the types in the results of the destructors, or in the fields, of an instance at the
-head of a type of the use. -/
+head of a type of the use.
+RFC: `\mathsf{inner}` -/
 def NestUse.inner : NestUse → NestUse
   | .map => .map
   | .field | .below => .below
@@ -324,8 +325,9 @@ theorem NestUse.inner_ne_map : {use : NestUse} → use ≠ .map → use.inner �
 /-- The instances `B₁` and `B₂` of the type `D` of the block `decl` are, up to the values of their
 levels, at the values `ρ` of the levels, at the uniform arguments of `as₁` and `as₂`, and at
 arguments of the parameters that vary that are equal beside the uniform arguments of `a₁` and `a₂`.
-These are the two instances of a recursive field of a data type, whose positions `pos(E)` reads at
-each of its instances. -/
+These are the two instances of a recursive field of a data type, whose positions `held(E)` reads at
+each of its instances.
+RFC: `\mathcal{I}_\mu` -/
 def TypeDeclaration.EqualInstances (sig : Signature) (ι : Interpretation) (decl : TypeDeclaration)
     {qs : List Quality} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
     (ρ : Fin decl.levels → Nat) (as₁ as₂ a₁ a₂ : InstanceArgs 0 [] decl.scope) (D : Name)
@@ -342,7 +344,7 @@ def TypeDeclaration.EqualInstances (sig : Signature) (ι : Interpretation) (decl
 mutual
 
 /--
-`pos(E)[λ₁, λ₂]`: the closed types `A₁` and `A₂`, whose nestings are `λ₁` and `λ₂`, hold at each of
+`held(E)[λ₁, λ₂]`: the closed types `A₁` and `A₂`, whose nestings are `λ₁` and `λ₂`, hold at each of
 their positions, of any kind, types that `E` relates at this position, and are, along their
 nestings, instances of the same declared type, at levels of the same values, whose destructors hold
 such types in their results at equal arguments, or whose fields hold them at equal arguments of the
@@ -360,10 +362,12 @@ the inner use.
 inductive NestPos (sig : Signature) (ι : Interpretation) :
     {α : Type} → (α → Term 0 [] → Term 0 [] → Prop) → NestUse → Nest α → Nest α → Term 0 [] →
       Term 0 [] → Prop where
-  /-- No position. -/
+  /-- No position.
+  RFC: `\mathsf{held}_\bot` -/
   | plain {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {A₁ A₂ : Term 0 []} :
       NestPos sig ι E use .plain .plain A₁ A₂
-  /-- A position, which holds types that `E` relates. -/
+  /-- A position, which holds types that `E` relates.
+  RFC: `\mathsf{held}_T` -/
   | direct {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {a : α}
       {A₁ A₂ : Term 0 []} (h : E a A₁ A₂) : NestPos sig ι E use (.direct a) (.direct a) A₁ A₂
   /-- Admissible instances of a codata type of the signature at levels of the same values, related
@@ -373,11 +377,14 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
   A map resumes the results of any destructor, while at the other uses the destructors hold no other
   type of the block than `D`, and hold it below plain codata types only, and none of them holds a
   type of the block at the use `below`.
+  The Lean asks the condition on the other uses at the instance alone, while the RFC asks it at
+  every instance, as `TypeDeclaration.LiftableCodata` does.
   The family is a greatest one: the positions of a recursive codata type lie at every depth of its
   observations, which a derivation of an inductive relation does not reach.
   When the result of a destructor holds a type of the block, the signature has the prelude, which
   the observations of a recursive codata type read, and `P` relates only instances at the uniform
-  arguments of the two instances, those of the types of the block that these results hold. -/
+  arguments of the two instances, those of the types of the block that these results hold.
+  RFC: `\mathsf{held}_\nu` -/
   | codata {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -435,7 +442,7 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
           ((as₂.uniform decl.varying).withVarying bs₂).toSubst) :
       NestPos sig ι E use (.inst νs₁) (.inst νs₂) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
 
-/-- `pos(E)[m₁, m₂; Λ₁, Λ₂]` for the destructors `d̄` at the closed substitutions `θ₁` and `θ₂` of
+/-- `held(E)[m₁, m₂; Λ₁, Λ₂]` for the destructors `d̄` at the closed substitutions `θ₁` and `θ₂` of
 their scope, whose variables have the nestings `Λ₁` and `Λ₂` and whose types of the block are marked
 by `m₁` and `m₂`: the result of each destructor holds related types at its positions, at equal
 arguments, and the destructors after it do at the abstractions for it that are equal, or at any
@@ -445,7 +452,8 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) :
     {α : Type} → (α → Term 0 [] → Term 0 [] → Prop) → NestUse → (Name → Option α) →
       (Name → Option α) → {Γ : Scope} → Nesting α Γ → Nesting α Γ → {ns : List Name} →
       Destructors 0 Γ ns → Subst 0 [] Γ → Subst 0 [] Γ → Prop where
-  /-- No destructor. -/
+  /-- No destructor.
+  RFC: `\mathsf{held}_\varepsilon` -/
   | nil {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {θ₁ θ₂ : Subst 0 [] Γ} :
       NestDesPos sig ι E use m₁ m₂ @ν₁ @ν₂ .nil @θ₁ @θ₂
@@ -480,7 +488,7 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) :
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)) :
       NestDesPos sig ι E use m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ B κ ψ ds) @θ₁ @θ₂
 
-/-- `pos(E)[m₁, m₂; Λ₁, Λ₂]` for the fields `Θ` of a constructor at the closed substitutions `θ₁`
+/-- `held(E)[m₁, m₂; Λ₁, Λ₂]` for the fields `Θ` of a constructor at the closed substitutions `θ₁`
 and `θ₂` of their scope, whose variables have the nestings `Λ₁` and `Λ₂` and whose types of the
 block are marked by `m₁` and `m₂`: the type of each field holds related types at its positions,
 and the fields after it do at equal terms of it, or at any terms after a field with a position.
@@ -489,11 +497,13 @@ inductive NestTelPos (sig : Signature) (ι : Interpretation) :
     {α : Type} → (α → Term 0 [] → Term 0 [] → Prop) → NestUse → (Name → Option α) →
       (Name → Option α) → {Γ : Scope} → Nesting α Γ → Nesting α Γ → {ps : List Parameter} →
       Telescope 0 Γ ps → Subst 0 [] Γ → Subst 0 [] Γ → Prop where
-  /-- No field. -/
+  /-- No field.
+  RFC: `\mathsf{held}_\varepsilon` -/
   | nil {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {θ₁ θ₂ : Subst 0 [] Γ} :
       NestTelPos sig ι E use m₁ m₂ @ν₁ @ν₂ .nil @θ₁ @θ₂
-  /-- A field whose type has no position. -/
+  /-- A field whose type has no position.
+  RFC: `\mathsf{held}_{\Theta,}` -/
   | cons {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ}
       {ps : List Parameter} {q : Grade} {p : Parameter}
@@ -504,7 +514,8 @@ inductive NestTelPos (sig : Signature) (ι : Interpretation) :
           (Nesting.lift (e := .var) @ν₂) Θ (Subst.snoc (e := .var) θ₁ a₁)
           (Subst.snoc (e := .var) θ₂ a₂)) :
       NestTelPos sig ι E use m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) @θ₁ @θ₂
-  /-- A field whose type has a position. -/
+  /-- A field whose type has a position.
+  RFC: `\mathsf{held}_{\Theta\lambda}` -/
   | nested {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ}
       {ps : List Parameter} {q : Grade} {p : Parameter}
@@ -531,10 +542,7 @@ The destructors after a recursive or a nested destructor, or after one whose res
 do not depend on it.
 The Lean carries the closed substitutions of the scope of the destructors, as the equality of the
 abstractions for them does.
-RFC: `{\vDash}\bar d_{\kappa\varepsilon}`
-RFC: `{\vDash}\bar d_{\kappa|}`
-RFC: `{\vDash}\bar d_{\kappa\lambda}`
-RFC: `{\vDash}\bar d_{\kappa\mathsf{rec}}` -/
+RFC: `{\vDash}\bar d_{\kappa\varepsilon}` -/
 def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0)
     (names : List Name) (E P : IndexRel (Term 0 [])) :
     {Γ : Scope} → {ns : List Name} → (Nat → Nest Name) → (Nat → Bool) →
@@ -656,7 +664,8 @@ def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) (
         (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))
 
 /-- The relation between the closed instances of the types of a block that the instances `inst`
-give at two equal substitutions of the context `ctx`, up to the values of their levels. -/
+give at two equal substitutions of the context `ctx`, up to the values of their levels.
+RFC: `\mathcal{I}_\Delta` -/
 def Context.instanceRel (sig : Signature) (ι : Interpretation) {Γ : Scope} (ctx : Context 0 Γ)
     (inst : Name → Term 0 Γ) : IndexRel (Term 0 []) :=
   fun D B₁ B₂ => ∃ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ ∧ Term.LevelEquiv ((inst D).subst σ₁) B₁ ∧
@@ -674,7 +683,8 @@ def Term.UniformEquiv (n : Nat) (A B : Term 0 []) : Prop :=
 /-- The relation between the closed instances of the types of a block at the positions of the fields
 at the substitutions `σ₁` and `σ₂` of the context `ctx`: those that `ctx.instanceRel inst` relates
 and whose uniform arguments, before the last `n`, are those of the instances `inst` at `σ₁` and at
-`σ₂`, since a recursive or a nested field passes the uniform parameters unchanged. -/
+`σ₂`, since a recursive or a nested field passes the uniform parameters unchanged.
+RFC: `\mathcal{I}_{\Delta\theta}` -/
 def Context.positionRel (sig : Signature) (ι : Interpretation) {Γ : Scope} (ctx : Context 0 Γ)
     (inst : Name → Term 0 Γ) (n : Nat) (σ₁ σ₂ : Subst 0 [] Γ) : IndexRel (Term 0 []) :=
   fun D B₁ B₂ => ctx.instanceRel sig ι inst D B₁ B₂ ∧

@@ -875,8 +875,7 @@ theorem TypeDeclaration.Lifts.result_direct {decl : TypeDeclaration} {D : Name}
     subst hΔ
     exact ⟨_, _, _, _, bs₀, rfl⟩
 
-/-- The result of a destructor of a lifting at an instance.
-RFC: `\mathsf{inst}_{\uparrow}` -/
+/-- The result of a destructor of a lifting at an instance. -/
 theorem TypeDeclaration.Lifts.observation {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {S : List Nat}
     {ns : List Name}

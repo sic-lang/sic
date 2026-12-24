@@ -56,7 +56,8 @@ mutual
 
 /-- The resumptions of the results of the destructors of a lifting below the top, by the lifting at
 the top around it.
-A destructor of the multiplicity `0`, which is never observed at run time, resumes no position. -/
+A destructor of the multiplicity `0`, which is never observed at run time, resumes no position.
+RFC: `\mathsf{resumption}_\Upsilon` -/
 def Shape.cases : Shape → ResumptionCases
   | .nil => .nil
   | .cons _ _ ρᵢ _ _ _ _ _ _ _ _ next rest =>
@@ -65,7 +66,8 @@ def Shape.cases : Shape → ResumptionCases
 /-- The resumption of a result of the shape `Υ` by the lifting at the top around it: `rebind` at a
 position `self`, which resumes the same corecursor, that of its positions through the map of a
 lifting below the top, and none at the recursor and at a lifting at the top, which hold no position
-of the lifting around them. -/
+of the lifting around them.
+RFC: `\mathsf{resumption}_\Upsilon` -/
 def Shape.Next.resumption : Shape.Next → Resumption
   | .recursor _ | .lifting true _ => .none
   | .lifting false σ => .codata σ.cases 0

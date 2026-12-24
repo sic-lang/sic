@@ -22,6 +22,8 @@ A proposition declared as a data type is true when one of its constructors has t
 one declared as a codata type when each of its destructors has a result, and an equality
 `t ∼.{s; l}_A u` when `A` is a type of the sort of the quality `s` at the level of `l` whose
 equality of terms relates `t` and `u`.
+The RFC compares the structure of two types of a universe where the Lean compares the equalities of
+their terms.
 
 The universes are defined one level after the other, and at each level by a least relation, which
 gives each type of the level together with the equality of its terms: this induction-recursion is
@@ -230,10 +232,9 @@ def Term.CorecObservations (D : Name) (v : Term 0 []) (o : Observations) : Prop 
     (as : InstanceArgs 0 [] Δ) (ss : Terms 0 []) (Ss : States 0 []) (gs : DestructorBranches 0 []),
     v = .corec r D qs ls ps as ss Ss gs ∧ o = v.observation D qs ls ps as
 
-/-- `(eq_d)`: the equality of the canonical terms of an instance of the codata type named `D`, given
-the equality `G` of the abstractions for its destructors.
-The instance that a corecursor carries only determines the type of the term, as for `(eq_c)`.
-RFC: `\mathsf{eq}_d` -/
+/-- The equality of the corecursors of an instance of the codata type named `D`, given the equality
+`G` of the abstractions for its destructors.
+The instance that a corecursor carries only determines the type of the term, as for `(eq_c)`. -/
 def corecRel (D : Name) (G : ObsRel) : TermRel :=
   fun v w => ∃ o₁ o₂, v.CorecObservations D o₁ ∧ w.CorecObservations D o₂ ∧ G o₁ o₂
 
@@ -250,7 +251,7 @@ def AbstractionRel {ps : List Parameter} (GΘ : FieldsRel) (F : Terms 0 [] → T
   ∀ ts us : Args 0 [] ps, GΘ ts.terms us.terms →
     F ts.terms (f₁.subst ts.toSubst) (f₂.subst us.toSubst)
 
-/-- `(eq_d)` at each type of the codata types `Ts` of a block and each closed instance `A`, where
+/-- `corecRel` at each type of the codata types `Ts` of a block and each closed instance `A`, where
 the equality `G X T A` of the destructors of each type `T` relates the results of its recursive
 destructors by the family `X`. -/
 def CodataType.blockStep {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
@@ -258,7 +259,7 @@ def CodataType.blockStep {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k
   fun X D A a => ∃ T ∈ Ts, T.name = D ∧ corecRel D (G X T A) a.1 a.2
 
 /-- `(eq_ν)`: the equality of the canonical terms of the instance `A` of the codata type named `D`
-of the block `Ts`, the greatest family that respects `E` and is consistent with `(eq_d)` on its
+of the block `Ts`, the greatest family that respects `E` and is consistent with `corecRel` on its
 support.
 RFC: `\mathsf{eq}_\nu` -/
 def CodataType.blockRel {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
@@ -324,13 +325,16 @@ instances of the type at the qualities `qs`, the grades `ps` and levels of the v
 which reads the levels of the instances by their values. -/
 structure TypeDeclaration.IndexData (decl : TypeDeclaration) (qs : List Quality)
     (ls : List (Level 0)) (ps : List Grade) (E : IndexRel (Term 0 [])) : Prop where
-  /-- `E` is a partial equivalence relation at each type. -/
+  /-- `E` is a partial equivalence relation at each type.
+  RFC: `\mathsf{idx}.\mathsf{per}` -/
   isPer : ∀ D, IsPer (E D)
-  /-- The support of `E` at a type holds instances of it. -/
+  /-- The support of `E` at a type holds instances of it.
+  RFC: `\mathsf{idx}.\mathsf{support}` -/
   support : ∀ D A, E D A A → ∃ (ls' : List (Level 0)) (as' : InstanceArgs 0 [] decl.scope),
     Level.ListEquiv ls' ls ∧ A = .inst D qs ls' ps as'
   /-- `E` relates an instance to the instances whose levels are those of an instance that it
-  relates, up to their values. -/
+  relates, up to their values.
+  RFC: `\mathsf{idx}.\mathsf{levels}` -/
   levelEquiv : ∀ D A B B', E D A B → Term.LevelEquiv B B' → E D A B'
 
 /-! ## Graph of the Sorts
@@ -349,9 +353,8 @@ Pujet: [`_⊩LR_▸_▸_▸_`][Pujet], in `Definition/LogicalRelation.agda`.
 -/
 inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :
     Term 0 [] → TermRel → Prop where
-  /-- `(ty_U)`: the universe `U_k` of the level below `n`, whose terms are its types, equal when
-  they have the same equality of their terms and the same relations of run time.
-  RFC: `\mathsf{ty}_U` -/
+  /-- The universe `U_k` of the level below `n`, whose terms are its types, equal when
+  they have the same equality of their terms and the same relations of run time. -/
   | univ {l : Level 0} {k : Nat} (hl : l.closedValue = k) (hk : k + 1 = n) :
       UnivRel sig ι n below (.sort ⟨.type, l⟩) fun A B =>
         (∃ R, (below k (hk ▸ Nat.lt_succ_self k)).univ A R ∧
@@ -401,8 +404,9 @@ inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   of a relation `E` between the instances of the block, whatever the family that respects `E` given
   at their recursive destructors, which they read on the support of `E` only, and have the same
   equalities at two instances that `E` relates.
-  The Lean also asks that `(eq_d)` grow with the family on the support of `E`, which the destructors
-  in `U_n` imply, so that the uniqueness of the relation needs no induction on a second derivation.
+  The Lean also asks that `corecRel` grow with the family on the support of `E`, which the
+  destructors in `U_n` imply, so that the uniqueness of the relation needs no induction on a second
+  derivation.
   RFC: `\mathsf{ty}_d` -/
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -560,7 +564,6 @@ destructors `d̄[θ]` of the RFC, as the closed judgments of the contexts do, so
 of the destructors and their instance `d̄ⱼ[T]` at the arguments of the parameters need no definition
 of their own.
 RFC: `\mathsf{subst}_\theta.\bar d`
-RFC: `\mathsf{inst}_{\bar d}`
 -/
 inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :
     Quality → (Nat → Nest NestLeaf) → {Γ : Scope} → {ns : List Name} → Destructors 0 Γ ns →
@@ -573,8 +576,7 @@ inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
   are a telescope in `U_n` and whose result type `B[θ, t̄]` computes, at equal arguments `t̄`, to
   types of sorts of exactly the quality of `κ_B`, which the sort of this quality at the level `n`
   bounds, a quality that `s` bounds, followed by destructors in the sort for each abstraction for
-  `d`.
-  RFC: `\mathsf{ty}_{\bar d|}` -/
+  `d`. -/
   | cons {s : Quality} {rs : Nat → Nest NestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
@@ -600,8 +602,7 @@ inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
   /-- `(ty_d̄rec)`: a recursive destructor `d : (Θ ⊢ B : κ_B ◀ ψ)`, whose arguments `Θ[θ]` are a
   telescope in `U_n` and whose results are equal, at equal arguments `t̄`, by the relation that
   `rs` gives it at the instance `B[θ, t̄]`, followed by destructors in the sort that do not depend
-  on `d`.
-  RFC: `\mathsf{ty}_{\bar d\mathsf{rec}}` -/
+  on `d`. -/
   | recursive {s : Quality} {rs : Nat → Nest NestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
@@ -684,8 +685,6 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   The instance may live below `U_n`, when no result of its destructors holds the parameters whose
   arguments have positions, and its destructors are then read in `U_n`, which bounds what its own
   universe bounds.
-  The clause reads the destructors of the whole block, where the RFC reads those of the type alone,
-  so that a recursive destructor is read at the relation of the type of its result.
   RFC: `\mathsf{ty}_{\lambda D}` -/
   | codata {s : Quality} {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -716,8 +715,6 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   admits, in a universe of propositions that `Ω_n` bounds, whose truth is `(true_ν)`, as `(ty_dΩ)`
   gives it, with the destructors of its block read at the nestings `λ̄` of the arguments of its
   parameters as well as at the positions of the block.
-  The clause reads the destructors of the whole block, where the RFC reads those of the type alone,
-  so that a recursive destructor is read at the truth of the type of its result.
   RFC: `\mathsf{ty}_{\lambda D\Omega}` -/
   | codataProp {s : Quality} {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -746,7 +743,8 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   /-- An instance of a data type of the signature that the constraint of its block admits, in a
   universe of types that `U_n` bounds, whose canonical terms are equal by `(eq_μ)`, as `(ty_D)`
   gives them, with the fields of the constructors of its block read at the nestings `λ̄` of the
-  arguments of its parameters as well as at the positions of the block. -/
+  arguments of its parameters as well as at the positions of the block.
+  RFC: `\mathsf{ty}_{\lambda\mu}` -/
   | data {s : Quality} {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
@@ -776,7 +774,8 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   /-- An instance of a data type of the signature that the constraint of its block admits, in a
   universe of propositions that `Ω_n` bounds, whose truth is `(true_μ)`, as `(ty_DΩ)` gives it, with
   the fields of the constructors of its block read at the nestings `λ̄` of the arguments of its
-  parameters as well as at the positions of the block. -/
+  parameters as well as at the positions of the block.
+  RFC: `\mathsf{ty}_{\lambda\mu\Omega}` -/
   | dataProp {s : Quality} {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
@@ -824,8 +823,7 @@ inductive NestDesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : 
   `Θ[θ]` are a telescope in `U_n` and whose result type `B[θ, t̄]` computes, at equal arguments
   `t̄`, to types of sorts of exactly the quality of `κ_B`, which the sort of this quality at the
   level `n` bounds, a quality that `s` bounds, followed by destructors in the sort for each
-  abstraction for `d`.
-  RFC: `\mathsf{ty}_{\lambda|}` -/
+  abstraction for `d`. -/
   | cons {s : Quality} {mark : Name → Option NestLeaf} {Γ : Scope} {ν : Nesting NestLeaf Γ}
       {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
@@ -854,8 +852,7 @@ inductive NestDesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : 
   quality that `s` bounds, followed by destructors in the sort that do not depend on `d`.
   A recursive destructor, whose result is an instance of a type of the block, is one of them: the
   nesting of its result is the position that `mark` gives the type, and its results are equal by
-  the relation of this position at the instance `B[θ, t̄]`, by `(ty_λT)`.
-  RFC: `\mathsf{ty}_{\lambda|\lambda}` -/
+  the relation of this position at the instance `B[θ, t̄]`, by `(ty_λT)`. -/
   | nested {s : Quality} {mark : Name → Option NestLeaf} {Γ : Scope} {ν : Nesting NestLeaf Γ}
       {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}

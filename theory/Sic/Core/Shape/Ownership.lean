@@ -51,8 +51,7 @@ def Shape.Uniform (ς χ : Multiplicity) : Shape → Prop
     ς' = ς ∧ ψ = ⟨some (next.ownership χ), fun _ => none⟩ ∧ next.Uniform ς χ ∧ rest.Uniform ς χ
 
 /-- `Υ ◀ ς; χ`: the shape of a result has the ownerships `ς` and `χ`: the recursor itself and the
-lifting that holds the result do, and the next lifting when its shape does, which the RFC does not
-need to state.
+lifting that holds the result do, and the next lifting when its shape does.
 RFC: `\mathsf{uniform}_\Upsilon` -/
 def Shape.Next.Uniform (ς χ : Multiplicity) : Shape.Next → Prop
   | .recursor _ => True
@@ -136,7 +135,7 @@ def Shape.Requires (o ς : Multiplicity) (σ : Shape) : Prop :=
   σ.Meets o ς ∧ σ.Keeps o ς
 
 /-- `Υ requires o; ς`: the shape of a result meets the requirements of the recursions: the recursor
-itself does, and the next lifting when its shape does, which the RFC does not need to state. -/
+itself does, and the next lifting when its shape does. -/
 def Shape.Next.Requires (o ς : Multiplicity) (next : Shape.Next) : Prop :=
   next.Meets o ς ∧ next.Keeps o ς
 

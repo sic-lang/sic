@@ -37,8 +37,8 @@ variable {sig : Signature} {ι : Interpretation} {v : Lifting.Variables}
 The types of the fields of two constructors hold, at each position, instances that a relation
 relates, as the meaning of the fields tells of two equal arguments of the parameters. -/
 
-/-- `pos(E)[λ̄]` for the types `Ā₁` and `Ā₂` of fields one by one, at their nestings `λ̄`: each pair
-holds at its positions instances that `E` relates. -/
+/-- `held(E)[λ̄]` for the types `Ā₁` and `Ā₂` of fields one by one, at their nestings `λ̄`: each
+pair holds at its positions instances that `E` relates. -/
 def Terms.Positions (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 []))
     (use : NestUse) : List (Nest Name) → Terms 0 [] → Terms 0 [] → Prop
   | ν :: ns, .cons A₁ As₁, .cons A₂ As₂ => NestPos sig ι E use ν ν A₁ A₂ ∧

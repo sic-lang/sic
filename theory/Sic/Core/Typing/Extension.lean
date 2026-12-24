@@ -104,8 +104,7 @@ structure StableUnderExtension : Prop where
     {ctx : Context k Γ} {Θ₁ Θ₂ : Telescope k Γ ps} {κ : Universe k},
     sig ⊆ sig' → WfSig sig' → EqTelescope sig ctx Θ₁ Θ₂ κ → EqTelescope sig' ctx Θ₁ Θ₂ κ
   /-- The fields of a constructor of a block in a sort are in this sort in a signature with more
-  entries.
-  RFC: `\mathsf{ext}_\vdash.\mathsf{fields}` -/
+  entries. -/
   wfFields : ∀ {sig sig' : Signature} {decl : TypeDeclaration}
     {ι : Instance decl.sorts decl.grades} {Γ : Scope} {ν : Nesting Nat Γ}
     {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
@@ -135,7 +134,6 @@ RFC: `\mathsf{ext}_\vdash.\bar a_\equiv`
 RFC: `\mathsf{ext}_\vdash.\Theta`
 RFC: `\mathsf{ext}_\vdash.\Theta_{\bar\kappa}`
 RFC: `\mathsf{ext}_\vdash.\Theta_\equiv`
-RFC: `\mathsf{ext}_\vdash.\mathsf{fields}`
 RFC: `\mathsf{ext}_\vdash.\bar d`
 
 ADE: [`defn-wk′`][ADE], in `Definition/Typed/Weakening/Definition.agda`.

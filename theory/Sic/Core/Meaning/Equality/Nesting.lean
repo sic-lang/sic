@@ -585,8 +585,9 @@ end
 /-! ## Codata Types Without Recursive Destructors
 
 The destructors of a codata type none of which is recursive or nested are read at the marks of its
-block as at no mark, so that the equality of `(ty_λD)` and the truth of `(ty_λDΩ)` are `(eq_d)` and
-`(true_d)` of the relation of these destructors at no mark, and these relations give the clauses. -/
+block as at no mark, so that the equality of `(ty_λD)` and the truth of `(ty_λDΩ)` are `corecRel`
+and `(true_d)` of the relation of these destructors at no mark, and these relations give the
+clauses. -/
 
 /-- Nested destructors at marks are so at other marks that give the results of the destructors the
 same nestings. -/
@@ -658,7 +659,7 @@ theorem NestDesRel.block_of_plain {sig : Signature} {ι : Interpretation} {n : N
     rw [Destructors.nestInAt_substLevels, Destructors.nestInAt_substLevels]
     exact (hrec.nestInAt_marks _ _ i).symm
 
-/-- `(ty_λD)` gives a codata type none of whose destructors is recursive or nested `(eq_d)` of the
+/-- `(ty_λD)` gives a codata type none of whose destructors is recursive or nested `corecRel` of the
 relation of its destructors at no mark. -/
 theorem NestRel.codata_of_plain {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) {s : Quality}

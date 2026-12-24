@@ -71,12 +71,14 @@ inductive Heap.Claims (H : Heap) (𝒜 : Heap.Annotation) : Nat → Nat → Prop
   RFC: `\mathsf{claim}.\mathsf{bind}` -/
   | cell {c a b : Nat} {π : Multiplicity} (h : H[c]? = some (.cell π a))
       (hb : Heap.Claims H 𝒜 a b) : Heap.Claims H 𝒜 c b
-  /-- A value whose positions are resumed claims what the value that it wraps claims. -/
+  /-- A value whose positions are resumed claims what the value that it wraps claims.
+  RFC: `\mathsf{claim}.\varkappa` -/
   | wrapped {ℓ n j a b : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {ks : ResumptionCases}
       (h : H[ℓ]? = some (.resumed n E Ps ks j a)) (hb : Heap.Claims H 𝒜 a b) :
       Heap.Claims H 𝒜 ℓ b
   /-- A value whose positions are resumed claims what the cell of each variable of the scope of its
-  closure that the closure owns alone and that the resumption reads claims. -/
+  closure that the closure owns alone and that the resumption reads claims.
+  RFC: `\mathsf{claim}.\varkappa\mathsf{scope}` -/
   | resumedScope {ℓ n a c b : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
       {ks : ResumptionCases} {j : Nat} (x : Fin n) (h : H[ℓ]? = some (.resumed n E Ps ks j a))
       (hc : E[(x : Nat)]? = some c)

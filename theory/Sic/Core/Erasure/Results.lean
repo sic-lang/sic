@@ -108,8 +108,7 @@ recursor, for a recursor of the variables `v`, which are the quality `s_C` of th
 motives, its grade `r` and the requirement `ς` of the lifted destructors, whose results that are
 motives have the ownership `χ`, at the instance of the qualities `qs` and of the grades `ps`, in the
 last entry of the signature that declares the block, which the erasure of a recursor reads to tell
-what computes each recursive result.
-RFC: `\mathsf{results}_c` -/
+what computes each recursive result. -/
 def Signature.recursiveResults (sig : Signature) (D : Name) (qs : List Quality) (ps : List Grade)
     (v : Lifting.Variables) (χ : Grade) : List (List RecursiveResult) :=
   (sig.findSome? (Entry.recursiveResults sig D qs ps v χ)).getD []

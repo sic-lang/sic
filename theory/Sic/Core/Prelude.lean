@@ -42,7 +42,6 @@ def Prelude.unitType : DataType 0 0 1 [] :=
   { name := "Unit", positive := fun _ => false, constructors := [Prelude.unitMk] }
 
 /-- `data.{; l; | ⊤} ε : U_l where Unit ⊕ ∅ ≔ mk : ε`: the unit, at each level.
-RFC: `\mathsf{prelude}.\mathsf{Unit}`
 
 ADE: [`Unitʷ`][ADE], in `Definition/Untyped.agda`.
 
@@ -89,7 +88,6 @@ X : (x : A ▶ ωωᵖ; ωωᵖ ◀ ωωᵖ ⊢ U_{l₂} ◀ ωωᵖ))
 the pair of a term of `A`, of any sort, used with the grade `p` and of the requirement `r`, and of a
 term of `X[x]`, used once, in a universe; the constraint admits the instances where a proposition
 `A` has a grade without use at run time, which the formation requires.
-RFC: `\mathsf{prelude}.\mathsf{Pair}`
 
 ADE: [`Σʷ_,_▷_▹_`][ADE], in `Definition/Untyped.agda`.
 
@@ -136,8 +134,7 @@ where Step ⊕ {A, B} ≔ next : (x : A ▶ p; 00ᵖ ◀ 11ᵖ) | done : (x : B 
 of the positions of a corecursor, either a new state of `A`, used with the grade `p`, of the
 ownership of a new value, or a term of `B`, of any sort, already built, used with the grade `q`, of
 the ownership `r`, in a universe; the constraint admits the instances where a proposition `B` has a
-grade without use at run time.
-RFC: `\mathsf{prelude}.\mathsf{Step}` -/
+grade without use at run time. -/
 def Prelude.step : TypeDeclaration where
   sorts := 1
   levels := 2
@@ -734,7 +731,8 @@ nesting `λ` are replaced by the types of their positions, `Term.positionAt`, un
 that the abstractions of the arguments bind.
 The positions below an instance of a codata type that has a map require the ownership `11ᵖ` of
 their terms already built, whatever `χ` is: an observation of the instance exposes such a term at
-the ownership of its own destructor, which `χ` does not bound. -/
+the ownership of its own destructor, which `χ` does not bound.
+RFC: `\mathsf{pos}_\lambda` -/
 def Term.positionsIn (names : List Name) (κ : Universe k) (r χ : Grade) :
     {Γ : Scope} → States k Γ → Nest Name → Term k Γ → Term k Γ
   | _, _, .plain, T => T
@@ -747,7 +745,8 @@ termination_by structural _ _ _ T => T
 
 /-- `pos_λ̄(ā)`: the arguments `ā` of an instance, each with the types of its positions in place of
 the instances of the types of the block at the positions of its nesting, the last one first, whose
-terms already built the ownership `11ᵖ` requires. -/
+terms already built the ownership `11ᵖ` requires.
+RFC: `\mathsf{pos}_{\bar\lambda}` -/
 def InstanceArgs.positionsIn (names : List Name) (κ : Universe k) (r : Grade) :
     {Γ Δ : Scope} → States k Γ → List (Nest Name) → InstanceArgs k Γ Δ → InstanceArgs k Γ Δ
   | _, _, _, [], as => as
