@@ -108,9 +108,9 @@ inductive TelStruct (sig : Signature) (ι : Interpretation) (n : Nat) (below : L
       TelStruct sig ι n below S (κ :: κs) (.cons q p A₁ Θ₁) (.cons q p A₂ Θ₂)
 
 /--
-`unfold^d̄_n(S)`: two sequences of closed destructors have the same names, grades and ownerships, and
-related arguments and results, each destructor at the equal abstractions for the destructors before
-it.
+`unfold^d̄_n(S)`: two sequences of closed destructors have the same names, grades and ownerships,
+and related arguments and results, each destructor at the equal abstractions for the destructors
+before it.
 The Lean carries the closed substitutions of the scopes of the destructors, as `DesRel` does.
 -/
 inductive DesStruct (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n)
@@ -119,10 +119,10 @@ inductive DesStruct (sig : Signature) (ι : Interpretation) (n : Nat) (below : L
   /-- `(struct_d̄ε)`: no destructor.
   RFC: `\mathsf{struct}_{\bar d\varepsilon}` -/
   | nil {Γ : Scope} {θ₁ θ₂ : Subst 0 [] Γ} : DesStruct sig ι n below S .nil .nil @θ₁ @θ₂
-  /-- `(struct_d̄|)`: two first destructors whose arguments the unfolding relates, whose results `S`
-  relates at the sort that the first one records, at equal arguments, and destructors after them that
-  the unfolding relates at each pair of abstractions that the first destructor of the first side
-  relates.
+  /-- `(struct_d̄|)`: two first destructors whose arguments the unfolding relates, whose results
+  `S` relates at the sort that the first one records, at equal arguments, and destructors after them
+  that the unfolding relates at each pair of abstractions that the first destructor of the first
+  side relates.
   RFC: `\mathsf{struct}_{\bar d|}` -/
   | cons {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
       {Θ₁ Θ₂ : Telescope 0 Γ ps} {κs₁ κs₂ : List (Universe 0)} {B₁ B₂ : Term 0 (Γ.extend ps.length)}
