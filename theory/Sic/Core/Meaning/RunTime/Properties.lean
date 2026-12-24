@@ -523,7 +523,7 @@ theorem RunTelRel.fieldsRel {sig : Signature} {ι : Interpretation} {P : Program
     cases h'
     match ts, bs, hr with
     | .nil, [], _ => trivial
-  | .cons hA hF _ _ hG _, hn, _, _, h', hn', H, ts, bs, hr => by
+  | .cons hA hF _ _ hG _ _, hn, _, _, h', hn', H, ts, bs, hr => by
     refine TelRel.cons_inv h' (hn' 0) fun _ _ hA' hF' _ hG' _ => ?_
     cases Computesι.det hd hA hA'
     have hFF := FieldRel.unique hd ihm hF _ _ hF'
@@ -551,11 +551,11 @@ theorem RunTelRel.cons_inv {rs : Nat → Nest RunNestLeaf} {q : Grade} {p : Para
     {ps : List Parameter} {A : Term 0 []} {Θ : Telescope 0 [.var] ps} {S : RunFieldsRel}
     {motive : (S : RunFieldsRel) → RunTelRel sig ι P n below rs (.cons q p A Θ) S → Prop}
     (h : RunTelRel sig ι P n below rs (.cons q p A Θ) S) (hrs : rs 0 = .plain)
-    (cons : ∀ v F R hA hF hR G hG,
-      motive _ (.cons (v := v) (F := F) (R := R) hA hF hR G hG hrs)) :
+    (cons : ∀ v F R hA hF hR G hG hκ,
+      motive _ (.cons (v := v) (F := F) (R := R) hA hF hR G hG hrs hκ)) :
     motive S h := by
   cases h with
-  | cons hA hF hR G hG _ => exact cons _ _ _ hA hF hR G hG
+  | cons hA hF hR G hG _ hκ => exact cons _ _ _ hA hF hR G hG hκ
   | nested hrs' => exact absurd hrs hrs'
 
 /-- A telescope whose first entry has a position is one of run time by `(rt_Θλ)`. -/
@@ -714,14 +714,14 @@ theorem RunNestRel.data_inv {T : DataType decl.sorts decl.grades decl.levels dec
     (hκ : hI.sort.quality = .type)
     {motive : (R : RunRel) → RunNestRel sig ι P n below (.inst νs) (.inst D qs ls ps as) R → Prop}
     (hR : RunNestRel sig ι P n below (.inst νs) (.inst D qs ls ps as) R)
-    (data : ∀ hadm hn E hE hA₀ S hS hr hb hm hq,
-      motive _ (.data h hI rfl hadm hκ hn E hE hA₀ S hS hr hb hm hq)) :
+    (data : ∀ hadm hn E hE hA₀ S hS hr hb hm,
+      motive _ (.data h hI rfl hadm hκ hn E hE hA₀ S hS hr hb hm)) :
     motive R hR := by
   cases hR with
   | codata h' _ hA' | codataProp h' _ hA' => exact (hd.inst_data_codata h h' hA').elim
-  | data h' _ hA' hadm _ hn E hE hA₀ S hS hr hb hm hq =>
+  | data h' _ hA' hadm _ hn E hE hA₀ S hS hr hb hm =>
     obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hA'
-    exact data hadm hn E hE hA₀ S hS hr hb hm hq
+    exact data hadm hn E hE hA₀ S hS hr hb hm
   | dataProp h' _ hA' _ hκ' =>
     obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hA'
     exact nomatch hκ.symm.trans hκ'
@@ -779,36 +779,38 @@ theorem RunUnivRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
     | prop => exact fun _ _ _ => .rfl
     | data _ _ hv => cases hv
     | codata _ _ hv => cases hv
-  | .data h hI hv _ _ _ hE hv₀ _ hS _ hb hm _, _, h' => by
+  | .data h hI hv _ _ _ hE hv₀ _ hS _ hb hm hF, _, h' => by
     cases h' with
     | univ => cases hv
     | prop => cases hv
-    | data h' _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' =>
+    | data h' _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' hF' =>
       subst hv
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
-      exact DataType.runBlockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
+      exact fun H t a => and_congr (UnivRel.unique hd ihm hF _ hF' t t)
+        (DataType.runBlockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
         (fun X hX hX' T hT c hc A hA hA' H ts as => by
           obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
           exact RunTelRel.congr hd ihm ih (hS X hX T hT c hc ls' hI' as' hA) _ _
             (hS' X hX' T hT c hc ls' hI' as' hA')
             (fun _ => Nest.rel₃_refl (fun _ _ _ _ _ => .rfl) _) H ts as)
-        hv₀ hv₀'
+        hv₀ hv₀' H t a)
     | codata h' _ hv' => subst hv; exact (hd.inst_data_codata h h' hv').elim
-  | .codata h hI hv _ _ _ hE hv₀ _ hS _ hb hm, _, h' => by
+  | .codata h hI hv _ _ _ hE hv₀ _ hS _ hb hm hF, _, h' => by
     cases h' with
     | univ => cases hv
     | prop => cases hv
     | data h' _ hv' => subst hv; exact (hd.inst_data_codata h' h hv'.symm).elim
-    | codata h' _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' =>
+    | codata h' _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' hF' =>
       subst hv
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
-      exact CodataType.runBlockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
+      exact fun H t a => and_congr (UnivRel.unique hd ihm hF _ hF' t t)
+        (CodataType.runBlockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
         (fun X hX hX' T hT A hA hA' H o a => by
           obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
           exact RunDesRel.congr hd ihm ih (hS X hX T hT ls' hI' as' hA) _ _
             (hS' X hX' T hT ls' hI' as' hA') (fun _ => Nest.rel₃_refl (fun _ _ _ _ _ => .rfl) _)
             H o a)
-        hv₀ hv₀'
+        hv₀ hv₀' H t a)
 termination_by structural h _ _ => h
 
 theorem RunTelRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
@@ -822,8 +824,8 @@ theorem RunTelRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n
         (∀ i, Nest.Rel (fun x y => ∀ A H t a, x A H t a ↔ y A H t a) (rs₁ i) (rs₂ i)) →
         ∀ H ts as, S₁ H ts as ↔ S₂ H ts as
   | .nil, _, _, h', _ => by cases h'; exact fun _ _ _ => .rfl
-  | .cons hA hF hR _ hG hrs, _, _, h', hRs => by
-    refine RunTelRel.cons_inv h' ((hRs 0).eq_plain.1.2 hrs) fun _ _ _ hA' hF' hR' _ hG' => ?_
+  | .cons hA hF hR _ hG hrs _, _, _, h', hRs => by
+    refine RunTelRel.cons_inv h' ((hRs 0).eq_plain.1.2 hrs) fun _ _ _ hA' hF' hR' _ hG' _ => ?_
     cases Computesι.det hd hA hA'
     have hFF := FieldRel.unique hd ihm hF _ _ hF'
     have hRR := RunFieldRel.congr hd ihm ih hR _ hR'
@@ -976,11 +978,11 @@ theorem RunNestRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
       subst hA
       refine RunNestRel.codataProp_inv hd h hI hκ h' fun _ _ => ?_
       exact fun _ _ _ => .rfl
-  | .data h hI hA _ hκ _ E hE hA₀ S hS _ hb hm _, _, _, h', hτ => by
+  | .data h hI hA _ hκ _ E hE hA₀ S hS _ hb hm, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA
-      refine RunNestRel.data_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' hm' _ => ?_
+      refine RunNestRel.data_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' hm' => ?_
       exact RunRel.computed_congr (DataType.runBlockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
         (fun X hX hX' T hT c hc A hA₁ hA₂ H ts as => by
           obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁

@@ -267,7 +267,10 @@ The telescopes, the destructors of a codata type and the fields of a constructor
 sort, at levels without variables. -/
 
 /-- `Σ ⊨ Θ₁ ≡ Θ₂ : κ`: the closed telescopes `Θ₁` and `Θ₂` are equal in the sort `κ`.
-The meaning ignores their grades.
+The meaning reads of their grades only whether run time uses an entry, whose types then compute only
+to types of sorts of the quality `type`, as the typing of the telescopes asks.
+The RFC asks it of the fields of a constructor and not of a telescope, whose relation of run time
+asks it of each entry in `(rt_Θ,)`.
 RFC: `{\vDash}\mathsf{tel}_{\kappa\varepsilon}`
 RFC: `{\vDash}\mathsf{tel}_{\kappa,}` -/
 def ValidEqTelescope₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) :
@@ -275,8 +278,9 @@ def ValidEqTelescope₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0
   /- `(⊨tel_κε)`. -/
   | [], .nil, .nil => sig.Distinct
   /- `(⊨tel_κ,)`. -/
-  | _ :: _, .cons _ _ A₁ Θ₁, .cons _ _ A₂ Θ₂ =>
+  | p :: _, .cons _ _ A₁ Θ₁, .cons _ _ A₂ Θ₂ =>
     (∃ κ₁, κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) ∧
+      (p.usage ∉ Mode.oneOne.erased → A₁.ComputesToType sig ι ∧ A₂.ComputesToType sig ι) ∧
       ∀ v₁ v₂, ValidEqTerm₀ sig ι v₁ v₂ A₁ →
         ValidEqTelescope₀ sig ι κ (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))
 

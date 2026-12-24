@@ -74,7 +74,8 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
     {R : RunRel} : RunUnivRel sig ι P n (fun m _ => levelRel sig ι m) v R → R.Monotone
   | .univ _ _ => fun _ {_ _} _ => trivial
   | .prop _ _ => fun _ {_ _} _ => trivial
-  | .data (decl := decl) _ hI _ _ _ E hE _ S hS hr _ hm _ => fun hH {_ _} h => by
+  | .data (decl := decl) _ hI _ _ _ E hE _ S hS hr _ hm _ => fun hH {_ _} ⟨htt, h⟩ => by
+    refine ⟨htt, ?_⟩
     have hstep : ∀ (K : Heap → Heap → Prop), (∀ {H H' : Heap}, K H H' → H.Extends H') →
         (∀ H, K H H) → ∀ (X Y : RunBlockFamily), X.Respects E → Y.Respects E →
           (∀ D B, E D B B → ∀ H H', K H H' → ∀ t a, X D B (H, t, a) → Y D B (H', t, a)) →
@@ -98,7 +99,8 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
         (fun c hc ts as => hstep Heap.Extends id List.prefix_refl X _ hX Family.lfp_respects
           (fun _ _ _ H₁ H₂ hH₁ _ _ h => h H₂ hH₁) T hT c hc B (hD ▸ hB) x.1 H' hH' ts as) hc⟩)
       h _ hH
-  | .codata (decl := decl) _ hI _ _ _ E hE _ S hS _ _ hm => fun hH {_ _} h => by
+  | .codata (decl := decl) _ hI _ _ _ E hE _ S hS _ _ hm _ => fun hH {_ _} ⟨htt, h⟩ => by
+    refine ⟨htt, ?_⟩
     let Y : RunBlockFamily := fun D B x =>
       ∃ H, H.Extends x.1 ∧ CodataType.runBlockRel decl.codataTypes E S D B H x.2.1 x.2.2
     have hY : Y.Respects E := fun D B B' hB x => exists_congr fun H => and_congr_right fun _ =>
@@ -129,8 +131,8 @@ theorem RunTelRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n 
     cases h'
     exact fun _ _ _ ts as h => match ts, as, h with
       | .nil, [], _ => trivial
-  | .cons hA hF hR _ hG hrs, _, _, h', hRs => by
-    refine RunTelRel.cons_inv h' ((hRs 0).eq_plain.1.2 hrs) fun _ _ _ hA' hF' hR' _ hG' => ?_
+  | .cons hA hF hR _ hG hrs _, _, _, h', hRs => by
+    refine RunTelRel.cons_inv h' ((hRs 0).eq_plain.1.2 hrs) fun _ _ _ hA' hF' hR' _ hG' _ => ?_
     cases Computesι.det hd hA hA'
     have hFF := FieldRel.unique hd (levelRel_isPer_lt hd _) hF _ _ hF'
     have hRR := RunFieldRel.congr hd (levelRel_isPer_lt hd _)
@@ -211,11 +213,11 @@ theorem RunNestRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
       subst hA
       refine RunNestRel.codataProp_inv hd h hI hκ h' fun _ _ => ?_
       exact fun _ _ _ _ _ _ => trivial
-  | .data h hI hA _ hκ _ E hE _ S hS _ hb _ _, _, _, h', hτ => by
+  | .data h hI hA _ hκ _ E hE _ S hS _ hb _, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA
-      refine RunNestRel.data_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ _ hm' _ => ?_
+      refine RunNestRel.data_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ _ hm' => ?_
       exact fun H H' hH _ _ => RunRel.computed_mono fun _ _ hx =>
         Family.lfp_rel (F₁ := DataType.runBlockStep sig hI.inst _ S)
           (F₂ := DataType.runBlockStep sig hI.inst _ S') (a := (H, _, _)) (a' := (H', _, _))
