@@ -281,7 +281,8 @@ theorem NestRel.direct_inv {sig : Signature} {ι : Interpretation} {n : Nat}
 
 /-- The graph of the types reads destructors as the graph of the nestings, at the nestings of their
 results. -/
-theorem NestDesRel.desRel {sig : Signature} {ι : Interpretation} (hd : sig.Distinct) {n : Nat} {s : Quality}
+theorem NestDesRel.desRel {sig : Signature} {ι : Interpretation}
+    (hd : sig.Distinct) {n : Nat} {s : Quality}
     {m : Name → Option NestLeaf} : {Γ : Scope} → {ν : Nesting NestLeaf Γ} → {ns : List Name} →
       {ds : Destructors 0 Γ ns} → {θ : Subst 0 [] Γ} → {S : ObsRel} →
       NestDesRel sig ι n (fun m _ => levelRel sig ι m) s m @ν ds @θ S →

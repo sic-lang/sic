@@ -1787,7 +1787,8 @@ theorem NestRel.qualityLe {sig : Signature} {ι : Interpretation} {n : Nat}
 
 /-- An instance of a sort that the sort of a quality bounds is, at a nesting, one of a sort that the
 sort of a quality above it, at the same level, bounds. -/
-theorem NestRel.inst_qualityLe {sig : Signature} {ι : Interpretation} {n : Nat} {below : LevelRel.Below n} {s₁ s₂ : Quality}
+theorem NestRel.inst_qualityLe {sig : Signature} {ι : Interpretation}
+    {n : Nat} {below : LevelRel.Below n} {s₁ s₂ : Quality}
     (hs : s₁ ≤ s₂) {νs : List (Nest NestLeaf)} {A : Term 0 []} {F : TermRel} :
     NestRel sig ι n below s₁ (.inst νs) A F → NestRel sig ι n below s₂ (.inst νs) A F
   | .codata h hI hA hadm hq hκ hn E hE hA₀ S hS hr hb hm =>
