@@ -506,7 +506,8 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   universe of types that `U_n` bounds, whose canonical terms are related by `(®_μ)`, as `(rt_D)`
   gives them, with the fields of the constructors of its block read at the nestings `λ̄` of the
   arguments of its parameters as well as at the positions of the block, and a field that run time
-  uses at a type that computes only to types of sorts of the quality `type`, as `(rt_D)` asks. -/
+  uses at a type that computes only to types of sorts of the quality `type`, as `(rt_D)` asks.
+  RFC: `\mathsf{rt}_{\lambda\mu}` -/
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
@@ -540,7 +541,8 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
       RunNestRel sig ι P n below (.inst νs) A
         ((DataType.runBlockRel sig hI.inst decl.dataTypes E S D A).computed sig ι)
   /-- An instance of a data type of the signature that the constraint of its block admits, in a
-  universe of propositions that `Ω_n` bounds, whose terms, proofs, are erased. -/
+  universe of propositions that `Ω_n` bounds, whose terms, proofs, are erased.
+  RFC: `\mathsf{rt}_{\lambda\mu\Omega}` -/
   | dataProp {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}

@@ -323,13 +323,16 @@ instances of the type at the qualities `qs`, the grades `ps` and levels of the v
 which reads the levels of the instances by their values. -/
 structure TypeDeclaration.IndexData (decl : TypeDeclaration) (qs : List Quality)
     (ls : List (Level 0)) (ps : List Grade) (E : IndexRel (Term 0 [])) : Prop where
-  /-- `E` is a partial equivalence relation at each type. -/
+  /-- `E` is a partial equivalence relation at each type.
+  RFC: `\mathsf{idx}.\mathsf{per}` -/
   isPer : ∀ D, IsPer (E D)
-  /-- The support of `E` at a type holds instances of it. -/
+  /-- The support of `E` at a type holds instances of it.
+  RFC: `\mathsf{idx}.\mathsf{support}` -/
   support : ∀ D A, E D A A → ∃ (ls' : List (Level 0)) (as' : InstanceArgs 0 [] decl.scope),
     Level.ListEquiv ls' ls ∧ A = .inst D qs ls' ps as'
   /-- `E` relates an instance to the instances whose levels are those of an instance that it
-  relates, up to their values. -/
+  relates, up to their values.
+  RFC: `\mathsf{idx}.\mathsf{levels}` -/
   levelEquiv : ∀ D A B B', E D A B → Term.LevelEquiv B B' → E D A B'
 
 /-! ## Graph of the Sorts
@@ -741,7 +744,8 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   /-- An instance of a data type of the signature that the constraint of its block admits, in a
   universe of types that `U_n` bounds, whose canonical terms are equal by `(eq_μ)`, as `(ty_D)`
   gives them, with the fields of the constructors of its block read at the nestings `λ̄` of the
-  arguments of its parameters as well as at the positions of the block. -/
+  arguments of its parameters as well as at the positions of the block.
+  RFC: `\mathsf{ty}_{\lambda\mu}` -/
   | data {s : Quality} {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
@@ -771,7 +775,8 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   /-- An instance of a data type of the signature that the constraint of its block admits, in a
   universe of propositions that `Ω_n` bounds, whose truth is `(true_μ)`, as `(ty_DΩ)` gives it, with
   the fields of the constructors of its block read at the nestings `λ̄` of the arguments of its
-  parameters as well as at the positions of the block. -/
+  parameters as well as at the positions of the block.
+  RFC: `\mathsf{ty}_{\lambda\mu\Omega}` -/
   | dataProp {s : Quality} {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}

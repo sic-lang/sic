@@ -310,7 +310,8 @@ inductive NestUse where
   deriving DecidableEq
 
 /-- The use of the types in the results of the destructors, or in the fields, of an instance at the
-head of a type of the use. -/
+head of a type of the use.
+RFC: `\mathsf{inner}` -/
 def NestUse.inner : NestUse → NestUse
   | .map => .map
   | .field | .below => .below
@@ -324,7 +325,8 @@ theorem NestUse.inner_ne_map : {use : NestUse} → use ≠ .map → use.inner �
 levels, at the values `ρ` of the levels, at the uniform arguments of `as₁` and `as₂`, and at
 arguments of the parameters that vary that are equal beside the uniform arguments of `a₁` and `a₂`.
 These are the two instances of a recursive field of a data type, whose positions `pos(E)` reads at
-each of its instances. -/
+each of its instances.
+RFC: `\mathcal{I}_\mu` -/
 def TypeDeclaration.EqualInstances (sig : Signature) (ι : Interpretation) (decl : TypeDeclaration)
     {qs : List Quality} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
     (ρ : Fin decl.levels → Nat) (as₁ as₂ a₁ a₂ : InstanceArgs 0 [] decl.scope) (D : Name)
@@ -359,10 +361,12 @@ the inner use.
 inductive NestPos (sig : Signature) (ι : Interpretation) :
     {α : Type} → (α → Term 0 [] → Term 0 [] → Prop) → NestUse → Nest α → Nest α → Term 0 [] →
       Term 0 [] → Prop where
-  /-- No position. -/
+  /-- No position.
+  RFC: `\mathsf{held}_\bot` -/
   | plain {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {A₁ A₂ : Term 0 []} :
       NestPos sig ι E use .plain .plain A₁ A₂
-  /-- A position, which holds types that `E` relates. -/
+  /-- A position, which holds types that `E` relates.
+  RFC: `\mathsf{held}_T` -/
   | direct {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {a : α}
       {A₁ A₂ : Term 0 []} (h : E a A₁ A₂) : NestPos sig ι E use (.direct a) (.direct a) A₁ A₂
   /-- Admissible instances of a codata type of the signature at levels of the same values, related
@@ -376,7 +380,8 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
   observations, which a derivation of an inductive relation does not reach.
   When the result of a destructor holds a type of the block, the signature has the prelude, which
   the observations of a recursive codata type read, and `P` relates only instances at the uniform
-  arguments of the two instances, those of the types of the block that these results hold. -/
+  arguments of the two instances, those of the types of the block that these results hold.
+  RFC: `\mathsf{held}_\nu` -/
   | codata {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -444,7 +449,8 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) :
     {α : Type} → (α → Term 0 [] → Term 0 [] → Prop) → NestUse → (Name → Option α) →
       (Name → Option α) → {Γ : Scope} → Nesting α Γ → Nesting α Γ → {ns : List Name} →
       Destructors 0 Γ ns → Subst 0 [] Γ → Subst 0 [] Γ → Prop where
-  /-- No destructor. -/
+  /-- No destructor.
+  RFC: `\mathsf{held}_\varepsilon` -/
   | nil {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {θ₁ θ₂ : Subst 0 [] Γ} :
       NestDesPos sig ι E use m₁ m₂ @ν₁ @ν₂ .nil @θ₁ @θ₂
@@ -488,11 +494,13 @@ inductive NestTelPos (sig : Signature) (ι : Interpretation) :
     {α : Type} → (α → Term 0 [] → Term 0 [] → Prop) → NestUse → (Name → Option α) →
       (Name → Option α) → {Γ : Scope} → Nesting α Γ → Nesting α Γ → {ps : List Parameter} →
       Telescope 0 Γ ps → Subst 0 [] Γ → Subst 0 [] Γ → Prop where
-  /-- No field. -/
+  /-- No field.
+  RFC: `\mathsf{held}_\varepsilon` -/
   | nil {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {θ₁ θ₂ : Subst 0 [] Γ} :
       NestTelPos sig ι E use m₁ m₂ @ν₁ @ν₂ .nil @θ₁ @θ₂
-  /-- A field whose type has no position. -/
+  /-- A field whose type has no position.
+  RFC: `\mathsf{held}_{\Theta,}` -/
   | cons {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ}
       {ps : List Parameter} {q : Grade} {p : Parameter}
@@ -503,7 +511,8 @@ inductive NestTelPos (sig : Signature) (ι : Interpretation) :
           (Nesting.lift (e := .var) @ν₂) Θ (Subst.snoc (e := .var) θ₁ a₁)
           (Subst.snoc (e := .var) θ₂ a₂)) :
       NestTelPos sig ι E use m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) @θ₁ @θ₂
-  /-- A field whose type has a position. -/
+  /-- A field whose type has a position.
+  RFC: `\mathsf{held}_{\Theta\lambda}` -/
   | nested {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ}
       {ps : List Parameter} {q : Grade} {p : Parameter}
@@ -652,7 +661,8 @@ def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) (
         (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))
 
 /-- The relation between the closed instances of the types of a block that the instances `inst`
-give at two equal substitutions of the context `ctx`, up to the values of their levels. -/
+give at two equal substitutions of the context `ctx`, up to the values of their levels.
+RFC: `\mathcal{I}_\Delta` -/
 def Context.instanceRel (sig : Signature) (ι : Interpretation) {Γ : Scope} (ctx : Context 0 Γ)
     (inst : Name → Term 0 Γ) : IndexRel (Term 0 []) :=
   fun D B₁ B₂ => ∃ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ ∧ Term.LevelEquiv ((inst D).subst σ₁) B₁ ∧
@@ -670,7 +680,8 @@ def Term.UniformEquiv (n : Nat) (A B : Term 0 []) : Prop :=
 /-- The relation between the closed instances of the types of a block at the positions of the fields
 at the substitutions `σ₁` and `σ₂` of the context `ctx`: those that `ctx.instanceRel inst` relates
 and whose uniform arguments, before the last `n`, are those of the instances `inst` at `σ₁` and at
-`σ₂`, since a recursive or a nested field passes the uniform parameters unchanged. -/
+`σ₂`, since a recursive or a nested field passes the uniform parameters unchanged.
+RFC: `\mathcal{I}_{\Delta\theta}` -/
 def Context.positionRel (sig : Signature) (ι : Interpretation) {Γ : Scope} (ctx : Context 0 Γ)
     (inst : Name → Term 0 Γ) (n : Nat) (σ₁ σ₂ : Subst 0 [] Γ) : IndexRel (Term 0 []) :=
   fun D B₁ B₂ => ctx.instanceRel sig ι inst D B₁ B₂ ∧
