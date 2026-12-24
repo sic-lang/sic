@@ -489,6 +489,18 @@ theorem Nesting.ofArgs_args_drop {α : Type} {Ξ Δ : Scope} (n : Nat) (mark : N
     exact (Nest.isPlain_iff.1 (Nesting.isPlain_ofArgs_of_all hns.2 x)).symm
   · rw [Nest.args, InstanceArgs.drop_nest]
 
+/-- The nesting of an instance of a type without mark gives its uniform parameters the nestings of
+its uniform arguments. -/
+theorem Nesting.ofArgs_uniform {α : Type} {Ξ Δ : Scope} {n : Nat} {mark : Name → Option α}
+    {Λ : Nesting α Ξ} {ν : Nest α} {νs : List (Nest α)} {D : Name} {qs : List Quality}
+    {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Ξ (Δ.extend n)}
+    {asu : InstanceArgs k Ξ Δ} (hν : ν = (Term.inst D qs ls ps as).nest mark Λ)
+    (hD : mark D = none) (hνs : ν.args.drop n = νs) (hasu : as.uniform n = asu)
+    (a : Scope.Entry) (x : Var Δ a) :
+    Nesting.ofArgs νs x = Nesting.ofArgs (asu.nest mark Λ) x := by
+  rw [← hνs, hν, ← hasu, Term.nest, hD]
+  exact Nesting.ofArgs_args_drop n mark Λ as x
+
 /-- The nestings of the parameters that vary that the nesting of an instance gives are those of its
 arguments that vary, when they have no position. -/
 theorem Nest.varying_plain_of_ofArgs {α : Type} {Ξ Δ : Scope} {n : Nat} {mark : Name → Option α}
@@ -600,17 +612,7 @@ theorem Term.Lifts.instantiate {mark mark' : Name → Option Name} :
     exact hL.instantiateAbstraction hI.motive' (e.subst θ') (ts.subst θ)
   | _, _, _, _, _, _, _, _, .block (E := E) (D := D) (b := b) (as := as) hE, hn, _, _, θ, θ', ρ',
       _, hI, hB => by
-    have hD : mark D = some E := by
-      rw [Term.nest] at hn
-      cases hD : mark D with
-      | none =>
-        rw [hD] at hn
-        exact absurd hn.symm (Nest.ofArgs_ne_direct _ _)
-      | some E' =>
-        rw [hD] at hn
-        cases hn
-        rfl
-    obtain ⟨E', hE', hb⟩ := hB.marked D E b hD hE
+    obtain ⟨E', hE', hb⟩ := hB.marked D E b (Term.mark_of_nest_direct hn.symm) hE
     rw [Term.motiveAt_subst, Args.subst_rename_comm_of hI.ren, ← InstanceArgs.varying_subst]
     simp only [Term.subst, Term.nest, hE']
     exact Term.Lifts.block (b := b.subst θ θ') hb
@@ -622,10 +624,7 @@ theorem Term.Lifts.instantiate {mark mark' : Name → Option Name} :
       rw [InstanceArgs.varying_subst]
       exact (Args.subst_rename_of (fun _ => rfl) _).trans
         (Args.rename_subst_of (fun x => (hI.ren x).symm) _).symm
-    have hns : ∀ (a : Scope.Entry) (x : Var _ a),
-        Nesting.ofArgs νs x = Nesting.ofArgs (asu.nest mark Nesting.plain) x := fun a x => by
-      rw [← hνs, hn₀, ← hasu, Term.nest, hm]
-      exact Nesting.ofArgs_args_drop decl.varying mark Nesting.plain as x
+    have hns := Nesting.ofArgs_uniform hn₀ hm hνs hasu
     simp only [Term.subst, Term.nest, hm', InstanceArgs.withVarying_subst, Args.snocVarying_subst,
       e₁]
     refine Term.Lifts.inst h hD (fun E => Nest.ofArgs_ne_direct _ E) hInst rfl rfl
@@ -654,15 +653,7 @@ theorem InstanceArgs.Lifts.instantiate {mark mark' : Name → Option Name} :
   | _, _, _, _, _, _, _, _, _, _, .nil, _, _, _, _, _, _, _, _, _ => .nil
   | _, _, _, ns, _, _, _, _, _, _, .lifted (a := a) (as := as) (B := B) (B' := B') has hB, hns, _,
       _, θ, θ', _, _, hI, hBl => by
-    have hz : ns.headD .plain = B.nest mark Nesting.plain := by
-      have h := hns _ .zero
-      rw [Nesting.ofArgs_zero, Nesting.ofArgs_zero, InstanceArgs.nest, Nesting.liftN_plain_eq] at h
-      exact h
-    have hs : ∀ (a : Scope.Entry) (x : Var _ a), Nesting.ofArgs ns.tail x =
-        Nesting.ofArgs (as.nest mark Nesting.plain) x := fun _ x => by
-      have h := hns _ (.succ x)
-      rw [Nesting.ofArgs_succ, Nesting.ofArgs_succ] at h
-      exact h
+    obtain ⟨hz, hs⟩ := Nesting.ofArgs_nest_snoc hns
     have hB' := hB.instantiate hz (hI.liftN a.params.length).weaken
       (hBl.liftN a.params.length).weaken
     rw [Term.var₀_zero_subst_lift] at hB'
@@ -672,20 +663,12 @@ theorem InstanceArgs.Lifts.instantiate {mark mark' : Name → Option Name} :
     exact InstanceArgs.Lifts.lifted (has.instantiate hs hI hBl) hB'
   | _, _, _, ns, _, _, _, _, _, _, .absent (a := a) (as := as) (B := B) has hB hn, hns, _, _, _, _,
       _, ν, hI, hBl => by
-    have hz : B.nest mark Nesting.plain = .plain := by
-      have h := hns _ .zero
-      rw [Nesting.ofArgs_zero, Nesting.ofArgs_zero, InstanceArgs.nest, Nesting.liftN_plain_eq] at h
-      exact h.symm.trans hn
-    have hs : ∀ (a : Scope.Entry) (x : Var _ a), Nesting.ofArgs ns.tail x =
-        Nesting.ofArgs (as.nest mark Nesting.plain) x := fun _ x => by
-      have h := hns _ (.succ x)
-      rw [Nesting.ofArgs_succ, Nesting.ofArgs_succ] at h
-      exact h
+    obtain ⟨hz, hs⟩ := Nesting.ofArgs_nest_snoc hns
     have hN := hI.liftN a.params.length
     rw [InstanceArgs.subst, InstanceArgs.subst, hI.subst_rename a.params.length B]
     refine InstanceArgs.Lifts.absent (has.instantiate hs hI hBl)
       (fun y hy => nomatch (hN.motive' y).symm.trans (Option.eq_some_of_isSome hy))
-      ((Term.nest_of_unmarked hBl.unmarked (fun _ _ => rfl) _ B hz).trans
+      ((Term.nest_of_unmarked hBl.unmarked (fun _ _ => rfl) _ B (hz.symm.trans hn)).trans
         (Term.nest_eq_plain_of_avoids fun z hz => hB z ?_))
     cases hm : (Lifting.liftN a.params.length _).motive z with
     | none => exact absurd (hN.plain z hm) hz

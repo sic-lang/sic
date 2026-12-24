@@ -336,17 +336,7 @@ theorem Term.Lifts.hasResult_instantiate
     exact (ho _ x hν).instantiate hI.motive' (ts.subst θ)
   | _, _, _, _, _, _, _, _, .block (E := E) (D := D) (b := b) hE, hn, _, _, θ, θ', _, _, _, hB, _,
       _ => by
-    have hD : mark D = some E := by
-      rw [Term.nest] at hn
-      cases hD : mark D with
-      | none =>
-        rw [hD] at hn
-        exact absurd hn.symm (Nest.ofArgs_ne_direct _ _)
-      | some E' =>
-        rw [hD] at hn
-        cases hn
-        rfl
-    obtain ⟨E', hE', hb⟩ := hB.marked D E b hD hE
+    obtain ⟨E', hE', hb⟩ := hB.marked D E b (Term.mark_of_nest_direct hn.symm) hE
     simp only [Term.subst, Term.nest, hE']
     exact .block (b := b.subst θ θ') hb
   | _, _, ρ, _, _, _, _, _, .inst (decl := decl) (D := D) (qs := qs) (ls := ls) (ps := ps)
@@ -354,10 +344,7 @@ theorem Term.Lifts.hasResult_instantiate
       _, _, ν, hI, hB, hν, ho => by
     intro Γ₂ w w' ρ₂ hs ℱ hℱ t
     obtain ⟨hm, hm'⟩ := hB.of_not_direct hn hn₀
-    have hns : ∀ (a : Scope.Entry) (x : Var _ a),
-        Nesting.ofArgs νs x = Nesting.ofArgs (asu.nest mark Nesting.plain) x := fun a x => by
-      rw [← hνs, hn₀, ← hasu, Term.nest, hm]
-      exact Nesting.ofArgs_args_drop decl.varying mark Nesting.plain as x
+    have hns := Nesting.ofArgs_uniform hn₀ hm hνs hasu
     have has₀ := (has.ofTypeDeclarations hsub).instantiate hns hI hB
     have ho₀ := has.hasResults_instantiate hsub hM hmark hns hI hB hν ho
     rw [← hasu] at has₀ ho₀
@@ -393,15 +380,7 @@ theorem InstanceArgs.Lifts.hasResults_instantiate
   | _, _, _, _, _, _, _, _, _, _, .nil, _, _, _, _, _, _, _, _, _, _, _ => fun _ x => nomatch x
   | _, _, _, ns, _, _, _, _, _, _, .lifted (a := a) (as := as) (B := B) has hB, hns, _, _, _, _, _,
       _, hI, hBl, hν, ho => by
-    have hz : ns.headD .plain = B.nest mark Nesting.plain := by
-      have h := hns _ .zero
-      rw [Nesting.ofArgs_zero, Nesting.ofArgs_zero, InstanceArgs.nest, Nesting.liftN_plain_eq] at h
-      exact h
-    have hs : ∀ (a : Scope.Entry) (x : Var _ a), Nesting.ofArgs ns.tail x =
-        Nesting.ofArgs (as.nest mark Nesting.plain) x := fun _ x => by
-      have h := hns _ (.succ x)
-      rw [Nesting.ofArgs_succ, Nesting.ofArgs_succ] at h
-      exact h
+    obtain ⟨hz, hs⟩ := Nesting.ofArgs_nest_snoc hns
     intro a' x
     cases x with
     | zero =>
@@ -413,21 +392,13 @@ theorem InstanceArgs.Lifts.hasResults_instantiate
       has.hasResults_instantiate hsub hM hmark hs hI hBl hν ho _ x hx
   | _, _, _, ns, _, _, _, _, _, _, .absent (a := a) (as := as) (B := B) has hB hn, hns, _, _, _, _,
       _, _, hI, hBl, hν, ho => by
-    have hz : B.nest mark Nesting.plain = .plain := by
-      have h := hns _ .zero
-      rw [Nesting.ofArgs_zero, Nesting.ofArgs_zero, InstanceArgs.nest, Nesting.liftN_plain_eq] at h
-      exact h.symm.trans hn
-    have hs : ∀ (a : Scope.Entry) (x : Var _ a), Nesting.ofArgs ns.tail x =
-        Nesting.ofArgs (as.nest mark Nesting.plain) x := fun _ x => by
-      have h := hns _ (.succ x)
-      rw [Nesting.ofArgs_succ, Nesting.ofArgs_succ] at h
-      exact h
+    obtain ⟨hz, hs⟩ := Nesting.ofArgs_nest_snoc hns
     intro a' x
     cases x with
     | zero =>
       intro hx
-      refine absurd ((Term.nest_of_unmarked hBl.unmarked (fun _ _ => rfl) _ B hz).trans
-        (Term.nest_eq_plain_of_avoids fun z hz => hB z ?_)) hx
+      refine absurd ((Term.nest_of_unmarked hBl.unmarked (fun _ _ => rfl) _ B
+        (hz.symm.trans hn)).trans (Term.nest_eq_plain_of_avoids fun z hz => hB z ?_)) hx
       cases hm : (Lifting.liftN a.params.length _).motive z with
       | none => exact absurd ((hI.liftN a.params.length).plain z hm) hz
       | some _ => rfl

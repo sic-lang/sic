@@ -424,6 +424,22 @@ theorem Nesting.ofArgs_succ {α : Type} {Δ : Scope} {e a : Scope.Entry} (ns : L
   | nil => exact (Nesting.ofArgs_nil x).symm
   | cons _ _ => rfl
 
+/-- The nestings of the parameters that the nestings of the arguments `ā, B` give are that of `B` at
+the last parameter, and those of `ā` at the others. -/
+theorem Nesting.ofArgs_nest_snoc {α : Type} {Γ Δ : Scope} {a : Scope.Entry}
+    {mark : Name → Option α} {ns : List (Nest α)} {as : InstanceArgs k Γ Δ}
+    {B : Term k (Γ.extend a.params.length)}
+    (h : ∀ (e : Scope.Entry) (x : Var (a :: Δ) e),
+      Nesting.ofArgs ns x = Nesting.ofArgs ((InstanceArgs.snoc as B).nest mark Nesting.plain) x) :
+    ns.headD .plain = B.nest mark Nesting.plain ∧
+      ∀ (e : Scope.Entry) (x : Var Δ e),
+        Nesting.ofArgs ns.tail x = Nesting.ofArgs (as.nest mark Nesting.plain) x := by
+  refine ⟨?_, fun e x => ?_⟩
+  · have h := h _ .zero
+    rwa [Nesting.ofArgs_zero, Nesting.ofArgs_zero, InstanceArgs.nest, Nesting.liftN_plain_eq] at h
+  · have h := h _ (.succ x)
+    rwa [Nesting.ofArgs_succ, Nesting.ofArgs_succ] at h
+
 theorem Nesting.isPlain_ofArgs_of_all : {Γ : Scope} → {νs : List (Nest α)} →
     νs.all Nest.isPlain = true → ∀ {e : Scope.Entry} (y : Var Γ e),
       (Nesting.ofArgs νs y).isPlain = true
@@ -926,6 +942,17 @@ Such a type is an instance of this type of the block, and holds its mark at any 
 theorem Nest.ofArgs_ne_direct (ns : List (Nest α)) (a : α) : Nest.ofArgs ns ≠ .direct a := by
   unfold Nest.ofArgs
   split <;> exact fun h => nomatch h
+
+/-- An instance whose nesting is a position is an instance of a type that has a mark, which the
+position holds. -/
+theorem Term.mark_of_nest_direct {Γ Δ : Scope} {mark : Name → Option α} {Λ : Nesting α Γ} {a : α}
+    {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+    {as : InstanceArgs k Γ Δ} (h : (Term.inst D qs ls ps as).nest mark @Λ = .direct a) :
+    mark D = some a := by
+  rw [Term.nest] at h
+  cases hD : mark D with
+  | none => exact absurd (by rwa [hD] at h) (Nest.ofArgs_ne_direct _ a)
+  | some _ => rw [hD] at h; cases h; rfl
 
 theorem Term.blockNest_eq_direct {Γ : Scope} {names : List Name} {D : Name} :
     (A : Term k Γ) → (A.blockNest names = .direct D ↔ A.blockName names = some D)
