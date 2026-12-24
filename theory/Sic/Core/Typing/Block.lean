@@ -1,5 +1,6 @@
 module
 
+public import Sic.Core.Positivity.Block
 public import Sic.Core.Substitution.Nesting
 public import Sic.Core.Typing
 import Sic.Core.Positivity.Nesting
@@ -16,8 +17,11 @@ well-formed signature checks before the block: the instances that their nestings
 declared types that the signature has before the block, `Term.Instanced`, and those of the types of
 the block at its uniform parameters, `Term.InBlock`.
 
+
 A property of the nesting of such a result thus follows from the same property of the instances of
 the signature before the block, and of the instances of the block, by recursion on the result.
+Such a result is also strictly positive in the types of the block, which the strict positivity of
+the lifting of the type reads.
 
 ADE have no declared types.
 -/
@@ -398,6 +402,47 @@ theorem WfDestructors.inBlock (fresh : ∀ e ∈ sig, ∀ D ∈ decl.names, D �
   | _, _, _, _, _, _, _, .nestedBlock _ _ hA₀ _ _ hpos _ _ hds =>
     ⟨(HasType.instanced hA₀).blockFamilies_inBlock fresh _ _ hpos,
       (WfDestructors.inBlock fresh hds).rename _⟩
+
+mutual
+
+/-- A type that satisfies `Term.InBlock` is strictly positive in the types of the block. -/
+theorem Term.InBlock.blockPositive :
+    {Γ : Scope} → {as : InstanceArgs k Γ decl.scope} → {A : Term k Γ} → A.InBlock sig decl as →
+      A.BlockPositive (sig.MapsIn decl) decl.names
+  | _, _, .inst _ _ _ _ _, h => by
+    simp only [Term.InBlock, Term.BlockPositive] at h ⊢
+    exact h.imp (fun h => h.1) fun h => InstanceArgs.InBlock.blockPositive h.2.2
+  | _, _, .var .., _ | _, _, .sort _, _ | _, _, .const .., _ | _, _, .ctor .., _
+  | _, _, .recursor .., _ | _, _, .obs .., _ | _, _, .corec .., _ | _, _, .equality .., _
+  | _, _, .refl .., _ | _, _, .transp .., _ | _, _, .propExt .., _ | _, _, .coind .., _ => trivial
+
+theorem InstanceArgs.InBlock.blockPositive {E : Name} :
+    {Γ Δ : Scope} → {as : InstanceArgs k Γ decl.scope} → {as' : InstanceArgs k Γ Δ} →
+      as'.InBlock sig decl E as → as'.BlockPositive (sig.MapsIn decl) decl.names (sig.MapsIn decl E)
+  | _, _, _, .nil, _ => trivial
+  | _, _, _, .snoc _ _, h => by
+    simp only [InstanceArgs.InBlock, InstanceArgs.BlockPositive] at h ⊢
+    exact ⟨fun hB => .inr (h.1 hB), Term.InBlock.blockPositive h.2.1,
+      InstanceArgs.InBlock.blockPositive h.2.2⟩
+
+end
+
+theorem Destructors.InBlock.blockPositive :
+    {Γ : Scope} → {ns : List Name} → {as : InstanceArgs k Γ decl.scope} →
+      {ds : Destructors k Γ ns} → ds.InBlock sig decl as →
+        ds.BlockPositive (sig.MapsIn decl) decl.names
+  | _, _, _, .nil, _ => trivial
+  | _, _, _, .cons .., h => ⟨h.1.blockPositive, Destructors.InBlock.blockPositive h.2⟩
+
+/-- The well-formed destructors of a type of a block, in a signature that declares no name of the
+block, are strictly positive in the types of the block, as the lifting of the type requires. -/
+theorem WfDestructors.blockPositive (fresh : ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names)
+    {ι : Instance decl.sorts decl.grades} {Γ : Scope} {ns : List Name} {ν : Nesting Nat Γ}
+    {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
+    {ds : Destructors decl.levels Γ ns} {κ : Universe decl.levels}
+    (h : WfDestructors sig decl ι @ν as ctx ds κ) :
+    ds.BlockPositive (sig.MapsIn decl) decl.names :=
+  (h.inBlock fresh).blockPositive
 
 /-- At the position of a destructor of a type, its result satisfies `Term.InBlock` at arguments
 that have the nestings of the arguments of the type. -/
