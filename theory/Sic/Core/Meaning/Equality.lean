@@ -682,8 +682,6 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   The instance may live below `U_n`, when no result of its destructors holds the parameters whose
   arguments have positions, and its destructors are then read in `U_n`, which bounds what its own
   universe bounds.
-  The clause reads the destructors of the whole block, where the RFC reads those of the type alone,
-  so that a recursive destructor is read at the relation of the type of its result.
   RFC: `\mathsf{ty}_{\lambda D}` -/
   | codata {s : Quality} {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -714,8 +712,6 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   admits, in a universe of propositions that `Ω_n` bounds, whose truth is `(true_ν)`, as `(ty_dΩ)`
   gives it, with the destructors of its block read at the nestings `λ̄` of the arguments of its
   parameters as well as at the positions of the block.
-  The clause reads the destructors of the whole block, where the RFC reads those of the type alone,
-  so that a recursive destructor is read at the truth of the type of its result.
   RFC: `\mathsf{ty}_{\lambda D\Omega}` -/
   | codataProp {s : Quality} {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}

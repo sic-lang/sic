@@ -324,7 +324,7 @@ theorem NestUse.inner_ne_map : {use : NestUse} → use ≠ .map → use.inner �
 /-- The instances `B₁` and `B₂` of the type `D` of the block `decl` are, up to the values of their
 levels, at the values `ρ` of the levels, at the uniform arguments of `as₁` and `as₂`, and at
 arguments of the parameters that vary that are equal beside the uniform arguments of `a₁` and `a₂`.
-These are the two instances of a recursive field of a data type, whose positions `pos(E)` reads at
+These are the two instances of a recursive field of a data type, whose positions `held(E)` reads at
 each of its instances.
 RFC: `\mathcal{I}_\mu` -/
 def TypeDeclaration.EqualInstances (sig : Signature) (ι : Interpretation) (decl : TypeDeclaration)
@@ -343,7 +343,7 @@ def TypeDeclaration.EqualInstances (sig : Signature) (ι : Interpretation) (decl
 mutual
 
 /--
-`pos(E)[λ₁, λ₂]`: the closed types `A₁` and `A₂`, whose nestings are `λ₁` and `λ₂`, hold at each of
+`held(E)[λ₁, λ₂]`: the closed types `A₁` and `A₂`, whose nestings are `λ₁` and `λ₂`, hold at each of
 their positions, of any kind, types that `E` relates at this position, and are, along their
 nestings, instances of the same declared type, at levels of the same values, whose destructors hold
 such types in their results at equal arguments, or whose fields hold them at equal arguments of the
@@ -439,7 +439,7 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
           ((as₂.uniform decl.varying).withVarying bs₂).toSubst) :
       NestPos sig ι E use (.inst νs₁) (.inst νs₂) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
 
-/-- `pos(E)[m₁, m₂; Λ₁, Λ₂]` for the destructors `d̄` at the closed substitutions `θ₁` and `θ₂` of
+/-- `held(E)[m₁, m₂; Λ₁, Λ₂]` for the destructors `d̄` at the closed substitutions `θ₁` and `θ₂` of
 their scope, whose variables have the nestings `Λ₁` and `Λ₂` and whose types of the block are marked
 by `m₁` and `m₂`: the result of each destructor holds related types at its positions, at equal
 arguments, and the destructors after it do at the abstractions for it that are equal, or at any
@@ -485,7 +485,7 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) :
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)) :
       NestDesPos sig ι E use m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ B κ ψ ds) @θ₁ @θ₂
 
-/-- `pos(E)[m₁, m₂; Λ₁, Λ₂]` for the fields `Θ` of a constructor at the closed substitutions `θ₁`
+/-- `held(E)[m₁, m₂; Λ₁, Λ₂]` for the fields `Θ` of a constructor at the closed substitutions `θ₁`
 and `θ₂` of their scope, whose variables have the nestings `Λ₁` and `Λ₂` and whose types of the
 block are marked by `m₁` and `m₂`: the type of each field holds related types at its positions,
 and the fields after it do at equal terms of it, or at any terms after a field with a position.

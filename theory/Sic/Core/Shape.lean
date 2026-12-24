@@ -50,17 +50,16 @@ inductive Shape : Type where
 
 /-- `Υ`: the shape of the result of a lifted destructor, the recursor itself when its type lifted is
 a motive, or the shape of the next lifting when it is an instance of a lifting.
-A shape of a lifting is a shape of a result in the RFC, and a case of its own here, since Lean has
-no subtypes of inductive types.
+A shape of a lifting is a shape of a result in the RFC, `Ξ` at the top and `open(Ξ)` below it, and
+one case here, which tells the two apart, since Lean has no subtypes of inductive types.
 RFC: `\mathsf{syntax}_\Upsilon` -/
 inductive Shape.Next : Type where
   /-- `⋆_Z`: the recursor itself, with the skeleton `Z` of the motive, on whose term the recursor of
   the multiplicity `0` runs instead of the observation. -/
   | recursor (K : Skeleton) : Shape.Next
-  /-- `Ξ`, at the top or not: the next lifting is at the top when none of its results is a position
-  `self` of a lifting around it, and otherwise its `self` are those of the lifting around it.
-  The RFC does not write the condition, since it lifts no type whose result holds the lifting below
-  another type. -/
+  /-- `Ξ`, at the top, or `open(Ξ)`, below it: the next lifting is at the top when none of its
+  results is a position `self` of a lifting around it, and otherwise its `self` are those of the
+  lifting around it. -/
   | lifting (top : Bool) (σ : Shape) : Shape.Next
   /-- `self`: the closest lifting at the top around the result, which holds the result or holds it
   below other liftings, and which its corecursor resumes at the value observed. -/
@@ -96,8 +95,8 @@ def Shape.factor : Shape → Multiplicity
     | .cons .. => (ρ * next.factor) ⊓ rest.factor
 
 /-- `factor(Υ)`: the factor of the shape of a result, `1` for the recursor itself, the factor of the
-shape of the next lifting, which the RFC does not need to state, and `ω` for the lifting that holds
-the result, which an observation of it resumes as often as it is observed.
+shape of the next lifting, and `ω` for the lifting that holds the result, which an observation of it
+resumes as often as it is observed.
 RFC: `\mathsf{factor}_\Upsilon` -/
 def Shape.Next.factor : Shape.Next → Multiplicity
   | .recursor _ => .one
@@ -118,8 +117,7 @@ def Shape.Fits (ρ : Multiplicity) : Shape → Prop
     (∀ k, πs' k ≤ ρ * (ρᵢ * next.factor) * πs k) ∧ next.Fits ρ ∧ rest.Fits ρ
 
 /-- The shape of a result fits the recursor of the multiplicity `ρ`: the recursor itself and the
-lifting that holds the result do, and the next lifting when its shape does, which the RFC does not
-need to state.
+lifting that holds the result do, and the next lifting when its shape does.
 RFC: `\mathsf{fits}_\Upsilon` -/
 def Shape.Next.Fits (ρ : Multiplicity) : Shape.Next → Prop
   | .recursor _ => True

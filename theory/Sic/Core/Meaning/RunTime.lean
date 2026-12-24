@@ -462,7 +462,6 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   admits, in a universe of types that `U_n` bounds, whose canonical terms are related by `(®_ν)`,
   as `(rt_d)` gives them, with the destructors of its block read at the nestings `λ̄` of the
   arguments of its parameters as well as at the positions of the block.
-  The clause reads the destructors of the whole block, as `(ty_λD)` does.
   RFC: `\mathsf{rt}_{\lambda D}` -/
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}

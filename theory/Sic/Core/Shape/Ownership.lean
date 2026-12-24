@@ -51,8 +51,7 @@ def Shape.Uniform (ς χ : Multiplicity) : Shape → Prop
     ς' = ς ∧ ψ = ⟨some (next.ownership χ), fun _ => none⟩ ∧ next.Uniform ς χ ∧ rest.Uniform ς χ
 
 /-- `Υ ◀ ς; χ`: the shape of a result has the ownerships `ς` and `χ`: the recursor itself and the
-lifting that holds the result do, and the next lifting when its shape does, which the RFC does not
-need to state.
+lifting that holds the result do, and the next lifting when its shape does.
 RFC: `\mathsf{uniform}_\Upsilon` -/
 def Shape.Next.Uniform (ς χ : Multiplicity) : Shape.Next → Prop
   | .recursor _ => True
