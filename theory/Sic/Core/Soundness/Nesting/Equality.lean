@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Meaning.Equality.Properties
 public import Sic.Core.Soundness.Nesting.Reading
+public import Sic.Core.Soundness.Nesting.Varying
 import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Uniqueness.Per

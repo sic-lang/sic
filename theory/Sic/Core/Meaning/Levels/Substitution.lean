@@ -588,20 +588,6 @@ theorem Term.subst_levelEquiv_of_avoids {Ξ Γ : Scope} {A : Term 0 Γ}
   exact (Term.LevelEquiv.refl A).subst hσ
 
 /-- Two substitutions that agree up to their levels at the variables that `p` marks give the same
-telescope up to its levels to a telescope that avoids the other variables. -/
-theorem Telescope.subst_levelEquiv_of_avoids {Ξ Γ : Scope} {ps : List Parameter}
-    {Θ : Telescope 0 Γ ps} (p : ∀ {e : Scope.Entry}, Var Γ e → Bool) {σ σ' : Subst 0 Ξ Γ}
-    (h : ∀ {e : Scope.Entry} (x : Var Γ e), p x = true → Term.LevelEquiv (σ x) (σ' x))
-    (hΘ : ∀ {e : Scope.Entry} (x : Var Γ e), p x = false → Θ.Avoids x) :
-    Telescope.LevelEquiv (Θ.subst σ) (Θ.subst σ') := by
-  obtain ⟨σ'', hσ, hσ''⟩ := Subst.exists_levelEquiv_mix p h
-  rw [Telescope.subst_eq_of_avoids (σ' := σ'') fun x => by
-    cases hx : p x
-    · exact .inr (hΘ x hx)
-    · exact .inl (hσ'' x hx)]
-  exact (Telescope.LevelEquiv.refl Θ).subst hσ
-
-/-- Two substitutions that agree up to their levels at the variables that `p` marks give the same
 arguments up to their levels to arguments that avoid the other variables. -/
 theorem Args.subst_levelEquiv_of_avoids {Ξ Γ : Scope} {ps : List Parameter} {ts : Args 0 Γ ps}
     (p : ∀ {e : Scope.Entry}, Var Γ e → Bool) {σ σ' : Subst 0 Ξ Γ}

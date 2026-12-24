@@ -140,7 +140,7 @@ def posReading (sig : Signature) (ι : Interpretation) :
     | direct hr => exact .direct (hr _ _ (h (Nest.direct.inj e)))
   ok_of_plain := fun _ _ _ _ => trivial
   inst := by
-    intro _ _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI hrec hlift hcl hadm _ hargs _
+    intro _ _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI hrec hlift hpre hadm _ hargs _
     have hinst : ∀ a : InstanceArgs 0 [] decl.scope, Term.LevelEquiv
         (((decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
           fun x => (hI.levelSubst x).closedValue).subst
@@ -152,7 +152,7 @@ def posReading (sig : Signature) (ι : Interpretation) :
     cases Nest.inst.inj e
     cases hr with
     | inst hr =>
-    refine .codata hT hI hadm (Level.ListEquiv.refl _) hrec hlift (fun h => (hcl h).1)
+    refine .codata hT hI hadm (Level.ListEquiv.refl _) hrec hlift hpre
       ((decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').on (decl.Reaches hI.inst D))
       ⟨.refl, _, _, hargs, hinst as₁', hinst as₂'⟩
       (fun _ _ _ _ ⟨_, bs₁, bs₂, _, e₁, e₂⟩ => ⟨bs₁, bs₂,

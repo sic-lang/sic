@@ -289,7 +289,7 @@ theorem RunNestRel.instances (hd : sig.Distinct) {n : Nat} {decl : TypeDeclarati
   | codataProp h' hI' hA' _ hκ' =>
     obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' (hA.trans hA')
     exact nomatch hκ.symm.trans hκ'
-  | codata h' hI' hA' hadm _ hn Eb hEb hA₀ Sb hSb hrb hbb hm hcl =>
+  | codata h' hI' hA' hadm _ hn Eb hEb hA₀ Sb hSb hrb hbb hm =>
   obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' (hA.trans hA')
   subst hA
   cases hτs
@@ -330,7 +330,7 @@ theorem RunNestRel.instances (hd : sig.Distinct) {n : Nat} {decl : TypeDeclarati
     have hR' : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) (.inst τs) _ _ :=
       .codata h (hI.levelEquiv hls'.symm) rfl hadm hκ
         ((Level.closedValue_subst_equiv hls'' _) ▸ hn) Eb (hEb.ofListEquiv hls'.symm) hEA Sb hSb
-        hrb hbb hm ((Level.closedValue_subst_equiv hls'' _) ▸ hcl)
+        hrb hbb hm
     obtain ⟨u', hu', hg'⟩ := levelRel_runNest_mono hd hR' hτmono hH ⟨u, hu, hg⟩
     exact ⟨u', hu', hEA, hg'⟩
   · have hσ : ∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}

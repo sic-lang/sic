@@ -362,7 +362,7 @@ theorem NestedResumesAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   | data h' _ hA' | dataProp h' _ hA' => exact (hd.inst_data_codata h' hTL
       (hA'.symm.trans hA.symm)).elim
   | codataProp => trivial
-  | codata h' hI' hA' _ hκ _ EE hEE hA₀ S₀ hS hrS hbR hm _ =>
+  | codata h' hI' hA' _ hκ _ EE hEE hA₀ S₀ hS hrS hbR hm =>
   obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique hTL h' (hA.trans hA')
   subst hA
   cases hτ

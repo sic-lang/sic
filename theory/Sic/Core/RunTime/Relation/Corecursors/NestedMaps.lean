@@ -155,7 +155,7 @@ theorem RunNestRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
   | .dataProp .., _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
       _, _, _ => trivial
   | .codata (decl := decl) (D := D) (T := T) (qs := qs) (ls := ls) (ps := ps) (as := as)
-      h hI hA hadm hκ _ E hE hA₀ S hS _ hb hm _,
+      h hI hA hadm hκ _ E hE hA₀ S hS _ hb hm,
       β, q, σ, a, Ep, G, Q, ν, ϰ, t, w, hEv, hT, hν, ha, hcl, hp, hr, H, c, hH, hs, H₁, v, H',
       hH₁, hev, H'', hH'' => by
     subst hA

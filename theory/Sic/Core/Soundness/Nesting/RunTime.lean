@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Meaning.RunTime.Properties
 public import Sic.Core.Soundness.Nesting.Reading
+public import Sic.Core.Soundness.Nesting.Varying
 import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.RunTime.Monotonicity
 import Sic.Core.Meaning.RunTime.Nesting
@@ -1093,7 +1094,7 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
   direct := fun _ _ h => h.1
   ok_of_plain := fun hn _ _ _ => hn
   inst := by
-    intro _ _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI _ _ hcl hadm hctx hargs hr
+    intro _ _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI _ _ _ hadm hctx hargs hr
     obtain ⟨RE, hrE, -⟩ := hr .plain .plain
     cases hrE with
     | plain hc hR =>
@@ -1102,7 +1103,7 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
       refine ⟨(), Nat.le_trans (Nat.le_of_eq (decl.sort_atLevels_closedValue hI)) hn,
         fun hfin hν₁ hν₂ => ?_⟩
       have hSD : decl.Reaches hI.inst D D := .refl
-      generalize decl.Reaches hI.inst D = S at hcl hfin hSD
+      generalize decl.Reaches hI.inst D = S at hfin hSD
       cases hκ : (decl.sort hI.inst).quality with
       | prop =>
         exact ⟨_, .codataProp hT hI rfl hadm hκ hn, .codataProp hT hI rfl hadm hκ hn⟩
@@ -1187,11 +1188,9 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
                 (fun m₁ m₂ h => hfin m₁ m₂ h T' hT' hS) hinv hleaf
                 (fun _ hS b c h a => hX _ b c ⟨hS, h⟩ a) hbc).2.2]) x)
           hRA x
-        refine ⟨_, .codata hT hI rfl hadm hκ hn _ hE₁ hA₁ _ hS₁ hr₁ hb₁ hm₁
-          (fun h => (hcl h).2.1), ?_⟩
+        refine ⟨_, .codata hT hI rfl hadm hκ hn _ hE₁ hA₁ _ hS₁ hr₁ hb₁ hm₁, ?_⟩
         have h₂ := RunNestRel.codata (P := 𝒫) (n := n) (below := fun m _ => levelRel sig ι m)
           (νs := νs₂) hT hI rfl hadm hκ hn _ hE₂ hA₂ _ hS₂ hr₂ hb₂ hm₂
-          (fun h => (hcl h).2.2)
         rwa [show CodataType.runBlockRel decl.codataTypes _ _ D (.inst D qs ls ps as₂') =
             CodataType.runBlockRel decl.codataTypes _ _ D (.inst D qs ls ps as₁') from
           funext fun H => funext fun v => funext fun a => propext (heq (H, v, a)).symm] at h₂

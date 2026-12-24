@@ -179,11 +179,11 @@ theorem RunNestRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
     | direct hr =>
       cases h' with
       | direct => exact hr _
-  | .codata h hI hA _ hκ _ E hE hA₀ S hS _ _ hm _, _, _, h', hτ => by
+  | .codata h hI hA _ hκ _ E hE hA₀ S hS _ _ hm, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA
-      refine RunNestRel.codata_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' _ _ => ?_
+      refine RunNestRel.codata_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' _ => ?_
       exact fun H H' hH _ _ => RunRel.computed_mono fun _ _ hx =>
         Family.gfp_rel (F₁ := CodataType.runBlockStep _ S)
           (F₂ := CodataType.runBlockStep _ S') (a := (H, _, _)) (a' := (H', _, _))
