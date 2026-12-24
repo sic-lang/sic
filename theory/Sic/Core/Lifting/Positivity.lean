@@ -1,9 +1,10 @@
 module
 
-public import Sic.Core.Lifting.MotivePositions
+public import Sic.Core.Lifting
 public import Sic.Core.Lifting.Neutral
 public import Sic.Core.Positivity.Nesting
 import Sic.Core.Lifting.Functionality
+import Sic.Core.Lifting.MotivePositions
 import Sic.Core.Lifting.Observations
 import Sic.Core.Lifting.Strengthening
 import Sic.Core.Positivity.Arguments

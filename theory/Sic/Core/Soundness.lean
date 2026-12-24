@@ -6,7 +6,6 @@ public import Sic.Core.Soundness.Nesting
 public import Sic.Core.Soundness.Recursors.Nested.Premises
 public import Sic.Core.Soundness.Recursors.Premises
 import Sic.Core.Meaning.Judgments
-import Sic.Core.Positivity.Nesting
 import Sic.Core.Prelude.Substitution
 import Sic.Core.Results.Extension
 import Sic.Core.Resumption.Extension
