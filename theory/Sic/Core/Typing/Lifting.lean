@@ -59,7 +59,7 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
     | codata _ _ _ hds =>
       exact (hds ι hι T hT).plain_of_fresh
         (fun e he => fresh e (hs.subset (List.mem_cons_of_mem _ he)) _ List.mem_cons_self)
-        (fresh _ hd _ List.mem_cons_self) (InstanceArgs.identity_nest_plain _ _) (hF T hT hn ι)
+        (fresh _ hd _ List.mem_cons_self) (InstanceArgs.identity_nest_plain _ _)
   obtain ⟨T, hT, hn, hb⟩ := hl
   have hT' : sig.HasCodataType F decl T := ⟨hd, hT, hn⟩
   obtain ⟨_, _, hdecl⟩ := hsig.wfTypeDeclaration hd
@@ -216,8 +216,7 @@ theorem WfSig.liftsInOrder {sig : Signature} (h : WfSig sig) : sig.LiftsInOrder 
     (hn ▸ TypeDeclaration.codata_name_mem_names hT))
   obtain rfl := TypeDeclaration.lifting_destructors he'
   obtain rfl := TypeDeclaration.lifting_body he'
-  refine ⟨hd', ⟨T, hT, hn, hb⟩, hF', fun T' hT' hT'n I hI => ?_⟩
-  have hp := hF' T' hT' hT'n I
+  refine ⟨hd', ⟨T, hT, hn, hb⟩, hF', fun T' hT' _ I hI => ?_⟩
   have hL := (WfSig.typeDeclaration_inv (h.of_suffix (List.suffix_append pre _))).1
   obtain ⟨sig', hs, hdecl⟩ :=
     (h.of_suffix ((List.suffix_cons _ sig₁).trans (List.suffix_append pre _))).wfTypeDeclaration hd'
@@ -227,6 +226,6 @@ theorem WfSig.liftsInOrder {sig : Signature} (h : WfSig sig) : sig.LiftsInOrder 
     exact (hds I hI T' hT').plain_of_fresh
       (fun e he => hL.fresh e (hs.subset (List.mem_cons_of_mem _ he)) _ List.mem_cons_self)
       (hL.fresh _ (hs.subset List.mem_cons_self) _ List.mem_cons_self)
-      (InstanceArgs.identity_nest_plain _ _) hp
+      (InstanceArgs.identity_nest_plain _ _)
 
 end Sic.Core
