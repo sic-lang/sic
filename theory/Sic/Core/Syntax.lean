@@ -552,7 +552,8 @@ def Term.varyingTerms {k : Nat} {Γ : Scope} (n : Nat) : Term k Γ → Terms k �
 
 /-- The context of a scope that ends with `n` variables, split into the context `Γ_u` of the scope
 before them and the telescope of these variables, each used with the grade `0` by the types after
-it. -/
+it.
+RFC: `\mathsf{telescope}_\Delta` -/
 def Context.split {k : Nat} : {Δ : Scope} → (n : Nat) → Context k (Δ.extend n) →
     Context k Δ × Telescope k Δ (List.replicate n ⟨.zero, .zero⟩)
   | _, 0, ctx => (ctx, .nil)
@@ -760,7 +761,8 @@ structure TypeDeclaration where
   /-- The scope of the uniform parameters `Δ_u`. -/
   uniformScope : Scope
   /-- The number of the parameters `Δ_nu` that vary, the last ones of `Δ`, which are variables, so
-  that the scope of `Δ` is that of `Δ_u` extended by as many variables. -/
+  that the scope of `Δ` is that of `Δ_u` extended by as many variables.
+  RFC: `\mathsf{syntax}_{\Delta_{\mathsf{nu}}}` -/
   varying : Nat
   /-- The parameters `Δ`, for each instance. -/
   params : Instance sorts grades → Context levels (uniformScope.extend varying)

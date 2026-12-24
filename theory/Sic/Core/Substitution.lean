@@ -184,7 +184,8 @@ def Var.eta {Γ : Scope} {e : Scope.Entry} (x : Var Γ e) : Term k (Γ.extend e.
   .var (x.weakenN e.params.length) (Args.bound e.params)
 
 /-- `x̄_Δ`: the parameters `Δ` themselves, as the arguments of an instance in their own scope, each
-one an abstraction over its telescope. -/
+one an abstraction over its telescope.
+RFC: `\mathsf{args}_\Delta` -/
 def InstanceArgs.identity : (Δ : Scope) → InstanceArgs k Δ Δ
   | [] => .nil
   | _ :: Δ => .snoc ((InstanceArgs.identity Δ).rename Ren.weaken) (Var.eta .zero)
