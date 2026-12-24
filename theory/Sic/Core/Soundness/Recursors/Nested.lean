@@ -360,15 +360,16 @@ theorem TypeDeclaration.liftingTop_subst_snocVarying (decl : TypeDeclaration)
 
 /-! ## Equality of the Destructors, Position by Position
 
-The equality of the destructors of a codata type none of whose destructors is nested relates two
-observations exactly when, at each destructor that is not recursive, the equality of its result
-relates them at arguments that the equality of its telescope relates, and, at each recursive
-destructor, the relation that the nesting gives its result relates them at such arguments. -/
+The equality of the destructors of a codata type relates two observations when, at each destructor,
+it relates them at arguments that the equality of its telescope relates: by the equality of its
+result when the destructor is not recursive, by the relation that the nesting gives its result when
+it is recursive, and by the equality of its result at its nesting when it is nested.
+The converse is stated for the destructors none of which is nested. -/
 
 theorem DesRel.of_positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Nat}
     (L : Fin k' → Level 0) :
     {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) → {rs : Nat → Nest NestLeaf} →
-      (∀ i, rs i = .plain ∨ ∃ Y, rs i = .direct Y) → {θ : Subst 0 [] Γ} → {S : ObsRel} →
+      {θ : Subst 0 [] Γ} → {S : ObsRel} →
       DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (ds.substLevels L) @θ S →
       {o₁ o₂ : Observations} →
       (∀ (d : Name) (p q ς : Grade) (ps : List Parameter) (Ξ : Scope) (Θ : Telescope k' Ξ ps)
@@ -389,21 +390,38 @@ theorem DesRel.of_positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Na
         ∀ (ts us : Args 0 [] ps), SΘ ts.terms us.terms →
         Y ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₁ θ) ts.toSubst))
           ((o₁ d ps).subst ts.toSubst) ((o₂ d ps).subst us.toSubst)) →
+      (∀ (d : Name) (p q ς : Grade) (ps : List Parameter) (Ξ : Scope) (Θ : Telescope k' Ξ ps)
+        (B : Term k' (Ξ.extend ps.length)) (ψ : ResultOwnership Grade ps.length)
+        (hpos : ds.Pos d p q ς Ξ Θ B ψ) (νs : List (Nest NestLeaf)), rs hpos.index = .inst νs →
+        ∀ SΘ : FieldsRel, TelRel sig ι n (fun m _ => levelRel sig ι m) .type (fun _ => .plain)
+          ((Θ.substLevels L).subst (hpos.obsSubst o₁ θ)) SΘ →
+        ∀ (ts us : Args 0 [] ps), SΘ ts.terms us.terms → ∀ F : TermRel,
+        NestRel sig ι n (fun m _ => levelRel sig ι m) s (.inst νs)
+          ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₁ θ) ts.toSubst)) F →
+        F ((o₁ d ps).subst ts.toSubst) ((o₂ d ps).subst us.toSubst)) →
       S o₁ o₂
-  | _, _, .nil, _, _, _, _, h, _, _, _, _ => by
+  | _, _, .nil, _, _, _, h, _, _, _, _, _ => by
     cases h
     trivial
-  | _, _, .cons (d := d) (ps := ps) p q ς Θ B _ ψ ds, rs, hN, θ, _, h, o₁, o₂, hv, hy => by
+  | _, _, .cons (d := d) (ps := ps) p q ς Θ B _ ψ ds, rs, θ, _, h, o₁, o₂, hv, hy, hn => by
     have ih := levelRel_isPer_lt (ι := ι) hd n
     cases h with
-    | nested hrs => rcases hN 0 with h0 | ⟨_, h0⟩ <;> rw [h0] at hrs <;> cases hrs
+    | @nested _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ νs hrs hΘ F hF hBresp G hG =>
+      have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
+      have hA : AbstractionRel SΘ F (o₁ d ps) (o₂ d ps) := fun ts us hts =>
+        hn d p q ς ps _ Θ B ψ .here νs hrs SΘ hΘ ts us hts _ (hrs ▸ hF ts (hSp.left hts))
+      exact ⟨hA, DesRel.of_positions hd L ds (hG _)
+        (fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hv d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos))
+        (fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hy d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos))
+        fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hn d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos)⟩
     | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ Y hrs hΘ F hF hBresp G hG =>
       have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
       have hA : AbstractionRel SΘ F (o₁ d ps) (o₂ d ps) := fun ts us hts =>
         (hF ts (hSp.left hts) _ _).2 (hy d p q ς ps _ Θ B ψ .here Y hrs SΘ hΘ ts us hts)
-      exact ⟨hA, DesRel.of_positions hd L ds (fun i => hN (i + 1)) (hG _)
+      exact ⟨hA, DesRel.of_positions hd L ds (hG _)
         (fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hv d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos))
-        fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hy d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos)⟩
+        (fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hy d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos))
+        fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hn d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos)⟩
     | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hκ hBresp G hG hresp hrs0 =>
       have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
       have hEp := AbstractionRel.isPer hSp (fun ts hts =>
@@ -414,9 +432,10 @@ theorem DesRel.of_positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Na
         obtain ⟨v, hv''⟩ := hB ts htt
         exact hv d p q ς ps _ Θ B ψ .here hrs0 SΘ hΘ ts us hts v _ hv'' (hF ts htt v hv'') hκ
       have hff := hEp.left hA
-      exact ⟨hA, DesRel.of_positions hd L ds (fun i => hN (i + 1)) (hG _ hff)
+      exact ⟨hA, DesRel.of_positions hd L ds (hG _ hff)
         (fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hv d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos))
-        fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hy d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos)⟩
+        (fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hy d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos))
+        fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hn d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos)⟩
 
 theorem DesRel.positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Nat}
     (L : Fin k' → Level 0) :
@@ -596,7 +615,7 @@ theorem Term.NestedResult.inst_inv {k : Nat} (hd : sig.Distinct) {Γ : Scope} {�
       e = .corec v.recursion (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level))
         (v.grades ps ms) (as'.withVarying ((as.varying decl.varying).snocVarying t)) .nil
         (.cons (decl.varyingParams.length + 1) .nil [] .nil) gs ∧
-      InstanceArgs.Lifts sig v ρ (ns.drop decl.varying) (as.uniform decl.varying) S ms as' ∧
+      ∃ has : InstanceArgs.Lifts sig v ρ (ns.drop decl.varying) (as.uniform decl.varying) S ms as',
       (∀ μ ∈ ns.take decl.varying, μ = .plain) ∧
       .typeDeclaration (decl.lifting D S nms body) ∈ sig ∧
       (∀ i d, nms[i]? = some d →
@@ -626,7 +645,29 @@ theorem Term.NestedResult.inst_inv {k : Nat} (hd : sig.Distinct) {Γ : Scope} {�
         nms[i]? = some d → (T.body hI.inst).Pos d p q ς Ξ Θ B ψ →
         B.blockNest decl.names = .direct D →
         gs.get i = some ⟨decl.varyingParams.length + 1, 0, ps₁.length, g⟩ →
-        ∃ (κ : Universe k) (r χ : Grade) (X : Term k _), g = Term.emptyPosition κ r χ X) := by
+        ∃ (κ : Universe k) (r χ : Grade) (X : Term k _), g = Term.emptyPosition κ r χ X) ∧
+      (∀ μ ∈ ns.drop decl.varying, ¬ μ.Holds (Lifting.name D S)) ∧
+      ∀ i d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
+        (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
+        (ψ : ResultOwnership Grade ps₁.length)
+        (g : Term k (((Γ.extend (decl.varyingParams.length + 1)).extend 0).extend ps₁.length)),
+        nms[i]? = some d → (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ) →
+        gs.get i = some ⟨decl.varyingParams.length + 1, 0, ps₁.length, g⟩ →
+        Term.NestedResult sig v
+          ((ρ.inBranches hI D (Lifting.name D S) (hI.lifted D nms body v has.length_eq).sort
+            v.recursion as (decl.liftedInstanceAt (Lifting.name D S) (qs ++ [v.quality])
+              (ls ++ ms.map (·.level)) (v.grades ps ms)
+              (as'.rename (Ren.weakenN (decl.varyingParams.length + 1))))).liftN ps₁.length)
+          ((φ.inBranches decl (Lifting.name D S) (hI.lifted D nms body v has.length_eq).sort
+            v.recursion (decl.liftedInstanceAt (Lifting.name D S) (qs ++ [v.quality])
+              (ls ++ ms.map (·.level)) (v.grades ps ms)
+              (as'.rename (Ren.weakenN (decl.varyingParams.length + 1))))).weakenN ps₁.length)
+          (B.nest (Nest.marks [D] fun _ => Lifting.name D S)
+            (Nesting.liftN ps₁.length (hpos.nesting (Nesting.liftN decl.varying
+              (Nesting.ofArgs (ns.drop decl.varying))))))
+          ((B.substLevels hI.levelSubst).subst
+            (Subst.liftN _ (hpos.obsSubstOf D qs ls ps (as.liftingBound decl) decl.liftingTop)))
+          (decl.liftingTop.observation D qs ls ps (as.liftingBound decl) d ps₁) g := by
   generalize hA : Term.inst D qs ls ps as = A at hres
   cases hres with
   | inst h₂ _ hI₂ hνs hasu has₂ hvn _ hL₂ _ hgs₂ hN₂ hgt₂ =>
@@ -639,7 +680,7 @@ theorem Term.NestedResult.inst_inv {k : Nat} (hd : sig.Distinct) {Γ : Scope} {�
     have hDn : D ∈ decl.names := h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1
     refine ⟨hI₂, _, _, _, _, _, _, _, rfl, has₂, hvn, hL₂, hgs₂,
       fun i d p q ς ps₁ Ξ Θ B ψ g hi hpos hB hg => ?_,
-      fun i d p q ς ps₁ Ξ Θ B ψ g hi hpos hB hg => ?_⟩
+      fun i d p q ς ps₁ Ξ Θ B ψ g hi hpos hB hg => ?_, hN₂, hgt₂⟩
     · have h₀ := hgt₂ i d p q ς ps₁ Ξ Θ B ψ g hi hpos hg
       rw [Term.nest_of_unmarked (Nest.marks_singleton_eq_none hDn id _) (fun _ _ => rfl) _ B
         hB] at h₀
@@ -1075,9 +1116,9 @@ theorem ResultSoundAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   have hρ₁ : ∀ {a} (x : Var [] a), ρ₁.motive x = none := fun x => nomatch x
   have hρ₂ : ∀ {a} (x : Var [] a), ρ₂.motive x = none := fun x => nomatch x
   have hid₁ : ∀ {a} (x : Var [] a), ρ₁.ren x = x := fun x => nomatch x
-  obtain ⟨_, S, ms₁, Δ', as', nms, body, gs₁, rfl, has₁, hvn₁, hLm, hgs₁, hgt₁, hgp₁⟩ :=
+  obtain ⟨_, S, ms₁, Δ', as', nms, body, gs₁, rfl, has₁, hvn₁, hLm, hgs₁, hgt₁, hgp₁, -⟩ :=
     h₁.inst_inv hd h
-  obtain ⟨_, S₂, ms₂, Δ₂', as₂', nms₂, body₂, gs₂, rfl, has₂, -, hLm₂, hgs₂, hgt₂, hgp₂⟩ :=
+  obtain ⟨_, S₂, ms₂, Δ₂', as₂', nms₂, body₂, gs₂, rfl, has₂, -, hLm₂, hgs₂, hgt₂, hgp₂, -⟩ :=
     h₂.inst_inv hd h
   obtain rfl := InstanceArgs.Lifts.positions_eq hρ₁ hρ₂ has₁ has₂
   have he := Entry.typeDeclaration.inj (hd.entry_unique hLm hLm₂ (n := Lifting.name D S)
@@ -1162,10 +1203,8 @@ theorem ResultSoundAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     intro b₁ t₁' b₂ t₂' hc nL s' lf S' o₂' hleaf hsrt hDes hO
     rw [← hLB₁ b₁] at hgt₁
     rw [← hLB₂ b₂] at hgt₂
-    refine DesRel.of_positions hd L' (body I') (fun i => ?_) hDes ?_ ?_
-    · rcases (hdirL ms₁ hqpL).nestAt i with h0 | h0 <;> rw [h0]
-      · exact .inl rfl
-      · exact .inr ⟨_, rfl⟩
+    refine DesRel.of_positions hd L' (body I') hDes ?_ ?_ fun _ _ _ _ _ _ _ _ _ hpos νs hν => by
+      rcases (hdirL ms₁ hqpL).nestAt hpos.index with h0 | h0 <;> rw [h0] at hν <;> cases hν
     · intro d' p' q' ς' ps₁' Ξ' Θ' B' ψ' hpos' hpl SΘ' hΘ' ts' us' hts' vB F' hvB hF' hle
       obtain ⟨i, hi⟩ := List.getElem?_of_mem hpos'.mem
       obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hpos, g₁, hg₁⟩ := hgs₁ i d' hi
