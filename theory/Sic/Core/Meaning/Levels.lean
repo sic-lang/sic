@@ -1419,7 +1419,7 @@ theorem NestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       NestDesRel sig ι n (fun m _ => levelRel sig ι m) s m' @ν' ds' @θ' S
   | .nil, .nil, _, _, _ => .nil
   | .cons (ps := ps) hν hΘ F hF hκ hBresp G hG hresp hκB,
-      .cons (B₂ := B') (l₂ := l₂) _ _ _ _ _ hΘe hBe _ hds, hθ, hm, hνν =>
+      .cons (B₂ := B') (l₂ := l₂) _ _ _ _ _ hΘe _ hBe _ hds, hθ, hm, hνν =>
     have hB := Term.nest_marks_rel₃ hm (Nesting.liftN_rel₃ ps.length hνν) B'
     .cons (κ := ⟨_, l₂⟩) (hB.eq_plain.1.2 (Term.LevelEquiv.nest _ hBe ▸ hν))
       (TelRel.levelEquiv hd ih hΘ (hΘe.subst hθ) (fun _ => .plain)) F
@@ -1431,7 +1431,7 @@ theorem NestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       hresp fun ts hts => Term.LevelEquiv.computes_isTypeOfSort hd
         (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _))) (hκB ts hts)
   | .nested (ps := ps) hν hΘ F hF hκ hBresp G hG hκB,
-      .cons (B₂ := B') (l₂ := l₂) _ _ _ _ _ hΘe hBe _ hds, hθ, hm, hνν =>
+      .cons (B₂ := B') (l₂ := l₂) _ _ _ _ _ hΘe _ hBe _ hds, hθ, hm, hνν =>
     have hB := Term.nest_marks_rel₃ hm (Nesting.liftN_rel₃ ps.length hνν) B'
     .nested (κ := ⟨_, l₂⟩) (fun h => hν (Term.LevelEquiv.nest _ hBe ▸ hB.eq_plain.1.1 h))
       (TelRel.levelEquiv hd ih hΘ (hΘe.subst hθ) (fun _ => .plain)) F
@@ -1454,7 +1454,7 @@ theorem DesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       (∀ i, Nest.Rel (fun x y => ∀ B B', Term.LevelEquiv B B' → x B = y B') (rs i) (rs' i)) →
       DesRel sig ι n (fun m _ => levelRel sig ι m) s rs' ds' @θ' S
   | .nil, .nil, _, _ => .nil
-  | .recursive (Y := Y) hrs hΘ F hF hBresp G hG, .cons _ _ _ _ _ hΘe hBe _ hds, hθ, hR => by
+  | .recursive (Y := Y) hrs hΘ F hF hBresp G hG, .cons _ _ _ _ _ hΘe _ hBe _ hds, hθ, hR => by
     have h0 := hR 0
     rw [hrs] at h0
     obtain ⟨Y', hrs', hY⟩ : ∃ Y', rs' 0 = .direct Y' ∧
@@ -1469,7 +1469,7 @@ theorem DesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       hBresp G
       fun f => DesRel.levelEquiv hd ih (hG f) hds (hθ.snoc (Term.LevelEquiv.refl f))
         fun i => hR (i + 1)
-  | .nested hrs hΘ F hF hBresp G hG, .cons _ _ _ _ _ hΘe hBe _ hds, hθ, hR => by
+  | .nested hrs hΘ F hF hBresp G hG, .cons _ _ _ _ _ hΘe _ hBe _ hds, hθ, hR => by
     have h0 := hR 0
     rw [hrs] at h0
     obtain ⟨νs', hrs'⟩ : ∃ νs', rs' 0 = .inst νs' := by
@@ -1482,7 +1482,7 @@ theorem DesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       hBresp G
       fun f => DesRel.levelEquiv hd ih (hG f) hds (hθ.snoc (Term.LevelEquiv.refl f))
         fun i => hR (i + 1)
-  | .cons hΘ F hB hF hκ hBresp G hG hresp hrs hκB, .cons (l₂ := l₂) _ _ _ _ _ hΘe hBe _ hds,
+  | .cons hΘ F hB hF hκ hBresp G hG hresp hrs hκB, .cons (l₂ := l₂) _ _ _ _ _ hΘe _ hBe _ hds,
       hθ, hR =>
     .cons (κ := ⟨_, l₂⟩) (TelRel.levelEquiv hd ih hΘ (hΘe.subst hθ) (fun _ => .plain)) F
       (fun ts hts =>
@@ -1672,7 +1672,7 @@ theorem RunNestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Pr
       RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D m' @ν' ds' @θ' S
   | .nil, .nil, _, _, _ => .nil
   | .cons (ps := ps) hi hν hΘ hRΘ F R hF hR G hG hresp hκB,
-      .cons (B₂ := B') (l₂ := l₂) _ _ _ _ _ hΘe hBe _ hds, hθ, hm, hνν =>
+      .cons (B₂ := B') (l₂ := l₂) _ _ _ _ _ hΘe _ hBe _ hds, hθ, hm, hνν =>
     have hB := Term.nest_marks_rel₃ hm (Nesting.liftN_rel₃ ps.length hνν) B'
     .cons (κ := ⟨_, l₂⟩) hi (hB.eq_plain.1.2 (Term.LevelEquiv.nest _ hBe ▸ hν))
       (TelRel.levelEquiv hd ih hΘ (hΘe.subst hθ) (fun _ => .plain))
@@ -1686,7 +1686,7 @@ theorem RunNestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Pr
         hm (Nesting.lift_rel₃ hνν)) hresp
       fun ts hts => Term.LevelEquiv.computes_isTypeOfSort hd
         (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _))) (hκB ts hts)
-  | .nested (ps := ps) hi hν hΘ hRΘ R hR G hG hκB, .cons (B₂ := B') _ _ _ _ _ hΘe hBe _ hds, hθ,
+  | .nested (ps := ps) hi hν hΘ hRΘ R hR G hG hκB, .cons (B₂ := B') _ _ _ _ _ hΘe _ hBe _ hds, hθ,
       hm, hνν =>
     have hB := Term.nest_marks_rel₃ hm (Nesting.liftN_rel₃ ps.length hνν) B'
     .nested hi (fun h => hν (Term.LevelEquiv.nest _ hBe ▸ hB.eq_plain.1.1 h))
@@ -1710,7 +1710,7 @@ theorem RunDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progra
       (∀ i, Nest.Rel (fun x y => ∀ B B', Term.LevelEquiv B B' → x B = y B') (rs i) (rs' i)) →
         RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D rs' ds' @θ' S
   | .nil, .nil, _, _ => .nil
-  | .recursive (Y := Y) hi hrs hRΘ R hR G hG, .cons _ _ _ _ _ hΘe hBe _ hds, hθ, hrs₂ => by
+  | .recursive (Y := Y) hi hrs hRΘ R hR G hG, .cons _ _ _ _ _ hΘe _ hBe _ hds, hθ, hrs₂ => by
     have h0 := hrs₂ 0
     rw [hrs] at h0
     obtain ⟨Y', hrs', hY⟩ : ∃ Y', rs' 0 = .direct Y' ∧
@@ -1725,7 +1725,7 @@ theorem RunDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progra
         exact hR ts H t a)
       G fun f => RunDesRel.levelEquiv hd ih (hG f) hds (hθ.snoc (Term.LevelEquiv.refl f))
         fun i => hrs₂ (i + 1)
-  | .nested hi hrs hRΘ R hR G hG, .cons _ _ _ _ _ hΘe hBe _ hds, hθ, hrs₂ => by
+  | .nested hi hrs hRΘ R hR G hG, .cons _ _ _ _ _ hΘe _ hBe _ hds, hθ, hrs₂ => by
     have h0 := hrs₂ 0
     rw [hrs] at h0
     obtain ⟨νs', hrs'⟩ : ∃ νs', rs' 0 = .inst νs' := by
@@ -1738,7 +1738,7 @@ theorem RunDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progra
         (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _))) (hrs₂ 0))
       G fun f => RunDesRel.levelEquiv hd ih (hG f) hds (hθ.snoc (Term.LevelEquiv.refl f))
         fun i => hrs₂ (i + 1)
-  | .cons hi hΘ hRΘ F R hB hF hR G hG hresp hrs hκB, .cons (l₂ := l₂) _ _ _ _ _ hΘe hBe _ hds,
+  | .cons hi hΘ hRΘ F R hB hF hR G hG hresp hrs hκB, .cons (l₂ := l₂) _ _ _ _ _ hΘe _ hBe _ hds,
       hθ, hrs₂ =>
     .cons (κ := ⟨_, l₂⟩) hi (TelRel.levelEquiv hd ih hΘ (hΘe.subst hθ) (fun _ => .plain))
       (RunTelRel.levelEquiv hd ih hRΘ (hΘe.subst hθ) (fun _ => .plain))

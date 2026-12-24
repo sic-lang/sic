@@ -220,7 +220,7 @@ inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : L
   the nestings of their arguments, and whose types of the block give a new state; and
   its branch of each destructor of the other types of the block is `z`.
   The positions below the instance require the ownership `11ᵖ`, as `Term.positionsIn` gives them.
-  -/
+  RFC: `\mathsf{map}_d` -/
   | codata {χ : Grade} {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {t : Term k Γ}
       {decl : TypeDeclaration} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
       {E : Name} {qs' : List Quality} {ls' : List (Level k)} {ps' : List Grade}
@@ -599,7 +599,7 @@ gives the resumed nestings of the variables of their scope; no position otherwis
 def Destructors.resultResumedNest : {Γ : Scope} → {ns : List Name} → ResumedNesting Γ →
     Destructors k Γ ns → Name → ResumedNest
   | _, [], _, .nil, _ => .plain
-  | _, d' :: _, Λ, .cons _ _ _ _ B _ _ ds, d =>
+  | _, d' :: _, Λ, .cons _ _ _ _ _ B _ _ ds, d =>
     if d' = d then Term.resumedNest maps mark (Λ.liftN _) B
     else Destructors.resultResumedNest Λ.lift ds d
 
@@ -702,7 +702,8 @@ instance of the qualities `qs` and of the grades `ps`, in the order of the decla
 that of the branches of a corecursor, in the last entry of the signature that declares it, whose
 declaration reads the entries before it.
 A corecursor reads the factor of the uses of its branches from it, and its erasure the resumption
-at run time. -/
+at run time.
+RFC: `\mathsf{resumed}_d` -/
 def Signature.resumedNests : Signature → Name → List Quality → List Grade →
     Option (List ResumedNest)
   | [], _, _, _ => none

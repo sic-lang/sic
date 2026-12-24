@@ -352,15 +352,15 @@ theorem CoindBranchAt.subst_cases {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Su
     {qs : List Quality} {ls : List (Level k)} {ps : List Grading.Grade}
     {hI : decl.AsMany qs ls ps} {as : InstanceArgs k Δ decl.scope}
     {As : Terms k ((Δ.extend decl.varyingParams.length).extend 2)}
-    {κΘs : Nat → List (Universe k)}
     (hinj : Subst.Injective (Subst.liftN decl.varyingParams.length θ))
     {motive : CoindBranchAt ctx' hI (as.subst θ)
-      (As.subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ))) κΘs → Prop}
+      (As.subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ))) → Prop}
     (h : ∀ (c : decl.CodataCase hI.inst)
       (A₀ : Term k ((Δ.extend decl.varyingParams.length).extend 2)), As.get c.j = some A₀ →
       ∀ (cb : CoindBranch k (Δ.extend decl.varyingParams.length) c.ps₁.length),
       CoindBranch.Of ((hI.coindContext ctx as c.T'.name).var A₀)
-        (hI.coindTelescope c as (.succ .zero)) (hI.coindTelescope c as .zero) (κΘs c.i) cb →
+        (hI.coindTelescope c as (.succ .zero)) (hI.coindTelescope c as .zero) (hI.coindSorts c)
+        cb →
       ∀ (cb' : CoindBranch k (Γ.extend decl.varyingParams.length) c.ps₁.length)
       (θcb : Subst k cb'.scope cb.scope) hA hcb',
       CoindBranch.SubstOf (Subst.liftN decl.varyingParams.length θ) cb' cb θcb →
@@ -372,7 +372,7 @@ theorem CoindBranchAt.subst_cases {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Su
       motive ⟨c, A₀.subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ)), hA, cb',
         hcb'⟩)
     (b' : CoindBranchAt ctx' hI (as.subst θ)
-      (As.subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ))) κΘs) :
+      (As.subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ)))) :
     motive b' := by
   obtain ⟨c, A', hA', cb', hcb'⟩ := b'
   obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_subst_inv _ hA'
@@ -577,7 +577,7 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
     rw [Term.subst_lift_rename_weaken] at ht' hu'
     exact .propExt (hA_ih hL hθ) (hB_ih hL hθ) ht' hu'
   case hasType_coind =>
-    intro sig k Δ ctx decl D T qs ls ps as l' t₁ t₂ t As gs h' A κs κΘs h hI hadm hpre has hh
+    intro sig k Δ ctx decl D T qs ls ps as l' t₁ t₂ t As gs h' A κs h hI hadm hpre has hh
       hA hAl hAt ht₁ ht₂ ht hΘt hgl hgs hgsB hBt hBt₂ hgt hgtB hgr hgrB has_ih hAt_ih ht₁_ih
       ht₂_ih ht_ih hΘt_ih hBt_ih hBt₂_ih hgt_ih hgtB_ih hgr_ih hgrB_ih Base Γ ctx' θ hL hθ
     have hinj : Subst.Injective (Subst.liftN decl.varyingParams.length θ) :=
@@ -596,7 +596,7 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
     have cast : ∀ {Ψ : Scope} {c c' : Context k Ψ} {t t' B B' : Term k Ψ},
         HasType sig c t B → c = c' → t = t' → B = B' → HasType sig c' t' B' :=
       fun h e₀ e₁ e₂ => e₀ ▸ e₁ ▸ e₂ ▸ h
-    refine .coind (l' := l') (κs := κs) (κΘs := κΘs) h hI hadm ?_ (has_ih hL hθ) hh
+    refine .coind (l' := l') (κs := κs) h hI hadm ?_ (has_ih hL hθ) hh
       (Terms.get_subst _ hA) ((Terms.length_subst _ As).trans hAl) ?_ (ht₁_ih hL hθ)
       (ht₂_ih hL hθ) ht' ?_ ((DestructorBranches.length_subst _ gs).trans hgl) ?_ ?_ ?_ ?_ ?_ ?_
       ?_ ?_

@@ -103,14 +103,16 @@ structure StableUnderExtension : Prop where
   eqTelescope : ∀ {sig sig' : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
     {ctx : Context k Γ} {Θ₁ Θ₂ : Telescope k Γ ps} {κ : Universe k},
     sig ⊆ sig' → WfSig sig' → EqTelescope sig ctx Θ₁ Θ₂ κ → EqTelescope sig' ctx Θ₁ Θ₂ κ
-  /-- The fields of a constructor of a block in a sort are in this sort in a signature with more
-  entries. -/
+  /-- The fields of a constructor of a block in sorts are in these sorts in a signature with more
+  entries.
+  RFC: `\mathsf{ext}_\vdash.\mathsf{fields}` -/
   wfFields : ∀ {sig sig' : Signature} {decl : TypeDeclaration}
     {ι : Instance decl.sorts decl.grades} {Γ : Scope} {ν : Nesting Nat Γ}
     {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
-    {ps : List Parameter} {Θ : Telescope decl.levels Γ ps} {κ : Universe decl.levels},
-    sig ⊆ sig' → WfSig sig' → WfFields sig decl ι ν as ctx Θ κ →
-      WfFields sig' decl ι ν as ctx Θ κ
+    {ps : List Parameter} {Θ : Telescope decl.levels Γ ps} {κs : List (Universe decl.levels)}
+    {κ : Universe decl.levels},
+    sig ⊆ sig' → WfSig sig' → WfFields sig decl ι ν as ctx Θ κs κ →
+      WfFields sig' decl ι ν as ctx Θ κs κ
   /-- The destructors of a codata type in a sort are in this sort in a signature with more entries.
   RFC: `\mathsf{ext}_\vdash.\bar d` -/
   wfDestructors : ∀ {sig sig' : Signature} {decl : TypeDeclaration}
@@ -134,6 +136,7 @@ RFC: `\mathsf{ext}_\vdash.\bar a_\equiv`
 RFC: `\mathsf{ext}_\vdash.\Theta`
 RFC: `\mathsf{ext}_\vdash.\Theta_{\bar\kappa}`
 RFC: `\mathsf{ext}_\vdash.\Theta_\equiv`
+RFC: `\mathsf{ext}_\vdash.\mathsf{fields}`
 RFC: `\mathsf{ext}_\vdash.\bar d`
 
 ADE: [`defn-wk′`][ADE], in `Definition/Typed/Weakening/Definition.agda`.
@@ -168,8 +171,8 @@ theorem stableUnderExtension : StableUnderExtension := by
         WfTelescopeSorts sig' ctx Θ κs l)
       (eqTelescope := fun sig {k Γ ps} ctx Θ₁ Θ₂ κ _ => ∀ {sig'}, sig ⊆ sig' → WfSig sig' →
         EqTelescope sig' ctx Θ₁ Θ₂ κ)
-      (wfFields := fun sig decl ι {Γ} ν as ctx {ps} Θ κ _ => ∀ {sig'}, sig ⊆ sig' → WfSig sig' →
-        WfFields sig' decl ι ν as ctx Θ κ)
+      (wfFields := fun sig decl ι {Γ} ν as ctx {ps} Θ κs κ _ => ∀ {sig'}, sig ⊆ sig' →
+        WfSig sig' → WfFields sig' decl ι ν as ctx Θ κs κ)
       (wfDestructors := fun sig decl ι {Γ ns} ν as ctx ds κ _ => ∀ {sig'}, sig ⊆ sig' → WfSig sig' →
         WfDestructors sig' decl ι @ν as ctx ds κ) from
     ⟨fun hs hw h => H.wfCtx h hs hw, fun hs hw h => H.wfType h hs hw,

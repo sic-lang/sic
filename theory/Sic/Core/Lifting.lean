@@ -633,13 +633,14 @@ inductive Destructors.Factor (sig : Signature) :
   | nil {k : Nat} {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} :
       Destructors.Factor sig ρ (.nil : Destructors k Γ' []) none
   /-- A destructor, of the grade `p`, whose result has the factor `π`, followed by destructors of
-  the meet `π'`. -/
+  the meet `π'`.
+  RFC: `\mathsf{factor}_{\bar d,}` -/
   | cons {k : Nat} {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {d : Name} {ns : List Name}
-      {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ' ps}
+      {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ' ps} {κs : List (Universe k)}
       {B : Term k (Γ'.extend ps.length)} {κ : Universe k} {ψ : ResultOwnership Grade ps.length}
       {ds : Destructors k (.secondOrder ps ψ :: Γ') ns} {π : Grade} {π' : Option Grade}
       (hB : Term.Factor sig (ρ.liftN ps.length) B π) (hds : Destructors.Factor sig ρ.weaken ds π') :
-      Destructors.Factor sig ρ (.cons (d := d) p q ς Θ B κ ψ ds) (some ((p * π).meetWith π'))
+      Destructors.Factor sig ρ (.cons (d := d) p q ς Θ κs B κ ψ ds) (some ((p * π).meetWith π'))
 
 end
 
@@ -815,10 +816,12 @@ inductive Destructors.Lifts {Γ₀ : Scope} (sig : Signature) (v : Lifting.Varia
       Destructors.Lifts sig v κ names o ρ @θ .nil .nil
   /-- A destructor whose result is lifted at the observation of `y` by it, at the nesting of this
   result in the block, which the lifting has, at its arguments used `r` times the factor `π` of the
-  result lifted more, with this result lifted, whose sort is that of the motives at the level of the
-  result lifted. -/
+  result lifted more, of the sorts that it records, with this result lifted, whose sort is that of
+  the motives at the level of the result lifted.
+  RFC: `\uparrow_{\bar d|}` -/
   | lifted {Γ' : Scope} {ρ : Lifting k Γ' Γ₀} {Ξ : Scope} {θ : Subst k Γ₀ Ξ} {d : Name}
       {ns ns' : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Ξ ps}
+      {κs : List (Universe k)}
       {B : Term k (Ξ.extend ps.length)} {κ_B : Universe k} {ψ : ResultOwnership Grade ps.length}
       {ds : Destructors k (.secondOrder ps ψ :: Ξ) ns} {B' : Term k (Γ'.extend ps.length)}
       {m : Lifting.Result k}
@@ -831,22 +834,24 @@ inductive Destructors.Lifts {Γ₀ : Scope} (sig : Signature) (v : Lifting.Varia
       (hκ : (⟨v.quality, m.level⟩ : Universe k) ≼ κ)
       (hds : Destructors.Lifts sig v κ names o ρ.weaken
         (θ.snoc (e := .secondOrder ps ψ) (o d ps)) ds ds') :
-      Destructors.Lifts sig v κ names o ρ @θ (.cons (d := d) p q ς Θ B κ_B ψ ds)
+      Destructors.Lifts sig v κ names o ρ @θ (.cons (d := d) p q ς Θ κs B κ_B ψ ds)
         (.cons (d := d) (Lifting.resultGrade v.quality p) .zero v.requirement
-          (((Θ.subst θ).rename ρ.ren).scale (v.recursion * m.factor))
+          (((Θ.subst θ).rename ρ.ren).scale (v.recursion * m.factor)) κs
           ((List.length_map (Parameter.scale (v.recursion * m.factor))).symm ▸ B')
           ⟨v.quality, m.level⟩ (Lifting.resultOwnership m.ownership _) ds')
   /-- A destructor in whose result no variable lifted occurs, nor a type of the block, which the
-  lifting does not have. -/
+  lifting does not have.
+  RFC: `\uparrow_{\bar d\notin}` -/
   | absent {Γ' : Scope} {ρ : Lifting k Γ' Γ₀} {Ξ : Scope} {θ : Subst k Γ₀ Ξ} {d : Name}
       {ns ns' : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Ξ ps}
+      {κs : List (Universe k)}
       {B : Term k (Ξ.extend ps.length)} {κ_B : Universe k} {ψ : ResultOwnership Grade ps.length}
       {ds : Destructors k (.secondOrder ps ψ :: Ξ) ns} {ds' : Destructors k Γ' ns'}
       (hB : (B.subst (Subst.liftN ps.length θ)).AvoidsLifted (ρ.liftN ps.length))
       (hn : B.blockNest names = .plain)
       (hds : Destructors.Lifts sig v κ names o ρ (θ.snoc (e := .secondOrder ps ψ) (o d ps)) ds
         ds') :
-      Destructors.Lifts sig v κ names o ρ @θ (.cons (d := d) p q ς Θ B κ_B ψ ds) ds'
+      Destructors.Lifts sig v κ names o ρ @θ (.cons (d := d) p q ς Θ κs B κ_B ψ ds) ds'
 
 /-! ## Signatures That Hold a Lifting
 

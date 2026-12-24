@@ -158,20 +158,22 @@ inductive Destructors.Positive (marks : Name → Nat → Prop) :
   RFC: `\oplus_{\bar d\varepsilon}` -/
   | nil {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} : Destructors.Positive marks x .nil
   /-- A destructor whose result is strictly positive in the variable, followed by the destructors
-  after it. -/
+  after it.
+  RFC: `\oplus_{\bar d|}` -/
   | cons {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} {d : Name} {ns : List Name}
-      {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ ps}
+      {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ ps} {κs : List (Universe k)}
       {B : Term k (Γ.extend ps.length)} {κ : Universe k} {ψ : ResultOwnership Grade ps.length}
       {ds : Destructors k (.secondOrder ps ψ :: Γ) ns} (hΘ : Θ.Avoids x)
       (hB : Term.Positive marks (x.weakenN ps.length) B)
       (hds : Destructors.Positive marks (.succ x) ds) :
-      Destructors.Positive marks x (.cons (d := d) p q ς Θ B κ ψ ds)
+      Destructors.Positive marks x (.cons (d := d) p q ς Θ κs B κ ψ ds)
 
 theorem Destructors.Positive.cons_inv {marks : Name → Nat → Prop} {Γ : Scope} {e : Scope.Entry}
     {x : Var Γ e} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
-    {Θ : Telescope k Γ ps} {B : Term k (Γ.extend ps.length)} {κ : Universe k}
+    {Θ : Telescope k Γ ps} {κs : List (Universe k)}
+    {B : Term k (Γ.extend ps.length)} {κ : Universe k}
     {ψ : ResultOwnership Grade ps.length} {ds : Destructors k (.secondOrder ps ψ :: Γ) ns}
-    (h : Destructors.Positive marks x (.cons (d := d) p q ς Θ B κ ψ ds)) :
+    (h : Destructors.Positive marks x (.cons (d := d) p q ς Θ κs B κ ψ ds)) :
     Θ.Avoids x ∧ Term.Positive marks (x.weakenN ps.length) B ∧
       Destructors.Positive marks (.succ x) ds := by
   cases h with
@@ -184,7 +186,7 @@ parameters in which their type is strictly positive. -/
 def Destructors.Independent {α : Type} : {Γ : Scope} → Nesting α Γ → {ns : List Name} →
     Destructors k Γ ns → Prop
   | _, _, _, .nil => True
-  | _, Λ, _, .cons (ps := ps) _ _ _ _ B _ _ ds =>
+  | _, Λ, _, .cons (ps := ps) _ _ _ _ _ B _ _ ds =>
     (B.nest (fun _ => none) (Nesting.liftN ps.length @Λ) ≠ .plain →
       ∃ ds', ds = Destructors.rename Ren.weaken ds') ∧ ds.Independent (Nesting.lift @Λ)
 

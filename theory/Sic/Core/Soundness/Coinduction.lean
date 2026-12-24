@@ -327,7 +327,6 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
       {t₁ t₂ t : Term 0 Γ} {As : Terms 0 ((Γ.extend decl.varyingParams.length).extend 2)}
         {gs : DestructorBranches 0 Γ} {h' : Nat}
       {A : Term 0 ((Γ.extend decl.varyingParams.length).extend 2)} {κs : Nat → Universe 0}
-        {κΘs : Nat → List (Universe 0)}
       (hent : sig.ValidEntries ι sigT) (h : sigT.HasCodataType D decl T)
       (hI : decl.AsMany qs ls ps)
       (hadm : decl.constraint hI.inst)
@@ -344,24 +343,25 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
       (hΘt : ∀ c : decl.CodataCase hI.inst,
         hI.coindTelescope c as (.succ .zero) ≠ hI.coindTelescope c as .zero →
         ValidEqTelescopeSortsΓ sig ι (hI.coindContext ctx as c.T'.name)
-          (hI.coindTelescope c as (.succ .zero)) (hI.coindTelescope c as (.succ .zero)) (κΘs c.i))
-      (hgs : ∀ b : CoindBranchAt ctx hI as As κΘs,
+          (hI.coindTelescope c as (.succ .zero)) (hI.coindTelescope c as (.succ .zero))
+            (hI.coindSorts c))
+      (hgs : ∀ b : CoindBranchAt ctx hI as As,
         (hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁ =
           (hI.coindResult b.c as .zero).rename b.cb.emb₂ →
         ∃ g, gs.get b.c.i = some ⟨decl.varyingParams.length, 3, b.cb.arity, g⟩)
-      (hgsB : ∀ b : CoindBranchAt ctx hI as As κΘs,
+      (hgsB : ∀ b : CoindBranchAt ctx hI as As,
         (hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁ ≠
           (hI.coindResult b.c as .zero).rename b.cb.emb₂ →
         ∃ g, gs.get b.c.i = some ⟨decl.varyingParams.length, 3, 1 + b.cb.arity, g⟩)
-      (hBt : ∀ b : CoindBranchAt ctx hI as As κΘs, b.c.B.blockName decl.names = none →
+      (hBt : ∀ b : CoindBranchAt ctx hI as As, b.c.B.blockName decl.names = none →
         ValidTermΓ sig ι b.cb.ctx ((hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁)
           (.sort (κs b.c.i)))
-      (hBt₂ : ∀ b : CoindBranchAt ctx hI as As κΘs, b.c.B.blockName decl.names = none →
+      (hBt₂ : ∀ b : CoindBranchAt ctx hI as As, b.c.B.blockName decl.names = none →
         (hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁ ≠
           (hI.coindResult b.c as .zero).rename b.cb.emb₂ →
         ValidTermΓ sig ι b.cb.ctx ((hI.coindResult b.c as .zero).rename b.cb.emb₂)
           (.sort (κs b.c.i)))
-      (hgt : ∀ (b : CoindBranchAt ctx hI as As κΘs)
+      (hgt : ∀ (b : CoindBranchAt ctx hI as As)
           (g : Term 0 (((Γ.extend decl.varyingParams.length).extend 3).extend b.cb.arity)),
         b.c.B.blockName decl.names = none →
         (hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁ =
@@ -370,7 +370,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
         ValidTermΓ sig ι b.cb.ctx (g.rename b.cb.ren)
           (b.cb.obsEq (κs b.c.i) (hI.coindResult b.c as (.succ .zero))
             (hI.coindObservation b.c as (.succ .zero)) (hI.coindObservation b.c as .zero)))
-      (hgtB : ∀ (b : CoindBranchAt ctx hI as As κΘs)
+      (hgtB : ∀ (b : CoindBranchAt ctx hI as As)
           (g : Term 0 (((Γ.extend decl.varyingParams.length).extend 3).extend (1 + b.cb.arity))),
         b.c.B.blockName decl.names = none →
         (hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁ ≠
@@ -382,7 +382,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
           (b.cb.castEq (κs b.c.i) (hI.coindResult b.c as (.succ .zero))
             (hI.coindResult b.c as .zero) (hI.coindObservation b.c as (.succ .zero))
             (hI.coindObservation b.c as .zero)))
-      (hgr : ∀ (b : CoindBranchAt ctx hI as As κΘs) (D' : Name) (j' : Nat)
+      (hgr : ∀ (b : CoindBranchAt ctx hI as As) (D' : Name) (j' : Nat)
           (A'' : Term 0 ((Γ.extend decl.varyingParams.length).extend 2))
           (qsR : List Quality) (lsR : List (Level 0)) (psR : List Grade)
           (asR : InstanceArgs 0
@@ -396,7 +396,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
         ValidTermΓ sig ι b.cb.ctx (g.rename b.cb.ren)
           (b.cb.relAt (Ren.weakenN _) A'' (asR.varying decl.varying)
             (hI.coindObservation b.c as (.succ .zero)) (hI.coindObservation b.c as .zero)))
-      (hgrB : ∀ (b : CoindBranchAt ctx hI as As κΘs) (D' : Name) (j' : Nat)
+      (hgrB : ∀ (b : CoindBranchAt ctx hI as As) (D' : Name) (j' : Nat)
           (A'' : Term 0 ((Γ.extend decl.varyingParams.length).extend 2))
           (qsR : List Quality) (lsR : List (Level 0)) (psR : List Grade)
           (asR : InstanceArgs 0
@@ -649,7 +649,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
                 (hpos.coindTelescope L T'.name qs ls ps (as.boundVarying decl.varying)
                   (.succ .zero))
                 (hpos.coindTelescope L T'.name qs ls ps (as.boundVarying decl.varying) .zero)
-                (κΘs i) cb ∧
+                (hpos.argumentSorts.map (Universe.substLevels L)) cb ∧
               EqSubst sig ι cb.ctx σ₁ σ₂ ∧
               (∀ {e} (u : Var (((Γ.extend decl.varyingParams.length).extend
                 2).extend ps₁.length) e),
@@ -681,12 +681,15 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
             erw [eΘ₁] at hSx
             erw [(tel_closed hpos y x).1] at hSy
             have hSxy := ValidEqTelescopeSorts₀.of_validEqTelescope hSx hSy hΘe
-            have hP := (ValidEqTerm₀.pack hpS hvp hvu (Telescope.packLevel (κΘs i) .zero)
+            have hP := (ValidEqTerm₀.pack hpS hvp hvu
+              (Telescope.packLevel (hpos.argumentSorts.map (Universe.substLevels L)) .zero)
               hSxy).levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
                 (.sort .type (Telescope.packLevel_packLevel _))
-            have hA₁ := ValidEqTerm₀.packArgs hpS hvp hvu (Telescope.packLevel (κΘs i) .zero)
+            have hA₁ := ValidEqTerm₀.packArgs hpS hvp hvu
+              (Telescope.packLevel (hpos.argumentSorts.map (Universe.substLevels L)) .zero)
               hSxy hτ
-            have hA₂ := ValidEqTerm₀.packArgs hpS hvp hvu (Telescope.packLevel (κΘs i) .zero)
+            have hA₂ := ValidEqTerm₀.packArgs hpS hvp hvu
+              (Telescope.packLevel (hpos.argumentSorts.map (Universe.substLevels L)) .zero)
               hSy hτy
             have hP' := (hA₁.conv hP.ofSort).trans hA₂.symm
             rw [← eΘ₁, ← eΘ₂] at hP hP'

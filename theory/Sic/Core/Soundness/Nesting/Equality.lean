@@ -111,8 +111,8 @@ result has no position and for one whose result has a position. -/
 
 theorem NestDesRel.of_plain_head (hd : sig.Distinct) {n : Nat} :
     Reading.PlainHead sig ι (NestDesReads sig ι n) (NestReadsOk n) := by
-  intro s κ κ₁ ⟨hn, hs⟩ m₁ m₂ Γ d ns ps p q ς Θ B ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ hν₂ hΘ hΘ₁ hΘ₂ hκ hB
-    hB₁ hB₂ hds
+  intro s κ κ₁ ⟨hn, hs⟩ m₁ m₂ Γ d ns ps p q ς Θ κs B ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ hν₂ hΘ hΘ₁ hΘ₂ hκ
+    hB hB₁ hB₂ hds
   subst hs
   unfold NestDesReads at hds ⊢
   intro hm₁ hm₂ hι₁ hι₂
@@ -207,6 +207,7 @@ scope, `τ₁` and `τ₂`, with the destructors after it, which do not depend o
 theorem NestDesRel.of_positioned_head (hd : sig.Distinct) {n : Nat} {κ : Universe 0}
     (hn : κ.level.closedValue ≤ n) {m₁ m₂ : Name → Option NestLeaf} {Γ : Scope} {d : Name}
     {ns : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope 0 Γ ps}
+    {κs : List (Universe 0)}
     {B : Term 0 (Γ.extend ps.length)} {κ₁ : Universe 0} {ψ : ResultOwnership Grade ps.length}
     {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {ν₁ ν₂ : Nesting NestLeaf Γ}
     {θ₁ θ₂ θ₁' θ₂' : Subst 0 [] Γ} {τ₁ τ₂ : Nest NestLeaf}
@@ -229,9 +230,9 @@ theorem NestDesRel.of_positioned_head (hd : sig.Distinct) {n : Nat} {κ : Univer
         (Nesting.lift (e := .secondOrder ps ψ) @ν₂) ds (Subst.snoc (e := .secondOrder ps ψ) θ₂' f₂)
         S) :
     ∃ S, NestDesRel sig ι n (fun m _ => levelRel sig ι m) κ.quality m₁ @ν₁
-        (.cons (d := d) p q ς Θ B κ₁ ψ ds) @θ₁' S ∧
+        (.cons (d := d) p q ς Θ κs B κ₁ ψ ds) @θ₁' S ∧
       NestDesRel sig ι n (fun m _ => levelRel sig ι m) κ.quality m₂ @ν₂
-        (.cons (d := d) p q ς Θ B κ₁ ψ ds) @θ₂' S := by
+        (.cons (d := d) p q ς Θ κs B κ₁ ψ ds) @θ₂' S := by
   have ih := levelRel_isPer_lt (ι := ι) hd n
   obtain ⟨SΘ, hT₁, hT₂⟩ := hΘ.telRel hd
   have hT := TelRel.eqSubst_iff_plain hd hT₁
@@ -254,7 +255,7 @@ theorem NestDesRel.of_positioned_head (hd : sig.Distinct) {n : Nat} {κ : Univer
 
 theorem NestDesRel.of_nested_head (hd : sig.Distinct) {n : Nat} :
     Reading.NestedHead sig ι (NestReads sig ι n) (NestDesReads sig ι n) (NestReadsOk n) := by
-  intro s κ ⟨hn, hs⟩ m₁ m₂ Γ d ns ps p q ς Θ B κ₁ ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ hν₂ hΘ hΘ₁
+  intro s κ ⟨hn, hs⟩ m₁ m₂ Γ d ns ps p q ς Θ κs B κ₁ ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ hν₂ hΘ hΘ₁
     hΘ₂ hκ hB hq hds
   subst hs
   unfold NestDesReads at hds ⊢

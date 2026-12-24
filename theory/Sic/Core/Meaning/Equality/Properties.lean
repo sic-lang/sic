@@ -1277,16 +1277,16 @@ theorem TelRel.nested_inv {s : Quality} {rs : Nat → Nest NestLeaf} {q : Grade}
 section Destructors
 
 variable {s : Quality} {rs : Nat → Nest NestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
-  {ps : List Parameter} {p q ς : Grade} {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)}
-  {κ : Universe 0} {ψ : ResultOwnership Grade ps.length}
+  {ps : List Parameter} {p q ς : Grade} {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)}
+  {B : Term 0 (Γ.extend ps.length)} {κ : Universe 0} {ψ : ResultOwnership Grade ps.length}
   {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ} {S : ObsRel}
 
 /-- Destructors whose first one has no position are in a sort by `(ty_d̄|)`. -/
 @[elab_as_elim]
 theorem DesRel.cons_inv
-    {motive : (S : ObsRel) → DesRel sig ι n below s rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ S →
+    {motive : (S : ObsRel) → DesRel sig ι n below s rs (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ S →
       Prop}
-    (h : DesRel sig ι n below s rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ S) (hrs : rs 0 = .plain)
+    (h : DesRel sig ι n below s rs (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ S) (hrs : rs 0 = .plain)
     (cons : ∀ SΘ hΘ F hB hF hκ hBresp G hG hresp hκB,
       motive _ (.cons (SΘ := SΘ) hΘ F hB hF hκ hBresp G hG hresp hrs hκB)) :
     motive S h := by
@@ -1297,9 +1297,9 @@ theorem DesRel.cons_inv
 /-- Destructors whose first one is recursive are in a sort by `(ty_d̄rec)`. -/
 @[elab_as_elim]
 theorem DesRel.recursive_inv
-    {motive : (S : ObsRel) → DesRel sig ι n below s rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ S →
+    {motive : (S : ObsRel) → DesRel sig ι n below s rs (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ S →
       Prop}
-    (h : DesRel sig ι n below s rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ S)
+    (h : DesRel sig ι n below s rs (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ S)
     (hrs : ∃ Y, rs 0 = .direct Y)
     (recursive : ∀ (Y : NestLeaf) (hrs : rs 0 = .direct Y) SΘ hΘ F hF hBresp G hG,
       motive _ (.recursive (SΘ := SΘ) hrs hΘ F hF hBresp G hG)) :
@@ -1312,9 +1312,9 @@ theorem DesRel.recursive_inv
 /-- Destructors whose first one is nested are in a sort by the clause of the nested destructors. -/
 @[elab_as_elim]
 theorem DesRel.nested_inv
-    {motive : (S : ObsRel) → DesRel sig ι n below s rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ S →
+    {motive : (S : ObsRel) → DesRel sig ι n below s rs (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ S →
       Prop}
-    (h : DesRel sig ι n below s rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ S)
+    (h : DesRel sig ι n below s rs (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ S)
     (hrs : ∃ νs, rs 0 = .inst νs)
     (nested : ∀ (νs : List (Nest NestLeaf)) (hrs : rs 0 = .inst νs) SΘ hΘ F hF hBresp G hG,
       motive _ (.nested (SΘ := SΘ) hrs hΘ F hF hBresp G hG)) :
@@ -1331,8 +1331,8 @@ variable {mark : Name → Option NestLeaf} {ν : Nesting NestLeaf Γ}
 @[elab_as_elim]
 theorem NestDesRel.cons_inv
     {motive : (S : ObsRel) →
-      NestDesRel sig ι n below s mark @ν (.cons (d := d) p q ς Θ B κ ψ ds) @θ S → Prop}
-    (h : NestDesRel sig ι n below s mark @ν (.cons (d := d) p q ς Θ B κ ψ ds) @θ S)
+      NestDesRel sig ι n below s mark @ν (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ S → Prop}
+    (h : NestDesRel sig ι n below s mark @ν (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ S)
     (hν : B.nest mark (Nesting.liftN ps.length @ν) = .plain)
     (cons : ∀ SΘ hΘ F hF hκ hBresp G hG hresp hκB,
       motive _ (.cons (SΘ := SΘ) hν hΘ F hF hκ hBresp G hG hresp hκB)) :
@@ -1346,8 +1346,8 @@ theorem NestDesRel.cons_inv
 @[elab_as_elim]
 theorem NestDesRel.nested_inv
     {motive : (S : ObsRel) →
-      NestDesRel sig ι n below s mark @ν (.cons (d := d) p q ς Θ B κ ψ ds) @θ S → Prop}
-    (h : NestDesRel sig ι n below s mark @ν (.cons (d := d) p q ς Θ B κ ψ ds) @θ S)
+      NestDesRel sig ι n below s mark @ν (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ S → Prop}
+    (h : NestDesRel sig ι n below s mark @ν (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ S)
     (hν : B.nest mark (Nesting.liftN ps.length @ν) ≠ .plain)
     (nested : ∀ SΘ hΘ F hF hκ hBresp G hG hκB,
       motive _ (.nested (SΘ := SΘ) hν hΘ F hF hκ hBresp G hG hκB)) :

@@ -184,7 +184,8 @@ def Var.eta {Γ : Scope} {e : Scope.Entry} (x : Var Γ e) : Term k (Γ.extend e.
   .var (x.weakenN e.params.length) (Args.bound e.params)
 
 /-- `x̄_Δ`: the parameters `Δ` themselves, as the arguments of an instance in their own scope, each
-one an abstraction over its telescope. -/
+one an abstraction over its telescope.
+RFC: `\mathsf{args}_\Delta` -/
 def InstanceArgs.identity : (Δ : Scope) → InstanceArgs k Δ Δ
   | [] => .nil
   | _ :: Δ => .snoc ((InstanceArgs.identity Δ).rename Ren.weaken) (Var.eta .zero)
@@ -215,14 +216,14 @@ before it, and the result under its arguments. -/
 def Destructors.rename {Γ Δ : Scope} (α : Ren Γ Δ) :
     {ns : List Name} → Destructors k Δ ns → Destructors k Γ ns
   | _, .nil => .nil
-  | _, .cons p q ς Θ B κ ψ ds =>
-    .cons p q ς (Θ.rename α) (B.rename (Ren.liftN _ α)) κ ψ (ds.rename (Ren.lift α))
+  | _, .cons p q ς Θ κs B κ ψ ds =>
+    .cons p q ς (Θ.rename α) κs (B.rename (Ren.liftN _ α)) κ ψ (ds.rename (Ren.lift α))
 
 theorem Destructors.recursion_rename {Γ Δ : Scope} (names : List Name) :
     {ns : List Name} → (α : Ren Γ Δ) → (ds : Destructors k Δ ns) →
       (ds.rename α).recursion names = ds.recursion names
   | _, _, .nil => rfl
-  | _, α, .cons _ _ _ _ B _ _ ds => by
+  | _, α, .cons _ _ _ _ _ B _ _ ds => by
     rw [Destructors.rename, Destructors.recursion, Destructors.recursion, Term.blockName_rename,
       Destructors.recursion_rename names (Ren.lift α) ds]
 
@@ -230,7 +231,7 @@ theorem Destructors.grade_rename {Γ Δ : Scope} (d : Name) :
     {ns : List Name} → (α : Ren Γ Δ) → (ds : Destructors k Δ ns) →
       (ds.rename α).grade d = ds.grade d
   | _, _, .nil => rfl
-  | _, α, .cons _ _ _ _ _ _ _ ds => by
+  | _, α, .cons _ _ _ _ _ _ _ _ ds => by
     rw [Destructors.rename, Destructors.grade, Destructors.grade,
       Destructors.grade_rename d (Ren.lift α) ds]
 
@@ -238,7 +239,7 @@ theorem Destructors.resultSort_rename {Γ Δ : Scope} (d : Name) :
     {ns : List Name} → (α : Ren Γ Δ) → (ds : Destructors k Δ ns) →
       (ds.rename α).resultSort d = ds.resultSort d
   | _, _, .nil => rfl
-  | _, α, .cons _ _ _ _ _ _ _ ds => by
+  | _, α, .cons _ _ _ _ _ _ _ _ ds => by
     rw [Destructors.rename, Destructors.resultSort, Destructors.resultSort,
       Destructors.resultSort_rename d (Ren.lift α) ds]
 
@@ -749,16 +750,25 @@ def Context.size {k : Nat} : {Γ : Scope} → Context k Γ → Nat
   | _, .secondOrder (ps := ps) ctx _ _ _ => ctx.size + ps.length + 1
 
 /-- `κ[T]`: the sort of the type declaration at the instance `I` of the sort and grade variables and
-the levels `ls`. -/
+the levels `ls`.
+RFC: `\mathsf{inst}_T` -/
 def TypeDeclaration.sortAt (decl : TypeDeclaration) (I : Instance decl.sorts decl.grades)
     (ls : Fin decl.levels → Level k) : Universe k :=
   (decl.sort I).substLevels ls
 
 /-- `Θ_c[T]`: the fields of the constructor `c` at the instance `I` of the sort and grade variables,
-the levels `ls` and the arguments `ā` of the parameters, in the scope `Γ` of the arguments. -/
+the levels `ls` and the arguments `ā` of the parameters, in the scope `Γ` of the arguments.
+RFC: `\mathsf{inst}_T` -/
 def Constructor.fieldsAt {j g k' : Nat} {Γ Δ : Scope} (c : Constructor j g k' Δ) (I : Instance j g)
     (ls : Fin k' → Level k) (as : InstanceArgs k Γ Δ) : Telescope k Γ (c.params I) :=
   ((c.fields I).substLevels ls).subst as.toSubst
+
+/-- `κ̄_c[T]`: the sorts of the fields of the constructor `c` at the instance `I` of the sort and
+grade variables and the levels `ls`.
+RFC: `\mathsf{inst}_T` -/
+def Constructor.sortsAt {j g k' : Nat} {Δ : Scope} (c : Constructor j g k' Δ) (I : Instance j g)
+    (ls : Fin k' → Level k) : List (Universe k) :=
+  (c.fieldSorts I).map (Universe.substLevels ls)
 
 /-- `Δ_nu[ā_u]`: the parameters that vary of the type declaration `decl` at the instance `I` of the
 sort and grade variables, the levels `ls` and the uniform arguments of `ā`, the telescope over which
@@ -853,8 +863,9 @@ RFC: `\mathsf{inst}_l.\bar d` -/
 def Destructors.substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') :
     {ns : List Name} → Destructors k Γ ns → Destructors k' Γ ns
   | _, .nil => .nil
-  | _, .cons p q ς Θ B κ ψ ds =>
-    .cons p q ς (Θ.substLevels ls') (B.substLevels ls') (κ.substLevels ls') ψ (ds.substLevels ls')
+  | _, .cons p q ς Θ κs B κ ψ ds =>
+    .cons p q ς (Θ.substLevels ls') (κs.map (Universe.substLevels ls')) (B.substLevels ls')
+      (κ.substLevels ls') ψ (ds.substLevels ls')
 
 /-- A closed term in the scope `Γ`, which it does not use. -/
 def Term.weakenClosed {Γ : Scope} (t : Term k []) : Term k Γ := t.rename fun x => by cases x
@@ -1023,7 +1034,7 @@ theorem Term.rename_id {Γ : Scope} (t : Term k Γ) : t.rename (fun x => x) = t 
 theorem Destructors.rename_id_of : {Γ : Scope} → {ns : List Name} → {α : Ren Γ Γ} →
     (∀ {a} (x : Var Γ a), α x = x) → (ds : Destructors k Γ ns) → ds.rename α = ds
   | _, _, _, _, .nil => rfl
-  | _, _, _, h, .cons p q ς Θ B _ ψ ds => by
+  | _, _, _, h, .cons p q ς Θ _ B _ ψ ds => by
     rw [Destructors.rename, Telescope.rename_id_of h Θ, Term.rename_id_of (Ren.liftN_id_of _ h) B,
       Destructors.rename_id_of (Ren.lift_id_of h) ds]
 

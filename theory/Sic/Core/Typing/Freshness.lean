@@ -159,10 +159,10 @@ theorem HasInstanceArgs.nest_eq_plain {Γ Δ : Scope} {ctx : Context k Γ}
   rwa [InstanceArgs.subst_id_of fun _ => rfl] at h'
 
 theorem Destructors.Plain.cons {Γ : Scope} {ns : List Name} {names : List Name} {d : Name}
-    {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ ps}
+    {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ ps} {κs : List (Universe k)}
     {B : Term k (Γ.extend ps.length)} {κ : Universe k} {ψ : ResultOwnership Grade ps.length}
     {ds : Destructors k (.secondOrder ps ψ :: Γ) ns} (hB : B.blockNest names = .plain)
-    (hds : ds.Plain names) : (Destructors.cons (d := d) p q ς Θ B κ ψ ds).Plain names :=
+    (hds : ds.Plain names) : (Destructors.cons (d := d) p q ς Θ κs B κ ψ ds).Plain names :=
   fun ν hν => by
     rcases List.mem_cons.1 hν with rfl | hν
     · exact hB
@@ -243,7 +243,7 @@ theorem WfDestructors.plain_of_fresh {decl : TypeDeclaration} {ι : Instance dec
       Destructors.Plain.cons (hinst _ hD hfresh (hu has)
         (hbs.nest_eq_plain _ (hm hN) fun _ _ => rfl)) ((hds_ih hN hfresh has).rename _)
   case wfDestructors_nestedBlock =>
-    refine fun {_ decl _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _} _ _ hA₀ _ _ _ _ _ _ _ _ hds_ih =>
+    refine fun {_ decl _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _} _ _ hA₀ _ _ _ _ _ _ _ _ hds_ih =>
       fun {_} hN hfresh has => Destructors.Plain.cons
         (hA₀.nest_subst_eq_plain _ (hm hN) fun x _ w us hus => ?_)
         ((hds_ih hN hfresh has).rename _)

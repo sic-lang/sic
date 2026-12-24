@@ -196,7 +196,7 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
   | _, _, .nil, _, _, _, _, _, _, _, h, _, _, _, _, _ => by
     cases h
     trivial
-  | _, _, .cons (d := d) (ps := ps) p q ς Θ B _ ψ ds, rs, _, θ, θ', hm, D, S, h,
+  | _, _, .cons (d := d) (ps := ps) p q ς Θ _ B _ ψ ds, rs, _, θ, θ', hm, D, S, h,
       H, o, a, hv, hr => by
     have ihm := levelRel_isPer_lt (ι := ι) hd κ.level.closedValue
     rw [Destructors.substLevels] at hm
@@ -257,7 +257,7 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
       have hnd : ∀ D', rs 0 ≠ .direct D' := fun D' h => nomatch hr0.symm.trans h
       cases h with
       | recursive _ hrs | nested _ hrs => simp [hr0, Nest.map] at hrs
-      | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ RΘ i hi hΘ hRΘ F R hB hF hR G hG _ =>
+      | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ RΘ i hi hΘ hRΘ F R hB hF hR G hG _ =>
         have hSp := TelRel.isPer hd ihm (fun _ => .plain) hΘ
         have hT := TelRel.eqSubst_iff_plain hd hΘ
         have hA : AbstractionRel SΘ F (o d ps) (o d ps) := fun ts us hts => by
@@ -385,7 +385,7 @@ theorem RunDesRel.of_positions (hd : sig.Distinct) {n : Nat} {D : Name} {o : Obs
   | _, _, .nil, _, _, _, h, _, _ => by
     cases h
     trivial
-  | _, _, .cons (d := d) (ps := ps) p q ς Θ B _ ψ ds, rs, θ, _, h, hv, hr => by
+  | _, _, .cons (d := d) (ps := ps) p q ς Θ _ B _ ψ ds, rs, θ, _, h, hv, hr => by
     have ihm := levelRel_isPer_lt (ι := ι) hd n
     have hds := fun {G : RunObsRel} (h : RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D
           (fun i => rs (i + 1)) ds (Subst.snoc (e := .secondOrder ps ψ) θ (o d ps)) G) =>
@@ -442,7 +442,7 @@ theorem RunNestDesRel.of_positions (hd : sig.Distinct) {n : Nat} {D : Name}
   | _, _, .nil, _, _, _, h, _, _ => by
     cases h
     trivial
-  | _, _, .cons (d := d) (ps := ps) p q ς Θ B _ ψ ds, ν, θ, _, h, hv, hr => by
+  | _, _, .cons (d := d) (ps := ps) p q ς Θ _ B _ ψ ds, ν, θ, _, h, hv, hr => by
     have ihm := levelRel_isPer_lt (ι := ι) hd n
     have hds := fun {G : RunObsRel} (h : RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D
         mark (Nesting.lift @ν) ds (Subst.snoc (e := .secondOrder ps ψ) θ (o d ps)) G) =>

@@ -552,7 +552,8 @@ def Term.varyingTerms {k : Nat} {Γ : Scope} (n : Nat) : Term k Γ → Terms k �
 
 /-- The context of a scope that ends with `n` variables, split into the context `Γ_u` of the scope
 before them and the telescope of these variables, each used with the grade `0` by the types after
-it. -/
+it.
+RFC: `\mathsf{telescope}_\Delta` -/
 def Context.split {k : Nat} : {Δ : Scope} → (n : Nat) → Context k (Δ.extend n) →
     Context k Δ × Telescope k Δ (List.replicate n ⟨.zero, .zero⟩)
   | _, 0, ctx => (ctx, .nil)
@@ -632,9 +633,10 @@ structure ConstantDeclaration where
   /-- The sort `κ` of the type, for each instance. -/
   sort : Instance sorts grades → Universe levels
 
-/-- `c : Θ`, a constructor of a data type, over `j` sort variables, `g` grade variables and `k`
+/-- `c : Θ : κ̄`, a constructor of a data type, over `j` sort variables, `g` grade variables and `k`
 level variables, whose fields `Θ` are a telescope in the scope `Δ` of the parameters of the
-declaration, for each instance, since their grades may be grade variables. -/
+declaration, for each instance, since their grades may be grade variables, with the sorts `κ̄` of
+their types. -/
 structure Constructor (j g k : Nat) (Δ : Scope) where
   /-- The name `c`. -/
   name : Name
@@ -642,67 +644,74 @@ structure Constructor (j g k : Nat) (Δ : Scope) where
   params : Instance j g → List Parameter
   /-- The fields `Θ`, for each instance. -/
   fields : (I : Instance j g) → Telescope k Δ (params I)
+  /-- The sorts `κ̄` of the types of the fields, one for each field, for each instance, which the
+  sort of the block only bounds. -/
+  fieldSorts : Instance j g → List (Universe k)
 
-/-- `D ⊕ Π ≔ c₁ : Θ₁ | … | cₙ : Θₙ`, a data type of a declaration. -/
+/-- `D ⊕ Π ≔ c₁ : Θ₁ : κ̄₁ | … | cₙ : Θₙ : κ̄ₙ`, a data type of a declaration. -/
 structure DataType (j g k : Nat) (Δ : Scope) where
   /-- The name `D`. -/
   name : Name
   /-- The parameters `Π` in which the type is strictly positive, by their positions in `Δ`, the
   first parameter at `0`. -/
   positive : Nat → Bool
-  /-- The constructors `c₁ : Θ₁, …, cₙ : Θₙ`. -/
+  /-- The constructors `c₁ : Θ₁ : κ̄₁, …, cₙ : Θₙ : κ̄ₙ`. -/
   constructors : List (Constructor j g k Δ)
 
 /--
-`d₁ : (Θ₁ ⊢ B₁ : κ_B₁ ◀ ψ₁) ▶ p₁; q₁ ◀ ς₁ | … | dₙ : (Θₙ ⊢ Bₙ : κ_Bₙ ◀ ψₙ) ▶ pₙ; qₙ ◀ ςₙ`: the
+`d₁ : (Θ₁ : κ̄₁ ⊢ B₁ : κ_B₁ ◀ ψ₁) ▶ p₁; q₁ ◀ ς₁ | … | dₙ : (Θₙ : κ̄ₙ ⊢ Bₙ : κ_Bₙ ◀ ψₙ) ▶ …`: the
 destructors of a codata type, in the scope `Γ`, whose names are `ns`, in order.
-The destructor `d : (Θ ⊢ B : κ_B ◀ ψ) ▶ p; q ◀ ς` has the telescope `Θ` of its arguments and its
-result type `B`, in the scope extended by them, and the sort `κ_B` of its result type, so that the
-reduction reads whether its result is a proposition; its result has the ownership `ψ`, is used with
-the grade `p`, the destructor is used with the grade `q` by the types of the destructors after it,
-in whose scope it is a second-order variable `d : (Θ ⊢ B ◀ ψ)`, and requires the ownership `ς` of
-the value that it observes.
+The destructor `d : (Θ : κ̄ ⊢ B : κ_B ◀ ψ) ▶ p; q ◀ ς` has the telescope `Θ` of its arguments, the
+sorts `κ̄` of their types, one for each argument, and its result type `B`, in the scope extended by
+the arguments, and the sort `κ_B` of its result type, so that the reduction reads whether its result
+is a proposition; its result has the ownership `ψ`, is used with the grade `p`, the destructor is
+used with the grade `q` by the types of the destructors after it, in whose scope it is a
+second-order variable `d : (Θ ⊢ B ◀ ψ)`, and requires the ownership `ς` of the value that it
+observes.
 -/
 inductive Destructors (k : Nat) : Scope → List Name → Type where
   /-- No destructor. -/
   | nil {Γ : Scope} : Destructors k Γ []
-  /-- `d : (Θ ⊢ B : κ_B ◀ ψ) ▶ p; q ◀ ς`, followed by the destructors after it. -/
+  /-- `d : (Θ : κ̄ ⊢ B : κ_B ◀ ψ) ▶ p; q ◀ ς`, followed by the destructors after it. -/
   | cons {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} (p q ς : Grade)
-      (Θ : Telescope k Γ ps) (B : Term k (Γ.extend ps.length)) (κ : Universe k)
-      (ψ : ResultOwnership Grade ps.length) (ds : Destructors k (.secondOrder ps ψ :: Γ) ns) :
+      (Θ : Telescope k Γ ps) (κs : List (Universe k)) (B : Term k (Γ.extend ps.length))
+      (κ : Universe k) (ψ : ResultOwnership Grade ps.length)
+      (ds : Destructors k (.secondOrder ps ψ :: Γ) ns) :
       Destructors k Γ (d :: ns)
 
 /--
-`d̄ = (d̄₁ | d : (Θ ⊢ B : κ_B ◀ ψ) ▶ p; q ◀ ς | d̄₂)`: a position of the destructor `d` in the
+`d̄ = (d̄₁ | d : (Θ : κ̄ ⊢ B : κ_B ◀ ψ) ▶ p; q ◀ ς | d̄₂)`: a position of the destructor `d` in the
 destructors `d̄` of the scope `Γ`, as the rules of the observations decompose them, whose telescope
 `Θ` and result `B` are in the scope `Ξ`, the scope `Γ` extended by the destructors `d̄₁` before it,
-as second-order variables, and whose sort `κ_B` is `Destructors.Pos.sort`.
+as second-order variables, and whose sorts `κ̄` and `κ_B` are `Destructors.Pos.argumentSorts` and
+`Destructors.Pos.sort`.
 The position is a datum rather than a proposition, as a variable is, so that the substitution of the
 destructors before it is defined on it.
 -/
 inductive Destructors.Pos {k : Nat} (d : Name) (p q ς : Grade) {ps : List Parameter} :
     {Γ : Scope} → {ns : List Name} → Destructors k Γ ns → (Ξ : Scope) → Telescope k Ξ ps →
       Term k (Ξ.extend ps.length) → ResultOwnership Grade ps.length → Type where
-  /-- `d̄ = (d : (Θ ⊢ B : κ_B ◀ ψ) ▶ p; q ◀ ς | d̄₂)`: the first destructor. -/
-  | here {Γ : Scope} {ns : List Name} {Θ : Telescope k Γ ps} {B : Term k (Γ.extend ps.length)}
-      {κ : Universe k} {ψ : ResultOwnership Grade ps.length}
+  /-- `d̄ = (d : (Θ : κ̄ ⊢ B : κ_B ◀ ψ) ▶ p; q ◀ ς | d̄₂)`: the first destructor. -/
+  | here {Γ : Scope} {ns : List Name} {Θ : Telescope k Γ ps} {κs : List (Universe k)}
+      {B : Term k (Γ.extend ps.length)} {κ : Universe k} {ψ : ResultOwnership Grade ps.length}
       {ds : Destructors k (.secondOrder ps ψ :: Γ) ns} :
-      Destructors.Pos d p q ς (.cons (d := d) p q ς Θ B κ ψ ds) Γ Θ B ψ
-  /-- `d̄ = (d' : (Θ' ⊢ B' : κ_B' ◀ ψ') ▶ p'; q' ◀ ς' | d̄')`, where `d` is in `d̄'`. -/
+      Destructors.Pos d p q ς (.cons (d := d) p q ς Θ κs B κ ψ ds) Γ Θ B ψ
+  /-- `d̄ = (d' : (Θ' : κ̄' ⊢ B' : κ_B' ◀ ψ') ▶ p'; q' ◀ ς' | d̄')`, where `d` is in `d̄'`. -/
   | there {Γ : Scope} {d' : Name} {ns : List Name} {ps' : List Parameter} {p' q' ς' : Grade}
-      {Θ' : Telescope k Γ ps'} {B' : Term k (Γ.extend ps'.length)} {κ' : Universe k}
-      {ψ' : ResultOwnership Grade ps'.length}
+      {Θ' : Telescope k Γ ps'} {κs' : List (Universe k)} {B' : Term k (Γ.extend ps'.length)}
+      {κ' : Universe k} {ψ' : ResultOwnership Grade ps'.length}
       {ds : Destructors k (.secondOrder ps' ψ' :: Γ) ns} {Ξ : Scope} {Θ : Telescope k Ξ ps}
       {B : Term k (Ξ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
       (h : Destructors.Pos d p q ς ds Ξ Θ B ψ) :
-      Destructors.Pos d p q ς (.cons (d := d') p' q' ς' Θ' B' κ' ψ' ds) Ξ Θ B ψ
+      Destructors.Pos d p q ς (.cons (d := d') p' q' ς' Θ' κs' B' κ' ψ' ds) Ξ Θ B ψ
 
 /-- The types of the block whose names are `names` that the results of the destructors are instances
-of, in order: `some D` for a recursive destructor of the type `D`, `none` for the others. -/
+of, in order: `some D` for a recursive destructor of the type `D`, `none` for the others.
+RFC: `\mathsf{recursive}_{\bar d}` -/
 def Destructors.recursion {k : Nat} (names : List Name) :
     {Γ : Scope} → {ns : List Name} → Destructors k Γ ns → List (Option Name)
   | _, _, .nil => []
-  | _, _, .cons _ _ _ _ B _ _ ds => B.blockName names :: ds.recursion names
+  | _, _, .cons _ _ _ _ _ B _ _ ds => B.blockName names :: ds.recursion names
 
 /-- The type `D` of the block whose names are `names` of the recursive destructor at each position
 of the destructors `d̄`, the first one at `0`, and none at the other positions. -/
@@ -724,7 +733,8 @@ structure CodataType (j g k : Nat) (Δ : Scope) where
   body : Instance j g → Destructors k Δ destructors
 
 /-- The types of a type declaration: a block of data types, or a block of codata types, so that a
-block is homogeneous. -/
+block is homogeneous.
+RFC: `\mathsf{syntax}_{\mathcal{D}}` -/
 inductive TypeDeclaration.Body (j g k : Nat) (Δ : Scope) where
   /-- The data types `D₁ ≔ …; …; Dₙ ≔ …` of a block of data types. -/
   | data (types : List (DataType j g k Δ))
@@ -751,7 +761,8 @@ structure TypeDeclaration where
   /-- The scope of the uniform parameters `Δ_u`. -/
   uniformScope : Scope
   /-- The number of the parameters `Δ_nu` that vary, the last ones of `Δ`, which are variables, so
-  that the scope of `Δ` is that of `Δ_u` extended by as many variables. -/
+  that the scope of `Δ` is that of `Δ_u` extended by as many variables.
+  RFC: `\mathsf{syntax}_{\Delta_{\mathsf{nu}}}` -/
   varying : Nat
   /-- The parameters `Δ`, for each instance. -/
   params : Instance sorts grades → Context levels (uniformScope.extend varying)
@@ -808,6 +819,7 @@ position `j` of the block.
 RFC: `\mathsf{rec}`
 RFC: `\mathsf{rec}_\equiv`
 RFC: `\iota`
+RFC: `\eta_c`
 RFC: `\mathsf{rec}_{▶}`
 RFC: `\mathsf{rec}_{◀}` -/
 structure TypeDeclaration.DataCase (decl : TypeDeclaration) where
@@ -837,7 +849,9 @@ substitution of the terms.
 RFC: `\mathsf{coind}`
 RFC: `\mathsf{corec}`
 RFC: `\mathsf{corec}_\equiv`
-RFC: `\beta` -/
+RFC: `\beta`
+RFC: `\mathsf{corec}_{▶}`
+RFC: `\mathsf{corec}_{◀}` -/
 structure TypeDeclaration.CodataCase (decl : TypeDeclaration) (I : Instance decl.sorts decl.grades)
     where
   /-- The position `i` of the case among the cases of the block. -/
@@ -1163,7 +1177,8 @@ def Entry.fieldParams (D c : Name) (qs : List Quality) (ps : List Grade) :
 
 /-- The parameters, grade `p` and requirement `r`, of the fields of the constructor `c` of the
 declared type `D` at the instance of the qualities `qs` and of the grades `ps`, in the last entry of
-the signature that declares them, which the erasure of a constructor reads. -/
+the signature that declares them, which the erasure of a constructor reads.
+RFC: `\mathsf{parameters}_c` -/
 def Signature.fieldParams (sig : Signature) (D c : Name) (qs : List Quality) (ps : List Grade) :
     Option (List Parameter) :=
   sig.findSome? (Entry.fieldParams D c qs ps)
@@ -1173,7 +1188,7 @@ ownership that it requires of the value that it observes, when the destructors h
 def Destructors.arguments {k : Nat} : {Γ : Scope} → {ns : List Name} → Destructors k Γ ns → Name →
     Option (Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade)
   | _, [], .nil, _ => none
-  | _, d' :: _, .cons (ps := ps) _ _ ς _ _ _ ψ ds, d =>
+  | _, d' :: _, .cons (ps := ps) _ _ ς _ _ _ _ ψ ds, d =>
     if d' = d then some ⟨ps, ψ, ς⟩ else ds.arguments d
 
 /-- The parameters, grade `p` and requirement `r`, of the arguments of the destructor `d` of the
@@ -1191,7 +1206,8 @@ def Entry.argumentParams (D d : Name) (qs : List Quality) (ps : List Grade) :
 /-- The parameters, grade `p` and requirement `r`, of the arguments of the destructor `d` of the
 declared type `D` at the instance of the qualities `qs` and of the grades `ps`, the ownership `ψ` of
 its result and the ownership `ς` that it requires of the value that it observes, in the last entry
-of the signature that declares them, which the erasure of an observation reads. -/
+of the signature that declares them, which the erasure of an observation reads.
+RFC: `\mathsf{parameters}_d` -/
 def Signature.argumentParams (sig : Signature) (D d : Name) (qs : List Quality) (ps : List Grade) :
     Option (Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade) :=
   sig.findSome? (Entry.argumentParams D d qs ps)
@@ -1200,21 +1216,21 @@ def Signature.argumentParams (sig : Signature) (D d : Name) (qs : List Quality) 
 def Destructors.grade {k : Nat} : {Γ : Scope} → {ns : List Name} → Destructors k Γ ns → Name →
     Option Grade
   | _, [], .nil, _ => none
-  | _, d' :: _, .cons p _ _ _ _ _ _ ds, d => if d' = d then some p else ds.grade d
+  | _, d' :: _, .cons p _ _ _ _ _ _ _ ds, d => if d' = d then some p else ds.grade d
 
 /-- The sort `κ_B` that the destructor `d` records for its result, when the destructors have `d`,
 which the reduction of an observation reads. -/
 def Destructors.resultSort {k : Nat} : {Γ : Scope} → {ns : List Name} →
     Destructors k Γ ns → Name → Option (Universe k)
   | _, [], .nil, _ => none
-  | _, d' :: _, .cons _ _ _ _ _ κ _ ds, d => if d' = d then some κ else ds.resultSort d
+  | _, d' :: _, .cons _ _ _ _ _ _ κ _ ds, d => if d' = d then some κ else ds.resultSort d
 
 /-- The constant `χ₀` of the ownership of the result of the destructor `d`, when the destructors
 have `d` and the ownership has one. -/
 def Destructors.resultConstant {k : Nat} : {Γ : Scope} → {ns : List Name} →
     Destructors k Γ ns → Name → Option Grade
   | _, [], .nil, _ => none
-  | _, d' :: _, .cons _ _ _ _ _ _ ψ ds, d => if d' = d then ψ.constant else ds.resultConstant d
+  | _, d' :: _, .cons _ _ _ _ _ _ _ ψ ds, d => if d' = d then ψ.constant else ds.resultConstant d
 
 /-- The grades `p` of the destructors of the cases of the block of the declared type `D`, in the
 order of the declaration, at the instance of the qualities `qs` and of the grades `ps`, when the
@@ -1229,7 +1245,8 @@ def Entry.destructorGrades (D : Name) (qs : List Quality) (ps : List Grade) :
 
 /-- The grades `p` of the destructors of the cases of the block of the declared type `D`, in the
 order of the declaration, at the instance of the qualities `qs` and of the grades `ps`, in the last
-entry of the signature that declares them, which the erasure of a corecursor reads. -/
+entry of the signature that declares them, which the erasure of a corecursor reads.
+RFC: `\mathsf{grades}_{\bar g}` -/
 def Signature.destructorGrades (sig : Signature) (D : Name) (qs : List Quality) (ps : List Grade) :
     Option (List Grade) :=
   sig.findSome? (Entry.destructorGrades D qs ps)
@@ -1255,7 +1272,8 @@ def Entry.constructorCase (D c : Name) : Entry → Option Nat :=
 /-- The case `i` of the constructor `c` of the data type `D` in its block, in the order of the
 declaration, which is that of the branches of a recursor, in the last entry of the signature that
 declares them, which the erasure of a constructor reads; the cases are counted from `0`, as the
-indices of the lists, while the RFC counts them from `1`. -/
+indices of the lists, while the RFC counts them from `1`.
+RFC: `\mathsf{case}_c` -/
 def Signature.constructorCase (sig : Signature) (D c : Name) : Option Nat :=
   sig.findSome? (Entry.constructorCase D c)
 
@@ -1287,7 +1305,8 @@ def Entry.caseFieldParams (D : Name) (qs : List Quality) (ps : List Grade) :
 data type `D`, at the instance of the qualities `qs` and of the grades `ps`, in the order of the
 declaration, which is that of the branches of a recursor, in the last entry of the signature that
 declares them, which the erasure of a recursor reads to give the variables of the fields their
-multiplicities and their coefficients of ownership. -/
+multiplicities and their coefficients of ownership.
+RFC: `\mathsf{parameters}_{\bar u}` -/
 def Signature.caseFieldParams (sig : Signature) (D : Name) (qs : List Quality) (ps : List Grade) :
     Option (List (List Parameter)) :=
   sig.findSome? (Entry.caseFieldParams D qs ps)
@@ -1312,7 +1331,8 @@ its result and the ownership that it requires of the value that it observes, at 
 qualities `qs` and of the grades `ps`, in the order of the declaration, which is that of the
 branches of a corecursor, in the last entry of the signature that declares them, which the erasure
 of a corecursor reads to give the variables of the branches their multiplicities and their
-ownerships. -/
+ownerships.
+RFC: `\mathsf{arguments}_{\bar g}` -/
 def Signature.destructorArguments (sig : Signature) (D : Name) (qs : List Quality)
     (ps : List Grade) :
     Option (List (Nat × Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade)) :=
@@ -1325,6 +1345,15 @@ def Destructors.Pos.index {k : Nat} {d : Name} {p q ς : Grade} {ps : List Param
       {ψ : ResultOwnership Grade ps.length} → Destructors.Pos d p q ς ds Ξ Θ B ψ → Nat
   | _, _, _, _, _, _, _, .here => 0
   | _, _, _, _, _, _, _, .there h => h.index + 1
+
+/-- The sorts `κ̄` that the destructor at a position records for its arguments. -/
+def Destructors.Pos.argumentSorts {k : Nat} {d : Name} {p q ς : Grade} {ps : List Parameter} :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
+      {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
+      {ψ : ResultOwnership Grade ps.length} → Destructors.Pos d p q ς ds Ξ Θ B ψ →
+      List (Universe k)
+  | _, _, _, _, _, _, _, .here (κs := κs) => κs
+  | _, _, _, _, _, _, _, .there h => h.argumentSorts
 
 /-- The sort `κ_B` that the destructor at a position records for its result. -/
 def Destructors.Pos.sort {k : Nat} {d : Name} {p q ς : Grade} {ps : List Parameter} :

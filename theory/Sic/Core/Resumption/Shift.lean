@@ -154,7 +154,7 @@ theorem Destructors.shift_resultResumedNest (hm : maps.Shifts)
     {Γ : Scope} → {ns : List Name} → (Λ : ResumedNesting Γ) → (ds : Destructors k Γ ns) →
       (ds.resultResumedNest maps mark Λ d).shift c = ds.resultResumedNest maps mark' (Λ.shift c) d
   | _, _, _, .nil => rfl
-  | _, _, Λ, .cons _ _ _ _ B _ _ ds => by
+  | _, _, Λ, .cons _ _ _ _ _ B _ _ ds => by
     simp only [Destructors.resultResumedNest]
     split
     · rw [Term.shift_resumedNest hm hk _ B, ResumedNesting.shift_liftN]

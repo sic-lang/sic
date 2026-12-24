@@ -118,8 +118,8 @@ def posReading (sig : Signature) (ι : Interpretation) :
     exact .plain
   nil := fun _ _ _ _ _ _ _ _ _ => .nil
   plain_head := by
-    intro _ _ _ _ _ m₁ m₂ Γ d ns ps p q ς Θ B ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ _ _ hΘ₁ _ _ _ hB₁ _ hds
-      hm hν β E hE m ν hmr hνr
+    intro _ _ _ _ _ m₁ m₂ Γ d ns ps p q ς Θ κs B ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ _ _ hΘ₁ _ _ _ hB₁ _
+      hds hm hν β E hE m ν hmr hνr
     have hpl := (Term.nest_marks_rel₃ hmr (Nesting.liftN_rel₃ ps.length hνr) B).eq_plain.1.2 hν₁
     refine .cons hpl hpl fun f₁ f₂ hf => hds f₁ f₂ (fun τ₁ τ₂ hτ => by
       have h := hf τ₁ τ₂ (hΘ₁ ▸ hτ)
@@ -127,7 +127,7 @@ def posReading (sig : Signature) (ι : Interpretation) :
     obtain rfl : @ν₁ = @ν₂ := hν
     rfl
   nested_head := by
-    intro _ _ _ _ m₁ m₂ Γ d ns ps p q ς Θ B κ₁ ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' _ _ _ hΘ₁ _ _ hrd _ hds
+    intro _ _ _ _ m₁ m₂ Γ d ns ps p q ς Θ κs B κ₁ ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' _ _ _ hΘ₁ _ _ hrd _ hds
       hm hν β E hE m ν hmr hνr
     subst hm
     obtain rfl : @ν₁ = @ν₂ := hν

@@ -684,7 +684,7 @@ theorem Destructors.Pos.substLevels_rec {k k' : Nat} (L : Fin k → Level k') {d
       motive Ξ (Θ.substLevels L) (B.substLevels L) ψ (hpos.substLevels L)) →
     ∀ Ξ Θ B ψ (hpos : (ds.substLevels L).Pos d p q ς Ξ Θ B ψ), motive Ξ Θ B ψ hpos
   | _, _, .nil, _, _, _, _, _, _, hpos => by cases hpos
-  | _, _, .cons _ _ _ _ _ _ _ ds, motive, h, _, _, _, _, hpos => by
+  | _, _, .cons _ _ _ _ _ _ _ _ ds, motive, h, _, _, _, _, hpos => by
     cases hpos with
     | here => exact h _ _ _ _ .here
     | there hpos =>

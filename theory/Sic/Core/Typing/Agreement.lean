@@ -342,10 +342,10 @@ are strictly positive in the variables with a position. -/
 theorem WfFields.agreeable {sigF : Signature} {decl : TypeDeclaration}
     {ι : Instance decl.sorts decl.grades} {Ψ : Scope} {ν₀ : Nesting Nat Ψ}
     {as₀ : InstanceArgs decl.levels Ψ decl.scope} {ctx : Context decl.levels Ψ}
-    {pts : List Parameter} {Θ : Telescope decl.levels Ψ pts} {κ₀ : Universe decl.levels}
-    (h : WfFields sigF decl ι @ν₀ as₀ ctx Θ κ₀) {maps : ResumedMaps} {f : Name → β}
-    {fr : Name → ResumedNest} (hf : ∀ D ∈ decl.names, G (f D) (fr D))
-    (hI : Signature.InstancesAgree sig sigF maps)
+    {pts : List Parameter} {Θ : Telescope decl.levels Ψ pts} {κs : List (Universe decl.levels)}
+    {κ₀ : Universe decl.levels} (h : WfFields sigF decl ι @ν₀ as₀ ctx Θ κs κ₀)
+    {maps : ResumedMaps} {f : Name → β} {fr : Name → ResumedNest}
+    (hf : ∀ D ∈ decl.names, G (f D) (fr D)) (hI : Signature.InstancesAgree sig sigF maps)
     (fresh : ∀ e ∈ sigF, ∀ D ∈ decl.names, D ∉ e.names) (hG : ∀ b ϰ, G b ϰ → ϰ.isPlain = false)
     (L : Fin decl.levels → Level 0) {Γ' : Scope} (ρ : Ren Γ' Ψ) (Λr : ResumedNesting Γ')
     (Λ : Nesting β Γ') (φ : Subst 0 [] Γ') :
@@ -357,7 +357,7 @@ theorem WfFields.agreeable {sigF : Signature} {decl : TypeDeclaration}
     ResumedNestFields.Agrees sig G (Nest.marks decl.names f) @Λ ((Θ.rename ρ).substLevels L) @φ
       ((Θ.rename ρ).resumedNestFields maps (Nest.marks decl.names fr) Λr) := by
   suffices H : Derivations.Conclusion
-      (wfFields := fun sigF decl _ {Ψ} _ _ _ {_} Θ _ _ =>
+      (wfFields := fun sigF decl _ {Ψ} _ _ _ {_} Θ _ _ _ =>
         ∀ {f : Name → β} {fr : Name → ResumedNest},
         (∀ D ∈ decl.names, G (f D) (fr D)) → Signature.InstancesAgree sig sigF maps →
         (∀ e ∈ sigF, ∀ D ∈ decl.names, D ∉ e.names) →
@@ -377,8 +377,8 @@ theorem WfFields.agreeable {sigF : Signature} {decl : TypeDeclaration}
     intros
     exact .nil
   case wfFields_cons =>
-    intro sigF decl ι Ψ ν₀ as₀ ctx pts q p A Θ κ₁ κ₀ hn hA hκ hν hΘ hp hA_ih hΘ_ih f fr hf hI fresh
-      L Γ' ρ Λr Λ φ hnn hpos hφ
+    intro sigF decl ι Ψ ν₀ as₀ ctx pts q p A Θ κ₁ κ₀ κs hn hA hκ hν hΘ hp hA_ih hΘ_ih f fr hf hI
+      fresh L Γ' ρ Λr Λ φ hnn hpos hφ
     simp only [Telescope.rename, Telescope.resumedNestFields, Telescope.substLevels]
     refine .cons ?_ fun t => hΘ_ih hf hI fresh L (Ren.lift ρ) (ResumedNesting.lift Λr)
       (Nesting.lift @Λ) (Subst.snoc φ t) (fun ν hν' => hnn ν (List.mem_cons_of_mem _ hν'))
@@ -389,8 +389,8 @@ theorem WfFields.agreeable {sigF : Signature} {decl : TypeDeclaration}
     exact Term.agrees_field hI hG L (((HasType.instanced hA).inBlock fresh as₀).rename ρ) hf
       (fun e x hx => (hpos e x hx).cons_inv.1) hφ
   case wfFields_positioned =>
-    intro sigF decl ι Ψ ν₀ as₀ ctx pts q p A Θ κ₁ κ₀ hn hν hA hκ hΘ hp hA_ih hΘ_ih f fr hf hI fresh
-      L Γ' ρ Λr Λ φ hnn hpos hφ
+    intro sigF decl ι Ψ ν₀ as₀ ctx pts q p A Θ κ₁ κ₀ κs hn hν hA hκ hΘ hp hA_ih hΘ_ih f fr hf hI
+      fresh L Γ' ρ Λr Λ φ hnn hpos hφ
     have hR : (Θ.rename Ren.weaken).rename (Ren.lift (e := .var) ρ) =
         Θ.rename (fun x => .succ (ρ x)) := Telescope.rename_rename_of (fun _ => rfl) Θ
     simp only [Telescope.rename, Telescope.resumedNestFields, Telescope.substLevels]
@@ -405,7 +405,7 @@ theorem WfFields.agreeable {sigF : Signature} {decl : TypeDeclaration}
     exact Term.agrees_field hI hG L (((HasType.instanced hA).inBlock fresh as₀).rename ρ) hf
       (fun e x hx => (hpos e x hx).cons_inv.1) hφ
   case wfFields_recursive =>
-    intro sigF decl ι Ψ ν₀ as₀ ctx pts q p D Θ κ₀ bs hD hbs hΘ hp hbs_ih hΘ_ih f fr hf hI fresh
+    intro sigF decl ι Ψ ν₀ as₀ ctx pts q p D Θ κ₀ κs bs hD hbs hΘ hp hbs_ih hΘ_ih f fr hf hI fresh
       L Γ' ρ Λr Λ φ hnn hpos hφ
     have hR : (Θ.rename Ren.weaken).rename (Ren.lift (e := .var) ρ) =
         Θ.rename (fun x => .succ (ρ x)) := Telescope.rename_rename_of (fun _ => rfl) Θ
@@ -421,7 +421,7 @@ theorem WfFields.agreeable {sigF : Signature} {decl : TypeDeclaration}
     exact Term.agrees_field hI hG L ((TypeDeclaration.blockInstance_inBlock hD).rename ρ) hf
       (fun e x hx => (hpos e x hx).cons_inv.1) hφ
   case wfFields_nested =>
-    intro sigF decl ι Ψ ν₀ as₀ ctx pts q p A₀ Θ κ₁ κ₀ μs hn hA₀ hκ hq hpos hpre hΘ hp hA₀_ih
+    intro sigF decl ι Ψ ν₀ as₀ ctx pts q p A₀ Θ κ₁ κ₀ κs μs hn hA₀ hκ hq hpos hpre hΘ hp hA₀_ih
       hΘ_ih f fr hf hI fresh L Γ' ρ Λr Λ φ hnn
     exact absurd hn (hnn _ List.mem_cons_self μs)
   all_goals intros; trivial

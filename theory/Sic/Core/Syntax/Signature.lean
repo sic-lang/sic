@@ -53,9 +53,9 @@ theorem Destructors.recursionAt_mem {k : Nat} {names : List Name} {D : Name} :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {i : Nat} →
       ds.recursionAt names i = some D → D ∈ names
   | _, _, .nil, _, h => by simp [Destructors.recursionAt, Destructors.recursion] at h
-  | _, _, .cons _ _ _ _ B _ _ _, 0, h => Term.blockName_mem (A := B) (by
+  | _, _, .cons _ _ _ _ _ B _ _ _, 0, h => Term.blockName_mem (A := B) (by
       simpa [Destructors.recursionAt, Destructors.recursion] using h)
-  | _, _, .cons _ _ _ _ _ _ _ ds, i + 1, h => Destructors.recursionAt_mem (ds := ds) (i := i)
+  | _, _, .cons _ _ _ _ _ _ _ _ ds, i + 1, h => Destructors.recursionAt_mem (ds := ds) (i := i)
       (by simpa [Destructors.recursionAt, Destructors.recursion] using h)
 
 theorem Signature.HasDataType.hasDeclaredType {sig : Signature} {D : Name} {decl : TypeDeclaration}
@@ -837,7 +837,7 @@ theorem Destructors.exists_pos {k : Nat} {d : Name} :
         (B : Term k (Ξ.extend ps.length)) (ψ : ResultOwnership Grade ps.length),
         Nonempty (Destructors.Pos d p q ς ds Ξ Θ B ψ)
   | _, _, .nil, h => nomatch h
-  | _, d' :: _, .cons p q ς Θ B _ ψ ds, h => by
+  | _, d' :: _, .cons p q ς Θ _ B _ ψ ds, h => by
     by_cases he : d' = d
     · subst he
       exact ⟨p, q, ς, _, _, Θ, B, ψ, ⟨.here⟩⟩

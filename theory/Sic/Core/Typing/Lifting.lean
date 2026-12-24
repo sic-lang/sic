@@ -265,7 +265,7 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
       (InstanceArgs.rename_id_of (fun _ => rfl) _).symm hU
       (InstanceArgs.identity_rename_neutral _) (hF T hT hn _).holdsOnly
       (hblock _ hI') (hFN _ hI' T hT hn)
-      (fun h => ⟨h, fun _ => rfl⟩)
+      (fun h => ⟨h, rfl, fun _ => rfl⟩)
   · cases List.mem_singleton.1 hT''
     obtain ⟨i, hi, hy, T', hT'', hn', hp⟩ := TypeDeclaration.liftingType_positive_iff.1 hy
     cases hTT T' hT'' hn'

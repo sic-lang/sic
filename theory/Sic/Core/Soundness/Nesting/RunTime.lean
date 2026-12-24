@@ -102,7 +102,7 @@ It reads no equality at a result that has a position. -/
 
 theorem RunNestDesReads.of_plain_head (hd : sig.Distinct) {n : Nat} :
     Reading.PlainHead sig ι (fun _ => @RunNestDesReads sig ι P n) (RunNestReadsOk n) := by
-  intro _ κ κ₁ hn m₁ m₂ Γ d ns ps p q ς Θ B ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ hν₂ hΘ hΘ₁ hΘ₂ hκ hB
+  intro _ κ κ₁ hn m₁ m₂ Γ d ns ps p q ς Θ κs B ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ hν₂ hΘ hΘ₁ hΘ₂ hκ hB
     hB₁ hB₂ hds
   intro hm₁ hm₂ hι₁ hι₂ D hcase
   have hds := fun f₁ f₂ h => hds f₁ f₂ h hm₁ hm₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
@@ -206,6 +206,7 @@ nestings of its scope, `τ₁` and `τ₂`, with the destructors after it, which
 theorem RunNestDesReads.of_positioned_head (hd : sig.Distinct) {n : Nat} {κ : Universe 0}
     (hn : κ.level.closedValue ≤ n) {m₁ m₂ : Name → Option RunNestLeaf} {Γ : Scope} {d : Name}
     {ns : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope 0 Γ ps}
+    {κs : List (Universe 0)}
     {B : Term 0 (Γ.extend ps.length)} {κ₁ : Universe 0} {ψ : ResultOwnership Grade ps.length}
     {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {ν₁ ν₂ : Nesting RunNestLeaf Γ}
     {θ₁ θ₂ θ₁' θ₂' : Subst 0 [] Γ} {τ₁ τ₂ : Nest RunNestLeaf}
@@ -229,9 +230,9 @@ theorem RunNestDesReads.of_positioned_head (hd : sig.Distinct) {n : Nat} {κ : U
         (Nesting.lift (e := .secondOrder ps ψ) @ν₂) ds (Subst.snoc (e := .secondOrder ps ψ) θ₂' f₂)
         S) :
     ∃ S, RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D m₁ @ν₁
-        (.cons (d := d) p q ς Θ B κ₁ ψ ds) @θ₁' S ∧
+        (.cons (d := d) p q ς Θ κs B κ₁ ψ ds) @θ₁' S ∧
       RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D m₂ @ν₂
-        (.cons (d := d) p q ς Θ B κ₁ ψ ds) @θ₂' S := by
+        (.cons (d := d) p q ς Θ κs B κ₁ ψ ds) @θ₂' S := by
   have ihm := levelRel_isPer_lt (ι := ι) hd n
   have ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
     levelRel_run_unique_lt hd _
@@ -258,7 +259,7 @@ theorem RunNestDesReads.of_positioned_head (hd : sig.Distinct) {n : Nat} {κ : U
 theorem RunNestDesReads.of_nested_head (hd : sig.Distinct) {n : Nat} :
     Reading.NestedHead sig ι (fun _ => RunNestReads sig ι P n)
       (fun _ => @RunNestDesReads sig ι P n) (RunNestReadsOk n) := by
-  intro _ κ hn m₁ m₂ Γ d ns ps p q ς Θ B κ₁ ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ hν₂ hΘ hΘ₁ hΘ₂
+  intro _ κ hn m₁ m₂ Γ d ns ps p q ς Θ κs B κ₁ ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ hν₂ hΘ hΘ₁ hΘ₂
     hκ hB hq hds
   intro hmi₁ hmi₂ hι₁ hι₂ D hcase
   obtain ⟨i, hi⟩ := hcase d List.mem_cons_self

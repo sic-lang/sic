@@ -148,7 +148,7 @@ end
 def Destructors.InBlock (sig : Signature) (decl : TypeDeclaration) : {Γ : Scope} →
     {ns : List Name} → InstanceArgs k Γ decl.scope → Destructors k Γ ns → Prop
   | _, _, _, .nil => True
-  | _, _, as, .cons (ps := ps) _ _ _ _ B _ _ ds =>
+  | _, _, as, .cons (ps := ps) _ _ _ _ _ B _ _ ds =>
     Term.InBlock sig decl (as.rename (Ren.weakenN ps.length)) B ∧
       Destructors.InBlock sig decl (as.rename Ren.weaken) ds
 

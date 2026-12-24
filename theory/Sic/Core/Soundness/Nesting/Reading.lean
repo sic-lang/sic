@@ -209,6 +209,7 @@ def Reading.PlainHead (sig : Signature) (ι : Interpretation) {α I : Type}
     (dr : Reading.Codata α I) (ok : I → Universe 0 → Prop) : Prop :=
   ∀ {i : I} {κ κ₁ : Universe 0}, ok i κ → ∀ {m₁ m₂ : Name → Option α} {Γ : Scope} {d : Name}
     {ns : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope 0 Γ ps}
+    {κs : List (Universe 0)}
     {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
     {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns}
     {ν₁ ν₂ : Nesting α Γ} {θ₁ θ₂ θ₁' θ₂' : Subst 0 [] Γ},
@@ -226,7 +227,7 @@ def Reading.PlainHead (sig : Signature) (ι : Interpretation) {α I : Type}
       dr i m₁ m₂ (Nesting.lift (e := .secondOrder ps ψ) @ν₁)
         (Nesting.lift (e := .secondOrder ps ψ) @ν₂) ds (Subst.snoc (e := .secondOrder ps ψ) θ₁' f₁)
         (Subst.snoc (e := .secondOrder ps ψ) θ₂' f₂)) →
-    dr i m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ B κ₁ ψ ds) @θ₁' @θ₂'
+    dr i m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ κs B κ₁ ψ ds) @θ₁' @θ₂'
 
 /-- The clause of a reading for a destructor whose result has a position, at the marks or in the
 scope, for the property `rd` of the types, the property `dr` of the destructors and the sorts `ok`
@@ -238,6 +239,7 @@ def Reading.NestedHead (sig : Signature) (ι : Interpretation) {α I : Type}
     (ok : I → Universe 0 → Prop) : Prop :=
   ∀ {i : I} {κ : Universe 0}, ok i κ → ∀ {m₁ m₂ : Name → Option α} {Γ : Scope} {d : Name}
     {ns : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope 0 Γ ps}
+    {κs : List (Universe 0)}
     {B : Term 0 (Γ.extend ps.length)} {κ₁ : Universe 0} {ψ : ResultOwnership Grade ps.length}
     {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns}
     {ν₁ ν₂ : Nesting α Γ} {θ₁ θ₂ θ₁' θ₂' : Subst 0 [] Γ},
@@ -254,7 +256,7 @@ def Reading.NestedHead (sig : Signature) (ι : Interpretation) {α I : Type}
     (∀ f₁ f₂, dr i m₁ m₂ (Nesting.lift (e := .secondOrder ps ψ) @ν₁)
       (Nesting.lift (e := .secondOrder ps ψ) @ν₂) ds (Subst.snoc (e := .secondOrder ps ψ) θ₁' f₁)
       (Subst.snoc (e := .secondOrder ps ψ) θ₂' f₂)) →
-    dr i m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ B κ₁ ψ ds) @θ₁' @θ₂'
+    dr i m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ κs B κ₁ ψ ds) @θ₁' @θ₂'
 
 /-- The fields of a constructor, read at two marks of the types of a block, at two nestings of their
 scope and at two closed substitutions, with one relation. -/
@@ -901,7 +903,8 @@ section
 variable {R : Reading sig ι α I} {use : NestUse} {sigT : Signature} {decl : TypeDeclaration}
   {J : Instance decl.sorts decl.grades} {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope}
   {ctx : Context decl.levels Γ} {κ₁ : Universe decl.levels} {ps : List Parameter}
-  {Θ : Telescope decl.levels Γ ps} {B : Term decl.levels (Γ.extend ps.length)}
+  {Θ : Telescope decl.levels Γ ps} {κs : List (Universe decl.levels)}
+  {B : Term decl.levels (Γ.extend ps.length)}
 
 /-- A result typed in a signature before the block is read. -/
 theorem Reading.readsResults (hS : TypingSound sig ι) (hent : sig.ValidEntries ι sigT)
@@ -1116,7 +1119,7 @@ theorem Reading.reads_cons (hS : TypingSound sig ι) (hent : sig.ValidEntries ι
     (hadm : ∀ D, (B.blockNest decl.names).Holds D → S D) (hbpos : B.BlockPositive marks decl.names)
     {Γ' : Scope} {β : Ren Γ' Γ} {ν₁ ν₂ : Nesting α Γ'} {θ₁ θ₂ θ₁' θ₂' : Subst 0 [] Γ'}
     (hpos : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
-      Destructors.Positive marks x ((Destructors.cons (d := d) p q ς Θ B κ₁ ψ ds).rename β))
+      Destructors.Positive marks x ((Destructors.cons (d := d) p q ς Θ κs B κ₁ ψ ds).rename β))
     (hsc : R.ScopeAt use ρ as ctx a₁ a₁' a₂' @β @ν₁ @ν₂ @θ₁ @θ₂ @θ₁' @θ₂')
     (hds : ∀ f₁ f₂, (((B.rename (Ren.liftN ps.length @β)).atLevels ρ).nest
         (Nest.marks decl.names m₁) (Nesting.liftN ps.length @ν₁) = .plain →
@@ -1128,7 +1131,7 @@ theorem Reading.reads_cons (hS : TypingSound sig ι) (hent : sig.ValidEntries ι
         ((ds.rename (Ren.lift @β)).atLevels ρ) (Subst.snoc (e := .secondOrder ps ψ) θ₁' f₁)
         (Subst.snoc (e := .secondOrder ps ψ) θ₂' f₂)) :
     R.dr use i (Nest.marks decl.names m₁) (Nest.marks decl.names m₂) @ν₁ @ν₂
-      (((Destructors.cons (d := d) p q ς Θ B κ₁ ψ ds).rename β).atLevels ρ) @θ₁' @θ₂' := by
+      (((Destructors.cons (d := d) p q ς Θ κs B κ₁ ψ ds).rename β).atLevels ρ) @θ₁' @θ₂' := by
   obtain ⟨hΘ₁, hΘ₂⟩ := hsc.nest.telescope_eq fun e x hx => (hpos e x hx).cons_inv.1.substLevels
     fun i => .ofNat (ρ i)
   have hΘv : ValidEqTelescope₀ sig ι ⟨.type, ((decl.sort J).atLevels ρ).level⟩
@@ -1152,7 +1155,7 @@ theorem Reading.ReadsDestructors.skip (hS : TypingSound sig ι) (hent : sig.Vali
     (hΘ : WfTelescope sigT ctx Θ ⟨.type, (decl.sort J).level⟩) (hκ : κ₁ ≼ decl.sort J)
     (hB : R.ReadsResults use marks J as ctx κ₁ Θ B) :
     R.ReadsDestructors use marks J @ν₀ as ctx
-      (.cons (d := d) p q ς Θ B κ₁ ψ (ds.rename Ren.weaken)) := by
+      (.cons (d := d) p q ς Θ κs B κ₁ ψ (ds.rename Ren.weaken)) := by
   intro i S ρ m₁ m₂ a₁ a₂ a₁' a₂' hblk hadm hbpos Γ' β ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₀ hpos hsc
   have hds_eq : (ds.rename Ren.weaken).rename (Ren.lift (e := .secondOrder ps ψ) @β) =
       ds.rename (fun x => .succ (e' := .secondOrder ps ψ) (β x)) :=
@@ -1200,12 +1203,13 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
     intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     exact R.nil
   case wfDestructors_cons =>
-    intro sigT decl J Γ ν as d ns ps ctx p q ς Θ B ψ ds κ₁ κ _ hν hΘ hB hκ hp hds hΘ_ih hB_ih
+    intro sigT decl J Γ ν as d ns ps ctx p q ς Θ κs B ψ ds κ₁ κ _ hν hΘ hB hκ hp hds hΘ_ih hB_ih
       hds_ih hκJ hent hread fresh hu
     subst hκJ
     intro i S ρ m₁ m₂ a₁ a₂ a₁' a₂' hblk hadm hbpos Γ' β ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₀ hpos hsc
-    refine Reading.reads_cons hS hent hΘ hκ (Reading.readsResults hS hent hread fresh hB) hblk
-      (hadm _ List.mem_cons_self) hbpos.1 hpos hsc fun f₁ f₂ hf => ?_
+    refine Reading.reads_cons hS hent hΘ.wfTelescope hκ
+      (Reading.readsResults hS hent hread fresh hB) hblk (hadm _ List.mem_cons_self) hbpos.1 hpos
+      hsc fun f₁ f₂ hf => ?_
     have hf := hf ((Term.nest_substLevels _ _ _).trans
       ((Term.nest_marks_rename fresh m₁ hB (Ren.liftN ps.length @β) _).trans (by
         rw [Term.nest_rename _ (Ren.liftN ps.length @β)
@@ -1236,22 +1240,22 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
     exact hf τ₁ τ₂ ((congrArg (fun Θ' => EqSubst sig ι (Context.empty.append Θ') τ₁ τ₂)
       (Θ.atLevels_rename_subst ρ @β θ₁)).mpr hτ)
   case wfDestructors_nested =>
-    intro sigT decl J Γ ν as d ns ps ctx p q ς Θ B ψ ds κ₁ κ _ hν hΘ hB hκ hp hds hΘ_ih hB_ih
+    intro sigT decl J Γ ν as d ns ps ctx p q ς Θ κs B ψ ds κ₁ κ _ hν hΘ hB hκ hp hds hΘ_ih hB_ih
       hds_ih hκJ hent hread fresh hu
     subst hκJ
-    exact (hds_ih rfl hent hread fresh hu).skip hS hent hΘ hκ
+    exact (hds_ih rfl hent hread fresh hu).skip hS hent hΘ.wfTelescope hκ
       (Reading.readsResults hS hent hread fresh hB)
   case wfDestructors_recursive =>
-    intro sigT decl J Γ ν₀ as d ns ps ctx p q ς Θ ψ D ds κ bs hD hΘ hbs hp hds hΘ_ih hbs_ih hds_ih
-      hκJ hent hread fresh hu
+    intro sigT decl J Γ ν₀ as d ns ps ctx p q ς Θ κs ψ D ds κ bs hD hΘ hbs hp hds hΘ_ih hbs_ih
+      hds_ih hκJ hent hread fresh hu
     subst hκJ
-    exact (hds_ih rfl hent hread fresh hu).skip hS hent hΘ (Universe.preorder.refl _)
+    exact (hds_ih rfl hent hread fresh hu).skip hS hent hΘ.wfTelescope (Universe.preorder.refl _)
       (Reading.readsResults_recursive hS hent hu hD hbs)
   case wfDestructors_nestedBlock =>
     refine fun hn hΘ hA₀ hκ hq hpos hpre hp hds hΘ_ih hA₀_ih hds_ih => ?_
     intro hκJ hent hread fresh hu
     subst hκJ
-    exact (hds_ih rfl hent hread fresh hu).skip hS hent hΘ hκ
+    exact (hds_ih rfl hent hread fresh hu).skip hS hent hΘ.wfTelescope hκ
       (Reading.readsResults_nestedBlock hS hd hent hpre hread fresh hu hq hn hA₀ hpos)
   all_goals intros; trivial
 
@@ -1272,8 +1276,9 @@ instances of the block at the recursive fields read at their positions by `hbloc
 theorem WfFields.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : I) {sigT : Signature}
     {decl : TypeDeclaration} {J : Instance decl.sorts decl.grades} {Γ : Scope}
     {ps : List Parameter} {ν₀ : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
-    {ctx : Context decl.levels Γ} {Θ : Telescope decl.levels Γ ps} {κ : Universe decl.levels}
-    (h : WfFields sigT decl J @ν₀ as ctx Θ κ) (hent : sig.ValidEntries ι sigT)
+    {ctx : Context decl.levels Γ} {Θ : Telescope decl.levels Γ ps}
+    {κs : List (Universe decl.levels)} {κ : Universe decl.levels}
+    (h : WfFields sigT decl J @ν₀ as ctx Θ κs κ) (hent : sig.ValidEntries ι sigT)
     (hread : ReadsNested sig ι (R.rd .map) sigT sigT.MapsIn)
     (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names)
     (hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying, sigT.MapsIn decl D j →
@@ -1302,7 +1307,7 @@ theorem WfFields.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : 
         ((Θ.rename β).atLevels ρ) θ₁' θ₂' := by
   intro hnn hn hν₀ hpos ha₁ ha₁' ha₂' hE hNS
   suffices H : Derivations.Conclusion
-      (wfFields := fun sigT decl J {Γ} ν₀ as ctx {ps} Θ κ _ =>
+      (wfFields := fun sigT decl J {Γ} ν₀ as ctx {ps} Θ _ κ _ =>
         sig.ValidEntries ι sigT → ReadsNested sig ι (R.rd .map) sigT sigT.MapsIn →
         (∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names) →
         (∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying,
@@ -1336,8 +1341,9 @@ theorem WfFields.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : 
   case wfFields_nil =>
     exact fun _ _ => fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => R.tr_nil
   case wfFields_cons =>
-    intro sigT decl J Γ ν₀ as ctx ps q p A Θ κ₁ κ hn hA hκ hν hΘ hp hA_ih hΘ_ih hent hread fresh hu
-      ρ m₁ m₂ a₁ a₂ a₁' a₂' ha hblock Γ' β ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hnn hok hν₀ hpos ha₁ ha₁' ha₂' hE hNS
+    intro sigT decl J Γ ν₀ as ctx ps q p A Θ κ₁ κ κs hn hA hκ hν hΘ hp hA_ih hΘ_ih hent hread fresh
+      hu ρ m₁ m₂ a₁ a₂ a₁' a₂' ha hblock Γ' β ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hnn hok hν₀ hpos ha₁ ha₁' ha₂' hE
+      hNS
     have hplain : ∀ (m : Name → α) (ν : Nesting α Γ'),
         (∀ (e : Scope.Entry) (x : Var Γ e), (ν₀ x).isPlain = true → (ν (β x)).isPlain = true) →
         (A.rename β).nest (Nest.marks decl.names m) @ν = .plain := fun m ν h => by
@@ -1379,8 +1385,9 @@ theorem WfFields.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : 
       ((InstanceArgs.atLevels_rename_subst _ _ _ _).trans ha₂')
       ((EqSubst.var_iff _ _ _ _).2 ⟨hE, ht⟩) (hNS.liftVar (A.atLevels ρ) t₁ t₂)
   case wfFields_positioned =>
-    intro sigT decl J Γ ν₀ as ctx ps q p A Θ κ₁ κ hn hν hA hκ hΘ hp hA_ih hΘ_ih hent hread fresh hu
-      ρ m₁ m₂ a₁ a₂ a₁' a₂' ha hblock Γ' β ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hnn hok hν₀ hpos ha₁ ha₁' ha₂' hE hNS
+    intro sigT decl J Γ ν₀ as ctx ps q p A Θ κ₁ κ κs hn hν hA hκ hΘ hp hA_ih hΘ_ih hent hread fresh
+      hu ρ m₁ m₂ a₁ a₂ a₁' a₂' ha hblock Γ' β ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hnn hok hν₀ hpos ha₁ ha₁' ha₂' hE
+      hNS
     have hΘ_eq : (Θ.rename Ren.weaken).rename (Ren.lift (e := .var) @β) =
         Θ.rename (fun x => .succ (e' := .var) (β x)) := Telescope.rename_rename_of (fun _ => rfl) Θ
     have hrest : ∀ t₁ t₂ : Term 0 [],
@@ -1445,7 +1452,7 @@ theorem WfFields.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : 
         rw [hs] at h₁ h₂
         exact ⟨h₁.computesToType hAv.1.1, h₂.computesToType hAv.1.1⟩
   case wfFields_recursive =>
-    intro sigT decl J Γ ν₀ as ctx ps q p D Θ κ bs hD hbs hΘ hp hbs_ih hΘ_ih hent hread fresh hu
+    intro sigT decl J Γ ν₀ as ctx ps q p D Θ κ κs bs hD hbs hΘ hp hbs_ih hΘ_ih hent hread fresh hu
       ρ m₁ m₂ a₁ a₂ a₁' a₂' ha hblock Γ' β ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hnn hok hν₀ hpos ha₁ ha₁' ha₂' hE hNS
     have hΘ_eq : (Θ.rename Ren.weaken).rename (Ren.lift (e := .var) @β) =
         Θ.rename (fun x => .succ (e' := .var) (β x)) := Telescope.rename_rename_of (fun _ => rfl) Θ
@@ -1494,7 +1501,7 @@ theorem WfFields.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : 
     exact hblock D hD _ _
       (EqSubst.withVarying decl.varying _ (EqSubst.split_varying decl.varying _ ha).1 hbE)
   case wfFields_nested =>
-    intro sigT decl J Γ ν₀ as ctx ps q p A₀ Θ κ₁ κ νs hn hA₀ hκ hq hpos hpre hΘ hp hA₀_ih hΘ_ih
+    intro sigT decl J Γ ν₀ as ctx ps q p A₀ Θ κ₁ κ κs νs hn hA₀ hκ hq hpos hpre hΘ hp hA₀_ih hΘ_ih
       hent hread fresh hu ρ m₁ m₂ a₁ a₂ a₁' a₂' ha hblock Γ' β ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hnn
     exact absurd hn (hnn _ List.mem_cons_self νs)
   all_goals intros; trivial

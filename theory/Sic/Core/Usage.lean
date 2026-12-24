@@ -76,7 +76,8 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
       Usage sig 𝟘ᶜ m (.inst D qs ls ps as)
   /-- A constructor uses the variables of the terms of its fields, each checked in the mode of the
   grade of its field and counted with this grade, as the arguments of its telescope do.
-  The instance that it carries uses none. -/
+  The instance that it carries uses none.
+  RFC: `c_{▶}` -/
   | ctor {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope}
       {con : Constructor decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -165,6 +166,7 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
   The mode must allow the grade `p` of the destructor, as the mode of a constant must, so that a
   result without use at run time is observed only in a term without use at run time.
   The instance that it carries uses none.
+  RFC: `d_{▶}`
 
   ADE: [`_∘ₘ_`][ADE], in `Graded/Usage.agda`.
 
@@ -197,7 +199,8 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
   Each branch uses the variable of an entry of the state as `⌜m'⌝ · r` times the grade of the entry
   allows, and that of an argument as `⌜m'⌝` times the grade of its entry allows.
   Its states, which are types, use no variable, checked in the mode `00ᵐ`, and the instance that it
-  carries uses none. -/
+  carries uses none.
+  RFC: `\mathsf{corec}_{▶}` -/
   | corec {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {r : Grade}
@@ -367,7 +370,8 @@ inductive UsageConstructors (sig : Signature) {j g k : Nat} {Δ : Scope} (ι : I
   /-- No constructor uses no variable.
   RFC: `\bar c_{\varepsilon▶}` -/
   | nil {m : Mode} : UsageConstructors sig ι 𝟘ᶜ m []
-  /-- The telescope of the first constructor, and those of the others. -/
+  /-- The telescope of the first constructor, and those of the others.
+  RFC: `\bar c_{|▶}` -/
   | cons {c : Constructor j g k Δ} {cs : List (Constructor j g k Δ)} {m : Mode}
       {γ δ : GradeVector Δ.length} (hΘ : UsageTelescope sig γ m (c.fields ι))
       (hcs : UsageConstructors sig ι δ m cs) : UsageConstructors sig ι (γ +ᶜ δ) m (c :: cs)
@@ -384,15 +388,17 @@ inductive UsageDestructors (sig : Signature) {k : Nat} : {Γ : Scope} → {ns : 
   | nil {Γ : Scope} {m : Mode} : UsageDestructors sig 𝟘ᶜ m (.nil : Destructors k Γ [])
   /-- The arguments and the result of the first destructor, checked in the mode `m' = m ⊙ p`, the
   result using each argument `xᵢ` as `⌜m'⌝ · qᵢ` allows, and the destructors after it, which use it
-  as `⌜m⌝ · q` allows. -/
+  as `⌜m⌝ · q` allows.
+  RFC: `\bar d_{|▶}` -/
   | cons {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
-      {Θ : Telescope k Γ ps} {B : Term k (Γ.extend ps.length)} {κ : Universe k}
+      {Θ : Telescope k Γ ps} {κs : List (Universe k)}
+      {B : Term k (Γ.extend ps.length)} {κ : Universe k}
       {ψ : ResultOwnership Grade ps.length}
       {ds : Destructors k (.secondOrder ps ψ :: Γ) ns} {m : Mode} {γ δ η : GradeVector Γ.length}
       (hΘ : UsageTelescope sig γ (m ⊙ p) Θ)
       (hB : Usage sig (δ.extendTelescope (m ⊙ p).grade Θ) (m ⊙ p) B)
       (hds : UsageDestructors sig (Γ := .secondOrder ps ψ :: Γ) (η ∙ (m.grade * q)) m ds) :
-      UsageDestructors sig ((p ·ᶜ (γ +ᶜ δ)) +ᶜ η) m (.cons (d := d) p q ς Θ B κ ψ ds)
+      UsageDestructors sig ((p ·ᶜ (γ +ᶜ δ)) +ᶜ η) m (.cons (d := d) p q ς Θ κs B κ ψ ds)
   /-- Destructors may be given grades lower than their uses.
   RFC: `\mathsf{sub}_{\bar d▶}` -/
   | sub {Γ : Scope} {ns : List Name} {ds : Destructors k Γ ns} {m : Mode}

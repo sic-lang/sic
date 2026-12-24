@@ -353,6 +353,12 @@ theorem coindTelescope_substLevels (hI : decl.AsMany qs ls ps) (ls' : Fin k → 
   simp only [coindTelescope, ← InstanceArgs.boundVarying_substLevels]
   exact c.hd.coindTelescope_substLevels_getFin ls hI.levels c.T'.name qs ps _ x ls'
 
+theorem coindSorts_substLevels (hI : decl.AsMany qs ls ps) (ls' : Fin k → Level k'')
+    (c : decl.CodataCase hI.inst) :
+    (hI.coindSorts c).map (Universe.substLevels ls') = (hI.substLevels ls').coindSorts c := by
+  simp only [coindSorts, List.map_map]
+  exact List.map_congr_left fun κ _ => Universe.substLevels_substLevels_getFin ls' κ ls hI.levels
+
 theorem coindResult_substLevels (hI : decl.AsMany qs ls ps) (ls' : Fin k → Level k'')
     (c : decl.CodataCase hI.inst) (as : InstanceArgs k Γ decl.scope)
     (x : Var ((Γ.extend decl.varyingParams.length).extend 2) .var) :
@@ -396,19 +402,19 @@ theorem CoindBranchAt.substLevels_cases {k'' : Nat} {Γ : Scope} {ctx : Context 
     {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
     {hI : decl.AsMany qs ls ps} {as : InstanceArgs k Γ decl.scope}
     {As : Terms k ((Γ.extend decl.varyingParams.length).extend 2)}
-    {κΘs : Nat → List (Universe k)} {ls' : Fin k → Level k''}
+    {ls' : Fin k → Level k''}
     {motive : CoindBranchAt (ctx.substLevels ls') (hI.substLevels ls') (as.substLevels ls')
-      (As.substLevels ls') (fun i => (κΘs i).map (Universe.substLevels ls')) → Prop}
-    (h : ∀ (b : CoindBranchAt ctx hI as As κΘs) hA hcb,
+      (As.substLevels ls') → Prop}
+    (h : ∀ (b : CoindBranchAt ctx hI as As) hA hcb,
       motive ⟨b.c, b.A'.substLevels ls', hA, b.cb.substLevels ls', hcb⟩)
     (b' : CoindBranchAt (ctx.substLevels ls') (hI.substLevels ls') (as.substLevels ls')
-      (As.substLevels ls') (fun i => (κΘs i).map (Universe.substLevels ls'))) :
+      (As.substLevels ls')) :
     motive b' := by
   obtain ⟨c, A', hA', cb', hcb'⟩ := b'
   obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_substLevels ls' hA'
   have hcb₀ := hcb'
   erw [← hI.coindContext_substLevels, ← hI.coindTelescope_substLevels,
-    ← hI.coindTelescope_substLevels] at hcb₀
+    ← hI.coindTelescope_substLevels, ← hI.coindSorts_substLevels] at hcb₀
   obtain ⟨cb, hcb, rfl⟩ := CoindBranch.Of.of_substLevels (ctx := (hI.coindContext ctx as
     c.T'.name).var A₀) (c.hd.coindTelescope_eq_of_substLevels _ c.T'.name qs ls ps _ ls') hcb₀
   exact h ⟨c, A₀, hA₀, cb, hcb⟩ hA' hcb'
