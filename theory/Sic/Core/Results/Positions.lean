@@ -137,10 +137,10 @@ theorem Term.Lifts.positions (κ : Universe k) (r : Grade) {Γ' Γ : Scope} {ρ 
       (ls := _) (ps := _) (b := Lifting.BlockMotive.positions κ r _)
       (congrArg (Option.map (Lifting.BlockMotive.positions κ r)) hE)
     ⟨_, .block _, Term.positions_motiveAt κ r _ _ u ▸ h⟩
-  | .inst h hD hn hI hνs hasu has hv hvn hS hL hπ =>
+  | .inst h hD hn hI hνs hasu has hv hvn hS hq hL hπ =>
     have ⟨_, hp, has'⟩ := InstanceArgs.Lifts.positions κ r has
     ⟨_, .inst (hp.withVarying _), .inst (ρ := ρ.positions κ r) h hD hn hI hνs hasu has' hv hvn hS
-      hL (hπ.inst_congr _ _ _ fun _ => rfl)⟩
+      hq hL (hπ.inst_congr _ _ _ fun _ => rfl)⟩
 
 theorem InstanceArgs.Lifts.positions (κ : Universe k) (r : Grade) {Γ' Γ : Scope}
     {ρ : Lifting k Γ' Γ} {ns : List (Nest Name)} {Δ : Scope} {as : InstanceArgs k Γ Δ}

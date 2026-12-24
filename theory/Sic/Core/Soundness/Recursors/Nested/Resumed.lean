@@ -480,12 +480,12 @@ theorem ResultResumedAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder) (hvq 
       Term.LevelEquiv (.inst (Lifting.name D S) (qs ++ [v.quality])
         (ls ++ ms₁.map (·.level)) (v.grades ps ms₁) (as'.withVarying (bs₁.snocVarying t₁))) C₁ ∧
       Term.LevelEquiv (.inst (Lifting.name D S) (qs ++ [v.quality]) l (v.grades ps ms₁) a) C₂
-    refine .codata (T := TL) hTL (hIL.levelEquiv hl₁) (show decl.constraint _ from ?_)
+    refine .codata (T := TL) hTL (hIL.levelEquiv hl₁) ?_
       (hl₁.symm.trans (hll.trans hl₂)) P ⟨rfl, hB₁, hB₂⟩
       (fun y C₁ C₂ C₁' C₂' ⟨hy, h₁, h₂⟩ h₁' h₂' => ⟨hy, h₁.trans h₁', h₂.trans h₂'⟩)
       (fun y C₁ C₂ ⟨hy, h₁, h₂⟩ => ⟨hy ▸ .refl, a₁.varying _, a₂.varying _, ?_, ?_⟩) ?_
     · have : I'.lifted = hI.inst := hI.toAsMany.lifted_inst hqpL
-      exact this ▸ hadm
+      exact ⟨this ▸ hadm, .inr ((Instance.AsMany.sorts_last_inst hqpL).trans hvq)⟩
     · subst hy
       exact (congrArg (fun a => Term.LevelEquiv C₁ (.inst _ _ _ _ a))
         (InstanceArgs.withVarying_split (decl.varying + 1) a₁)).mpr (h₁.symm.trans hB₁)

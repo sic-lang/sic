@@ -440,7 +440,7 @@ theorem Term.Lifts.nest_lifted {sig : Signature} {v : Lifting.Variables} {f : Na
       rfl
   | _, _, ρ, _, _, _, _, _, .inst (decl := decl) (D := D) (as := as) (asu := asu) (νs := νs) _ _ hn
       _ hνs hasu
-      has hv hvn hS _ _, hnA, Λ, Λ', H, hA₂, hu => by
+      has hv hvn hS _ _ _, hnA, Λ, Λ', H, hA₂, hu => by
     have hD : mark D = none := by
       cases hD : mark D with
       | none => rfl

@@ -513,13 +513,15 @@ positions `S`, with the destructors `d̄'`, whose names are `ns`: a block of one
 the variables of `decl` and those that the lifting adds, whose uniform parameters are those of
 `decl`, each parameter of `S` followed by its motive, and whose parameters that vary are those of
 `decl` followed by a term `y` of `D` at the parameters.
+Its motives are types when `D` has a nested destructor.
 RFC: `\mathsf{lifting}_{\mathcal{D}}` -/
 def TypeDeclaration.lifting (decl : TypeDeclaration) (D : Name) (S : List Nat) (ns : List Name)
     (body : decl.LiftingBody S ns) : TypeDeclaration where
   sorts := decl.sorts + 1
   levels := decl.levels + S.length
   grades := decl.liftingGrades S
-  constraint := fun I => decl.constraint I.lifted
+  constraint := fun I => decl.constraint I.lifted ∧
+    (decl.DirectCodata D ∨ I.sorts (Fin.last decl.sorts) = .type)
   uniformScope := decl.uniformScope.lifted S
   params := decl.liftingParams D S
   varying := decl.varying + 1
@@ -682,6 +684,9 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
   position, so that the lifting is at uniform parameters.
   The uniform arguments and their nestings are named apart from the instance, so that a proof by
   recursion on the relation recurses on their lifting.
+  The lifting of a type with a nested destructor is at motives that are types, since the branch of
+  this destructor in a corecursor of the lifting, a corecursor of another lifting, is a map, which
+  no corecursor of a proposition has.
   RFC: `\uparrow_D` -/
   | inst {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {n : Nest Name} {u : Term k Γ'}
       {decl : TypeDeclaration} {Δ' : Scope}
@@ -697,6 +702,7 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
       (has : InstanceArgs.Lifts sig v ρ νs asu S ms as')
       (hv : (as.varying decl.varying).AvoidsLifted ρ)
       (hvn : ∀ ν ∈ n.args.take decl.varying, ν = .plain) (hS : S ≠ [])
+      (hq : decl.DirectCodata D ∨ v.quality = .type)
       (hL : .typeDeclaration (decl.lifting D S ns body) ∈ sig)
       (hπ : Term.Factor sig ρ.withoutBlocks
         (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level)) (v.grades ps ms)

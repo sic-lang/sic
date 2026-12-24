@@ -183,9 +183,9 @@ theorem Term.Lifts.of_rename :
     rw [he, Term.motiveAt_rename, Args.rename_rename_of hα.ren]
     rfl
   | _, _, _, α, ρ, _, hα, _, e, _, _, _, _, he,
-      .inst (as := as) h hD hn hI hνs hasu has hv hvn hS hL hπ => by
+      .inst (as := as) h hD hn hI hνs hasu has hv hvn hS hq hL hπ => by
     obtain ⟨as₀, rfl, has₀⟩ := InstanceArgs.Lifts.of_rename hα has
-    refine ⟨_, ?_, .inst h hD hn hI hνs hasu has₀ (hα.argsAvoidsLifted hv) hvn hS hL
+    refine ⟨_, ?_, .inst h hD hn hI hνs hasu has₀ (hα.argsAvoidsLifted hv) hvn hS hq hL
       (hπ.inst_congr ρ.withoutBlocks _ _ fun _ => rfl)⟩
     rw [he, Term.rename, InstanceArgs.withVarying_rename, Args.snocVarying_rename,
       Args.rename_rename_of hα.ren]

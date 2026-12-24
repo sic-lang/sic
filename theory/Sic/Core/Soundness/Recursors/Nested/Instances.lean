@@ -713,10 +713,12 @@ theorem ResultSoundAt.inst (he : LiftingPremises sig ι)
           (hI.toAsMany.liftingVariables_inst v has₂.length_eq)).trans hvT)
       have hadmL : declL.constraint hIL.inst := by
         have h' : I'.lifted = hI.inst := hI.toAsMany.lifted_inst hqpL
-        exact (show decl.constraint I'.lifted from h' ▸ hadm)
+        exact ⟨(show decl.constraint I'.lifted from h' ▸ hadm),
+          .inr ((Instance.AsMany.sorts_last_inst hqpL).trans hvT)⟩
       have hadmL₂ : declL.constraint hIL₂.inst := by
         have h' : I₂'.lifted = hI.inst := hI.toAsMany.lifted_inst hqpL₂
-        exact (show decl.constraint I₂'.lifted from h' ▸ hadm)
+        exact ⟨(show decl.constraint I₂'.lifted from h' ▸ hadm),
+          .inr ((Instance.AsMany.sorts_last_inst hqpL₂).trans hvT)⟩
       obtain ⟨z₁, hz₁, hr₁⟩ := Red.corec_resumed hd hTL hIL (hres hTL hIL hadmL v.recursion)
         (h' := 0) rfl hiL hpos' hq₁ (ps₀ := ps₁) (List.length_map ..).symm hg₁ ts ts' hts
         (a := as'.withVarying (b₁.snocVarying t₁')) (Ss := Ss)

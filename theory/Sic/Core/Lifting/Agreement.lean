@@ -110,10 +110,10 @@ theorem Term.Lifts.agree {P : Name → Prop} :
   | _, _, _, _, _, _, _, _, .block hE, hP, _, h => by
     rw [← h.args_rename]
     exact .block ((h.block _ (hP _ .direct)).trans hE)
-  | _, _, _, _, _, _, _, _, .inst hdecl hD hn hI hνs hasu has hv hvn hS hL hπ, hP, _, h => by
+  | _, _, _, _, _, _, _, _, .inst hdecl hD hn hI hνs hasu has hv hvn hS hq hL hπ, hP, _, h => by
     have has' := has.agree (fun μ hμ E hE => hP E (.of_args (hνs ▸ hμ) hE)) h
     rw [← h.args_rename]
-    exact .inst hdecl hD hn hI hνs hasu has' (h.args_avoidsLifted hv) hvn hS hL
+    exact .inst hdecl hD hn hI hνs hasu has' (h.args_avoidsLifted hv) hvn hS hq hL
       (hπ.inst_congr _ _ _ fun _ => rfl)
 termination_by structural _ _ _ _ _ _ _ _ h => h
 

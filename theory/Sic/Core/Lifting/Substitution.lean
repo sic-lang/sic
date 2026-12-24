@@ -576,12 +576,13 @@ theorem Term.Lifts.subst {sig : Signature} {v : Lifting.Variables} :
     refine Term.Lifts.block (b := b.subst θ θ') ?_
     rw [hs.block, hD]
     rfl
-  | _, _, _, _, _, _, _, _, .inst (as := as) h hD hn hI hνs hasu has _ hvn hS hL hπ, _, _, θ, θ',
+  | _, _, _, _, _, _, _, _, .inst (as := as) h hD hn hI hνs hasu has _ hvn hS hq hL hπ, _, _, θ, θ',
       ρ', hs => by
     simp only [Term.subst, InstanceArgs.withVarying_subst, Args.snocVarying_subst]
     rw [Args.subst_rename_comm_of hs.ren, ← InstanceArgs.varying_subst]
     exact Term.Lifts.inst h hD hn hI hνs (by rw [InstanceArgs.uniform_subst, hasu]) (has.subst hs)
-      (fun x hx => absurd hx (by simp [hs.motive' x])) hvn hS hL (hπ.inst_congr _ _ _ fun _ => rfl)
+      (fun x hx => absurd hx (by simp [hs.motive' x])) hvn hS hq hL
+      (hπ.inst_congr _ _ _ fun _ => rfl)
 
 theorem InstanceArgs.Lifts.subst {sig : Signature} {v : Lifting.Variables} :
     {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {ns : List (Nest Name)} → {Ξ : Scope} →
@@ -765,7 +766,7 @@ theorem Term.Lifts.substLevels {k' : Nat} {sig : Signature} {v : Lifting.Variabl
     show (ρ.block E).map _ = _
     rw [hE]
     rfl
-  | _, _, _, _, _, _, _, _, .inst (ls := ls) (ms := ms) h hD hn hI hνs hasu has hv hvn hS hL hπ =>
+  | _, _, _, _, _, _, _, _, .inst (ls := ls) (ms := ms) h hD hn hI hνs hasu has hv hvn hS hq hL hπ =>
     by
     simp only [Term.substLevels, InstanceArgs.withVarying_substLevels,
       Args.snocVarying_substLevels, Args.substLevels_rename, List.map_append,
@@ -778,7 +779,7 @@ theorem Term.Lifts.substLevels {k' : Nat} {sig : Signature} {v : Lifting.Variabl
       (by rw [InstanceArgs.uniform_substLevels, hasu]) (has.substLevels ls')
       (fun y hy => by
         rw [InstanceArgs.varying_substLevels]
-        exact (hv y (Lifting.isSome_of_substLevels hy)).substLevels ls') hvn hS hL
+        exact (hv y (Lifting.isSome_of_substLevels hy)).substLevels ls') hvn hS hq hL
       (hπ.inst_congr _ _ _ fun _ => rfl)
 
 theorem InstanceArgs.Lifts.substLevels {k' : Nat} {sig : Signature} {v : Lifting.Variables}

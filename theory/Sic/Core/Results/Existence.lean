@@ -340,7 +340,7 @@ theorem Term.Lifts.hasResult_instantiate
     simp only [Term.subst, Term.nest, hE']
     exact .block (b := b.subst θ θ') hb
   | _, _, ρ, _, _, _, _, _, .inst (decl := decl) (D := D) (qs := qs) (ls := ls) (ps := ps)
-      (as := as) (νs := νs) (asu := asu) h hD hn hInst hνs hasu has hvl hvn hS hL _, hn₀, _, _, θ,
+      (as := as) (νs := νs) (asu := asu) h hD hn hInst hνs hasu has hvl hvn hS _ hL _, hn₀, _, _, θ,
       _, _, ν, hI, hB, hν, ho => by
     intro Γ₂ w w' ρ₂ hs ℱ hℱ t
     obtain ⟨hm, hm'⟩ := hB.of_not_direct hn hn₀
@@ -422,7 +422,7 @@ theorem Term.Lifts.hasResult (hM : Signature.LiftingsHaveResults sig sig) :
     intro Γ₂ θ θ' ρ₂ hs
     exact nomatch (hs.motive _).symm.trans hx
   | _, _, _, _, _, _, _, _, .block hE, _ => .block hE
-  | _, _, _, _, _, _, _, _, .inst h hD hn hI hνs hasu has _ hvn hS hL _, hN => by
+  | _, _, _, _, _, _, _, _, .inst h hD hn hI hνs hasu has _ hvn hS _ hL _, hN => by
     intro Γ₂ θ θ' ρ₂ hs ℱ hℱ t
     rw [Term.subst]
     exact hM _ v h hD hL hs.motive' hn hI hνs (by rw [InstanceArgs.uniform_subst, hasu])

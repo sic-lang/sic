@@ -416,8 +416,8 @@ theorem Term.Lifts.shape_subst :
     exact nomatch hx
   | _, _, _, _, _, _, _, _, .block _, _, _, _, _, _, _, _ => by
     simp only [Term.subst, Term.shape]
-  | _, _, _, n, _, _, _, _, .inst (as := as) _ _ hn _ hνN hasu has _ hvn _ _ _, hρ, _, θ, νs, νs',
-      h₁, h₂ => by
+  | _, _, _, n, _, _, _, _, .inst (as := as) _ _ hn _ hνN hasu has _ hvn _ _ _ _, hρ, _, θ, νs,
+      νs', h₁, h₂ => by
     have hs : (as.subst θ).shapes v lookup block @νs' n.args =
         as.shapes v lookup block @νs n.args := by
       rw [InstanceArgs.shapes_split _ _ _ hvn fun x hx => absurd (h₂ _ x) hx,
@@ -545,7 +545,8 @@ theorem Term.Lifts.shape_instantiate {block₀ : Name → Option Shape.Motive}
     obtain ⟨E', hE', -⟩ := hB.marked D E b hD hE
     simp only [Term.subst, Term.nest, hE', Term.shape]
     exact hmk D E E' hD hE'
-  | _, _, _, n, _, _, _, _, .inst (decl := decl) (as := as) _ _ hnd _ hνN hasu has hv hvn _ _ _,
+  | _, _, _, n, _, _, _, _, .inst (decl := decl) (as := as) _ _ hnd _ hνN hasu has hv hvn _ _
+      _ _,
       hn, _, _, θ, _, _, ν, hI, hB, νs, νs', hνs, hνs', hθ, hb => by
     obtain ⟨hm, hm'⟩ := hB.of_not_direct hnd hn
     have h := InstanceArgs.Lifts.shapes_instantiate (block₀ := block₀) hex hmk has

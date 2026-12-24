@@ -323,7 +323,7 @@ theorem Term.Lifts.factor {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} (hρ : ρ.Sel
     obtain ⟨S, qs, ls, ps, Δ, as, he⟩ := hρ _ _ hD
     rw [he]
     exact Term.Factor.self_motiveAt hD _ _
-  | inst _ _ hn' _ _ _ _ _ _ _ _ hπ => exact hπ.of_withoutBlocks (hn _ _ _ _ _ _ rfl hn')
+  | inst _ _ hn' _ _ _ _ _ _ _ _ _ hπ => exact hπ.of_withoutBlocks (hn _ _ _ _ _ _ rfl hn')
 
 /-! ## Variables Lifted
 
@@ -419,7 +419,7 @@ theorem Term.Lifts.not_avoidsLifted :
   | _, _, _, _, _, _, _, _, .var (x := x) (ts := ts) hx _, _ => fun h =>
     Term.not_avoids_var x ts (h x (hx ▸ rfl))
   | _, _, _, _, _, _, _, _, .block _, hn => nomatch hn
-  | _, _, _, _, _, _, _, _, .inst _ _ _ _ hνs hasu has _ _ hS _ _, hn => fun h =>
+  | _, _, _, _, _, _, _, _, .inst _ _ _ _ hνs hasu has _ _ hS _ _ _, hn => fun h =>
     has.not_avoidsLifted (hνs.symm.trans (by rw [hn]; exact List.drop_nil)) hS fun x hx =>
       hasu ▸ (h x hx).inst_args.uniform _
 
@@ -508,7 +508,7 @@ theorem Term.Lifts.unique (hd : sig.Distinct) :
       exact absurd rfl (hn _)
   | _, _, _, _, _, _, _, _, _, _,
       .inst (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h₁ hD₁ hn₁ _ hνs₁ hasu₁ has₁ _
-        _ _ _ hπ₁,
+        _ _ _ _ hπ₁,
       h₂ => by
     generalize hA : Term.inst D qs ls ps as = A at h₂
     cases h₂ with
@@ -517,7 +517,7 @@ theorem Term.Lifts.unique (hd : sig.Distinct) :
       injection hA with _ _ hD
       subst hD
       exact absurd rfl (hn₁ _)
-    | inst h₂ hD₂ _ _ hνs₂ hasu₂ has₂ _ _ _ _ hπ₂ =>
+    | inst h₂ hD₂ _ _ hνs₂ hasu₂ has₂ _ _ _ _ _ hπ₂ =>
       injection hA with _ _ hD hqs hls hps has
       subst hD hqs hls hps
       obtain rfl := Entry.typeDeclaration.inj (hd.entry_unique h₁ h₂ hD₁ hD₂)
@@ -622,14 +622,14 @@ theorem Term.Lifts.of_withoutBlocks :
     exact .var hx hts
   | _, _, _, _, _, _, _, _, _, _, .block _, hn => nomatch hn
   | _, _, ρ, ρ', h, _, _, _, _, _,
-      .inst hdecl hD hn' hI hνs hasu has hv hvn hS hL hπ, hn => by
+      .inst hdecl hD hn' hI hνs hasu has hv hvn hS hq hL hπ, hn => by
     have has' := InstanceArgs.Lifts.of_withoutBlocks h has
       (by rw [← hνs, hn]; exact List.drop_nil)
     obtain ⟨r, mo, b⟩ := ρ
     obtain ⟨r', mo', b'⟩ := ρ'
     injection h with hr hm
     subst hr hm
-    exact .inst hdecl hD hn' hI hνs hasu has' hv hvn hS hL hπ
+    exact .inst hdecl hD hn' hI hνs hasu has' hv hvn hS hq hL hπ
 
 theorem InstanceArgs.Lifts.of_withoutBlocks :
     {Γ' Γ : Scope} → {ρ ρ' : Lifting k Γ' Γ} → ρ.withoutBlocks = ρ'.withoutBlocks →
@@ -704,16 +704,17 @@ theorem Term.Lifts.inst_inv {sig₁ : Signature} (hd : sig.Distinct)
         (as'.withVarying (((as.varying decl.varying).rename ρ.ren).snocVarying e)) ∧
       InstanceArgs.Lifts sig₁ v ρ (ns.drop decl.varying) (as.uniform decl.varying) S ms as' ∧
       m.level = ((decl.sort hI.inst).level.subst hI.levelSubst).joins (ms.map (·.level)) ∧
+      (decl.DirectCodata D ∨ v.quality = .type) ∧
       ∃ (nms : List Name) (body : decl.LiftingBody S nms),
         .typeDeclaration (decl.lifting D S nms body) ∈ sig₁ := by
   generalize hA : Term.inst D qs ls ps as = A at hL
   cases hL with
-  | inst h₂ hD₂ _ _ hνs hasu has₂ _ _ _ hLm _ =>
+  | inst h₂ hD₂ _ _ hνs hasu has₂ _ _ _ hq hLm _ =>
     injection hA with _ _ hD' hqs hls hps has
     subst hD' hqs hls hps
     cases Entry.typeDeclaration.inj (hd.entry_unique hdecl (hs _ h₂) (n := D) hD hD₂)
     cases eq_of_heq has
     subst hνs hasu
-    exact ⟨_, _, _, _, rfl, has₂, rfl, _, _, hLm⟩
+    exact ⟨_, _, _, _, rfl, has₂, rfl, hq, _, _, hLm⟩
 
 end Sic.Core

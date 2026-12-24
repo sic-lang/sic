@@ -107,7 +107,8 @@ theorem Term.Lifts.shape
   | _, _, _, _, _, _, _, _, .block (E := E) hE, _, _, hb => by
     obtain ⟨Υ, hΥ⟩ := hb E _ hE
     exact ⟨_, hΥ, rfl, rfl⟩
-  | _, _, _, n, _, _, _, _, .inst (S := S) h hD hn hI hνs hasu has hv hvn hS hL hπ, ν, hν, hb => by
+  | _, _, _, n, _, _, _, _, .inst (S := S) h hD hn hI hνs hasu has hv hvn hS hq hL hπ, ν, hν,
+      hb => by
     obtain ⟨ms', hms', hms⟩ := has.shapes hsub hM hν hb
     rw [← InstanceArgs.shapes_of_lifts hν hνs hasu hv hvn] at hms'
     have hl' : S.zip ms' ≠ [] := by
@@ -190,7 +191,7 @@ theorem Term.Lifts.shape_append {sig₀ pre : Signature} (hsig : (pre ++ sig₁)
             A.shape v (Signature.shapes v md ax (pre ++ sig₁)) block @ν n
   | _, _, _, _, _, _, _, _, .var _ _, _, _, _ => rfl
   | _, _, _, _, _, _, _, _, .block _, _, _, _ => rfl
-  | _, _, _, _, _, _, _, _, .inst (S := S) _ _ hn _ hνs hasu has hv hvn hS hL _, _, hν, hb => by
+  | _, _, _, _, _, _, _, _, .inst (S := S) _ _ hn _ hνs hasu has hv hvn hS hq hL _, _, hν, hb => by
     obtain ⟨ms', hms', hms⟩ := has.shapes hsub hM hν hb
     have hms'' := (InstanceArgs.Lifts.shapes_append hsig hsub hM has hν hb).symm.trans hms'
     rw [← InstanceArgs.shapes_of_lifts hν hνs hasu hv hvn] at hms' hms''
@@ -647,7 +648,7 @@ theorem Signature.LiftsInOrder.liftingsHaveShapes (hsig : sig.Distinct) (hord : 
     · -- The entry is the lifting: its shape is that of the destructors of `D`, lifted before it.
       have hLs : Entry.typeDeclaration (decl.lifting D S ns body) ∈ sig :=
         he ▸ List.mem_append_right pre List.mem_cons_self
-      obtain ⟨hdecl₁, ⟨T, hT, hTn, hb⟩, hPc, -⟩ := hord pre sig₁ decl D S ns body he hdecl hD
+      obtain ⟨hdecl₁, ⟨T, hT, hTn, hb⟩, -⟩ := hord pre sig₁ decl D S ns body he hdecl hD
       have hsig₁ : Signature.Distinct sig₁ :=
         Signature.Distinct.suffix (pre ++ [.typeDeclaration (decl.lifting D S ns body)])
           (by rw [List.append_assoc]; exact he ▸ hsig)
@@ -747,7 +748,7 @@ theorem Signature.LiftsInOrder.shapes_get (hsig : sig.Distinct) (hord : sig.Lift
     rw [List.append_assoc]
     exact he
   have ih := hord.liftingsHaveShapes (md := md) (ax := ax) hsig sig₁ _ hpre
-  obtain ⟨hdecl₁, ⟨T₀, hT₀, hn₀, hb⟩, hPc, -⟩ := hord pre sig₁ decl D S ns body he hT.1 hD
+  obtain ⟨hdecl₁, ⟨T₀, hT₀, hn₀, hb⟩, -⟩ := hord pre sig₁ decl D S ns body he hT.1 hD
   cases eq_of_heq (hsig.hasCodataType_unique ⟨hT.1, hT₀, hn₀⟩ hT).2
   have hsig₁ : Signature.Distinct sig₁ :=
     Signature.Distinct.suffix (pre ++ [.typeDeclaration (decl.lifting D S ns body)]) (hpre ▸ hsig)

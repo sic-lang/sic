@@ -71,8 +71,8 @@ theorem Term.Lifts.ofTypeDeclarations
         Term.Lifts sig' v ρ n e A A' m
   | _, _, _, _, _, _, _, _, .var hx hts => .var hx hts
   | _, _, _, _, _, _, _, _, .block hD => .block hD
-  | _, _, _, _, _, _, _, _, .inst h hD hn hI hνs hasu has hv hvn hS hL hπ =>
-    .inst (hs _ h) hD hn hI hνs hasu (has.ofTypeDeclarations hs) hv hvn hS (hs _ hL)
+  | _, _, _, _, _, _, _, _, .inst h hD hn hI hνs hasu has hv hvn hS hq hL hπ =>
+    .inst (hs _ h) hD hn hI hνs hasu (has.ofTypeDeclarations hs) hv hvn hS hq (hs _ hL)
       (hπ.ofTypeDeclarations hs)
 
 theorem InstanceArgs.Lifts.ofTypeDeclarations
@@ -124,16 +124,15 @@ A signature declares its liftings in order when the destructors of each are lift
 before it: the proofs that follow the liftings that a lifting reads, as the existence of the
 recursive results, go by induction on the entries of such a signature. -/
 
-/-- The signature declares each of its liftings after the type and the destructors that it lifts,
-this type has no nested destructor and no recursive destructor to another type of its block, and the
-results of its destructors do not hold the lifting, which is declared after them.
+/-- The signature declares each of its liftings after the type and the destructors that it lifts, and
+the results of the destructors of this type do not hold the lifting, which is declared after them.
 RFC: `\mathsf{order}_{\uparrow}` -/
 def Signature.LiftsInOrder (sig : Signature) : Prop :=
   ∀ (pre sig₁ : Signature) (decl : TypeDeclaration) (D : Name) (S : List Nat) (ns : List Name)
     (body : decl.LiftingBody S ns),
     sig = pre ++ .typeDeclaration (decl.lifting D S ns body) :: sig₁ →
       .typeDeclaration decl ∈ sig → D ∈ decl.names →
-        .typeDeclaration decl ∈ sig₁ ∧ decl.Lifts sig₁ D S body ∧ decl.DirectCodata D ∧
+        .typeDeclaration decl ∈ sig₁ ∧ decl.Lifts sig₁ D S body ∧
           ∀ T ∈ decl.codataTypes, T.name = D → ∀ I : Instance decl.sorts decl.grades,
             decl.constraint I → (T.body I).Plain [Lifting.name D S]
 
@@ -154,13 +153,6 @@ theorem Signature.LiftsInOrder.plain (h : sig.LiftsInOrder) {decl : TypeDeclarat
     ∀ T ∈ decl.codataTypes, T.name = D → ∀ I : Instance decl.sorts decl.grades,
       decl.constraint I → (T.body I).Plain [Lifting.name D S] := by
   obtain ⟨pre, sig₁, rfl⟩ := List.append_of_mem hL
-  exact (h pre sig₁ decl D S ns body rfl hd hD).2.2.2
-
-theorem Signature.LiftsInOrder.directCodata (h : sig.LiftsInOrder) {decl : TypeDeclaration}
-    {D : Name} {S : List Nat} {ns : List Name} {body : decl.LiftingBody S ns}
-    (hd : .typeDeclaration decl ∈ sig) (hD : D ∈ decl.names)
-    (hL : .typeDeclaration (decl.lifting D S ns body) ∈ sig) : decl.DirectCodata D := by
-  obtain ⟨pre, sig₁, rfl⟩ := List.append_of_mem hL
-  exact (h pre sig₁ decl D S ns body rfl hd hD).2.2.1
+  exact (h pre sig₁ decl D S ns body rfl hd hD).2.2
 
 end Sic.Core

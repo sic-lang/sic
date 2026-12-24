@@ -617,7 +617,7 @@ theorem Term.Lifts.instantiate {mark mark' : Name → Option Name} :
     simp only [Term.subst, Term.nest, hE']
     exact Term.Lifts.block (b := b.subst θ θ') hb
   | _, _, ρ, _, _, _, _, _, .inst (decl := decl) (as := as) (νs := νs) (asu := asu) h hD hn hInst
-      hνs hasu has hv hvn hS hL hπ, hn₀, _, _, θ, θ', ρ', ν, hI, hB => by
+      hνs hasu has hv hvn hS hq hL hπ, hn₀, _, _, θ, θ', ρ', ν, hI, hB => by
     obtain ⟨hm, hm'⟩ := hB.of_not_direct hn hn₀
     have e₁ : ((as.varying decl.varying).rename ρ.ren).subst θ' =
         ((as.subst θ).varying decl.varying).rename ρ'.ren := by
@@ -629,7 +629,7 @@ theorem Term.Lifts.instantiate {mark mark' : Name → Option Name} :
       e₁]
     refine Term.Lifts.inst h hD (fun E => Nest.ofArgs_ne_direct _ E) hInst rfl rfl
       (InstanceArgs.Lifts.ofArgs_drop ?_) (fun x hx => absurd hx (by simp [hI.motive' x]))
-      ?_ hS hL (hπ.inst_congr _ _ _ fun _ => rfl)
+      ?_ hS hq hL (hπ.inst_congr _ _ _ fun _ => rfl)
     · rw [InstanceArgs.uniform_subst, hasu]
       exact has.instantiate hns hI hB
     · refine Nest.ofArgs_take_plain ?_

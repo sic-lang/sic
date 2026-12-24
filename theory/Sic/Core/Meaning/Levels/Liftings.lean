@@ -94,7 +94,7 @@ theorem Term.Lifts.result_levelEquiv {sig : Signature} (hd : sig.Distinct) {k : 
     | block hD₂ => exact hb _ _ _ hD₁ hD₂
     | inst _ _ hn => exact absurd rfl (hn _)
   | _, _, _, _, n, _, _, _, _, _, _, _, _,
-      .inst (decl := decl) (ps := ps) (ms := ms₁) h hD hn hI hνs hasu has _ _ hS _ hπ, h₂,
+      .inst (decl := decl) (ps := ps) (ms := ms₁) h hD hn hI hνs hasu has _ _ hS _ _ hπ, h₂,
       hρ₁, hρ₂, hb, hA => by
     have ih := fun {as₂ : InstanceArgs k _ decl.uniformScope} {S₂ : List Nat}
       {ms₂ : List (Lifting.Result k)} {Δ₂' : Scope} {as₂' : InstanceArgs k _ Δ₂'}
@@ -111,7 +111,7 @@ theorem Term.Lifts.result_levelEquiv {sig : Signature} (hd : sig.Distinct) {k : 
       subst hΔ hD' hqs hls' hps
       cases eq_of_heq has'
       cases h₂ with
-      | inst h' hD₂ _ hI₂ hνs₂ hasu₂ has₂ _ _ _ _ hπ₂ =>
+      | inst h' hD₂ _ hI₂ hνs₂ hasu₂ has₂ _ _ _ _ _ hπ₂ =>
         injection e₂ with _ _ hD' hqs hls' hps has'
         subst hD' hqs hls' hps
         obtain rfl := Entry.typeDeclaration.inj (hd.entry_unique h h' hD hD₂)

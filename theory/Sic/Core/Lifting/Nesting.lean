@@ -172,7 +172,7 @@ theorem Term.Lifts.nest_eq_plain {sig : Signature} {v : Lifting.Variables} {name
         A'.nest (Nest.marks [Lifting.name F S] id) @ν' = .plain
   | _, _, _, _, _, _, _, _, .var (y := y) _ _, _, _, _, _, _, _, _, hν' => hν' _ y
   | _, _, _, _, _, _, _, _, .block _, hn, _, _, _, _, _, _, _ => nomatch hn
-  | _, _, _, _, _, _, _, _, .inst _ _ _ _ hνs hasu has _ _ _ _ _, hn, _, hν, hA₁, hA₂, he, _,
+  | _, _, _, _, _, _, _, _, .inst _ _ _ _ hνs hasu has _ _ _ _ _ _, hn, _, hν, hA₁, hA₂, he, _,
       hν' => by
     exact Term.nest_inst_lifted_plain hF hasu _ hν hν' (he hν') hA₁ hA₂ (fun h₁ h₂ =>
       InstanceArgs.Lifts.nest_eq_plain hF S has (hνs.symm.trans (by rw [hn]; exact List.drop_nil))

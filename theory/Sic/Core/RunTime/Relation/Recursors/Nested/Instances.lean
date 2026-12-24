@@ -450,7 +450,8 @@ theorem NestedRunsAt.inst_coind (he : LiftingPremises sig ι)
     rw [← hnl] at hK₁
     have hadmL : declL.constraint hIL.inst := by
       have h' : I'.lifted = hI.inst := hI.toAsMany.lifted_inst hqpL
-      exact (show decl.constraint I'.lifted from h' ▸ hadm)
+      exact ⟨(show decl.constraint I'.lifted from h' ▸ hadm),
+        .inr ((Instance.AsMany.sorts_last_inst hqpL).trans hvq)⟩
     obtain ⟨z₁, hz₁, hr₁⟩ := Red.corec_resumed hd hTL hIL (hresu hTL hIL hadmL v.recursion)
       (h' := 0) rfl hiL hpos' hq₁ (ps₀ := ps₁) (List.length_map ..).symm hg₁ ts ts' hts
       (a := as'.withVarying (b.snocVarying t')) (Ss := Ss)

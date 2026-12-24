@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Soundness.Recursors.Nested.Instances
+import Sic.Core.Lifting.Functionality
 import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Nesting.Marks
 import Sic.Core.Results.Agreement
@@ -621,8 +622,8 @@ theorem NestResultsSound.codata (he : LiftingPremises sig ι) {n : Nat}
     exact ⟨this.1, fun h => this.2 h rfl hvq⟩
   replace hνs := ResultResumedLeaf.unresumed_args hfp hνs
   intro x₁ x₂ Ax mx r₁ r₂ hLx hAx
-  obtain ⟨_, _, _, _, _, _, _, _, -, -, hvn, hLm, -⟩ := r₁.inst_inv hd h
-  have hdir := hord.directCodata h.1 hDn hLm T h.2.1 h.2.2 hI₁.inst
+  obtain ⟨_, _, _, _, _, _, _, _, -, -, hvn, -⟩ := r₁.inst_inv hd h
+  obtain ⟨_, _, _, _, -, -, -, hqv, -⟩ := hLx.inst_inv hd (fun _ h => h) h.1 hDn hI₁
   -- The terms that the equality relates at instances at the uniform arguments of the two types.
   let C : Args 0 [] decl.varyingParams → Term 0 [] → Args 0 [] decl.varyingParams → Term 0 [] →
       Prop := fun b₁ t₁ b₂ t₂ => ∃ B₁ B₂, P D B₁ B₂ ∧
@@ -633,7 +634,8 @@ theorem NestResultsSound.codata (he : LiftingPremises sig ι) {n : Nat}
     ⟨_, _, hP', by rw [InstanceArgs.withVarying_split]; exact .refl _,
       by rw [InstanceArgs.withVarying_split]; exact .refl _, ht⟩
   have hRS := ResultSoundAt.inst (v := v) (n := n) (as₁ := as₁.uniform decl.varying)
-    (as₂ := as₂.uniform decl.varying) he h hI₁ hI₂ hls hpre hadm hD (fun hn => absurd hdir hn)
+    (as₂ := as₂.uniform decl.varying) he h hI₁ hI₂ hls hpre hadm hD
+    (fun hn => hqv.resolve_left fun hdir => hn (hdir T h.2.1 h.2.2 _))
     (hha.uniform _) hτ.results C
     (fun b₁ t₁ b₂ t₂ hC d p q ς ps₁ Ξ Θ B ψ hpos => by
       obtain ⟨B₁, B₂, hPB, e₁, e₂, hl⟩ := hC

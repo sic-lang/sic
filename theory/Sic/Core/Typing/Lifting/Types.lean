@@ -513,6 +513,7 @@ theorem Term.Lifts.hasType_inst {v : Lifting.Variables} {Γ' Γ : Scope} {ctx' :
     {asu : InstanceArgs k Γ decl.uniformScope} (hρ : Lifting.Typed sig v.quality ctx' ρ ctx)
     (hd : .typeDeclaration decl ∈ sig) (hD : D ∈ decl.names) (hI : decl.AsMany qs ls ps)
     (hasu : as.uniform decl.varying = asu) (has : InstanceArgs.Lifts sig v ρ νs asu S ms as')
+    (hq : decl.DirectCodata D ∨ v.quality = .type)
     (hL : .typeDeclaration (decl.lifting D S ns body) ∈ sig)
     (hA : HasType sig ctx (.inst D qs ls ps as) T)
     (he : HasType sig ctx' e ((Term.inst D qs ls ps as).rename ρ.ren))
@@ -545,7 +546,9 @@ theorem Term.Lifts.hasType_inst {v : Lifting.Variables} {Γ' Γ : Scope} {ctx' :
         TypeDeclaration.liftingMotive_inst has.nodup hI hlen j h₁ h₂)
     subst hΔ
     have hlift := hI.lifted_inst hqp'
-    have hadm' : decl.constraint I'.lifted := hlift ▸ hadm
+    have hadm' : decl.constraint I'.lifted ∧
+        (decl.DirectCodata D ∨ I'.sorts (Fin.last decl.sorts) = .type) :=
+      ⟨hlift ▸ hadm, hq.imp_right (Instance.AsMany.sorts_last_inst hqp').trans⟩
     have hc' : ∀ {a} (x : Var decl.uniformScope a),
         as'.toSubst ((decl.liftingUniform S I').ren x) =
           ((as.uniform decl.varying).toSubst x).rename (Ren.liftN a.params.length ρ.ren) :=
@@ -635,8 +638,8 @@ where
       exact Term.sort_instantiate _ _ ▸ HasType.secondOrder (hρ.secondOrder hx hX).2
         (HasArgs.snoc (stableUnderRenaming.hasArgs hts hρ.ren) he')
     | .block (E := E) hE, _, hb, _, _ => nomatch (hb E).symm.trans hE
-    | .inst hd hD _ hI _ hasu has _ _ _ hL _, hρ, hb, hA, he =>
-      Term.Lifts.hasType_inst hρ hd hD hI hasu has hL hA he
+    | .inst hd hD _ hI _ hasu has _ _ _ hq hL _, hρ, hb, hA, he =>
+      Term.Lifts.hasType_inst hρ hd hD hI hasu has hq hL hA he
         (fun hargs S₂ mv hS hlv => args has hρ hb hargs S₂ mv hS hlv)
   args {Γ' Γ : Scope} {ctx' : Context k Γ'} {ρ : Lifting k Γ' Γ} {ctx : Context k Γ} {Δ : Scope}
       {ns : List (Nest Name)} {as : InstanceArgs k Γ Δ} {S : List Nat}

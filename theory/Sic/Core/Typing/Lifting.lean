@@ -69,7 +69,7 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
     | codata _ hadm _ _ _ hc _ => exact ⟨hadm, hc T hT⟩
   obtain ⟨⟨ι, hι⟩, hc⟩ := hdecl'
   refine .codata rfl ?_
-    (fun I hI => (TypeDeclaration.lifting_typed hsig hT' S body I hI (hS _ hI)).ren.wfCtx)
+    (fun I hI => (TypeDeclaration.lifting_typed hsig hT' S body I hI.1 (hS _ hI.1)).ren.wfCtx)
     (fun I hI T' hT'' => ?_) (fun _ _ _ hT'' _ _ hx => ?_)
     (fun T' hT'' => ?_) fresh
     (fun _ hT'' _ _ hp => by
@@ -81,11 +81,11 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
         (List.ofFn ι.sorts ++ [Quality.type])
         (List.ofFn ι.grades ++ List.replicate (2 + 2 * S.length) Grade.unrestrictedUnrestricted) :=
       ⟨by simp, by simp⟩
-    refine ⟨hqp'.inst, ?_⟩
-    show decl.constraint hqp'.inst.lifted
+    refine ⟨hqp'.inst, ?_, .inr (Instance.AsMany.sorts_last_inst hqp')⟩
     rw [hqp.lifted_inst hqp', Instance.AsMany.inst_ofFn]
     exact hι
-  · cases List.mem_singleton.1 hT''
+  · replace hI := hI.1
+    cases List.mem_singleton.1 hT''
     have hJ : decl.AsMany (List.ofFn I.lifted.sorts)
         (List.ofFn (Level.lifted (k := decl.levels) S.length)) (List.ofFn I.lifted.grades) :=
       ⟨⟨List.length_ofFn, List.length_ofFn⟩, List.length_ofFn⟩
@@ -188,23 +188,22 @@ theorem WfSig.lifting_inv_before {E : TypeDeclaration} {F : Name} {S : List Nat}
       ∃ (decl : TypeDeclaration) (F' : Name) (S' : List Nat) (ns : List Name)
         (body : decl.LiftingBody S' ns),
         E = decl.lifting F' S' ns body ∧ .typeDeclaration decl ∈ sig₁ ∧
-          decl.DirectCodata F' ∧ decl.Lifts sig₁ F' S' body
+          decl.Lifts sig₁ F' S' body
   | [], h, hn => by
     cases h with
     | typeDeclaration _ _ hL => exact absurd hn (hL F S)
-    | lifting _ hd hF hl => exact ⟨_, _, _, _, _, rfl, hd, hF, hl⟩
+    | lifting _ hd _ hl => exact ⟨_, _, _, _, _, rfl, hd, hl⟩
   | _ :: pre, h, hn =>
     WfSig.lifting_inv_before pre (Presuppositions.tail presuppositions h) hn
 
 /-- A well-formed signature declares each of its liftings after the type and the destructors that it
-lifts, this type has no nested destructor and no recursive destructor to another type of its block,
-and the results of its destructors do not hold the lifting, since they are typed in the signature of
-their declaration.
+lifts, and the results of its destructors do not hold the lifting, since they are typed in the
+signature of their declaration.
 RFC: `\mathsf{order}_\Sigma` -/
 theorem WfSig.liftsInOrder {sig : Signature} (h : WfSig sig) : sig.LiftsInOrder := by
   intro pre sig₁ decl D S ns body he hd hD
   subst he
-  obtain ⟨decl', F', S', ns', body', he', hd', hF', hl'⟩ :=
+  obtain ⟨decl', F', S', ns', body', he', hd', hl'⟩ :=
     WfSig.lifting_inv_before pre h (F := D) (S := S) List.mem_cons_self
   have hname : [Lifting.name D S] = [Lifting.name F' S'] :=
     congrArg TypeDeclaration.names he'
@@ -215,7 +214,7 @@ theorem WfSig.liftsInOrder {sig : Signature} (h : WfSig sig) : sig.LiftsInOrder 
     (hn ▸ TypeDeclaration.codata_name_mem_names hT))
   obtain rfl := TypeDeclaration.lifting_destructors he'
   obtain rfl := TypeDeclaration.lifting_body he'
-  refine ⟨hd', ⟨T, hT, hn, hb⟩, hF', fun T' hT' _ I hI => ?_⟩
+  refine ⟨hd', ⟨T, hT, hn, hb⟩, fun T' hT' _ I hI => ?_⟩
   have hL := (WfSig.typeDeclaration_inv (h.of_suffix (List.suffix_append pre _))).1
   obtain ⟨sig', hs, hdecl⟩ :=
     (h.of_suffix ((List.suffix_cons _ sig₁).trans (List.suffix_append pre _))).wfTypeDeclaration hd'

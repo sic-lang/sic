@@ -211,14 +211,14 @@ theorem Term.Lifts.avoids :
         (hA ▸ Term.Lifts.var (sig := sig) (v := v) hx hts) h
     | _ => simp [Term.subst] at hA
   | _, _, _, _, _, _, _, _, .block _, hn => nomatch hn
-  | _, _, _, _, _, _, _, _, .inst (decl := decl) h hD hn' hI hνs hasu has hv hvn hS hL hπ, hn =>
+  | _, _, _, _, _, _, _, _, .inst (decl := decl) h hD hn' hI hνs hasu has hv hvn hS hq hL hπ, hn =>
     fun B hA hρ hu hB => by
     rename_i θ y
     cases B with
     | var z ts =>
       rw [Term.subst] at hA
       exact hρ.avoids_var z hn' hu
-        (hA ▸ Term.Lifts.inst h hD hn' hI hνs hasu has hv hvn hS hL hπ) hB
+        (hA ▸ Term.Lifts.inst h hD hn' hI hνs hasu has hv hvn hS hq hL hπ) hB
     | inst D₀ qs₀ ls₀ ps₀ as₀ =>
       rw [Term.subst] at hA
       obtain ⟨hΔ, hD₀, -, -, -, has₀⟩ := Term.inst.inj hA
@@ -364,13 +364,13 @@ theorem Term.Lifts.positive {marks marks' : Name → Nat → Prop}
   | _, _, _, _, _, _, _, _, .block hE => fun _ _ _ hρ hb hu _ _ =>
     hb.motiveAt hρ.ren hu hE _
   | _, _, _, _, _, _, _, _, .inst (decl := decl) (D := D) (S := S) (ns := ns) (body := body) h hD
-      hn' hI hνs hasu has hv hvn hS hL hπ => fun B hn hA hρ hb hu hB hx => by
+      hn' hI hνs hasu has hv hvn hS hq hL hπ => fun B hn hA hρ hb hu hB hx => by
     rename_i θ y
     cases B with
     | var z ts =>
       rw [Term.subst] at hA
       exact hρ.positive_var z hn' hu
-        (hA ▸ Term.Lifts.inst h hD hn' hI hνs hasu has hv hvn hS hL hπ)
+        (hA ▸ Term.Lifts.inst h hD hn' hI hνs hasu has hv hvn hS hq hL hπ)
     | inst D₀ qs₀ ls₀ ps₀ as₀ =>
       rw [Term.subst] at hA
       obtain ⟨hΔ, hD₀, -, -, -, has₀⟩ := Term.inst.inj hA

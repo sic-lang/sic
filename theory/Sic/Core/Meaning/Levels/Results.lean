@@ -409,8 +409,8 @@ theorem Term.Lifts.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Variables
           exact ⟨_, _, .block (b := ⟨n, Θ₂, T₂, C₂, l₂, π, χ⟩) h₂,
             hC.motiveAt (hρ.args_rename (hase.split _).2) he, ⟨hl, rfl, rfl⟩⟩
   | _, _, _, _, _, _, _, _, _, _, _,
-      .inst (decl := decl) (ps := ps) (ms := ms₁) h hD hn hI hνs hasu has _ hvn hS hL hπ, hρ, hρ₁,
-      he, hA => by
+      .inst (decl := decl) (ps := ps) (ms := ms₁) h hD hn hI hνs hasu has _ hvn hS hq hL hπ, hρ,
+      hρ₁, he, hA => by
     cases hA with
     | inst _ _ _ hls hase =>
       obtain ⟨ms₂, as₂', has₂, hms, has'⟩ := InstanceArgs.Lifts.levelEquiv has hρ hρ₁
@@ -421,7 +421,7 @@ theorem Term.Lifts.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Variables
       rw [hg] at hπ
       rw [hg]
       exact ⟨_, _, .inst h hD hn hI₂ hνs rfl has₂
-          (fun x hx => absurd hx (by simp [hρ.motive_eq_none hρ₁ x])) hvn hS hL
+          (fun x hx => absurd hx (by simp [hρ.motive_eq_none hρ₁ x])) hvn hS hq hL
           (hπ.inst_congr _ _ _ fun _ => rfl),
         .inst _ _ _ (hls.append hms.levels)
           (has'.withVarying ((hρ.args_rename (hase.split _).2).snocVarying he)),
