@@ -991,4 +991,13 @@ theorem UnivRel.struct_iff (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel 
     (hs : (levelRel sig ι n).struct v w) (t u : Term 0 []) : R t u ↔ R' t u :=
   UnivRel.struct hd hP (structEqBelow hd n hP) h h' ⟨_, Nat.le_refl _, hs⟩ t u
 
+/-- Two structurally equal types have the same terms, equal by the same equality, in the graph. -/
+theorem StructType.graphEq_iff (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig ι m).IsPer)
+    {A₁ A₂ : Term 0 []} (h : StructType sig ι n A₁ A₂) (t u : Term 0 []) :
+    GraphEq sig ι n A₁ t u ↔ GraphEq sig ι n A₂ t u := by
+  obtain ⟨_, _, h₁⟩ := h.inGraph
+  obtain ⟨_, _, h₂⟩ := h.symm.inGraph
+  exact (GraphEq.iff_nest hd hP h₁ _ _).trans ((NestRel.struct hd hP (structEqBelow hd n hP)
+    (p := True) (q := True) h₁ h₂ .plain h t u).iff.trans (GraphEq.iff_nest hd hP h₂ _ _).symm)
+
 end Sic.Core
