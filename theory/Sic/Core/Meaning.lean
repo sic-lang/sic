@@ -377,6 +377,8 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
   A map resumes the results of any destructor, while at the other uses the destructors hold no other
   type of the block than `D`, and hold it below plain codata types only, and none of them holds a
   type of the block at the use `below`.
+  The Lean asks the condition on the other uses at the instance alone, while the RFC asks it at
+  every instance, as `TypeDeclaration.LiftableCodata` does.
   The family is a greatest one: the positions of a recursive codata type lie at every depth of its
   observations, which a derivation of an inductive relation does not reach.
   When the result of a destructor holds a type of the block, the signature has the prelude, which
