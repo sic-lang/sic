@@ -1,7 +1,7 @@
 module
 
-public import Sic.Core.Lifting.Extension
 public import Sic.Core.RunTime.Relation.Recursors.Results
+public import Sic.Core.Soundness.Recursors.Nested.Premises
 public import Sic.Core.Soundness.Recursors.Premises
 import Sic.Core.Erasure.Fields
 import Sic.Core.Erasure.Renaming
@@ -213,8 +213,7 @@ theorem RunsAs.recursor_of_redStar (hd : sig.Distinct) (hv : ValidTypeDeclaratio
 instances, at the uniform arguments of the recursor, whose address holds the constructor of its
 case, evaluates by its branch to an address related to the recursor at its motive, when the fields
 are related to their addresses and the recursive results evaluate to addresses related to them. -/
-theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
-    (h : sig.HasDataType D decl T)
+theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataType D decl T)
     (hv : ValidTypeDeclaration sig ι decl) (hadm : decl.constraint hI.inst)
     (hprem : ValidRecursorPremises sig ι ctx decl qs ls ps hI as Cs us κ)
     {Rs : (con : Constructor decl.sorts decl.grades decl.levels decl.scope) →
@@ -309,6 +308,8 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         RunsAs sig ι P H₃ (.recursor r ς χ' T'.name qs ls ps a w κ (Cs.subst σ) (us.subst σ)) v
           ((C'.subst (Subst.lift (Subst.append σ (a.varying decl.varying).toSubst))).subst₀
             (Subst₀.single w)) := by
+  have hd := hlifts.distinct
+  have hord := hlifts.order
   have ⟨hRs, hctx, hsorts, hrec, hg, hδ⟩ := hrp
   obtain ⟨hdecl, hT, rfl⟩ := id h
   have hT' : T' ∈ decl.dataTypes := List.mem_of_getElem? hj
@@ -316,7 +317,7 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   have hRt := hRs ⟨i, j, T', con, hi⟩
   -- The fields, the equality of the constructor at the instance, the substitution of the scope of
   -- the branch, and the recursive results.
-  obtain ⟨ts, rfl, hts, hca, hθ, hEqR⟩ := EqSubst.recursorResults hd hord hdecl hv hadm hs hσ
+  obtain ⟨ts, rfl, hts, hca, hθ, hEqR⟩ := EqSubst.recursorResults hlifts hdecl hv hadm hs hσ
     (fun j T' C' hj hC => hrec j T' C' hj hC σ hσ) hT' hcon hu hA hwv hRt (hctx ⟨i, j, T', con, hi⟩)
   obtain ⟨hfa, hQ⟩ := hfr ts rfl hts
   obtain ⟨u, hu'⟩ : ∃ u, us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length,

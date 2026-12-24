@@ -4,7 +4,6 @@ public import Sic.Core.Soundness.Recursors.Premises
 public import Sic.Core.Soundness.Recursors.Results
 import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Judgments
-import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Results.Existence
 import Sic.Core.Results.Extension
@@ -170,6 +169,19 @@ theorem InstanceArgs.boundVarying_subst_append_of {Γ : Scope} (σ : Subst 0 [] 
     (as.boundVarying decl.varying).subst (Subst.append σ (a.varying decl.varying).toSubst) = a := by
   rw [InstanceArgs.boundVarying_subst_append, ← hu, InstanceArgs.withVarying_split]
 
+/-- The liftings that give the types of a block two motives of the same level and ownership give
+them the same results. -/
+theorem Lifting.ofMotives_sameBlockResults {Δ : Scope} {names : List Name} {qs : List Quality}
+    {ls₁ ls₂ : List (Level 0)} {ps : List Grade} {n : Nat}
+    {Θ₁ Θ₂ : Telescope 0 [] (List.replicate n ⟨.zero, .zero⟩)}
+    {as₁ as₂ : InstanceArgs 0 [] (Δ.extend n)} {l : Level 0} {χ : Grade} {Cs₁ Cs₂ : Motives 0 []} :
+    (Lifting.ofMotives names qs ls₁ ps Θ₁ as₁ l χ Cs₁).SameBlockResults
+      (Lifting.ofMotives names qs ls₂ ps Θ₂ as₂ l χ Cs₂) := by
+  intro D b₁ b₂ h₁ h₂
+  obtain ⟨-, _, -, rfl⟩ := Lifting.ofMotives_block_inv h₁
+  obtain ⟨-, _, -, rfl⟩ := Lifting.ofMotives_block_inv h₂
+  exact .refl _
+
 theorem Lifting.ofMotives_block_of {Γ Δ : Scope} {names : List Name} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {n : Nat}
     {Θ : Telescope 0 Γ (List.replicate n ⟨.zero, .zero⟩)} {as : InstanceArgs 0 Γ (Δ.extend n)}
@@ -230,12 +242,13 @@ theorem Terms.RecRel.mono {Q Q' : Name → TermRel} :
 uniform arguments are those of the recursors substituted, on a constructor applied to equal terms of
 its fields whose recursive results are equal, step to equal branches of the motive at the
 constructor, at the arguments that vary of `a₁`. -/
-theorem ValidEqTerm₀.recursorBranch (hd : sig.Distinct) (hord : sig.LiftsInOrder) {Γ : Scope}
+theorem ValidEqTerm₀.recursorBranch (hlifts : LiftingPremises sig ι) {Γ : Scope}
     {ctx : Context 0 Γ} {decl : TypeDeclaration} (hdecl : .typeDeclaration decl ∈ sig)
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} (hT : T ∈ decl.dataTypes)
     {con : Constructor decl.sorts decl.grades decl.levels decl.scope} (hcon : con ∈ T.constructors)
     {qs : List Quality} {ls₁ ls₂ : List (Level 0)} {ps : List Grade}
     (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+    (hls : Level.ListEquiv ls₁ ls₂)
     {as₁ as₂ : InstanceArgs 0 Γ decl.scope} {r ς χ : Grade}
     {Cs₁ Cs₂ : Motives 0 Γ} {us₁ us₂ : Branches 0 Γ} {κ : Universe 0}
     (hCs₂ : ∀ j T', decl.dataTypes[j]? = some T' →
@@ -309,6 +322,7 @@ theorem ValidEqTerm₀.recursorBranch (hd : sig.Distinct) (hord : sig.LiftsInOrd
         Red (sig.interpret ι) (.recursor r ς χ T.name qs ls₂ ps a₂
           (.ctor T.name qs'' ls'' ps'' as'' con.name ts₂.terms) κ (Cs₂.subst σ₂)
           (us₂.subst σ₂)) v₂) := by
+  have hd := hlifts.distinct
   have hnd : decl.names.Nodup := hd.nodup hdecl
   obtain ⟨i, j, hi, hj⟩ := TypeDeclaration.exists_cases hT hcon
   rw [TypeDeclaration.idxOf_dataTypes hnd hj] at hC'
@@ -321,12 +335,12 @@ theorem ValidEqTerm₀.recursorBranch (hd : sig.Distinct) (hord : sig.LiftsInOrd
   have hba₁ := InstanceArgs.boundVarying_subst_append_of σ₁ as₁ hu₁
   have hba₂ := InstanceArgs.boundVarying_subst_append_of σ₂ as₂ hu₂
   obtain ⟨πs₁, hR₁⟩ := hRs₁ ⟨i, j, T, con, hi⟩
-  obtain ⟨rs₁, hrs₁⟩ := Constructor.ResultTypes.exists_resultTerms hd hord (fun _ => rfl)
+  obtain ⟨rs₁, hrs₁⟩ := Constructor.ResultTypes.exists_resultTerms hd hlifts.order (fun _ => rfl)
     (fun _ => rfl) (hR₁.subst hρ₁)
     (hd.notLifting_of_nest hdecl hT con _) (Lifting.ofMotives_varying _ _ _ _ _ _ _ _ _)
     (Term.recursorAt r ς χ qs ls₁ ps a₁ κ (Cs₁.subst σ₁) (us₁.subst σ₁)) ts₁
   obtain ⟨πs₂, hR₂⟩ := hRs₂ ⟨i, j, T, con, hi⟩
-  obtain ⟨rs₂, hrs₂⟩ := Constructor.ResultTypes.exists_resultTerms hd hord (fun _ => rfl)
+  obtain ⟨rs₂, hrs₂⟩ := Constructor.ResultTypes.exists_resultTerms hd hlifts.order (fun _ => rfl)
     (fun _ => rfl) (hR₂.subst hρ₂)
     (hd.notLifting_of_nest hdecl hT con _) (Lifting.ofMotives_varying _ _ _ _ _ _ _ _ _)
     (Term.recursorAt r ς χ qs ls₂ ps a₂ κ (Cs₂.subst σ₂) (us₂.subst σ₂)) ts₂
@@ -354,7 +368,8 @@ theorem ValidEqTerm₀.recursorBranch (hd : sig.Distinct) (hord : sig.LiftsInOrd
     obtain ⟨C₂, hC₂⟩ := hCs₂ j' T' hj'
     rw [← TypeDeclaration.idxOf_dataTypes hnd hj'] at hC₂
     exact Lifting.ofMotives_block_of hD (Motives.get_subst σ₂ hC₂)
-  have hres := EqSubst.constructorResultTerms hd hord hE hblock hL hLc hR₁ hρ₁ hb.1.1 hθ
+  have hres := EqSubst.constructorResultTerms hlifts hE Lifting.ofMotives_sameBlockResults
+    hblock hL hLc (hls.getFin hI₁.levels hI₂.levels) hR₁ hρ₁ hb.1.1 hθ
     (by rw [hba₁]; exact hN) (by rw [hba₁, hba₂]; exact hP) hrs₁ hrs₂
   have hb' := hb.2 _ _ ((EqSubst.append_append_iff _ (Rs₁ con) _ _ _ _).2 ⟨hfs, hres⟩)
   rw [Term.subst_append_rename_weakenN] at hb'
@@ -445,7 +460,8 @@ theorem ValidTypeDeclaration.positions {decl : TypeDeclaration}
 instances, each at the uniform arguments of its recursor and at closed arguments that vary, with the
 motive at the arguments that vary of the first one and at its term. -/
 theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
-    (hent : sig.ValidEntries ι sigT) (hord : sig.LiftsInOrder) {decl : TypeDeclaration} {D : Name}
+    (hent : sig.ValidEntries ι sigT) (hlifts : LiftingPremises sig ι)
+    {decl : TypeDeclaration} {D : Name}
     {T₀ : DataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sigT.HasDataType D decl T₀) {qs : List Quality} {ls₁ ls₂ : List (Level 0)}
     {ps : List Grade} (hI₁ : decl.AsMany qs ls₁ ps)
@@ -701,8 +717,8 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
         exact hlift hT'' hC'' _ _ hÂ'' hvA.1 haw.1 (hvw.trans hvw.symm)
           (hXvw.2 C'' hC'' _ _ f₁ f₂)
       obtain ⟨i, j, hi, hj⟩ := TypeDeclaration.exists_cases hT' hcon
-      obtain ⟨hts₁, v₁, v₂, hb, hr₁, hr₂⟩ := ValidEqTerm₀.recursorBranch hd hord hdecl hT' hcon
-        hI₁ hI₂ hCs₂ hprem₁.branches hus₂ hRs₁ hRs₂ hut hσ ha
+      obtain ⟨hts₁, v₁, v₂, hb, hr₁, hr₂⟩ := ValidEqTerm₀.recursorBranch hlifts hdecl hT' hcon
+        hI₁ hI₂ hls hCs₂ hprem₁.branches hus₂ hRs₁ hRs₂ hut hσ ha
         (InstanceArgs.uniform_withVarying _ _) (InstanceArgs.uniform_withVarying _ _) hC' ts₁ ts₂
         hts (fun _ _ _ _ _ h h₁ h₂ => by exact Context.positionRel_levelEquiv h h₁ h₂) hL
         (fun D'' => LeafCongr.blockFamily hd hXtype D'') hN hP
@@ -869,8 +885,8 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
         have hÂ'' := (hE.isPer _).right f₁
         have haE := hvalP _ _ ((Family.lfp_respects _ _ _ f₁ _).1 hYB.1) a₁ a₁
         exact (hYB.2 C'' hC'' _ f₁ a₁).prop_any hd ((hmot hT'' hC'' _ hÂ'' haE).2 hq)
-      obtain ⟨-, _, _, hb, -, -⟩ := ValidEqTerm₀.recursorBranch hd hord hdecl hT' hcon
-        hI₁ hI₁ hprem₁.motives hprem₁.branches hprem₁.branches hRs₁ hRs₁ hut₁ hσ₁ ha
+      obtain ⟨-, _, _, hb, -, -⟩ := ValidEqTerm₀.recursorBranch hlifts hdecl hT' hcon
+        hI₁ hI₁ (.refl _) hprem₁.motives hprem₁.branches hprem₁.branches hRs₁ hRs₁ hut₁ hσ₁ ha
         (InstanceArgs.uniform_withVarying _ _) (InstanceArgs.uniform_withVarying _ _) hC' ts ts
         hts (fun _ _ _ _ _ h h₁ h₂ => by exact Context.positionRel_levelEquiv h h₁ h₂) hL
         (fun D'' => ⟨fun _ _ _ _ _ _ _ _ => Iff.rfl,
@@ -891,7 +907,8 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
 /-- The closed case of `(rec_≡)`, with the motive at the arguments that vary of the instance of the
 first recursor and at its term. -/
 theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
-    (hent : sig.ValidEntries ι sigT) (hord : sig.LiftsInOrder) {decl : TypeDeclaration} {D : Name}
+    (hent : sig.ValidEntries ι sigT) (hlifts : LiftingPremises sig ι)
+    {decl : TypeDeclaration} {D : Name}
     {T₀ : DataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sigT.HasDataType D decl T₀) {qs : List Quality} {ls₁ ls₂ : List (Level 0)}
     {ps : List Grade} (hI₁ : decl.AsMany qs ls₁ ps)
@@ -946,7 +963,7 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
   have hA₀ := decl.instanceRel_inst (sig := sig) (ι := ι) hI₁ T.name (has.2 σ₁ σ₂ hσ)
   have hsplit₁ := InstanceArgs.withVarying_split decl.varying (as₁.subst σ₁)
   have hsplit₂ := InstanceArgs.withVarying_split decl.varying (as₂.subst σ₂)
-  have h := ValidEqTerm₀.recursor_varying hent hord h hI₁ hI₂ hls hadm hctx has hprem₁ hCs₂
+  have h := ValidEqTerm₀.recursor_varying hent hlifts h hI₁ hI₂ hls hadm hctx has hprem₁ hCs₂
     hus₂ hRs₁ hRs₂ hut hκ hσ hh hC (bs₁ := (as₁.subst σ₁).varying decl.varying)
     (bs₂ := (as₂.subst σ₂).varying decl.varying) (by rw [hsplit₁, hsplit₂]; exact hA₀)
     (by rw [hsplit₁]; exact ht')
@@ -959,7 +976,7 @@ at their telescope, is equal to the constructor at the arguments of the instance
 substitution of the scope of the branches, and has recursive results at their telescope, when the
 recursors on equal terms of two instances of the support that this relation relates are equal terms
 of their motives. -/
-theorem EqSubst.recursorResults (hd : sig.Distinct) (hord : sig.LiftsInOrder) {Γ : Scope}
+theorem EqSubst.recursorResults (hlifts : LiftingPremises sig ι) {Γ : Scope}
     {ctx : Context 0 Γ} {decl : TypeDeclaration} (hdecl : .typeDeclaration decl ∈ sig)
     (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality} {ls : List (Level 0)}
     {ps : List Grade} {hI : decl.AsMany qs ls ps} (hadm : decl.constraint hI.inst)
@@ -1014,6 +1031,7 @@ theorem EqSubst.recursorResults (hd : sig.Distinct) (hord : sig.LiftsInOrder) {�
         EqSubst sig ι (Context.empty.append
             (R.subst (Subst.append (Subst.append σ (a.varying decl.varying).toSubst) ts.toSubst)))
           rs.toSubst rs.toSubst := by
+  have hd := hlifts.distinct
   have hnd : decl.names.Nodup := hd.nodup hdecl
   have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hI (hv.params hI.inst hadm _)
   have hm := hv.blockMono hd hdecl hI hadm
@@ -1133,10 +1151,11 @@ theorem EqSubst.recursorResults (hd : sig.Distinct) (hord : sig.LiftsInOrder) {�
     have hÂ'' := (hE.isPer _).right f₁
     have hvw := hval _ _ hÂ'' a₁ a₂ ⟨v, w, hvA, haw, (Family.lfp_respects _ _ _ f₁ _).1 hXvw⟩
     exact hrec j'' T'' C'' hj'' hC'' _ _ ((hE.isPer _).trans ((hE.isPer _).symm f₁) f₂) a₁ a₂ hvw
-  exact ⟨ts, rfl, hts, hca, hθ, fun rs hrs => EqSubst.constructorResultTerms hd hord
+  exact ⟨ts, rfl, hts, hca, hθ, fun rs hrs => EqSubst.constructorResultTerms hlifts
     (fun _ _ _ _ _ h h₁ h₂ => by exact Context.positionRel_levelEquiv h h₁ h₂)
-    (fun _ b hb => ⟨b, hb⟩) hL (fun D'' => LeafCongr.blockFamily hd hXtype D'') hR hρ hctx hθ
-    (by rw [hba]; exact hN) (by rw [hba]; exact hP) hrs hrs⟩
+    Lifting.ofMotives_sameBlockResults (fun _ b hb => ⟨b, hb⟩) hL
+    (fun D'' => LeafCongr.blockFamily hd hXtype D'') (fun _ => Level.equivalence.refl _) hR hρ hctx
+    hθ (by rw [hba]; exact hN) (by rw [hba]; exact hP) hrs hrs⟩
 
 /-- `(rec_≡)` keeps the meaning, and `(rec)` with it.
 
@@ -1150,7 +1169,8 @@ ADE: [`unitrec-congᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Intro
 ADE: [`emptyrec-congᵛ`][ADE], in
 `Definition/LogicalRelation/Substitution/Introductions/Emptyrec.agda`. -/
 theorem ValidEqTermΓ.recursor {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
-    (hent : sig.ValidEntries ι sigT) (hord : sig.LiftsInOrder) {decl : TypeDeclaration} {D : Name}
+    (hent : sig.ValidEntries ι sigT) (hlifts : LiftingPremises sig ι)
+    {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sigT.HasDataType D decl T) {qs : List Quality} {ls₁ ls₂ : List (Level 0)}
     {ps : List Grade} (hI₁ : decl.AsMany qs ls₁ ps)
@@ -1222,7 +1242,7 @@ theorem ValidEqTermΓ.recursor {sigT : Signature} {Γ : Scope} {ctx : Context 0 
     rw [Term.motiveAt_varying_subst, Term.motiveAt_varying_subst]
     exact (hprem₁.motives_valid h' T C₁ hh hC).motive hvar htt
   rw [Term.motiveAt_varying_subst]
-  exact ValidEqTerm₀.recursor_block hent hord h hI₁ hI₂ hls hadm hctx has hprem₁ hCs₂ hus₂
+  exact ValidEqTerm₀.recursor_block hent hlifts h hI₁ hI₂ hls hadm hctx has hprem₁ hCs₂ hus₂
     hRs₁ hRs₂ hut hκ hσ hh hC (ht.2 σ₁ σ₂ hσ)
 
 /-- `(ι)` keeps the meaning.
@@ -1236,7 +1256,8 @@ ADE: [`prodrec-βᵛ`][ADE], in
 
 ADE: [`unitrec-βᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Unit.agda`. -/
 theorem ValidEqTermΓ.iota {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
-    (hent : sig.ValidEntries ι sigT) (hord : sig.LiftsInOrder) {decl : TypeDeclaration} {D : Name}
+    (hent : sig.ValidEntries ι sigT) (hlifts : LiftingPremises sig ι)
+    {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
     (h : sigT.HasDataType D decl T) (hc : con ∈ T.constructors) {qs : List Quality}
@@ -1289,7 +1310,7 @@ theorem ValidEqTermΓ.iota {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
   have hd := has.1.distinct
   have hct := ValidEqTermΓ.ctor hent h hc hI hI hadm has (fun _ => Level.equivalence.refl _) hts
   have hj := TypeDeclaration.dataTypes_getElem?_of_cases (List.mem_of_getElem? hi)
-  have hrec := ValidEqTermΓ.recursor hent hord h hI hI (Level.ListEquiv.refl _) hadm has hct
+  have hrec := ValidEqTermΓ.recursor hent hlifts h hI hI (Level.ListEquiv.refl _) hadm has hct
     hj hC hprem hprem.motives hprem.branches hRs hRs
     (fun c C' u₁ u₂ hC hu₁ hu₂ => by
       cases Branches.get_inj hu₁ hu₂

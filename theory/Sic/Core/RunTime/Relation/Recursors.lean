@@ -97,7 +97,7 @@ variable {Γ : Scope} {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ} {decl : TypeDec
     Telescope 0 ((Γ.extend decl.varyingParams.length).extend (con.params hI.inst).length)
       (con.nestResultParams hI.inst decl.names)} {πs : Nat → List Grade}
 
-theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
+theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
     (h : sig.HasDataType D decl T)
     (hv : ValidTypeDeclaration sig ι decl) (hadm : decl.constraint hI.inst)
     (has : ValidInstanceArgsΓ sig ι ctx as
@@ -125,6 +125,8 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       RunsAs sig ι P H₂ (.recursor r ς χ' D qs ls ps (as.subst σ) t κ (Cs.subst σ) (us.subst σ)) b
         ((C.subst (Subst.lift (Subst.append σ ((as.subst σ).varying decl.varying).toSubst))).subst₀
           (Subst₀.single t)) := by
+  have hd := hlifts.distinct
+  have hord := hlifts.order
   obtain ⟨hdecl, hT, rfl⟩ := id h
   have hnd : decl.names.Nodup := hd.nodup hdecl
   have hidx : ∀ j T', decl.dataTypes[j]? = some T' → decl.names.idxOf T'.name = j :=
@@ -325,7 +327,7 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       rw [hrz] at hgl
       rw [hre] at he
       exact Grade.used_of_result r p.usage (gs i l) e₀ πT hr hgl he (hfπ ▸ hfw)
-    obtain ⟨v, H₃, tr, hev, hH₃, hrun⟩ := RunsAs.recursor_ctor (ϱ := ϱ) hd hord ⟨hdecl, hT, rfl⟩
+    obtain ⟨v, H₃, tr, hev, hH₃, hrun⟩ := RunsAs.recursor_ctor (ϱ := ϱ) hlifts ⟨hdecl, hT, rfl⟩
       hv hadm hprem hrp husr hs hσ hEV hE g' E'' hg' hj hcon hi'
       (InstanceArgs.uniform_withVarying _ _) he₁ hw hwv hHH' ϖ' (hH'.getElem? hc₀)
       (fun l p hlp => ⟨_, by rw [List.getElem?_map, hlp]; rfl,
@@ -491,7 +493,7 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     rw [hsplit] at hrun'
     exact ⟨b, H₂, tr, hev, hH₂, hrun'⟩
 
-theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
+theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
     (h : sig.HasDataType D decl T)
     (hv : ValidTypeDeclaration sig ι decl) (hadm : decl.constraint hI.inst)
     (has : ValidInstanceArgsΓ sig ι ctx as
@@ -519,6 +521,8 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       RunsAs sig ι P H₃ (.recursor r ς χ' D qs ls ps (as.subst σ) t κ (Cs.subst σ) (us.subst σ)) b
         ((C.subst (Subst.lift (Subst.append σ ((as.subst σ).varying decl.varying).toSubst))).subst₀
           (Subst₀.single t)) := by
+  have hd := hlifts.distinct
+  have hord := hlifts.order
   obtain ⟨hdecl, hT, rfl⟩ := id h
   have hnd : decl.names.Nodup := hd.nodup hdecl
   have hidx : ∀ j T', decl.dataTypes[j]? = some T' → decl.names.idxOf T'.name = j :=
@@ -752,7 +756,7 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       rw [Targets.requirements_ofList, List.getElem?_map,
         List.getElem?_eq_getElem (by simpa using hI.levels)]
       rfl
-    obtain ⟨b, H₄, tr, hevr, hH₄, hrun⟩ := RunsAs.recursor_ctor hd hord ⟨hdecl, hT, rfl⟩ hv hadm
+    obtain ⟨b, H₄, tr, hevr, hH₄, hrun⟩ := RunsAs.recursor_ctor hlifts ⟨hdecl, hT, rfl⟩ hv hadm
       hprem hrp husr hs hσ hEV hE g' E'' hg' hj hcon hi (InstanceArgs.uniform_withVarying _ _) he₁
       hw hwv hHH' ϖ'' (hH'.getElem? List.getElem?_concat_length) hπv hκv
       (fun l _ hl => by
@@ -874,7 +878,7 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
 /-- The rule `(rec)` at run time.
 
 ADE: [`fundamental′`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
-theorem RunValidRen.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
+theorem RunValidRen.recursor (hlifts : LiftingPremises sig ι)
     (h : sig.HasDataType D decl T)
     (hv : ValidTypeDeclaration sig ι decl) (hadm : decl.constraint hI.inst)
     (has : ValidInstanceArgsΓ sig ι ctx as
@@ -892,6 +896,8 @@ theorem RunValidRen.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hprop : sig.ErasesPropDestructors) :
     RunValidRen sig ι P hΓ ctx ((r ·ᶜ γ) +ᶜ δ) (.recursor r ς χ' D qs ls ps as t κ Cs us)
       (C.motiveAt (as.varying decl.varying) t) := by
+  have hd := hlifts.distinct
+  have hord := hlifts.order
   intro w σ H E V hσ hEV hE _ g E' hgE
   obtain ⟨hdecl, hT, rfl⟩ := id h
   have hS := Mode.erasesUncounted .oneOne
@@ -928,7 +934,7 @@ theorem RunValidRen.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
           refine Nat.le_of_not_lt fun h2 => ?_
           exact (by decide : ∀ r : Grade, r ∈ Mode.oneOne.erased → r.mode ≠ .oneOne) r hrS
             (hr ⟨T', hT', h2⟩)
-      obtain ⟨a, H₂, b, H₃, tr, hev, hevr, hH₃, hrun⟩ := RunsAs.recursor_skeleton hd hord h hv hadm
+      obtain ⟨a, H₂, b, H₃, tr, hev, hevr, hH₃, hrun⟩ := RunsAs.recursor_skeleton hlifts h hv hadm
         has hh hC hprem hrp husr hs hrS at_most_one_constructor hσ hEVδ hEδ g E' hgδ
         (List.prefix_refl H) w htσ
       refine ⟨b, H₃, [] ++ tr, ?_, hH₃, hrun⟩
@@ -940,7 +946,7 @@ theorem RunValidRen.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         fun x h h' => h (hS.mul _ _ hrS (hS.add _ _ h'))
       obtain ⟨a, H₁, tr₁, hev, hH₁, hta⟩ := htr hrS (w * r.run) σ H E V hσ (hEV.of_counted hcγ)
         (RunsAsSubst.of_counted ctx hcγ hE) g E' fun x hx => hgE x (hcγ x hx)
-      obtain ⟨b, H₂, tr₂, hevr, hH₂, hrun⟩ := RunsAs.recursor hd hord h hv hadm has hh hC hprem
+      obtain ⟨b, H₂, tr₂, hevr, hH₂, hrun⟩ := RunsAs.recursor hlifts h hv hadm has hh hC hprem
         hrp husr hprop hs hrS hσ hEVδ hEδ g E' hgδ hH₁ w htσ hta
       refine ⟨b, H₂, tr₁ ++ tr₂, ?_, hH₁.trans hH₂, hrun⟩
       show Eval P w H E' ((Target.recursor _ (if r ∈ Mode.oneOne.erased then _ else _)

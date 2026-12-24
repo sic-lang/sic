@@ -4,23 +4,19 @@ public import Sic.Core.Lifting.Agreement
 public import Sic.Core.Lifting.Nesting.Lifted
 public import Sic.Core.Meaning.Levels.Liftings
 public import Sic.Core.Soundness.Nesting.Positions.Same
-public import Sic.Core.Soundness.Recursors.Nested.Observed
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Observations
-import Sic.Core.Meaning.Equality.Nesting
-import Sic.Core.Meaning.Levels
-import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.Uniqueness.Per
-import Sic.Core.Nesting.Marks
-import Sic.Core.Results.Agreement
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors.CodataMaps
 import Sic.Core.Soundness.Levels
-import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Substitution
-import Sic.Core.Substitution.Heads
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
+public import Sic.Core.Lifting.Extension
+public import Sic.Core.Soundness.Corecursors.NestedMaps.Resumed
+public import Sic.Core.Soundness.Recursors.Nested
+import Sic.Core.Soundness.Recursors.Nested.Observed
 
 /-!
 # Resumptions of the Recursive Results of a Nested Field
@@ -108,10 +104,10 @@ structure Lifting.TypesOf {β : Type} (f : Name → Option β) (ρ₁ ρ₂ τ�
   /-- The lifting of the first type has the motives of the first result where `f` is none. -/
   agree : Lifting.AgreesOn (fun D => f D = none) τ₁ ρ₁
 
-theorem Lifting.TypesOf.none {β : Type} {f : Name → Option β} {ρ₁ ρ₂ τ₁ τ₂ : Lifting 0 [] []}
-    (hτ : Lifting.TypesOf f ρ₁ ρ₂ τ₁ τ₂) :
+/-- The liftings of two results give their types when no position is resumed. -/
+theorem Lifting.TypesOf.unresumed {ρ₁ ρ₂ : Lifting 0 [] []} (hρ : ρ₁.SameBlockResults ρ₂) :
     Lifting.TypesOf (fun _ => (none : Option Empty)) ρ₁ ρ₂ ρ₁ ρ₂ :=
-  ⟨hτ.results, hτ.results, hτ.results, rfl, fun _ => rfl, fun _ _ => rfl⟩
+  ⟨hρ, hρ, hρ, rfl, fun _ => rfl, fun _ _ => rfl⟩
 
 theorem Lifting.TypesOf.map {β γ : Type} {f : Name → Option β} {ρ₁ ρ₂ τ₁ τ₂ : Lifting 0 [] []}
     (h : Lifting.TypesOf f ρ₁ ρ₂ τ₁ τ₂) (g : β → γ) :
@@ -658,25 +654,21 @@ def ResultResumedLeaf (sig : Signature) (ι : Interpretation) (v : Lifting.Varia
     (f D = none → ResultSoundAt sig ι v ρ₁ ρ₂ φ₁ φ₂ (.direct D) A₁ A₂ t₁ t₂) ∧
     (f D ≠ none → ResultResumedAt sig ι v ρ₁ ρ₂ τ₁ τ₂ φ₁ φ₂ f a₁ a₂ R X₁ X₂ (.direct D) A₁ A₂ t₁ t₂)
 
-theorem ResultResumedLeaf.none_leaf {D : Name} {x : NestLeaf}
-    (h : ResultResumedLeaf sig ι v ρ₁ ρ₂ τ₁ τ₂ φ₁ φ₂ E f a₁ a₂ R X₁ X₂ D x)
-    (hf : f D = none) :
-    ResultResumedLeaf sig ι v ρ₁ ρ₂ ρ₁ ρ₂ φ₁ φ₂ E (fun _ => (none : Option Empty))
-      (fun _ _ _ _ => False) (fun _ _ _ _ => False) (fun _ _ _ _ => False)
-      (fun _ _ _ => False) (fun _ _ _ => False) D x :=
-  fun A₁ A₂ hA t₁ t₂ ht => ⟨fun _ => (h A₁ A₂ hA t₁ t₂ ht).1 hf, fun h => absurd rfl h⟩
+/-- A leaf whose recursive results are equal terms is one of a resumption that keeps them. -/
+theorem ResultLeaf.resumed {D : Name} {x : NestLeaf}
+    (h : ResultLeaf sig ι v ρ₁ ρ₂ φ₁ φ₂ E D x) (hf : f D = none) :
+    ResultResumedLeaf sig ι v ρ₁ ρ₂ τ₁ τ₂ φ₁ φ₂ E f a₁ a₂ R X₁ X₂ D x :=
+  fun A₁ A₂ hA t₁ t₂ ht => ⟨fun _ => h A₁ A₂ hA t₁ t₂ ht, fun h => absurd hf h⟩
 
-theorem ResultResumedLeaf.none_args {ns : List (Nest Name)} {ms : List (Nest NestLeaf)}
+/-- Arguments whose positions are not resumed have equal recursive results at them. -/
+theorem ResultResumedLeaf.unresumed_args {ns : List (Nest Name)} {ms : List (Nest NestLeaf)}
     (hf : (Nest.inst ns).lifted f = .plain)
     (h : Nest.ListRel₃ (fun a b _ =>
       ResultResumedLeaf sig ι v ρ₁ ρ₂ τ₁ τ₂ φ₁ φ₂ E f a₁ a₂ R X₁ X₂ a b) ns ms ms) :
-    Nest.ListRel₃ (fun a b _ =>
-      ResultResumedLeaf sig ι v ρ₁ ρ₂ ρ₁ ρ₂ φ₁ φ₂ E (fun _ => (none : Option Empty))
-        (fun _ _ _ _ => False) (fun _ _ _ _ => False) (fun _ _ _ _ => False)
-        (fun _ _ _ => False) (fun _ _ _ => False) a b) ns ms ms := by
+    Nest.ListRel₃ (fun a b _ => ResultLeaf sig ι v ρ₁ ρ₂ φ₁ φ₂ E a b) ns ms ms := by
   have := Nest.all_isPlain_of_ofArgs (Nest.lifted.eq_3 f ns ▸ hf)
   rw [List.all_cons, Bool.and_eq_true] at this
-  exact h.of_lifted (fun _ _ _ h hf => h.none_leaf hf) this.2
+  exact h.of_lifted (fun _ _ _ h hf A₁ A₂ hA t₁ t₂ ht => (h A₁ A₂ hA t₁ t₂ ht).1 hf) this.2
 
 theorem ResumeAction.closed_empty {a : ResumeAction Empty} : a.Closed sig ι := fun b => nomatch b
 
