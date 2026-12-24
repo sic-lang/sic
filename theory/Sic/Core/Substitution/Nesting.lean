@@ -436,6 +436,20 @@ theorem Destructors.Pos.nesting_map {β : Type} (f : α → β) {d : Name}
     ∀ (e : Scope.Entry) (x : Var Ξ e), (h.nesting @ν x).map f = h.nesting @ν' x :=
   h.nesting_apply (s := (·.map f)) rfl hν
 
+/-- The nesting of the result of a destructor of a block at the positions that `G` gives the names
+of the block and the positions of the arguments of an instance. -/
+theorem Destructors.Pos.nest_inner {β γ : Type} {k : Nat} (G : β ⊕ Name → γ) (names : List Name)
+    (μs : List (Nest β)) {d : Name} {p q ς : Grading.Grade} {ps : List Parameter} {Γ : Scope}
+    {ns : List Name} {ds : Destructors k Γ ns} {Ξ : Scope} {Θ : Telescope k Ξ ps}
+    {B : Term k (Ξ.extend ps.length)} {ψ : ResultOwnership Grading.Grade ps.length}
+    (hpos : ds.Pos d p q ς Ξ Θ B ψ) :
+    B.nest (Nest.marks names fun D => G (.inr D)) (Nesting.liftN ps.length
+        (hpos.nesting (Nesting.ofArgs (Nest.mapList (fun b => G (.inl b)) μs)))) =
+      (B.nest (Nest.marks names .inr)
+        (Nesting.liftN ps.length (hpos.nesting (innerNesting μs)))).map G :=
+  ((Term.nest_map G _ (Nesting.liftN_map G _ (hpos.nesting_map G (innerNesting_map G μs))) B).trans
+    (congrArg (fun m => B.nest m _) (Nest.marks_map names G .inr))).symm
+
 /-! ## Substitutions by Marked Instances
 
 A substitution that gives each variable a variable of its scope with the same nesting, or an

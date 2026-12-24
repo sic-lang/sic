@@ -4,7 +4,6 @@ public import Sic.Core.Soundness.Corecursors.Nested
 public import Sic.Core.Soundness.Recursors.Nested.Premises
 public import Sic.Core.Soundness.Recursors.Nested.Resumed
 import Sic.Core.Lifting.Functionality
-import Sic.Core.Lifting.Observations
 import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Uniqueness.Per
