@@ -223,9 +223,10 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   The Lean also asks that `(®_c)` grow with the family on the support of `E`, which the telescopes
   of run time in `U_n` imply, so that the uniqueness of the relation needs no induction on a second
   derivation.
-  A field that run time uses has, at each instance of the support of `E` and at the terms that its
-  relation relates, a type that computes only to types of sorts of the quality `type`, as the rules
-  of the fields ask, so that the relation gives the value of each such field.
+  The Lean also asks here that a field that run time uses have, at each instance of the support of
+  `E` and at the terms that its relation relates, a type that computes only to types of sorts of the
+  quality `type`, which the RFC asks of the entries in `(rt_Θ,)` and `(rt_Θλ)`, so that the relation
+  gives the value of each such field.
   RFC: `\mathsf{rt}_D` -/
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -307,6 +308,8 @@ inductive RunTelRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
   `U_n` bounds, whose first term is one that the equality gives to `A`, related at run time when `p`
   is used at run time, and a rest that is a telescope of run time for each term that the equality
   gives to `A`, since the rest depends on the first term even when it is erased.
+  The RFC also asks here that the sort of `A` be a universe when `p` is used at run time, which the
+  Lean asks of the fields of a data type, in `(rt_D)` and `(rt_λμ)`.
   RFC: `\mathsf{rt}_{\Theta,}` -/
   | cons {rs : Nat → Nest RunNestLeaf} {q : Grade} {p : Parameter} {ps : List Parameter}
       {A v : Term 0 []} {Θ : Telescope 0 [.var] ps} {F : TermRel} {R : RunRel}
@@ -321,7 +324,9 @@ inductive RunTelRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
   type of a sort that `U_n` bounds, whose terms are related by `Q` at run time when `p` is used at
   run time, and a rest that is the same telescope, with the same relation, for every term.
   When the nesting is that of an instance and `p` is used at run time, `A` computes only to types
-  of sorts of the quality `type`, as `(rt_λ|λ)` asks of the result of a destructor.
+  of sorts of the quality `type`.
+  The RFC asks it at a nesting that is a position too, which the Lean asks of the fields of a data
+  type, in `(rt_D)` and `(rt_λμ)`.
   RFC: `\mathsf{rt}_{\Theta\lambda}` -/
   | nested {rs : Nat → Nest RunNestLeaf} {q : Grade} {p : Parameter} {ps : List Parameter}
       {A : Term 0 []} {Θ : Telescope 0 [.var] ps} {Q : RunRel} (hrs : rs 0 ≠ .plain)
@@ -504,8 +509,10 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   /-- An instance of a data type of the signature that the constraint of its block admits, in a
   universe of types that `U_n` bounds, whose canonical terms are related by `(®_μ)`, as `(rt_D)`
   gives them, with the fields of the constructors of its block read at the nestings `λ̄` of the
-  arguments of its parameters as well as at the positions of the block, and a field that run time
-  uses at a type that computes only to types of sorts of the quality `type`, as `(rt_D)` asks.
+  arguments of its parameters as well as at the positions of the block.
+  The Lean also asks here, as in `(rt_D)`, that a field that run time uses have a type that computes
+  only to types of sorts of the quality `type`, which the RFC asks of the entries in `(rt_Θ,)` and
+  `(rt_Θλ)`, so that the relation gives the value of each such field.
   RFC: `\mathsf{rt}_{\lambda\mu}` -/
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
