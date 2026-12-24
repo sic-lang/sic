@@ -205,9 +205,9 @@ theorem PosInduction.levelEquiv (hM : PosInduction sig ι false M MF) (hd : sig.
       -- A type whose destructors hold no type of the block reaches only itself.
       have hone : ∀ T₁ ∈ decl.codataTypes, T₁.name = T.name → T₁ = T := fun T₁ h₁ e =>
         List.eq_of_nodup_map (TypeDeclaration.codataTypes_nodup (hd.nodup h.1)) h₁ hT e
-      obtain rfl := hone T' hT' ((TypeDeclaration.reaches_iff_of_direct fun T₁ h₁ e => by
+      obtain rfl := hone T' hT' ((TypeDeclaration.reaches_iff_of_holdsOnly fun T₁ h₁ e => by
         rw [hone T₁ h₁ e]
-        exact hpl.direct _).1 hR)
+        exact hpl.holdsOnly _).1 hR)
       exact nomatch hpl _ hν ▸ hy
   | _, _, _, o, hE, _, _, _, _, _, _, _, ho, .data (decl := decl) h hI hls hdir a₁ a₂ hctx ha hS,
       h₁, h₂ => by

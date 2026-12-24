@@ -1,6 +1,5 @@
 module
 
-public import Sic.Core.Lifting.Condition
 public import Sic.Core.Meaning.RunTime
 
 /-!
@@ -354,8 +353,8 @@ The positions of the nestings of two types of a block are its names, and `E` rel
 The nestings of the results of the destructors and of the fields of a declared type have, beside the
 positions of the nestings of its arguments, the names of its own block, at which a relation between
 the instances of this block is read.
-The head of the types may be an instance of a codata type whose destructors are recursive, except at
-the use `below`; the types in the results of the destructors and in the fields are read at the inner
+The head of the types may be an instance of a codata type whose destructors are recursive or nested,
+except at the use `below`; the types in the results of the destructors and in the fields are read at the inner
 use.
 -/
 inductive NestPos (sig : Signature) (ι : Interpretation) :

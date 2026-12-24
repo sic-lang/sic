@@ -66,12 +66,12 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
   have hdecl' : (∃ ι, decl.constraint ι) ∧ T.destructors.Nodup := by
     cases hdecl with
     | data hb' => simp [TypeDeclaration.codataTypes, hb'] at hT
-    | codata _ hadm _ _ _ _ hc _ => exact ⟨hadm, hc T hT⟩
+    | codata _ hadm _ _ _ hc _ => exact ⟨hadm, hc T hT⟩
   obtain ⟨⟨ι, hι⟩, hc⟩ := hdecl'
   refine .codata rfl ?_
     (fun I hI => (TypeDeclaration.lifting_typed hsig hT' S body I hI (hS _ hI)).ren.wfCtx)
     (fun I hI T' hT'' => ?_) (fun _ _ _ hT'' _ _ hx => ?_)
-    (fun _ _ _ hT'' _ _ _ hx => ?_) (fun T' hT'' => ?_) fresh
+    (fun T' hT'' => ?_) fresh
     (fun _ hT'' _ _ hp => by
       cases List.mem_singleton.1 hT''
       exact nomatch hp)
@@ -138,9 +138,8 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
       (InstanceArgs.rename_id_of (fun _ => rfl) _).symm hU
       (InstanceArgs.identity_rename_neutral _) (hF T hT hn _) (hFN _ hI' T hT hn)
       (fun h => ⟨h, fun _ => rfl⟩)
-  iterate 2
-    · cases List.mem_singleton.1 hT''
-      exact nomatch hx
+  · cases List.mem_singleton.1 hT''
+    exact nomatch hx
   · cases List.mem_singleton.1 hT''
     exact (Destructors.Lifts.sublist
       (hb ⟨fun _ => .type, fun _ => .unrestrictedUnrestricted⟩)).nodup hc

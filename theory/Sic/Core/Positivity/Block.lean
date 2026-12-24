@@ -82,6 +82,75 @@ theorem InstanceArgs.BlockPositive.uniform {head : Nat → Prop} {Γ : Scope} :
 
 mutual
 
+theorem Term.BlockPositive.mono {marks' : Name → Nat → Prop}
+    (hm : ∀ D i, marks D i → marks' D i) :
+    {Γ : Scope} → {A : Term k Γ} → A.BlockPositive marks names → A.BlockPositive marks' names
+  | _, .inst D _ _ _ _, h => by
+    simp only [Term.BlockPositive] at h ⊢
+    exact h.imp_right (InstanceArgs.BlockPositive.mono hm (hm D))
+  | _, .var .., _ | _, .sort _, _ | _, .const .., _ | _, .ctor .., _ | _, .recursor .., _
+  | _, .obs .., _ | _, .corec .., _ | _, .equality .., _ | _, .refl .., _ | _, .transp .., _
+  | _, .propExt .., _ | _, .coind .., _ => trivial
+
+theorem InstanceArgs.BlockPositive.mono {marks' : Name → Nat → Prop}
+    (hm : ∀ D i, marks D i → marks' D i) {head head' : Nat → Prop}
+    (hh : ∀ i, head i → head' i) :
+    {Γ Δ : Scope} → {as : InstanceArgs k Γ Δ} → as.BlockPositive marks names head →
+      as.BlockPositive marks' names head'
+  | _, _, .nil, _ => trivial
+  | _, _, .snoc _ _, h => by
+    simp only [InstanceArgs.BlockPositive] at h ⊢
+    exact ⟨fun hB => hh _ (h.1 hB), Term.BlockPositive.mono hm h.2.1,
+      InstanceArgs.BlockPositive.mono hm hh h.2.2⟩
+
+end
+
+theorem Destructors.BlockPositive.mono {marks' : Name → Nat → Prop}
+    (hm : ∀ D i, marks D i → marks' D i) :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → ds.BlockPositive marks names →
+      ds.BlockPositive marks' names
+  | _, _, .nil, _ => trivial
+  | _, _, .cons .., h => ⟨h.1.mono hm, Destructors.BlockPositive.mono hm h.2⟩
+
+mutual
+
+/-- A type that holds no type of the block is strictly positive in them at any marks. -/
+theorem Term.blockPositive_of_plain (marks : Name → Nat → Prop) :
+    {Γ : Scope} → {A : Term k Γ} → A.blockNest names = .plain → A.BlockPositive marks names
+  | _, .inst D _ _ _ _, h => by
+    simp only [Term.blockNest, Term.nest, Nest.marks] at h
+    simp only [Term.BlockPositive]
+    by_cases hD : D ∈ names
+    · exact .inl hD
+    · simp only [hD, ↓reduceIte] at h
+      exact .inr (InstanceArgs.blockPositive_of_plain marks (Nest.all_isPlain_of_ofArgs h))
+  | _, .var .., _ | _, .sort _, _ | _, .const .., _ | _, .ctor .., _ | _, .recursor .., _
+  | _, .obs .., _ | _, .corec .., _ | _, .equality .., _ | _, .refl .., _ | _, .transp .., _
+  | _, .propExt .., _ | _, .coind .., _ => trivial
+
+theorem InstanceArgs.blockPositive_of_plain (marks : Name → Nat → Prop) {head : Nat → Prop} :
+    {Γ Δ : Scope} → {as : InstanceArgs k Γ Δ} →
+      (as.nest (Nest.marks names id) Nesting.plain).all Nest.isPlain = true →
+        as.BlockPositive marks names head
+  | _, _, .nil, _ => trivial
+  | _, _, .snoc _ B, h => by
+    rw [InstanceArgs.nest, List.all_cons, Bool.and_eq_true, Nesting.liftN_plain_eq] at h
+    have hB : B.blockNest names = .plain := Nest.isPlain_iff.1 h.1
+    simp only [InstanceArgs.BlockPositive]
+    exact ⟨fun h => absurd hB h, Term.blockPositive_of_plain marks hB,
+      InstanceArgs.blockPositive_of_plain marks h.2⟩
+
+end
+
+theorem Destructors.Plain.blockPositive (marks : Name → Nat → Prop) :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → ds.Plain names →
+      ds.BlockPositive marks names
+  | _, _, .nil, _ => trivial
+  | _, _, .cons .., h => ⟨Term.blockPositive_of_plain marks h.cons_inv.1,
+      Destructors.Plain.blockPositive marks h.cons_inv.2⟩
+
+mutual
+
 theorem Term.BlockPositive.substLevels {k' : Nat} (L : Fin k → Level k') :
     {Γ : Scope} → {A : Term k Γ} → A.BlockPositive marks names →
       (A.substLevels L).BlockPositive marks names
@@ -108,6 +177,73 @@ theorem InstanceArgs.BlockPositive.substLevels {head : Nat → Prop} {k' : Nat}
       InstanceArgs.BlockPositive.substLevels L h.2.2⟩
 
 end
+
+mutual
+
+theorem Term.blockPositive_rename :
+    {Γ Γ' : Scope} → {α : Ren Γ' Γ} → {A : Term k Γ} →
+      ((A.rename α).BlockPositive marks names ↔ A.BlockPositive marks names)
+  | _, _, _, .inst _ _ _ _ _ => by
+    simp only [Term.rename, Term.BlockPositive]
+    exact or_congr_right InstanceArgs.blockPositive_rename
+  | _, _, _, .var .. | _, _, _, .sort _ | _, _, _, .const .. | _, _, _, .ctor ..
+  | _, _, _, .recursor .. | _, _, _, .obs .. | _, _, _, .corec .. | _, _, _, .equality ..
+  | _, _, _, .refl .. | _, _, _, .transp .. | _, _, _, .propExt .. | _, _, _, .coind .. => by
+    rw [Term.rename]
+    exact Iff.rfl
+
+theorem InstanceArgs.blockPositive_rename {head : Nat → Prop} :
+    {Γ Γ' Δ : Scope} → {α : Ren Γ' Γ} → {as : InstanceArgs k Γ Δ} →
+      ((as.rename α).BlockPositive marks names head ↔ as.BlockPositive marks names head)
+  | _, _, _, _, .nil => by
+    rw [InstanceArgs.rename]
+    exact Iff.rfl
+  | _, _, _, _, .snoc _ _ => by
+    simp only [InstanceArgs.rename, InstanceArgs.BlockPositive, Term.blockNest_rename]
+    exact and_congr_right fun _ =>
+      and_congr Term.blockPositive_rename InstanceArgs.blockPositive_rename
+
+end
+
+theorem Destructors.blockPositive_rename :
+    {Γ Γ' : Scope} → {α : Ren Γ' Γ} → {ns : List Name} → {ds : Destructors k Γ ns} →
+      ((ds.rename α).BlockPositive marks names ↔ ds.BlockPositive marks names)
+  | _, _, _, _, .nil => Iff.rfl
+  | _, _, _, _, .cons .. => by
+    simp only [Destructors.rename, Destructors.BlockPositive]
+    exact and_congr Term.blockPositive_rename Destructors.blockPositive_rename
+
+mutual
+
+theorem Term.BlockPositive.and {marks' : Name → Nat → Prop} :
+    {Γ : Scope} → {A : Term k Γ} → A.BlockPositive marks names → A.BlockPositive marks' names →
+      A.BlockPositive (fun D i => marks D i ∧ marks' D i) names
+  | _, .inst _ _ _ _ _, h, h' => by
+    simp only [Term.BlockPositive] at h h' ⊢
+    exact h.elim .inl fun h => h'.imp_right (InstanceArgs.BlockPositive.and h)
+  | _, .var .., _, _ | _, .sort _, _, _ | _, .const .., _, _ | _, .ctor .., _, _
+  | _, .recursor .., _, _ | _, .obs .., _, _ | _, .corec .., _, _ | _, .equality .., _, _
+  | _, .refl .., _, _ | _, .transp .., _, _ | _, .propExt .., _, _ | _, .coind .., _, _ => trivial
+
+theorem InstanceArgs.BlockPositive.and {marks' : Name → Nat → Prop} {head head' : Nat → Prop} :
+    {Γ Δ : Scope} → {as : InstanceArgs k Γ Δ} → as.BlockPositive marks names head →
+      as.BlockPositive marks' names head' →
+        as.BlockPositive (fun D i => marks D i ∧ marks' D i) names fun i => head i ∧ head' i
+  | _, _, .nil, _, _ => trivial
+  | _, _, .snoc _ _, h, h' => by
+    simp only [InstanceArgs.BlockPositive] at h h' ⊢
+    exact ⟨fun hB => ⟨h.1 hB, h'.1 hB⟩, Term.BlockPositive.and h.2.1 h'.2.1,
+      InstanceArgs.BlockPositive.and h.2.2 h'.2.2⟩
+
+end
+
+/-- Destructors strictly positive in the types of the block at two marks are so at the types that
+both mark. -/
+theorem Destructors.BlockPositive.and {marks' : Name → Nat → Prop} :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → ds.BlockPositive marks names →
+      ds.BlockPositive marks' names → ds.BlockPositive (fun D i => marks D i ∧ marks' D i) names
+  | _, _, .nil, _, _ => trivial
+  | _, _, .cons .., h, h' => ⟨h.1.and h'.1, Destructors.BlockPositive.and h.2 h'.2⟩
 
 theorem Destructors.BlockPositive.substLevels {k' : Nat} (L : Fin k → Level k') :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → ds.BlockPositive marks names →

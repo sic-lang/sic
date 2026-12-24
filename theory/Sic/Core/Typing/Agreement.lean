@@ -452,7 +452,7 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
         y.level < decl.uniformScope.length := fun y hy =>
       hdecl.positive_uniform (Var.level_lt y) (.inl ⟨T, hT.2.1, hT.2.2, (hTm y hy T hT.2.1).1⟩)
     cases hdecl with
-    | codata hb _ _ _ _ _ _ _ _ => exact absurd hT.2.1 (by simp [TypeDeclaration.dataTypes, hb])
+    | codata hb _ _ _ _ _ _ _ => exact absurd hT.2.1 (by simp [TypeDeclaration.dataTypes, hb])
     | data hb _ _ hΘF hpF _ freshF _ =>
     obtain ⟨hTd, hTm', rfl⟩ := hT
     rw [hd.resumedMaps_data hsuf hTm' hI.toAsMany ϰs]
@@ -500,7 +500,7 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
   | data hb _ _ _ _ _ _ =>
     have hT' := hT.2.1
     simp [TypeDeclaration.codataTypes, hb] at hT'
-  | codata hb _ _ hds hpF _ _ freshF _ =>
+  | codata hb _ _ hds hpF _ freshF _ =>
     obtain ⟨hTd, hTm, rfl⟩ := hT
     rw [Signature.Distinct.resumedMaps hd hsuf hTm hI.toAsMany ϰs]
     intro θ

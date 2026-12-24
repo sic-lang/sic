@@ -1193,8 +1193,8 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
   /-- A first field that is nested, a type `A₀` at the abstractions `x̄. D(ā_u, x̄)` of the types
   of the block in place of its type variables `X̄`, one for each type of the block, second-order
   variables over the parameters that vary at the uniform arguments, in each of which `A₀` is
-  strictly positive as the type of a nested field, whose head may be an instance of a recursive
-  codata type, and the others, which do not depend on it, in the same context.
+  strictly positive as the type of a nested field, whose head may be an instance of a codata type
+  that has a lifting, and the others, which do not depend on it, in the same context.
   RFC: `\mathsf{fields}_\lambda` -/
   | nested {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
@@ -1331,10 +1331,6 @@ this name is an instance of the block.
 The strict positivity reads the parameters that the types of the block itself declare, for its
 recursive fields and destructors.
 It also reads those at which a type of the signature has a map.
-The destructors of a codata type without nested destructor, and without recursive destructor to
-another type of its block, are strictly positive as well at the parameters that the codata types of
-the signature without recursive or nested destructor declare alone, since a nested field may hold
-such a type, whose destructors its lifting goes through.
 The parameters in which a type is strictly positive are uniform, since a lifting gives a motive to a
 parameter at the instance of the type, which a parameter that varies does not have.
 -/
@@ -1366,9 +1362,6 @@ inductive WfTypeDeclaration : Signature → TypeDeclaration → Prop where
       (hp : ∀ ι, decl.constraint ι → ∀ T ∈ decl.codataTypes, ∀ {e : Scope.Entry}
         (x : Var decl.scope e), T.positive x.level →
           (T.body ι).Positive (sig.MapsIn decl) x)
-      (hf : ∀ ι, decl.constraint ι → ∀ T ∈ decl.codataTypes, decl.DirectCodata T.name →
-        ∀ {e : Scope.Entry} (x : Var decl.scope e), T.positive x.level →
-          (T.body ι).Positive (sig.PositiveIn decl) x)
       (hc : ∀ T ∈ decl.codataTypes, T.destructors.Nodup)
       (fresh : ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names)
       (hu : ∀ T ∈ decl.codataTypes, ∀ i < decl.scope.length, T.positive i →

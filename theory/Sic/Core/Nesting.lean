@@ -911,18 +911,29 @@ inductive TypeDeclaration.Reaches (decl : TypeDeclaration)
       {D : Name} (h : decl.Reaches I E T.name) (hT : T ∈ decl.codataTypes)
       (hν : ν ∈ (T.body I).nest decl.names) (hD : ν.Holds D) : decl.Reaches I E D
 
-/-- A codata type without nested destructor, and without recursive destructor to another type of the
-block, reaches only itself. -/
-theorem TypeDeclaration.reaches_iff_of_direct {decl : TypeDeclaration} {E D : Name}
+mutual
+
+/-- A nesting that holds one type holds no other one. -/
+theorem Nest.HoldsOnly.eq {D E : Name} : {ν : Nest Name} → ν.HoldsOnly D → ν.Holds E → E = D
+  | .direct _, h, .direct => h
+  | .inst _, h, .inst hν hE => Nest.AllHoldOnly.eq h hν hE
+
+theorem Nest.AllHoldOnly.eq {D E : Name} :
+    {νs : List (Nest Name)} → Nest.AllHoldOnly D νs → ∀ {ν}, ν ∈ νs → ν.Holds E → E = D
+  | _ :: _, ⟨h, _⟩, _, .head _, hE => Nest.HoldsOnly.eq h hE
+  | _ :: _, ⟨_, h⟩, _, .tail _ hν, hE => Nest.AllHoldOnly.eq h hν hE
+
+end
+
+/-- A codata type whose destructors hold no other type of the block reaches only itself. -/
+theorem TypeDeclaration.reaches_iff_of_holdsOnly {decl : TypeDeclaration} {E D : Name}
     {I : Instance decl.sorts decl.grades}
-    (hdir : ∀ T ∈ decl.codataTypes, T.name = E → (T.body I).Direct decl.names E) :
+    (honly : ∀ T ∈ decl.codataTypes, T.name = E → (T.body I).HoldsOnly decl.names E) :
     decl.Reaches I E D ↔ D = E := by
   refine ⟨fun h => ?_, fun h => h ▸ .refl⟩
   induction h with
   | refl => rfl
-  | step _ hT hν hD ih =>
-    rcases hdir _ hT ih _ hν with rfl | rfl <;> cases hD
-    rfl
+  | step _ hT hν hD ih => exact (honly _ hT ih _ hν).eq hD
 
 /-- A codata type of the block has, at the instance `I`, a nested destructor, whose result holds
 types of the block below other declared types. -/
@@ -1164,11 +1175,6 @@ theorem Destructors.Plain.resultNest {names : List Name} (e : Name) :
       exact h.cons_inv.1
     · simp only [Destructors.resultNest, he, ↓reduceIte]
       exact Destructors.Plain.resultNest e h.cons_inv.2
-
-/-- Plain destructors are direct to any type of their block. -/
-theorem Destructors.Plain.direct {Γ : Scope} {ns : List Name} {names : List Name}
-    {ds : Destructors k Γ ns} (h : ds.Plain names) (D : Name) : ds.Direct names D :=
-  fun ν hν => .inl (h ν hν)
 
 theorem Destructors.Direct.cons_inv {Γ : Scope} {ns : List Name} {names : List Name} {D d : Name}
     {ps : List Parameter} {p q ς : Grading.Grade} {Θ : Telescope k Γ ps}

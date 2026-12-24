@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Syntax.Signature
 public import Sic.Core.Typing
+import Sic.Core.Positivity.Nesting
 import Sic.Core.Typing.Extension
 import Sic.Core.Typing.Presuppositions
 
@@ -56,6 +57,39 @@ theorem WfSig.wfCtx_params {sig : Signature} (h : WfSig sig) {decl : TypeDeclara
     exact stableUnderExtension.wfCtx (Signature.subset_of_cons_suffix hs) h (hΔ _ hI)
   | codata _ _ hΔ _ _ _ =>
     exact stableUnderExtension.wfCtx (Signature.subset_of_cons_suffix hs) h (hΔ _ hI)
+
+/-- A codata type of a signature that is plain and strictly positive in a parameter at every depth
+in a signature with more entries is so in the signature itself, which declares the types that its
+destructors hold. -/
+theorem Signature.PlainAt.of_subset {sig sig' : Signature} (h : WfSig sig) (hs : sig ⊆ sig')
+    (hd : sig'.Distinct) {D : Name} {i : Nat} (hp : sig'.PlainAt D i) :
+    (∃ decl, sig.HasDeclaredType D decl) → sig.PlainAt D i := by
+  induction hp with
+  | @intro D i decl T marks hT hi hplain _ hpos ih =>
+    rintro ⟨decl', hD⟩
+    cases Entry.typeDeclaration.inj (hd.entry_unique hT.1 (hs hD.1) (n := D)
+      (hT.2.2 ▸ TypeDeclaration.codata_name_mem_names hT.2.1) hD.mem_names)
+    obtain ⟨sig₁, hs₁, hdecl⟩ := h.wfTypeDeclaration hD.1
+    cases hdecl with
+    | data hb => exact absurd hT.2.1 (by simp [TypeDeclaration.codataTypes, hb])
+    | codata _ _ _ _ hp =>
+      refine .intro ⟨hD.1, hT.2⟩ hi hplain
+        (marks := fun E j => marks E j ∧ Signature.MapsIn sig₁ decl E j)
+        (fun E j hE => ih E j hE.1 ?_)
+        fun I hI _ x hx => (hpos I hI x hx).and (hp I hI T hT.2.1 x (hx ▸ hi))
+      rcases hE.2 with (⟨T', hT', hn, -⟩ | ⟨T', hT', hn, -⟩) | hE
+      · exact ⟨decl, hD.1, .inl ⟨T', hT', hn⟩⟩
+      · exact ⟨decl, hD.1, .inr ⟨T', hT', hn⟩⟩
+      · obtain ⟨decl', hE⟩ := hE.hasDeclaredType
+        exact ⟨decl', Signature.subset_of_cons_suffix hs₁ hE.1, hE.2⟩
+
+/-- A type that the strict positivity of a block reads in the signature before the block, for the
+maps, and in a signature with more entries, for the types of the nested fields, is read for these
+types in the signature before the block. -/
+theorem Signature.MapsIn.positiveIn {sig sig' : Signature} (h : WfSig sig) (hs : sig ⊆ sig')
+    (hd : sig'.Distinct) {decl : TypeDeclaration} {D : Name} {i : Nat} (hm : sig.MapsIn decl D i)
+    (hp : sig'.PositiveIn decl D i) : sig.PositiveIn decl D i :=
+  hp.elim .inl fun hp => hm.imp_right fun hm => hp.of_subset h hs hd hm.hasDeclaredType
 
 theorem WfDestructors.mode_of_grade {sig : Signature} {decl : TypeDeclaration}
     {I : Instance decl.sorts decl.grades} {d : Name} {p : Grade} :
