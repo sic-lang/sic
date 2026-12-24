@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Meaning.RunTime.Monotonicity
 public import Sic.Core.RunTime.Relation
+public import Sic.Core.Substitution.Fits
 import Sic.Core.Erasure.Renaming
 import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Uniqueness.Per
@@ -53,30 +54,29 @@ variable (v : Lifting.Variables) (ρ₁ : Lifting 0 [] []) (φ : BlockResults 0 
   (Ns₀ : TargetBranches m₀) (E₀ : List Nat) (Hb : Heap)
 
 /-- The recursive result `e` of the closed term `t` of the type `A`, whose nesting is `λ`, at run
-time: when `A` lifted at `t` is a type with a relation of run time, of which `e` is a term, the body
-of the shape of `A`, on a path that runs to an address that `Q` relates to `t` when the recursor and
-the factor of the shape are used at run time, gives a value related to `e` at `A` lifted, in any
-environment that binds the variables of the branches renamed as `E₀` binds them, from any heap that
-extends the heap `Hb` in which the cells of `E₀` live.
-The binder `ν` stands for `λ`. -/
-def NestedRunsAt (ν : Nest Name) (A t : Term 0 []) (Q : RunRel) : Prop :=
-  ∀ (e A' : Term 0 []) (mr : Lifting.Result 0) (ms : Shape.Motive),
+time, on the path `O` in the environment `E`: when `A` lifted at `t` is a type with a relation of
+run time, of which `e` is a term, the body of the shape of `A`, on `O`, when it runs to an address
+that `Q` relates to `t` as soon as the recursor and the factor of the shape are used at run time,
+gives a value related to `e` at `A` lifted, from any heap that extends the heap `Hb` in which the
+cells of `E₀` live.
+The branches are renamed by `g`, and the binder `ν` stands for `λ`. -/
+def NestedRunsFrom {m : Nat} (g : TargetRen m m₀) (E : List Nat) (O : Target m) (ν : Nest Name)
+    (A t : Term 0 []) (Q : RunRel) : Prop :=
+  A.Fits ν → ∀ (e A' : Term 0 []) (mr : Lifting.Result 0) (ms : Shape.Motive),
     Term.NestedResult sig v ρ₁ φ ν A t e → Term.Lifts sig v ρ₁ ν t A A' mr →
     A.shape v (Signature.shapes v .oneOne Grade.run sig) block Nesting.plain ν = some ms →
     (∃ vA R', Computesι sig ι A' vA ∧ HasRun sig ι P vA R') → ValidTerm₀ sig ι e A' →
-    ∀ {m : Nat} (g : TargetRen m m₀) (E : List Nat),
-      (∀ x : Fin m₀, ∃ y : Fin m, g x = some y ∧ E[(y : Nat)]? = E₀[(x : Nat)]?) →
-      ∀ (H : Heap) (O : Target m), Hb.Extends H →
-      (ρ ≠ .zero → ms.factor.run ≠ .zero → O.RunsTo P Q t E H) → ∀ ϖ H₁, H.Extends H₁ →
+    ∀ H, Hb.Extends H → (ρ ≠ .zero → ms.factor.run ≠ .zero → O.RunsTo P Q t E H) →
+      ∀ ϖ H₁, H.Extends H₁ →
         ∃ w H₂ tr, Eval P ϖ H₁ E (ms.next.body ρ ϱ O (Ns₀.rename g)) w H₂ tr ∧ H₁.Extends H₂ ∧
           RunsAs sig ι P H₂ e w A'
 
-/-- The relation `x` given at a position that holds the type `D` of the block: at each closed
-instance `A` that `EI` relates to itself, the recursive results of the terms of `A` run, as
-`NestedRunsAt` states, from addresses that `x A` relates to them. -/
-def RunResultLeaf (EI : IndexRel (Term 0 [])) (D : Name) (x : RunNestLeaf) : Prop :=
-  ∀ A, EI D A A → ∀ t, ValidTerm₀ sig ι t A →
-    NestedRunsAt sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb (.direct D) A t (x A)
+/-- The recursive result of `t` runs, as `NestedRunsFrom` states, on any path, in any environment
+that binds the variables of the branches renamed as `E₀` binds them. -/
+def NestedRunsAt (ν : Nest Name) (A t : Term 0 []) (Q : RunRel) : Prop :=
+  ∀ {m : Nat} (g : TargetRen m m₀) (E : List Nat) (O : Target m),
+    (∀ x : Fin m₀, ∃ y : Fin m, g x = some y ∧ E[(y : Nat)]? = E₀[(x : Nat)]?) →
+      NestedRunsFrom sig ι P v ρ₁ φ block ρ ϱ Ns₀ Hb g E O ν A t Q
 
 end
 

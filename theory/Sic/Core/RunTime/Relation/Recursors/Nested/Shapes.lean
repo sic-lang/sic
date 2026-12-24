@@ -1,9 +1,10 @@
 module
 
+public import Sic.Core.Results
 public import Sic.Core.Shape.Results.Substitution
-public import Sic.Core.Soundness.Recursors.Nested.Marked
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Shape.Results.Block
+import Sic.Core.Soundness.Recursors.Nested.Marked
 import Sic.Core.Soundness.Substitution
 
 /-!
@@ -39,26 +40,23 @@ theorem Shape.setSelf_of_ne {block : Name → Option Shape.Motive} {N E : Name} 
     Shape.setSelf block N E = block E :=
   ite_eq_right h
 
-/-- The motive of a type in its lifting has the shape `self`. -/
-theorem TypeDeclaration.AsMany.blockShapes_blockLifted {ρ : Lifting 0 [] []}
-    (hb : ρ.BlockShapes block) {decl : TypeDeclaration} {qs : List Quality}
-    {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps) (D : Name) (S : List Nat)
-    (nms : List Name) (body : decl.LiftingBody S nms) (v : Lifting.Variables)
-    {ms : List (Lifting.Result 0)} (hm : ms.length = S.length) (as : InstanceArgs 0 [] decl.scope)
-    (as' : InstanceArgs 0 [] (decl.uniformScope.lifted S)) :
-    (ρ.set (Lifting.name D S) (hI.blockLifted D S nms body v hm as as')).BlockShapes
-      (Shape.setSelf block (Lifting.name D S)) := fun E b hE => by
+/-- A motive of a lifting whose factor and ownership are those of the shape `self` has this
+shape. -/
+theorem Lifting.BlockShapes.setSelf {ρ : Lifting 0 [] []} (hb : ρ.BlockShapes block) (N : Name)
+    {b : Lifting.BlockMotive 0 [] []} (hf : b.factor = .unrestrictedUnrestricted)
+    (ho : b.ownership = .linearLinear) :
+    (ρ.set N b).BlockShapes (Shape.setSelf block N) := fun E b' hE => by
   unfold Lifting.set at hE
   unfold Shape.setSelf
   dsimp only at hE
   split at hE
   · next h =>
     cases hE
-    rw [ite_eq_left h]
+    rw [ite_eq_left h, hf, ho]
     exact ⟨_, rfl⟩
   · next h =>
     rw [ite_eq_right h]
-    exact hb E b hE
+    exact hb E b' hE
 
 /-- The result of a destructor of a codata type at a closed instance, whose lifted type stands for
 the motive of the codata type, has the shape that the shape of the lifting gives the same
@@ -115,7 +113,7 @@ theorem TypeDeclaration.Lifts.shape_marked {decl : TypeDeclaration} {D : Name}
     (νs := Nesting.liftN ps₁.length Nesting.plain) (Nesting.liftN_plain _ h₀) h₀, ← h₃, ← hnest]
   refine (TypeDeclaration.shape_of_instantiates (block₀ := Shape.selfBlock D) hL₁ hplain hIs hBl
     (fun E E₁ E₂ h₁ h₂ => ?_) hms₂ hex
-    (hI.blockShapes_blockLifted hb D S nms body v has.length_eq _ as')).trans ?_
+    (hb.setSelf _ rfl rfl)).trans ?_
   · unfold Nest.marks at h₁ h₂
     split at h₁ <;> cases h₁
     split at h₂ <;> cases h₂

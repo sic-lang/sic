@@ -138,38 +138,57 @@ termination_by _ _ _ ns => sizeOf ns
 
 end
 
-/-- The shapes that `block` gives the types of a block are open at the types that `f` keeps, and at
-these types alone. -/
-structure Shape.OpenAt (f : Name → Option β) (block : Name → Option Shape.Motive) : Prop where
+/-- A type whose nesting holds no type of the block of an open shape has no open shape. -/
+theorem Term.shape_not_isOpen {v : Lifting.Variables} {lookup : Shape.Lookup}
+    {block : Name → Option Shape.Motive} {Γ : Scope} {n : Nest Name} {A : Term k Γ}
+    (h : ∀ E, n.Holds E → ∀ m, block E = some m → m.next.isOpen = false) {m : Shape.Motive}
+    (hm : A.shape v lookup block Nesting.plain n = some m) : m.next.isOpen = false := by
+  let block' : Name → Option Shape.Motive := fun D =>
+    (block D).bind fun m => if m.next.isOpen then none else some m
+  rw [Term.shape_agree (block' := block') fun E hE => by
+    show _ = (block E).bind _
+    cases hb : block E with
+    | none => rfl
+    | some m => rw [Option.bind_some, h E hE m hb]; rfl] at hm
+  refine Term.shape_isOpen (fun D m hD => ?_) Nesting.motives_plain hm
+  obtain ⟨m', -, hm'⟩ := Option.bind_eq_some_iff.1 (show (block D).bind _ = some m from hD)
+  split at hm'
+  · cases hm'
+  · next ho =>
+    cases hm'
+    exact Bool.eq_false_iff.2 ho
+
+/-- The shapes that `block` gives the types that the nesting `ν` holds are open at the types that
+`f` keeps, and at these types alone. -/
+structure Shape.OpenAt (f : Name → Option β) (block : Name → Option Shape.Motive) (ν : Nest Name) :
+    Prop where
   /-- A type that `f` keeps has an open shape. -/
-  kept : ∀ D, f D ≠ none → ∃ m, block D = some m ∧ m.next.isOpen = true
+  kept : ∀ D, ν.Holds D → f D ≠ none → ∃ m, block D = some m ∧ m.next.isOpen = true
   /-- A type that `f` does not keep has no open shape. -/
-  other : ∀ D, f D = none → ∀ m, block D = some m → m.next.isOpen = false
+  other : ∀ D, ν.Holds D → f D = none → ∀ m, block D = some m → m.next.isOpen = false
 
 theorem Shape.OpenAt.map {γ : Type} {f : Name → Option β} {block : Name → Option Shape.Motive}
-    (h : Shape.OpenAt f block) (g : β → γ) : Shape.OpenAt (fun D => (f D).map g) block :=
-  ⟨fun D hD => h.kept D fun h' => hD (h' ▸ rfl),
-    fun D hD => h.other D (Option.map_eq_none_iff.1 hD)⟩
+    {ν : Nest Name} (h : Shape.OpenAt f block ν) (g : β → γ) :
+    Shape.OpenAt (fun D => (f D).map g) block ν :=
+  ⟨fun D hν hD => h.kept D hν fun h' => hD (h' ▸ rfl),
+    fun D hν hD => h.other D hν (Option.map_eq_none_iff.1 hD)⟩
+
+theorem Shape.OpenAt.of_holds {f : Name → Option β} {block : Name → Option Shape.Motive}
+    {ν ν' : Nest Name} (h : Shape.OpenAt f block ν) (hν : ∀ D, ν'.Holds D → ν.Holds D) :
+    Shape.OpenAt f block ν' :=
+  ⟨fun D hD => h.kept D (hν D hD), fun D hD => h.other D (hν D hD)⟩
 
 /-- The shape of a type is open exactly when its nesting has a position once lifted. -/
 theorem Shape.OpenAt.shape {f : Name → Option β} {block : Name → Option Shape.Motive}
-    (h : Shape.OpenAt f block) {v : Lifting.Variables} {lookup : Shape.Lookup} {Γ : Scope}
-    {n : Nest Name} {A : Term k Γ} (hf : A.Fits n) {m : Shape.Motive}
+    {n : Nest Name} (h : Shape.OpenAt f block n) {v : Lifting.Variables} {lookup : Shape.Lookup}
+    {Γ : Scope} {A : Term k Γ} (hf : A.Fits n) {m : Shape.Motive}
     (hm : A.shape v lookup block Nesting.plain n = some m) :
     (n.lifted f = .plain → m.next.isOpen = false) ∧
       (n.lifted f ≠ .plain → m.next.isOpen = true) := by
-  refine ⟨fun hn => ?_, fun hn => ?_⟩
-  · let block' : Name → Option Shape.Motive := fun D => if (f D).isSome then none else block D
-    rw [Term.shape_agree (block' := block') fun E hE => by
-      show _ = if (f E).isSome then none else block E
-      rw [hE.of_lifted hn]; rfl] at hm
-    refine Term.shape_isOpen (fun D m hD => ?_) Nesting.motives_plain hm
-    have hD : (if (f D).isSome then none else block D) = some m := hD
-    split at hD
-    · cases hD
-    · next hs => exact h.other D (Option.not_isSome_iff_eq_none.1 hs) m hD
-  · obtain ⟨E, hE, hfE⟩ := Nest.exists_of_lifted f n hn
-    obtain ⟨m₀, hb, ho⟩ := h.kept E hfE
-    exact Term.shape_isOpen_of_holds hb ho n hE A hf m hm
+  refine ⟨fun hn => Term.shape_not_isOpen (fun E hE => h.other E hE (hE.of_lifted hn)) hm,
+    fun hn => ?_⟩
+  obtain ⟨E, hE, hfE⟩ := Nest.exists_of_lifted f n hn
+  obtain ⟨m₀, hb, ho⟩ := h.kept E hE hfE
+  exact Term.shape_isOpen_of_holds hb ho n hE A hf m hm
 
 end Sic.Core

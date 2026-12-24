@@ -4,6 +4,7 @@ public import Sic.Core.RunTime.Relation.Corecursors.NestedMaps.Evaluation
 public import Sic.Core.RunTime.Relation.Recursors.Nested.Lifted
 public import Sic.Core.Shape.Results.Block
 public import Sic.Core.Soundness.Recursors.Nested.Resumed
+import Sic.Core.Results.Agreement
 import Sic.Core.RunTime.Relation.Computation
 import Sic.Core.RunTime.Relation.DeclaredTypes
 import Sic.Core.RunTime.Relation.Observations
@@ -87,8 +88,9 @@ theorem NestedResumesAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     {as : InstanceArgs 0 [] decl.uniformScope} (hadm : decl.constraint hI.inst)
     {ns : List (Nest Name)} {bs : Args 0 [] decl.varyingParams} {t : Term 0 []} {Q : RunRel}
     {β : Type} {f : Name → Option β} (hτ : Lifting.TypesOf f ρ₁ ρ₁ τ₁ τ₁)
-    (hop : Shape.OpenAt f block) {a : ResumeAction β} (ha : a.Closed sig ι) {Rs : β → NestLeaf}
-    {Y : β → RunNestLeaf} {m₁ : Nat} {E₁ : List Nat} {Ps₁ : TargetCorecBranches m₁}
+    (hop : Shape.OpenAt f block (.inst ns)) {a : ResumeAction β} (ha : a.Closed sig ι)
+    {Rs : β → NestLeaf} {Y : β → RunNestLeaf} {m₁ : Nat} {E₁ : List Nat}
+    {Ps₁ : TargetCorecBranches m₁}
     (hf : (Nest.inst ns).lifted f ≠ .plain)
     (hstat : ∀ (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
       (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
@@ -445,7 +447,11 @@ theorem NestedResumesAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       ((νB.lifted f).map Sum.inl).map G = (νB.lifted fun D => (f D).map Sum.inl).map G := fun G =>
     congrArg (Nest.map G) (Nest.lifted_map f Sum.inl νB).symm
   by_cases hpB : νB.lifted f = .plain
-  · have hnone := Shape.Next.resumption_of_isOpen ((hop.shape hfB hmS').1 hpB)
+  · have hopB : Shape.OpenAt f block νB := hop.of_holds fun E hE => by
+      rcases hpos.holds_nest_args (hνB ▸ hE) with ⟨_, h⟩ | ⟨_, hν, h⟩
+      · exact nomatch h
+      · exact .inst hν h
+    have hnone := Shape.Next.resumption_of_isOpen ((hopB.shape hfB hmS').1 hpB)
     rw [hpB] at hR₂ hsrc hstep
     cases hR₂ with
     | plain hvB hRB =>
@@ -454,9 +460,9 @@ theorem NestedResumesAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     have hvr : ValidTerm₀ sig ι r₁ _ := hcl.elim (fun hp => hval.prop_any hd hp) fun ha₁ =>
       (hval.congr_computes hd (.inr ha₁)).symm.congr_computes hd (.inr ha₁)
     obtain ⟨R'', hR''⟩ := hRB.hasRun
-    obtain ⟨w', H₃, tr, hev, hext, hruns⟩ := (hW νB hνB).1 hpB r₁ _ _ mS hN₁
+    obtain ⟨w', H₃, tr, hev, hext, hruns⟩ := (hW νB hνB).1 hpB g' E' O' hE' hfB r₁ _ _ mS hN₁
       (hLu.agree (fun _ hE => hE.of_lifted hpB) hτ.agree) hmS' ⟨_, R'', hvB, hR''⟩
-      hvr g' E' hE' Hd O' hHbd hO' ϖ' Hd (List.prefix_refl _)
+      hvr Hd hHbd hO' ϖ' Hd (List.prefix_refl _)
     refine ⟨w', H₃, tr, hdone w' H₃ tr H₃ hev w' (hnone ▸ .none), hcl.elim (fun hp =>
       hRB.true_of_isProp hd (hp.isProp hd hvB) _ _ _) fun ha₁ => hRB.of_runsAs hd hvB
         ((RunsAs.congr_computes ha₁).2 hruns)⟩

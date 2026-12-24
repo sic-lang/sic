@@ -3,6 +3,7 @@ module
 public import Sic.Core.Lifting.Substitution
 public import Sic.Core.RunTime.Relation
 public import Sic.Core.Soundness.DeclaredTypes
+public import Sic.Core.Substitution.Fits
 import Sic.Core.RunTime.Monotonicity
 import Sic.Core.RunTime.Relation.Rules
 import Sic.Core.Soundness.Substitution
@@ -93,6 +94,42 @@ theorem Telescope.ValidSorts₀.hasRun (P : Program) :
 The recursive results of a branch evaluate, in order, to addresses related to them at their types,
 from the relations of the terms of the fields. -/
 
+/-- The equality of the terms of the fields relates the terms of a field whose nesting has a
+position by the graph of the nestings, at its type. -/
+theorem Terms.NestedRel.get {n : Nat} {s : Quality} {L : Name → NestLeaf} :
+    {ns : List (Nest Name)} → {ps : List Parameter} → {Θ : Telescope 0 [] ps} →
+    {ts us : Args 0 [] ps} → Terms.NestedRel sig ι n s L ns Θ ts.terms us.terms →
+    ∀ {i : Nat} {ν : Nest Name} {A t u : Term 0 []}, ns[i]? = some ν → ν ≠ .plain →
+      (Θ.typesAt ts).get i = some A → ts.terms.get i = some t → us.terms.get i = some u →
+      ∃ F, NestRel sig ι n (fun m _ => levelRel sig ι m) s (ν.map L) A F ∧ F t u
+  | _ :: _, _ :: _, .cons _ _ _ _, .cons _ _, .cons _ _, h, 0, _, _, _, _, hν, hp, hA, ht, hu => by
+    cases hν
+    cases hA
+    cases ht
+    cases hu
+    exact h.1 hp
+  | _ :: _, _ :: _, .cons _ _ _ _, .cons _ _, .cons _ _, h, _ + 1, _, _, _, _, hν, hp, hA, ht, hu =>
+    Terms.NestedRel.get h.2 hν hp hA ht hu
+  | [], _, _, _, _, _, _, _, _, _, _, hν, _, _, _, _ => nomatch hν
+  | _ :: _, [], .nil, .nil, .nil, _, _, _, _, _, _, _, _, hA, _, _ => nomatch hA
+
+/-- The type of a field of a telescope of a block is one of its nesting, at any terms of the
+fields before it. -/
+theorem Telescope.typesAt_fits {l : Nat} (names : List Name) (L : Fin l → Level 0) :
+    {Δ : Scope} → {ps : List Parameter} → (Θ : Telescope l Δ ps) → (θ : Subst 0 [] Δ) →
+      (ts : Args 0 [] ps) → ∀ {i : Nat} {ν : Nest Name} {A : Term 0 []},
+      (Θ.nest names)[i]? = some ν → (((Θ.substLevels L).subst θ).typesAt ts).get i = some A →
+        A.Fits ν
+  | _, [], .nil, _, _, _, _, _, hν, _ => nomatch hν
+  | _, _ :: _, .cons _ _ A _, θ, .cons _ _, 0, _, _, hν, hA => by
+    cases hν
+    cases hA
+    exact Term.fits_nest _ L θ (ν := Nesting.plain) (fun _ _ => trivial) A
+  | _, _ :: _, .cons _ _ _ Θ, _, .cons _ ts, i + 1, _, _, hν, hA => by
+    rw [Telescope.substLevels, Telescope.subst, Telescope.typesAt, Terms.get,
+      Telescope.subst_lift_single_snoc] at hA
+    exact Telescope.typesAt_fits names L Θ _ ts (i := i) hν hA
+
 theorem RunTelRel.recAt {n : Nat} {below : LevelRel.Below n}
     {Qd : Name → Term 0 [] → Term 0 [] → Nat → Prop}
     {Qn : Nest Name → Term 0 [] → Term 0 [] → Nat → Prop} {H₀ : Heap} :
@@ -104,7 +141,7 @@ theorem RunTelRel.recAt {n : Nat} {below : LevelRel.Below n}
         Qd D A t b) →
     (∀ i ms, ns[i]? = some (.inst ms) → rs' i ≠ .plain ∧
       ∀ (p : Parameter) (A t : Term 0 []) (R : RunRel) (b : Nat), ps[i]? = some p →
-        (Θ.typesAt ts).get i = some A →
+        (Θ.typesAt ts).get i = some A → ts.terms.get i = some t →
         ValidTerm₀ sig ι t A → RunNestRel sig ι P n below (rs' i) A R →
         RunRel.atGrade p.usage R H₀ t b →
         Telescope.resultGrades ns es i ∉ Mode.oneOne.erased → Qn (.inst ms) A t b) →
@@ -153,7 +190,7 @@ theorem RunTelRel.recAt {n : Nat} {below : LevelRel.Below n}
       cases es with
       | nil => trivial
       | cons e es =>
-      exact ⟨fun he => (hN 0 ms rfl).2 p A t _ b rfl rfl htv hRn hb he,
+      exact ⟨fun he => (hN 0 ms rfl).2 p A t _ b rfl rfl rfl htv hRn hb he,
         RunTelRel.recAt (hG t) ns (Nat.succ.inj hlen) es ts (fun i => hd' (i + 1))
           (fun i => hN (i + 1)) (fun l => hg (l + 1)) bs hGt hts'⟩
     | direct D =>
