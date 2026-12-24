@@ -969,6 +969,116 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
     (by rw [hsplit₁]; exact ht')
   rwa [hsplit₁, hsplit₂] at h
 
+/-- The equality of the terms of the types of a data block whose instance has the sort of a type,
+`L`, relates equal terms at each instance of the support of the relation between the instances, and
+gives the equalities of the fields of each constructor at equal terms. -/
+theorem ValidTypeDeclaration.nestedRel (hd : sig.Distinct) {decl : TypeDeclaration}
+    (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
+    {qs : List Quality} {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    (hadm : decl.constraint hI.inst) (hs : (decl.sort hI.inst).quality = .type) :
+    ∃ L : Name → NestLeaf, (∀ D, LeafCongr sig ι (L D)) ∧
+      (∀ D B, decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) D B B →
+        ∀ t u, L D B t u → (∃ T ∈ decl.dataTypes, T.name = D) ∧ ValidEqTerm₀ sig ι t u B) ∧
+      ∀ T ∈ decl.dataTypes, ∀ con ∈ T.constructors, ∀ a : InstanceArgs 0 [] decl.scope,
+        decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) T.name
+          (.inst T.name qs ls ps a) (.inst T.name qs ls ps a) →
+        ∀ ts us : Args 0 [] (con.params hI.inst),
+          EqSubst sig ι (Context.empty.append (con.fieldsAt hI.inst hI.levelSubst a)) ts.toSubst
+            us.toSubst →
+          Terms.NestedRel sig ι hI.sort.level.closedValue (decl.sort hI.inst).quality L
+            ((con.fields hI.inst).nest decl.names) (con.fieldsAt hI.inst hI.levelSubst a) ts.terms
+            us.terms := by
+  have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hI (hv.params hI.inst hadm _)
+  have hm := hv.blockMono hd hdecl hI hadm
+  obtain ⟨hS, -, hbisim⟩ := hv.fieldsRelAt_premises hd hdecl hI hadm
+    (leaf := fun X : BlockFamily => X.leaf sig ι)
+    (fun P => TermRel.computed sig ι fun v w => P (v, w))
+    (fun X D _ _ h => BlockFamily.leaf_levelEquiv X D h)
+    (fun X hX D B hB => funext fun t => funext fun u =>
+      propext (BlockFamily.leaf_iff hE.keepsSupport hX hB t u))
+  have hU : ∀ {T'}, T' ∈ decl.dataTypes → ∀ {B}, decl.instanceRel sig ι hI.inst
+      (fun i => (hI.levelSubst i).closedValue) T'.name B B →
+      UnivRel sig ι hI.sort.level.closedValue
+        (fun m _ => levelRel sig ι m) B (DataType.blockRel decl.dataTypes
+          (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
+          (fun X => decl.fieldsRelAt sig ι hI (X.leaf sig ι)) T'.name B) :=
+      fun {T'} hT' {B} hB => by
+    obtain ⟨ls', as', hls', rfl⟩ := hE.support _ _ hB
+    exact hv.univRel_at hd hdecl hI hadm hs hT' hls'.symm hB
+  refine ⟨BlockFamily.leaf sig ι (Family.lfp
+      (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
+      (DataType.blockStep decl.dataTypes
+        fun X => decl.fieldsRelAt sig ι hI (BlockFamily.leaf sig ι X))),
+    fun D => LeafCongr.blockFamily hd (fun D' A v w h => ?_) D, fun D B hB t u h => ?_,
+    fun T hT con hcon a hA ts us hts => TelRel.nestedRel hd
+      (hS _ Family.lfp_respects T hT con hcon ls hI a hA) _ (fun _ => rfl) _ _
+      ((hv.fieldsRelAt_eqSubst_univ hd hdecl hI hadm hs hT hcon hA ts us).2 hts)⟩
+  · have hA' := Family.lfp_support hE.isPer h
+    obtain ⟨T', hT', rfl, -⟩ := DataType.blockRel_inv hE.isPer hm hbisim hA' h
+    exact ⟨_, (hU hT' hA').isTypeOfSort⟩
+  · obtain ⟨v, w, hv', hw', hI'⟩ := h B (.refl B)
+    obtain ⟨T', hT', rfl, -⟩ := DataType.blockRel_inv hE.isPer hm hbisim hB hI'
+    have hR := hU hT' hB
+    obtain ⟨ls', as', -, rfl⟩ := hE.support _ _ hB
+    exact ⟨⟨T', hT', rfl⟩, FieldRel.validEqTerm hd (FieldRel.univ rfl hR) (Whnf.inst ..).computes
+      ⟨v, w, hv', hw', hI'⟩⟩
+
+/-- A relation `x` that relates equal terms of the type `D` of a data block, at each instance of the
+support of the relation between the instances, gives equal recursive results at a position, when the
+recursors on equal terms of two instances that this relation relates are equal terms of their
+motives. -/
+theorem ResultLeaf.recursor (hd : sig.Distinct) {Γ : Scope} {decl : TypeDeclaration}
+    (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
+    {qs : List Quality} {ls : List (Level 0)} {ps : List Grade} {hI : decl.AsMany qs ls ps}
+    (hadm : decl.constraint hI.inst) {as : InstanceArgs 0 Γ decl.scope} {r ς χ : Grade}
+    {κ : Universe 0} {Cs : Motives 0 Γ} {us : Branches 0 Γ} {σ : Subst 0 [] Γ}
+    (hrec : ∀ j T' C', decl.dataTypes[j]? = some T' →
+      Cs.get j = some ⟨decl.varyingParams.length, C'⟩ → ∀ bs₁ bs₂ : Args 0 [] decl.varyingParams,
+      decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) T'.name
+        (.inst T'.name qs ls ps (((as.subst σ).uniform decl.varying).withVarying bs₁))
+        (.inst T'.name qs ls ps (((as.subst σ).uniform decl.varying).withVarying bs₂)) →
+      ∀ t₁ t₂, ValidEqTerm₀ sig ι t₁ t₂
+        (.inst T'.name qs ls ps (((as.subst σ).uniform decl.varying).withVarying bs₁)) →
+      ValidEqTerm₀ sig ι
+        (.recursor r ς χ T'.name qs ls ps (((as.subst σ).uniform decl.varying).withVarying bs₁)
+          t₁ κ (Cs.subst σ) (us.subst σ))
+        (.recursor r ς χ T'.name qs ls ps (((as.subst σ).uniform decl.varying).withVarying bs₂)
+          t₂ κ (Cs.subst σ) (us.subst σ))
+        ((C'.subst (Subst.lift (Subst.append σ bs₁.toSubst))).subst₀ (Subst₀.single t₁)))
+    {a a' : InstanceArgs 0 [] decl.scope}
+    (hu : a.uniform decl.varying = (as.subst σ).uniform decl.varying)
+    (hu' : a'.uniform decl.varying = (as.subst σ).uniform decl.varying) {D : Name} {x : NestLeaf}
+    (hx : ∀ B, decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) D B B →
+      ∀ t u, x B t u → (∃ T ∈ decl.dataTypes, T.name = D) ∧ ValidEqTerm₀ sig ι t u B) :
+    ResultLeaf sig ι ⟨κ.quality, r, ς⟩
+      (Lifting.ofMotives decl.names qs ls ps (hI.varyingTelescope a) a κ.level χ (Cs.subst σ))
+      (Lifting.ofMotives decl.names qs ls ps (hI.varyingTelescope a) a κ.level χ (Cs.subst σ))
+      (.ofBlock (Term.recursorAt r ς χ qs ls ps a κ (Cs.subst σ) (us.subst σ)))
+      (.ofBlock (Term.recursorAt r ς χ qs ls ps a κ (Cs.subst σ) (us.subst σ)))
+      (((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue).positionRel
+        sig ι (fun D => (decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
+          fun i => (hI.levelSubst i).closedValue) decl.varying a'.toSubst a'.toSubst) D x := by
+  have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hI (hv.params hI.inst hadm _)
+  intro B₁ B₂ hB a₁ a₂ ha
+  obtain ⟨ls₁'', ls₂'', b₁, b₂, rfl, rfl, f₁, f₂⟩ :=
+    TypeDeclaration.positionRel_inv hI (hv.params hI.inst hadm _) hB
+  rw [hu'] at f₁ f₂
+  obtain ⟨⟨T'', hT'', rfl⟩, hvw⟩ := hx _ ((hE.isPer _).left f₁) _ _ ha
+  refine ResultSoundAt.ofMotives_direct (fun C hC Δ _ q l p as₀ hA₁ e₂ he₂ _ => ?_)
+  obtain ⟨hΔ, -, -, -, -, has₁⟩ := Term.inst.inj hA₁
+  obtain rfl := Scope.extend_inj decl.varying hΔ
+  cases has₁
+  obtain ⟨Δ', _, q', l', p', as'', hA₂, rfl⟩ := he₂.inv_direct
+  obtain ⟨hΔ', -, -, -, -, has₂⟩ := Term.inst.inj hA₂
+  obtain rfl := Scope.extend_inj decl.varying hΔ'
+  cases has₂
+  obtain ⟨C'', hC'', rfl⟩ := Motives.get_subst_inv σ hC
+  dsimp only [BlockResults.ofBlock]
+  rw [Term.recursorAt_motiveAt, Term.recursorAt_motiveAt, hu, Term.motiveAt_subst_closed]
+  obtain ⟨j'', hj''⟩ := List.mem_iff_getElem?.1 hT''
+  rw [TypeDeclaration.idxOf_dataTypes (hd.nodup hdecl) hj''] at hC''
+  exact hrec j'' T'' C'' hj'' hC'' _ _ ((hE.isPer _).trans ((hE.isPer _).symm f₁) f₂) a₁ a₂
+    (hvw.conv (ValidEqType₀.of_instanceRel hd ⟨hdecl, hT'', rfl⟩ hv hI hadm f₁))
 
 /-- A constructor of the block equal to itself at an instance of the support of the relation between
 the instances, whose uniform arguments are those of a recursor substituted, has terms of its fields
@@ -1051,26 +1161,6 @@ theorem EqSubst.recursorResults (hlifts : LiftingPremises sig ι) {Γ : Scope}
       fun {T'} hT' {B} hB => by
     obtain ⟨ls', as', hls', rfl⟩ := hE.support _ _ hB
     exact hv.univRel_at hd hdecl hI hadm hs hT' hls'.symm hB
-  have hval : ∀ D' B, decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue)
-      D' B B → ∀ t u, TermRel.computed sig ι (fun v w => Family.lfp
-        (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
-        (DataType.blockStep decl.dataTypes
-          fun X => decl.fieldsRelAt sig ι hI (BlockFamily.leaf sig ι X)) D' B (v, w)) t u →
-      ValidEqTerm₀ sig ι t u B := fun D' B hB t u htu => by
-    obtain ⟨v, w, hv', hw', hI'⟩ := htu
-    obtain ⟨T', hT', rfl, -⟩ := DataType.blockRel_inv hE.isPer hm hbisim hB hI'
-    have hR := hU hT' hB
-    obtain ⟨ls', as', -, rfl⟩ := hE.support _ _ hB
-    exact FieldRel.validEqTerm hd (FieldRel.univ rfl hR) (Whnf.inst ..).computes
-      ⟨v, w, hv', hw', hI'⟩
-  have hXtype : ∀ D' A v w, Family.lfp
-      (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
-      (DataType.blockStep decl.dataTypes
-        fun X => decl.fieldsRelAt sig ι hI (BlockFamily.leaf sig ι X)) D' A (v, w) →
-      ∃ k, A.IsTypeOfSort sig .type k := fun D' A v w h => by
-    have hA' := Family.lfp_support hE.isPer h
-    obtain ⟨T', hT', rfl, -⟩ := DataType.blockRel_inv hE.isPer hm hbisim hA' h
-    exact ⟨_, (hU hT' hA').isTypeOfSort⟩
   -- The fields of the constructor, from its equality at the instance.
   have hinst : Computesι sig ι (.inst T.name qs ls ps a) (.inst T.name qs ls ps a) :=
     (Whnf.inst ..).computes
@@ -1091,12 +1181,12 @@ theorem EqSubst.recursorResults (hlifts : LiftingPremises sig ι) {Γ : Scope}
     fun X => decl.fieldsRelAt sig ι hI (BlockFamily.leaf sig ι X))) T hT con hcon ls hI a hA
   obtain ⟨ts, ts₂, rfl, hts₂⟩ := TelRel.exists_args hd hTel _ _ hfs
   obtain rfl := (Args.terms_inj hts₂).symm
-  have hN := TelRel.nestedRel hd hTel ((con.fields hI.inst).nest decl.names) (fun _ => rfl)
-    _ _ hfs
   have hts := (hv.fieldsRelAt_eqSubst_univ hd hdecl hI hadm hs hT hcon hA ts ts).1 hfs
+  obtain ⟨L, hLc, hLv, hN⟩ := hv.nestedRel hd hdecl hI hadm hs
   have hca : ValidEqTerm₀ sig ι (.ctor T.name qs ls ps a con.name ts.terms)
       (.ctor T.name qs' ls' ps' as' con.name ts.terms) (.inst T.name qs ls ps a) :=
-    hval _ _ hA _ _ ⟨_, _, (Whnf.ctor ..).computes, (Whnf.ctor ..).computes,
+    FieldRel.validEqTerm hd (FieldRel.univ rfl (hU hT hA)) hinst
+      ⟨_, _, (Whnf.ctor ..).computes, (Whnf.ctor ..).computes,
       Family.lfp_closed hm _ _ hA _ ⟨T, hT, rfl, con, hcon, ts.terms, ts.terms,
         ⟨_, _, _, _, _, rfl⟩, ⟨_, _, _, _, _, rfl⟩, hfs⟩⟩
   obtain ⟨_, _, _, _, e₁, e₂, -, -, ha⟩ :=
@@ -1113,49 +1203,12 @@ theorem EqSubst.recursorResults (hlifts : LiftingPremises sig ι) {Γ : Scope}
   have hθ := (EqSubst.append_append_iff _ _ _ _ _ _).2 ⟨hvar, by
     rw [Constructor.fieldsAt_subst, hba]
     exact hts⟩
-  -- The recursive results at a position, from the equality of the recursors.
-  have hL : ∀ D'', ResultLeaf sig ι ⟨κ.quality, r, ς⟩
-      (Lifting.ofMotives decl.names qs ls ps (hI.varyingTelescope a) a
-        κ.level χ (Cs.subst σ))
-      (Lifting.ofMotives decl.names qs ls ps (hI.varyingTelescope a) a
-        κ.level χ (Cs.subst σ))
-      (.ofBlock (Term.recursorAt r ς χ qs ls ps a κ (Cs.subst σ) (us.subst σ)))
-      (.ofBlock (Term.recursorAt r ς χ qs ls ps a κ (Cs.subst σ) (us.subst σ)))
-      (((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue).positionRel
-        sig ι (fun D => (decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
-          fun i => (hI.levelSubst i).closedValue) decl.varying a.toSubst a.toSubst)
-      D'' (BlockFamily.leaf sig ι (Family.lfp
-        (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
-        (DataType.blockStep decl.dataTypes
-          fun X => decl.fieldsRelAt sig ι hI (BlockFamily.leaf sig ι X))) D'') := by
-    intro D'' B₁ B₂ hB a₁ a₂ hx
-    obtain ⟨ls₁'', ls₂'', b₁, b₂, rfl, rfl, f₁, f₂⟩ :=
-      TypeDeclaration.positionRel_inv hI (hv.params hI.inst hadm _) hB
-    rw [hu] at f₁ f₂
-    obtain ⟨v, w, hvA, haw, hXvw⟩ := hx _ (Term.LevelEquiv.refl _)
-    have hB₁ := Family.lfp_support hE.isPer hXvw
-    obtain ⟨T'', hT'', rfl, -⟩ := DataType.blockRel_inv hE.isPer hm hbisim hB₁ hXvw
-    refine ResultSoundAt.ofMotives_direct (fun C hC Δ _ q l p as₀ hA₁ e₂ he₂ _ => ?_)
-    obtain ⟨hΔ, -, -, -, -, has₁⟩ := Term.inst.inj hA₁
-    obtain rfl := Scope.extend_inj decl.varying hΔ
-    cases has₁
-    obtain ⟨Δ', _, q', l', p', as'', hA₂, rfl⟩ := he₂.inv_direct
-    obtain ⟨hΔ', -, -, -, -, has₂⟩ := Term.inst.inj hA₂
-    obtain rfl := Scope.extend_inj decl.varying hΔ'
-    cases has₂
-    obtain ⟨C'', hC'', rfl⟩ := Motives.get_subst_inv σ hC
-    dsimp only [BlockResults.ofBlock]
-    rw [Term.recursorAt_motiveAt, Term.recursorAt_motiveAt, hu, Term.motiveAt_subst_closed]
-    obtain ⟨j'', hj''⟩ := List.mem_iff_getElem?.1 hT''
-    rw [TypeDeclaration.idxOf_dataTypes hnd hj''] at hC''
-    have hÂ'' := (hE.isPer _).right f₁
-    have hvw := hval _ _ hÂ'' a₁ a₂ ⟨v, w, hvA, haw, (Family.lfp_respects _ _ _ f₁ _).1 hXvw⟩
-    exact hrec j'' T'' C'' hj'' hC'' _ _ ((hE.isPer _).trans ((hE.isPer _).symm f₁) f₂) a₁ a₂ hvw
   exact ⟨ts, rfl, hts, hca, hθ, fun rs hrs => EqSubst.constructorResultTerms hlifts
     (fun _ _ _ _ _ h h₁ h₂ => by exact Context.positionRel_levelEquiv h h₁ h₂)
-    Lifting.ofMotives_sameBlockResults (fun _ b hb => ⟨b, hb⟩) hL
-    (fun D'' => LeafCongr.blockFamily hd hXtype D'') (fun _ => Level.equivalence.refl _) hR hρ hctx
-    hθ (by rw [hba]; exact hN) (by rw [hba]; exact hP) hrs hrs⟩
+    Lifting.ofMotives_sameBlockResults (fun _ b hb => ⟨b, hb⟩)
+    (fun D => ResultLeaf.recursor hd hdecl hv hadm hrec hu hu (hLv D)) hLc
+    (fun _ => Level.equivalence.refl _) hR hρ hctx hθ
+    (by rw [hba]; exact hN T hT con hcon a hA ts ts hts) (by rw [hba]; exact hP) hrs hrs⟩
 
 /-- `(rec_≡)` keeps the meaning, and `(rec)` with it.
 
