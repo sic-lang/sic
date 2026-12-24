@@ -124,8 +124,9 @@ A signature declares its liftings in order when the destructors of each are lift
 before it: the proofs that follow the liftings that a lifting reads, as the existence of the
 recursive results, go by induction on the entries of such a signature. -/
 
-/-- The signature declares each of its liftings after the type and the destructors that it lifts, and
-the results of the destructors of this type do not hold the lifting, which is declared after them.
+/-- The signature declares each of its liftings after the type and the destructors that it lifts,
+and the results of the destructors of this type do not hold the lifting, which is declared after
+them.
 RFC: `\mathsf{order}_{\uparrow}` -/
 def Signature.LiftsInOrder (sig : Signature) : Prop :=
   ∀ (pre sig₁ : Signature) (decl : TypeDeclaration) (D : Name) (S : List Nat) (ns : List Name)

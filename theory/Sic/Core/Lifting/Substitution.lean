@@ -766,8 +766,8 @@ theorem Term.Lifts.substLevels {k' : Nat} {sig : Signature} {v : Lifting.Variabl
     show (ρ.block E).map _ = _
     rw [hE]
     rfl
-  | _, _, _, _, _, _, _, _, .inst (ls := ls) (ms := ms) h hD hn hI hνs hasu has hv hvn hS hq hL hπ =>
-    by
+  | _, _, _, _, _, _, _, _, .inst (ls := ls) (ms := ms) h hD hn hI hνs hasu has hv hvn hS hq hL
+      hπ => by
     simp only [Term.substLevels, InstanceArgs.withVarying_substLevels,
       Args.snocVarying_substLevels, Args.substLevels_rename, List.map_append,
       Lifting.Result.substLevels]
