@@ -59,14 +59,6 @@ theorem Nesting.Holds.of_pos {α : Type} {a : α} {k' : Nat} {d : Name} {p q ς 
   | _, _, _, _, _, _, _, .here, _, ha => ha
   | _, _, _, _, _, _, _, .there h, _, ha => (Nesting.Holds.of_pos h ha).of_lift
 
-theorem Nest.Holds.of_ofArgs {α : Type} {a : α} {νs : List (Nest α)}
-    (h : (Nest.ofArgs νs).Holds a) : ∃ ν ∈ νs, ν.Holds a := by
-  unfold Nest.ofArgs at h
-  split at h
-  · cases h
-  · cases h with
-    | inst hν h => exact ⟨_, hν, h⟩
-
 mutual
 
 /-- A nesting of a type holds the marks of the types and what the nestings of the variables

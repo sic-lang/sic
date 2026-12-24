@@ -572,6 +572,141 @@ theorem InstanceArgs.Lifts.nest_lifted {sig : Signature} {v : Lifting.Variables}
 
 end
 
+mutual
+
+/-- A position of a type at no nesting of its variables is a position of it at any. -/
+theorem Term.nest_holds_of_plain {mark : Name → Option β} {E : β} :
+    {Γ : Scope} → {Λ : Nesting β Γ} → (A : Term k Γ) → (A.nest mark Nesting.plain).Holds E →
+      (A.nest mark @Λ).Holds E
+  | _, _, .inst D _ _ _ as, h => by
+    simp only [Term.nest] at h ⊢
+    cases hD : mark D with
+    | some a => simpa only [hD] using h
+    | none =>
+      simp only [hD] at h ⊢
+      obtain ⟨ν, hν, h⟩ := Nest.Holds.of_ofArgs h
+      obtain ⟨ν', hν', h'⟩ := InstanceArgs.nest_holds_of_plain as hν h
+      exact .ofArgs hν' h'
+  | _, _, .var .., h | _, _, .sort _, h | _, _, .const .., h | _, _, .ctor .., h
+  | _, _, .recursor .., h | _, _, .obs .., h | _, _, .corec .., h | _, _, .equality .., h
+  | _, _, .refl .., h | _, _, .transp .., h | _, _, .propExt .., h | _, _, .coind .., h => by
+    simp only [Term.nest] at h
+    exact nomatch h
+
+theorem InstanceArgs.nest_holds_of_plain {mark : Name → Option β} {E : β} :
+    {Γ Δ : Scope} → {Λ : Nesting β Γ} → (as : InstanceArgs k Γ Δ) → {ν : Nest β} →
+      ν ∈ as.nest mark Nesting.plain → ν.Holds E → ∃ ν' ∈ as.nest mark @Λ, ν'.Holds E
+  | _, _, _, .nil, _, hν, _ => by simp [InstanceArgs.nest] at hν
+  | _, _, Λ, .snoc (e := a) as B, ν, hν, h => by
+    rw [InstanceArgs.nest_snoc] at hν ⊢
+    rcases List.mem_cons.1 hν with rfl | hν
+    · rw [Nesting.liftN_plain_eq] at h
+      exact ⟨_, .head _, Term.nest_holds_of_plain B h⟩
+    · obtain ⟨ν', hν', h'⟩ := InstanceArgs.nest_holds_of_plain as hν h
+      exact ⟨ν', .tail _ hν', h'⟩
+
+end
+
+mutual
+
+/-- A type whose nesting is not plain holds a position. -/
+theorem Term.exists_nest_holds {mark : Name → Option β} : {Γ : Scope} → (A : Term k Γ) →
+    A.nest mark Nesting.plain ≠ .plain → ∃ E, (A.nest mark Nesting.plain).Holds E
+  | _, .inst D _ _ _ as, h => by
+    simp only [Term.nest] at h ⊢
+    cases hD : mark D with
+    | some a => exact ⟨a, .direct⟩
+    | none =>
+      simp only [hD] at h ⊢
+      obtain ⟨ν, hν, hp⟩ : ∃ ν ∈ as.nest mark Nesting.plain, ν ≠ .plain :=
+        Decidable.byContradiction fun hall => h (ite_eq_left (List.all_eq_true.2 fun ν hν =>
+          Nest.isPlain_iff.2 (Decidable.byContradiction fun hp => hall ⟨ν, hν, hp⟩)))
+      obtain ⟨E, hE⟩ := InstanceArgs.exists_nest_holds as hν hp
+      exact ⟨E, hE.ofArgs hν⟩
+  | _, .var .., h | _, .sort _, h | _, .const .., h | _, .ctor .., h | _, .recursor .., h
+  | _, .obs .., h | _, .corec .., h | _, .equality .., h | _, .refl .., h | _, .transp .., h
+  | _, .propExt .., h | _, .coind .., h => by
+    simp only [Term.nest] at h
+    exact absurd rfl h
+
+theorem InstanceArgs.exists_nest_holds {mark : Name → Option β} : {Γ Δ : Scope} →
+    (as : InstanceArgs k Γ Δ) → {ν : Nest β} → ν ∈ as.nest mark Nesting.plain → ν ≠ .plain →
+      ∃ E, ν.Holds E
+  | _, _, .nil, _, hν, _ => by simp [InstanceArgs.nest] at hν
+  | _, _, .snoc as B, ν, hν, h => by
+    rw [InstanceArgs.nest_snoc, Nesting.liftN_plain_eq] at hν
+    rcases List.mem_cons.1 hν with rfl | hν
+    · exact Term.exists_nest_holds B h
+    · exact InstanceArgs.exists_nest_holds as hν h
+
+end
+
+/-- The lifting of a type that holds the type `D` of the block holds the lifting `N` that is the
+motive of `D`. -/
+theorem Term.Lifts.blockNest_ne_plain {sig : Signature} {v : Lifting.Variables}
+    {names : List Name} {D : Name} (hD : D ∈ names) {S : List Nat} {Γ' Γ : Scope}
+    {ρ : Lifting k Γ' Γ} (hρ : ∀ E b, ρ.block E = some b → E = D ∧ ∃ (Ξ : Scope)
+      (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k _ Ξ),
+        b.motive = .inst (Lifting.name D S) qs ls ps as) {u : Term k Γ'} {A : Term k Γ}
+    {A' : Term k Γ'} {m : Lifting.Result k}
+    (h : Term.Lifts sig v ρ (A.blockNest names) u A A' m) (hA : (A.blockNest names).Holds D)
+    (hN : A.blockNest [Lifting.name D S] = .plain)
+    (hu : u.blockNest [Lifting.name D S] = .plain) :
+    A'.blockNest [Lifting.name D S] ≠ .plain := by
+  -- A variable lifted is given a position that holds no type, so that its motive has none.
+  have H : Lifting.Nests (Nest.marks names id)
+      (fun E => if E = D then some (Lifting.name D S) else none) id
+      (Nest.marks [Lifting.name D S] id) ρ
+      (fun {_} x => if (ρ.motive x).isSome then .inst [] else .plain) Nesting.plain := {
+    ren := fun _ _ => rfl
+    motive := fun _ x y m hx => by
+      rw [hx]
+      exact ⟨nofun, rfl⟩
+    none := fun _ x hx => by
+      rw [hx]
+      rfl
+    block := fun E c b hE hb => by
+      obtain ⟨rfl, Ξ, qs, ls, ps, as, hm⟩ := hρ c b hb
+      exact ⟨Ξ, _, qs, ls, ps, as, _, hm, ite_eq_left (List.mem_singleton.2 rfl), ite_eq_left rfl⟩ }
+  have h' := (h.nest_lifted (fun E S' hE => ite_eq_right fun h => by
+    obtain ⟨rfl, -⟩ := Lifting.name_inj (List.mem_singleton.1 h)
+    exact nomatch (ite_eq_left hD).symm.trans hE)
+    (Nest.map_id _).symm H hN hu).2
+  intro hp
+  have := (Term.nest_holds_of_plain A hA).of_lifted (h'.symm.trans hp)
+  exact nomatch (ite_eq_left rfl).symm.trans this
+
+/-- The lifting of a type that holds the type `D` of the block below other declared types, and no
+other type of the block, holds below other declared types the lifting `N` that is the motive of `D`,
+which the signature does not declare. -/
+theorem Term.Lifts.exists_blockNest_eq_inst {sig : Signature} {v : Lifting.Variables}
+    {names : List Name} {D : Name} (hD : D ∈ names) {S : List Nat}
+    (fresh : ∀ e ∈ sig, Lifting.name D S ∉ e.names) {Γ' Γ : Scope}
+    {ρ : Lifting k Γ' Γ} (hρ : ∀ E b, ρ.block E = some b → E = D ∧ ∃ (Ξ : Scope)
+      (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k _ Ξ),
+        b.motive = .inst (Lifting.name D S) qs ls ps as) {u : Term k Γ'} {A : Term k Γ}
+    {A' : Term k Γ'} {m : Lifting.Result k}
+    (h : Term.Lifts sig v ρ (A.blockNest names) u A A' m) {νs : List (Nest Name)}
+    (hA : A.blockNest names = .inst νs) (honly : (A.blockNest names).HoldsOnly D)
+    (hN : A.blockNest [Lifting.name D S] = .plain)
+    (hu : u.blockNest [Lifting.name D S] = .plain) :
+    ∃ νs', A'.blockNest [Lifting.name D S] = .inst νs' := by
+  obtain ⟨E, hE⟩ := A.exists_nest_holds (mark := Nest.marks names id) fun h =>
+    nomatch hA.symm.trans h
+  have hne := h.blockNest_ne_plain hD hρ (honly.eq hE ▸ hE) hN hu
+  generalize hn : A.blockNest names = n at h hA
+  cases h with
+  | var => cases hA
+  | block => cases hA
+  | inst _ _ _ _ _ _ _ _ _ _ _ hL _ =>
+    rw [Term.blockNest, Term.nest, Nest.marks, ite_eq_right fun h =>
+      fresh _ hL (by rw [← List.mem_singleton.1 h]; exact List.mem_cons_self)] at hne ⊢
+    dsimp only at hne ⊢
+    unfold Nest.ofArgs at hne ⊢
+    split at hne
+    · exact absurd rfl hne
+    · next h => exact ⟨_, ite_eq_right h⟩
+
 /-! ## Nesting of the Results of the Destructors of a Lifting
 
 The result of a destructor of a lifting is the result of the destructor lifted, at the parameters of

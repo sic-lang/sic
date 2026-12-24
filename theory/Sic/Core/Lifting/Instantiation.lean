@@ -258,6 +258,36 @@ theorem Term.subst₀_extend_snoc {Γ Δ : Scope} (ps : List Parameter) (p : Par
   rw [Term.subst₀_liftN_eq_subst]
   exact Term.subst_extend_snoc ps p (Subst₀.toSubst σ) B
 
+/-- A motive at arguments that vary and at a term is the motive as an abstraction over a telescope
+followed by an entry, at the arguments followed by the term. -/
+theorem Term.motiveAt_eq_instantiate_snoc {Γ : Scope} (p : Parameter) (t : Term k Γ) :
+    {ps : List Parameter} → (C : Term k (.var :: Γ.extend ps.length)) → (bs : Args k Γ ps) →
+      Term.motiveAt (Γ := Γ) (ps := ps) C bs t =
+        (Scope.extend_snoc Γ ps p ▸ C : Term k (Γ.extend (ps ++ [p]).length)).instantiate
+          (bs.snoc (p := p) t)
+  | [], C, .nil => by
+    exact congrArg (fun t' => Term.subst₀ (Subst₀.single t') C)
+      (Term.rename_id_of (fun _ => rfl) t)
+  | _ :: ps, C, .cons u us => by
+    have h := Term.subst₀_extend_snoc (Γ := Γ) (Δ := .var :: Γ) ps p (Subst₀.single u) C
+    refine Eq.trans ?_ ((Term.motiveAt_eq_instantiate_snoc p t _ us).trans
+      (congrArg (fun B => Term.instantiate B (us.snoc (p := p) t)) h.symm))
+    have ht : t.rename (Ren.weakenN (ps.length + 1)) =
+        (t.rename Ren.weaken).rename (Ren.weakenN (Γ := .var :: Γ) ps.length) :=
+      (Term.rename_rename_of (α₁ := Ren.weakenN (Γ := .var :: Γ) ps.length) (α₂ := Ren.weaken)
+        (α₃ := Ren.weakenN (ps.length + 1)) (fun _ => rfl) t).symm
+    refine congrArg (fun B => Term.instantiate B us) ((congrArg (fun t' => Term.subst₀
+      (Subst₀.liftN ps.length (Subst₀.single u)) (Term.subst₀
+        (Γ := Scope.extend (.var :: Γ) ps.length) (Subst₀.single t') C)) ht).trans ?_)
+    refine (Term.subst₀_liftN_eq_subst (Γ := Γ) (Δ := .var :: Γ) ps.length (Subst₀.single u)
+      (Term.subst₀ (Γ := Scope.extend (.var :: Γ) ps.length) (Subst₀.single
+        ((t.rename Ren.weaken).rename (Ren.weakenN (Γ := .var :: Γ) ps.length))) C)).trans ?_
+    refine (Term.subst_subst₀_of (Subst₀.Swaps.single _ _) C).trans ?_
+    refine congrArg (fun t' => Term.subst₀ (Subst₀.single t') _) ?_
+    exact (Term.subst_liftN_rename_weakenN ps.length (Subst₀.toSubst (Subst₀.single u)) _).trans
+      (congrArg (Term.rename (Ren.weakenN ps.length)) ((Term.subst₀_eq_subst _ _).symm.trans
+        (Term.subst₀_single_rename_weaken t u)))
+
 theorem Term.Lifts.substWeaken {Γ' Γ Δ' Δ : Scope} {θ : Subst k Γ Δ} {θ' : Subst k Γ' Δ'}
     {ρ : Lifting k Δ' Δ} {ρ' : Lifting k Γ' Γ} (hs : Lifting.Substitutes θ θ' ρ ρ')
     {n : Nest Name} {A : Term k Δ} {B' : Term k (.var :: Δ')} {m : Lifting.Result k}

@@ -881,6 +881,14 @@ theorem Nest.Holds.ofArgs {a : α} {ν : Nest α} {νs : List (Nest α)} (hν : 
     exact nomatch h
   · exact .inst hν h
 
+theorem Nest.Holds.of_ofArgs {a : α} {νs : List (Nest α)}
+    (h : (Nest.ofArgs νs).Holds a) : ∃ ν ∈ νs, ν.Holds a := by
+  unfold Nest.ofArgs at h
+  split at h
+  · cases h
+  · cases h with
+    | inst hν h => exact ⟨_, hν, h⟩
+
 /-- A type that the nesting of an argument of an instance holds is held by that of the
 instance. -/
 theorem Term.holds_of_mem_nest {names : List Name} {Γ Δ : Scope} {E D : Name}
