@@ -169,38 +169,6 @@ theorem Nest.Holds.of_lifted {β : Type} {f : Name → Option β} {E : Name} {n 
 
 mutual
 
-/-- A nesting that holds no object that `f` keeps has no position once lifted. -/
-theorem Nest.lifted_eq_plain (f : Name → Option β) : (n : Nest Name) →
-    (∀ E, n.Holds E → f E = none) → n.lifted f = .plain
-  | .plain, _ => rfl
-  | .direct D, h => by rw [Nest.lifted, h D .direct]; rfl
-  | .inst ns, h => by
-    rw [Nest.lifted]
-    refine ite_eq_left (List.all_eq_true.2 fun μ hμ => Nest.isPlain_iff.2 ?_)
-    · rcases List.mem_cons.1 hμ with rfl | hμ
-      · rfl
-      · exact Nest.liftedArgs_eq_plain f ns (fun ν hν E hE => h E (.inst hν hE)) μ hμ
-
-theorem Nest.liftedArgs_eq_plain (f : Name → Option β) : (ns : List (Nest Name)) →
-    (∀ n ∈ ns, ∀ E, n.Holds E → f E = none) → ∀ μ ∈ Nest.liftedArgs f ns, μ = .plain
-  | [], _, _, hμ => nomatch hμ
-  | n :: ns, h, μ, hμ => by
-    have ih := Nest.liftedArgs_eq_plain f ns fun n hn => h n (.tail _ hn)
-    rw [Nest.liftedArgs] at hμ
-    split at hμ
-    · rcases List.mem_cons.1 hμ with rfl | hμ
-      · rfl
-      · exact ih μ hμ
-    · rcases List.mem_cons.1 hμ with rfl | hμ
-      · exact Nest.lifted_eq_plain f n (h n (.head _))
-      rcases List.mem_cons.1 hμ with rfl | hμ
-      · rfl
-      · exact ih μ hμ
-
-end
-
-mutual
-
 /-- A nesting that has a position once lifted holds a type that `f` keeps. -/
 theorem Nest.exists_of_lifted (f : Name → Option β) : (n : Nest Name) → n.lifted f ≠ .plain →
     ∃ E, n.Holds E ∧ f E ≠ none
@@ -907,9 +875,9 @@ theorem TypeDeclaration.Lifts.nest_lifted_marked {sig : Signature} {v : Lifting.
     hB₀
   have hΛ : (fun (e : Scope.Entry) (x : Var (decl.uniformScope.lifted S) e) => Nesting.ofArgs
       (Nest.liftedArgs (Name.only (Lifting.name D S)) νs) x) = fun _ _ => .plain :=
-    funext fun e => funext fun x => Nesting.ofArgs_all_plain (List.all_eq_true.2 fun μ hμ =>
-      Nest.isPlain_iff.2 (Nest.liftedArgs_eq_plain _ νs (fun ν hν E hE => ite_eq_right
-        fun h : E = Lifting.name D S => hνs ν hν (h ▸ hE)) μ hμ)) e x
+    funext fun e => funext fun x => Nesting.ofArgs_all_plain (Decidable.byContradiction fun hn =>
+      have ⟨ν, hν, _, hE, hf⟩ := Nest.exists_of_liftedArgs _ νs hn
+      hf (ite_eq_right fun h : _ = Lifting.name D S => hνs ν hν (h ▸ hE))) e x
   have hΛ' : (fun (e : Scope.Entry) (x : Var _ e) => Nesting.liftN ps₁'.length (hd'.nesting
       (Nesting.liftN (decl.varying + 1) (Nesting.ofArgs (Δ := decl.uniformScope.lifted S)
         (Nest.liftedArgs (Name.only (Lifting.name D S)) νs)))) x) = fun _ _ => Nest.plain := by
