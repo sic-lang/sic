@@ -7,9 +7,9 @@ import Sic.Core.Substitution.Nesting
 /-!
 # Strict Positivity in the Types of a Block
 
-This module defines the results of the destructors of a codata type that are strictly positive in the
-types of its block: each declared type that such a result goes through to an instance of the block is
-marked at the parameter whose argument holds this instance.
+This module defines the results of the destructors of a codata type that are strictly positive in
+the types of its block: each declared type that such a result goes through to an instance of the
+block is marked at the parameter whose argument holds this instance.
 The types of the block are not variables of the result, so that the strict positivity in a variable
 does not read these parameters.
 
