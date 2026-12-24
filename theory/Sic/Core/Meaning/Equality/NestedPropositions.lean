@@ -235,9 +235,9 @@ theorem TelRel.provable {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
     refine TelRel.cons_inv h' ((hR 0).eq_plain hrs).1 fun _ _ hA' hF' _ hG' _ hts' => ?_
     cases Computesι.det hd hA hA'
     obtain ⟨a, as, b, bs, rfl, rfl⟩ := FieldsRel.cons_eq hts'
-    have haa := (FieldRel.isPer hd ih hF').left hts'.1
-    have ha := (FieldRel.unique hd ih hF _ _ hF' _ _).2 haa
-    obtain ⟨ts, hts⟩ := TelRel.provable hd ih (hG _ ha) hs (fun i => hR (i + 1)) _ _ (hG' _ haa) _ _
+    have ha₀ := (FieldRel.isPer hd ih hF').left hts'.1
+    have ha := (FieldRel.unique hd ih hF _ _ hF' _ _).2 ha₀
+    obtain ⟨ts, hts⟩ := TelRel.provable hd ih (hG _ ha) hs (fun i => hR (i + 1)) _ _ (hG' _ ha₀) _ _
       hts'.2
     exact ⟨.cons a ts, ha, hts⟩
   | .nested hrs hF _ hG, hs, _, hR, _, _, h', ts', us', hts' => by
