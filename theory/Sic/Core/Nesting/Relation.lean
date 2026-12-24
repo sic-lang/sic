@@ -113,6 +113,40 @@ end
 
 mutual
 
+theorem Nest.Rel₃.left {r : α → β → γ → Prop} {r' : α → β → Prop}
+    (hr : ∀ a b c, r a b c → r' a b) {n : Nest α} {m : Nest β} {o : Nest γ} :
+    Nest.Rel₃ r n m o → Nest.Rel r' n m
+  | .plain => .plain
+  | .direct h => .direct (hr _ _ _ h)
+  | .inst h => .inst (Nest.ListRel₃.left hr h)
+
+theorem Nest.ListRel₃.left {r : α → β → γ → Prop} {r' : α → β → Prop}
+    (hr : ∀ a b c, r a b c → r' a b) {ns : List (Nest α)} {ms : List (Nest β)}
+    {os : List (Nest γ)} :
+    Nest.ListRel₃ r ns ms os → Nest.ListRel₃ (fun a b _ => r' a b) ns ms ms
+  | .nil => .nil
+  | .cons h hs => .cons (Nest.Rel₃.left hr h) (Nest.ListRel₃.left hr hs)
+
+end
+
+mutual
+
+theorem Nest.Rel₃.last {r : α → β → γ → Prop} {p : γ → Prop} (hr : ∀ a b c, r a b c → p c)
+    {n : Nest α} {m : Nest β} {o : Nest γ} : Nest.Rel₃ r n m o → Nest.All p o
+  | .plain => .plain
+  | .direct h => .direct (hr _ _ _ h)
+  | .inst h => .inst (Nest.ListRel₃.last hr h)
+
+theorem Nest.ListRel₃.last {r : α → β → γ → Prop} {p : γ → Prop} (hr : ∀ a b c, r a b c → p c)
+    {ns : List (Nest α)} {ms : List (Nest β)} {os : List (Nest γ)} :
+    Nest.ListRel₃ r ns ms os → Nest.ListRel₃ (fun c _ _ => p c) os os os
+  | .nil => .nil
+  | .cons h hs => .cons (Nest.Rel₃.last hr h) (Nest.ListRel₃.last hr hs)
+
+end
+
+mutual
+
 theorem Nest.rel₃_refl {r : α → α → α → Prop} (hr : ∀ a, r a a a) :
     (n : Nest α) → Nest.Rel₃ r n n n
   | .plain => .plain

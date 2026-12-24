@@ -898,4 +898,16 @@ theorem InstanceArgs.all_nest_split {Γ Δ : Scope} (mark : Name → Option α) 
       (((as.varying n).nest mark Λ).all f && ((as.uniform n).nest mark Λ).all f) := by
   rw [InstanceArgs.nest_split mark Λ n, List.all_append, List.all_reverse]
 
+/-- The nesting of the result of a destructor whose scope has no position is that of its block, at
+the marks of its names. -/
+theorem Destructors.Pos.nest_marks_plain {k : Nat} {β : Type} (names : List Name) (g : Name → β)
+    {d : Name} {p q ς : Grading.Grade} {ps : List Parameter} {Γ : Scope} {ns : List Name}
+    {ds : Destructors k Γ ns} {Ξ : Scope} {Θ : Telescope k Ξ ps} {B : Term k (Ξ.extend ps.length)}
+    {ψ : ResultOwnership Grading.Grade ps.length} (hpos : ds.Pos d p q ς Ξ Θ B ψ) :
+    B.nest (Nest.marks names g) (Nesting.liftN ps.length (hpos.nesting Nesting.plain)) =
+      (B.blockNest names).map g := by
+  rw [hpos.nesting_plain, Term.blockNest, Term.nest_map g _ (ν := Nesting.plain)
+    (ν' := Nesting.liftN ps.length Nesting.plain)
+      (fun _ x => (Nesting.liftN_plain ps.length (fun _ _ => rfl) _ x).symm), Nest.marks_id_map]
+
 end Sic.Core

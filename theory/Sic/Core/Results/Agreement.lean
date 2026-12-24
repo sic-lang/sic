@@ -136,6 +136,17 @@ theorem Destructors.Pos.holds_nest {k' : Nat} {d : Name} {p q ς : Grade} {ps : 
     exact .inl rfl
   · exact .inr (Nesting.Holds.of_pos h (hE.of_liftN _) |>.of_liftN _).of_ofArgs
 
+/-- The nesting of the result of a destructor of a type, at an instance whose arguments have the
+nestings `λ̄`, holds the marks of the types and what `λ̄` hold. -/
+theorem Destructors.Pos.holds_nest_args {k' : Nat} {d : Name} {p q ς : Grade}
+    {ps : List Parameter} {Δ Ξ : Scope} {ns : List Name} {ds : Destructors k' Δ ns}
+    {Θ : Telescope k' Ξ ps} {B : Term k' (Ξ.extend ps.length)}
+    {ψ : ResultOwnership Grade ps.length} (h : Destructors.Pos d p q ς ds Ξ Θ B ψ) {α : Type}
+    {a : α} {mark : Name → Option α} {νs : List (Nest α)}
+    (ha : (B.nest mark (Nesting.liftN ps.length (h.nesting (Nesting.ofArgs νs)))).Holds a) :
+    (∃ D, mark D = some a) ∨ ∃ ν ∈ νs, ν.Holds a :=
+  (Term.holds_nest B ha).imp_right fun ha => (Nesting.Holds.of_pos h (ha.of_liftN _)).of_ofArgs
+
 /-! ## Agreement
 
 Two liftings and two results that agree on the names that a nesting holds agree on those that the

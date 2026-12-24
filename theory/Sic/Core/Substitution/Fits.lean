@@ -159,4 +159,37 @@ theorem InstanceArgs.Fits.sameHeads {R : List (Level k) → List (Level k) → P
 
 end
 
+theorem InstanceArgs.Fits.of_withVarying {k : Nat} {β : Type} {Γ : Scope} : {Δ : Scope} →
+    (n : Nat) → (νs : List (Nest β)) → {as : InstanceArgs k Γ Δ} →
+      {bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)} → (as.withVarying bs).Fits νs →
+        as.Fits (νs.drop n)
+  | _, 0, _, _, .nil, h => h
+  | Δ, n + 1, νs, as, .cons b bs, h => by
+    have h := InstanceArgs.Fits.of_withVarying (Δ := .var :: Δ) n νs
+      (as := .snoc (e := .var) as b) h
+    rw [show νs.drop (n + 1) = (νs.drop n).tail by rw [List.tail_drop]]
+    generalize νs.drop n = μs at h
+    cases μs with
+    | nil => cases as <;> trivial
+    | cons _ _ => exact h.2
+
+theorem InstanceArgs.Fits.withVarying {k : Nat} {β : Type} {Γ : Scope} : {Δ : Scope} →
+    (n : Nat) → (νs : List (Nest β)) → {as : InstanceArgs k Γ Δ} → as.Fits (νs.drop n) →
+      (∀ μ ∈ νs.take n, μ = .plain) → (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) →
+        (as.withVarying bs).Fits νs
+  | _, 0, _, _, h, _, .nil => h
+  | Δ, n + 1, νs, as, h, hv, .cons b bs => by
+    refine InstanceArgs.Fits.withVarying (Δ := .var :: Δ) n νs (as := .snoc (e := .var) as b) ?_
+      (fun μ hμ => hv μ (List.mem_of_mem_take (i := n) (by
+        rwa [List.take_take, Nat.min_eq_left (Nat.le_succ n)]))) bs
+    have hh : ∀ μ, (νs.drop n)[0]? = some μ → μ = .plain := fun μ hμ => by
+      rw [List.getElem?_drop] at hμ
+      exact hv μ (List.mem_of_getElem? (i := n)
+        ((List.getElem?_take_of_lt (Nat.lt_succ_self n)).trans hμ))
+    rw [show νs.drop (n + 1) = (νs.drop n).tail by rw [List.tail_drop]] at h
+    generalize νs.drop n = μs at h hh ⊢
+    cases μs with
+    | nil => exact trivial
+    | cons μ μs => exact ⟨hh μ rfl ▸ trivial, h⟩
+
 end Sic.Core
