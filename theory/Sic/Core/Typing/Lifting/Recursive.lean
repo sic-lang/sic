@@ -4,14 +4,12 @@ public import Sic.Core.Typing.Renaming
 import Sic.Core.Lifting.Substitution
 import Sic.Core.Typing.Identity
 import Sic.Core.Typing.Lifting.Types
-import Sic.Core.Typing.Presuppositions
 
 /-!
 # Typing of the Recursive Destructors Lifted
 
 This module proves what the typing of a recursive destructor of the lifting of a codata type of
-annex 13 of RFC 36 reads: the arguments that vary of an instance are of the parameters that vary at
-its uniform arguments.
+annex 13 of RFC 36 reads.
 The lifting gives its own type the motive of the lifting itself, which an instance of the type, at a
 position that holds it, is lifted to: the lifting at the arguments that vary of the instance and at
 the term, whose arguments are of the parameters that vary of the lifting.
@@ -27,66 +25,6 @@ open Sic.Grading
 
 variable {sig : Signature} {k : Nat}
 
-theorem Telescope.subst_lift_subst₀_single {Γ Δ : Scope} {ps : List Parameter}
-    (as : InstanceArgs k Γ Δ) (b : Term k Γ) (Θ : Telescope k (.var :: Δ) ps) :
-    (Θ.subst (Subst.lift as.toSubst)).subst₀ (Subst₀.single b) =
-      Θ.subst (InstanceArgs.snoc (e := .var) as b).toSubst := by
-  rw [Telescope.subst₀_eq_subst]
-  refine Telescope.subst_subst_of (fun x => ?_) Θ
-  cases x with
-  | zero => exact Var.eta_subst _ .zero
-  | succ x =>
-    show ((as.toSubst x).rename (Ren.liftN _ Ren.weaken)).subst (Subst.liftN _ _) = as.toSubst x
-    refine (Term.subst_rename_of (α := Ren.liftN _ Ren.weaken)
-      (θ' := Subst.liftN _ fun y => Var.eta y) (Subst.liftN_rename_of _ fun _ => rfl) _).trans ?_
-    exact Term.subst_id_of (Subst.liftN_id_of _ fun _ => rfl) _
-
-/-- Arguments of an instance whose last parameters vary are uniform arguments of the uniform
-parameters and arguments that vary of the parameters that vary at them. -/
-theorem HasInstanceArgs.withVarying_inv {Γ : Scope} {ctx : Context k Γ} :
-    (n : Nat) → {Δ : Scope} → {params : Context k (Δ.extend n)} →
-      (as : InstanceArgs k Γ Δ) → (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) →
-      HasInstanceArgs sig ctx (as.withVarying bs) params →
-        HasInstanceArgs sig ctx as (params.split n).1 ∧
-          HasArgs sig ctx bs ((params.split n).2.subst as.toSubst)
-  | 0, _, _, _, .nil, h => ⟨h, .nil (contextPresuppositions.hasInstanceArgs h)⟩
-  | n + 1, Δ, params, as, .cons b bs, h => by
-    have ih := HasInstanceArgs.withVarying_inv (Δ := .var :: Δ) n (.snoc (e := .var) as b) bs h
-    simp only [Context.split]
-    generalize Context.split (Δ := .var :: Δ) n params = q at ih ⊢
-    obtain ⟨c, Θ⟩ := q
-    cases c with
-    | var c B =>
-      obtain ⟨hc, hbs⟩ := ih
-      cases hc with
-      | var has hb =>
-        refine ⟨has, .cons hb ?_⟩
-        rw [Telescope.subst_lift_subst₀_single]
-        exact hbs
-
-/-- Uniform arguments of the uniform parameters, followed by arguments that vary of the parameters
-that vary at them, are arguments of an instance. -/
-theorem HasInstanceArgs.withVarying {Γ : Scope} {ctx : Context k Γ} :
-    (n : Nat) → {Δ : Scope} → {params : Context k (Δ.extend n)} →
-      {as : InstanceArgs k Γ Δ} → {bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)} →
-      HasInstanceArgs sig ctx as (params.split n).1 →
-        HasArgs sig ctx bs ((params.split n).2.subst as.toSubst) →
-          HasInstanceArgs sig ctx (as.withVarying bs) params
-  | 0, _, _, _, .nil, has, _ => has
-  | n + 1, Δ, params, as, .cons b bs, has, hbs => by
-    have ih := fun has' hbs' =>
-      HasInstanceArgs.withVarying (ctx := ctx) (Δ := .var :: Δ) n (params := params)
-        (as := .snoc (e := .var) as b) (bs := bs) has' hbs'
-    simp only [Context.split] at has hbs
-    generalize Context.split (Δ := .var :: Δ) n params = q at has hbs ih
-    obtain ⟨c, Θ⟩ := q
-    cases c with
-    | var c B =>
-      cases hbs with
-      | cons hb hbs =>
-        rw [Telescope.subst_lift_subst₀_single] at hbs
-        exact ih (.var has hb) hbs
-
 theorem InstanceArgs.uniform_toSubst {Γ Δ : Scope} (n : Nat) (as : InstanceArgs k Γ (Δ.extend n))
     {a : Scope.Entry} (x : Var Δ a) : (as.uniform n).toSubst x = as.toSubst (x.weakenN n) := by
   conv => rhs; rw [← InstanceArgs.withVarying_split n as]
@@ -97,31 +35,32 @@ theorem InstanceArgs.uniform_toSubst {Γ Δ : Scope} (n : Nat) (as : InstanceArg
 A telescope used more extends a context with the same types, so that a judgment in the context
 extended by the telescope holds in the context extended by the telescope used more. -/
 
-theorem Args.cast_extend_succ {Γ : Scope} {ps : List Parameter} {n m : Nat} (h' : n = m)
-    (h : n + 1 = m + 1) (ts : Args k (Γ.extend (n + 1)) ps) :
-    (h ▸ ts : Args k (Γ.extend (m + 1)) ps) =
-      (h' ▸ ts : Args k (Scope.extend (.var :: Γ) m) ps) := by
+theorem Context.cast_extend_succ {Γ : Scope} {n m : Nat} (h' : n = m) (h : n + 1 = m + 1)
+    (ctx : Context k (Γ.extend (n + 1))) :
+    (h ▸ ctx : Context k (Γ.extend (m + 1))) =
+      (h' ▸ ctx : Context k (Scope.extend (.var :: Γ) m)) := by
   subst h'
   rfl
 
-theorem Telescope.cast_extend_succ {Γ : Scope} {ps : List Parameter} {n m : Nat} (h' : n = m)
-    (h : n + 1 = m + 1) (Θ : Telescope k (Γ.extend (n + 1)) ps) :
-    (h ▸ Θ : Telescope k (Γ.extend (m + 1)) ps) =
-      (h' ▸ Θ : Telescope k (Scope.extend (.var :: Γ) m) ps) := by
-  subst h'
-  rfl
-
-theorem HasArgs.append_scale {Γ : Scope} (r : Grade) {qs : List Parameter} :
+theorem Context.append_scale {Γ : Scope} (r : Grade) :
     {ps : List Parameter} → {ctx : Context k Γ} → {Θ : Telescope k Γ ps} →
-      {ts : Args k (Γ.extend ps.length) qs} → {T : Telescope k (Γ.extend ps.length) qs} →
       (h : ps.length = (ps.map (Parameter.scale r)).length) →
-      HasArgs sig (ctx.append Θ) ts T →
-        HasArgs sig (ctx.append (Θ.scale r)) (h ▸ ts) (h ▸ T)
-  | [], _, .nil, _, _, _, hts => hts
-  | _ :: ps, _, .cons _ _ _ _, ts, T, h, hts => by
+      ctx.append (Θ.scale r) = h ▸ ctx.append Θ
+  | [], _, .nil, _ => rfl
+  | _ :: ps, ctx, .cons _ _ A Θ, h => by
     have h' : ps.length = (ps.map (Parameter.scale r)).length := (List.length_map _).symm
-    rw [Args.cast_extend_succ h' h ts, Telescope.cast_extend_succ h' h T]
-    exact HasArgs.append_scale (Γ := .var :: Γ) r h' hts
+    exact (Context.append_scale (Γ := .var :: Γ) r (ctx := ctx.var A) (Θ := Θ) h').trans
+      (Context.cast_extend_succ h' h _).symm
+
+theorem HasArgs.append_scale {Γ : Scope} (r : Grade) {qs ps : List Parameter} {ctx : Context k Γ}
+    {Θ : Telescope k Γ ps} {ts : Args k (Γ.extend ps.length) qs}
+    {T : Telescope k (Γ.extend ps.length) qs}
+    (h : ps.length = (ps.map (Parameter.scale r)).length) (hts : HasArgs sig (ctx.append Θ) ts T) :
+    HasArgs sig (ctx.append (Θ.scale r)) (h ▸ ts) (h ▸ T) := by
+  rw [Context.append_scale r h]
+  generalize (ps.map (Parameter.scale r)).length = n at h
+  subst h
+  exact hts
 
 theorem Context.split_snocVarying_fst :
     {Δ : Scope} → {n : Nat} → (c : Context k Δ) →

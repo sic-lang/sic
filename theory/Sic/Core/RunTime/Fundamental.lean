@@ -7,7 +7,6 @@ public import Sic.Core.Usage
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Prelude.Substitution
 import Sic.Core.Results.Functionality
-import Sic.Core.Results.Substitution
 import Sic.Core.RunTime.Relation.DeclaredTypes
 import Sic.Core.RunTime.Relation.Observations
 import Sic.Core.RunTime.Relation.Recursors
@@ -19,7 +18,7 @@ import Sic.Core.Soundness.Recursors
 import Sic.Core.Soundness.Resumption
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Typing.Induction
-import Sic.Core.Typing.Lifting
+import Sic.Core.Typing.Lifting.Context
 import Sic.Core.Typing.Presuppositions
 import Sic.Core.Typing.Signature
 import Sic.Core.Usage.Inversion
@@ -370,12 +369,12 @@ theorem fundamentalIn : FundamentalIn := by
               ← Level.getFin_map_subst L ls hI.levels]
             exact hθ)
       have hc := RunValidRen.recursor (P := P) (γ := γ') (Rs := fun con => (Rs con).atLevels ρ)
-        (πs := πs) hw.distinct hw.liftsInOrder hM hv hadm has' hh (Motives.get_substLevels_of _ hC)
+        (πs := πs) (hw.liftingPremises ι) hM hv hadm has' hh (Motives.get_substLevels_of _ hC)
         hprem
         ⟨usage_factors_of_typing, branch_contexts_valid, hsorts,
           fun j T' C' hj hC' σ hσ bs₁ bs₂ hA t₁ t₂ ht₀ =>
             ValidEqTerm₀.recursor_varying (Rs₁ := fun con => (Rs con).substLevels L)
-              (Rs₂ := fun con => (Rs con).substLevels L) hι hw.liftsInOrder h hI' hI'
+              (Rs₂ := fun con => (Rs con).substLevels L) hι (hw.liftingPremises ι) h hI' hI'
               (Level.ListEquiv.refl _) hadm ht'.1.1 has' hprem hprem.motives hprem.branches hRs'
               hRs' hut' hκ hσ hj hC' hA ht₀,
           fun c l p hl => by
@@ -448,7 +447,7 @@ theorem fundamentalIn : FundamentalIn := by
       have hsig := presuppositions.hasInstanceArgs has
       have hc := RunValidRen.corec (P := P) (γ := γ') hw.distinct hM hv hI' hadm
         has' (fun he e he' => (hι e (hpre he e he')).1) (h.hasNested_type hsig hI.toAsMany hadm)
-        (hw.secondPasses ι) (h.resumedIn hsig hι (hI.atLevels ρ) hadm r)
+        (hw.secondPasses ι) (h.resumedIn hsig (fun _ he => (hι _ he).1) (hI.atLevels ρ) hadm r)
         (hM.agreeable hw hI.toAsMany hadm) hh
         (States.get_substLevels_of _ hS) hss' hssr
         (fun j T' hj =>

@@ -25,13 +25,14 @@ open Sic.Grading
 
 The branches built from a shape have one branch for each element of the shape, at its position. -/
 
-theorem Shape.branches_get {m : Nat} (ρ ϱ : Multiplicity) (M : Target m) (Ns : TargetBranches m) :
+theorem Shape.branches_get {m : Nat} (top : Bool) (ρ ϱ : Multiplicity) (M : Target m)
+    (Ns : TargetBranches m) :
     (k : Nat) → (σ : Shape) → {i c : Nat} → {ρᵢ : Multiplicity} →
       {πs ϱs πs' ϱs' : Fin c → Multiplicity} → {ψ : ResultOwnership Multiplicity c} →
       {ς : Multiplicity} → {ψ₀ : ResultOwnership Multiplicity c} → {ς₀ : Multiplicity} →
       {next : Shape.Next} → {rest : Shape} →
       σ.drop k = .cons i c ρᵢ πs ϱs πs' ϱs' ψ ς ψ₀ ς₀ next rest →
-      (σ.branches ρ ϱ M Ns).get k = some (next.resumption,
+      (σ.branches top ρ ϱ M Ns).get k = some (if top then next.resumption else .none,
         ⟨0, c, Fin.elim0, Fin.elim0, πs', ϱs', ψ, ς,
           if ρᵢ = .zero then .erased else
             next.body ρ ϱ
@@ -43,7 +44,40 @@ theorem Shape.branches_get {m : Nat} (ρ ϱ : Multiplicity) (M : Target m) (Ns :
     rfl
   | _ + 1, .nil, _, _, _, _, _, _, _, _, _, _, _, _, _, h => nomatch h
   | k + 1, .cons .., _, _, _, _, _, _, _, _, _, _, _, _, _, h =>
-    Shape.branches_get ρ ϱ M Ns k _ h
+    Shape.branches_get top ρ ϱ M Ns k _ h
+
+theorem Shape.cases_get :
+    (k : Nat) → (σ : Shape) → {i c : Nat} → {ρᵢ : Multiplicity} →
+      {πs ϱs πs' ϱs' : Fin c → Multiplicity} → {ψ : ResultOwnership Multiplicity c} →
+      {ς : Multiplicity} → {ψ₀ : ResultOwnership Multiplicity c} → {ς₀ : Multiplicity} →
+      {next : Shape.Next} → {rest : Shape} →
+      σ.drop k = .cons i c ρᵢ πs ϱs πs' ϱs' ψ ς ψ₀ ς₀ next rest →
+      σ.cases.get k = some (0, ρᵢ, if ρᵢ = .zero then .none else next.resumption)
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h => by
+    cases h
+    rfl
+  | _ + 1, .nil, _, _, _, _, _, _, _, _, _, _, _, _, _, h => nomatch h
+  | k + 1, .cons .., _, _, _, _, _, _, _, _, _, _, _, _, _, h => Shape.cases_get k _ h
+
+mutual
+
+theorem Shape.Next.resumption_unfold (maps : Nat → Resumption) :
+    (next : Shape.Next) → (d : Nat) → next.resumption.unfold maps d = next.resumption
+  | .recursor _, _ | .lifting true _, _ | .self, _ => by
+    simp only [Shape.Next.resumption, Resumption.unfold]
+  | .lifting false σ, d => by
+    simp only [Shape.Next.resumption, Resumption.unfold, Shape.cases_unfold maps σ]
+
+theorem Shape.cases_unfold (maps : Nat → Resumption) :
+    (σ : Shape) → (d : Nat) → σ.cases.unfold maps d = σ.cases
+  | .nil, _ => by simp only [Shape.cases, ResumptionCases.unfold]
+  | .cons _ _ ρᵢ _ _ _ _ _ _ _ _ next rest, d => by
+    simp only [Shape.cases, ResumptionCases.unfold, Shape.cases_unfold maps rest]
+    split
+    · simp only [Resumption.unfold]
+    · rw [Shape.Next.resumption_unfold maps next]
+
+end
 
 /-! ## Arguments of a Built Branch
 

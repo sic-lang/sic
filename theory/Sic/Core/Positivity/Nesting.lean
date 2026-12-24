@@ -164,6 +164,43 @@ theorem Term.Positive.inst_args {marks : Name → Nat → Prop} {Γ Δ : Scope} 
       exact .of_avoids ⟨as', rfl⟩
     | _ => simp [Term.rename] at hA'
 
+mutual
+
+/-- A type strictly positive in a variable at two marks is so at the types that both mark. -/
+theorem Term.Positive.and {marks marks' : Name → Nat → Prop} :
+    {Γ : Scope} → {e : Scope.Entry} → {x : Var Γ e} → {A : Term k Γ} →
+      Term.Positive marks x A → Term.Positive marks' x A →
+        Term.Positive (fun D i => marks D i ∧ marks' D i) x A
+  | _, _, _, _, .absent h, _ => .absent h
+  | _, _, _, _, .var h, _ => .var h
+  | _, _, _, _, .inst h, h' => .inst (InstanceArgs.Positive.and h h'.inst_args)
+
+theorem InstanceArgs.Positive.and {marks marks' : Name → Nat → Prop} {head head' : Nat → Prop} :
+    {Γ Δ : Scope} → {e : Scope.Entry} → {x : Var Γ e} → {as : InstanceArgs k Γ Δ} →
+      InstanceArgs.Positive marks head x as → InstanceArgs.Positive marks' head' x as →
+        InstanceArgs.Positive (fun D i => marks D i ∧ marks' D i) (fun i => head i ∧ head' i) x as
+  | _, _, _, _, _, .nil, _ => .nil
+  | _, _, _, _, _, .positive hm has hB, .positive hm' has' hB' =>
+    .positive ⟨hm, hm'⟩ (InstanceArgs.Positive.and has has') (Term.Positive.and hB hB')
+  | _, _, _, _, _, .positive _ has _, .absent has' hB =>
+    .absent (InstanceArgs.Positive.and has has') hB
+  | _, _, _, _, _, .absent has hB, .positive _ has' _ =>
+    .absent (InstanceArgs.Positive.and has has') hB
+  | _, _, _, _, _, .absent has hB, .absent has' _ =>
+    .absent (InstanceArgs.Positive.and has has') hB
+
+end
+
+/-- Destructors strictly positive in a variable at two marks are so at the types that both mark. -/
+theorem Destructors.Positive.and {marks marks' : Name → Nat → Prop} :
+    {Γ : Scope} → {e : Scope.Entry} → {x : Var Γ e} → {ns : List Name} →
+      {ds : Destructors k Γ ns} → Destructors.Positive marks x ds →
+        Destructors.Positive marks' x ds →
+          Destructors.Positive (fun D i => marks D i ∧ marks' D i) x ds
+  | _, _, _, _, _, .nil, _ => .nil
+  | _, _, _, _, _, .cons hΘ hB hds, h' =>
+    .cons hΘ (hB.and h'.cons_inv.2.1) (Destructors.Positive.and hds h'.cons_inv.2.2)
+
 /-- The arguments of an instance of a type out of a block, in a signature with distinct names, at
 the head of the type of a nested field of the block, are strictly positive in each variable in which
 the type is so, at the head of the type of a nested field. -/

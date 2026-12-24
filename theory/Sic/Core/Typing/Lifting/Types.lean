@@ -1,8 +1,9 @@
 module
 
+public import Sic.Core.Typing.Lifting.Block
 public import Sic.Core.Typing.Renaming
 import Sic.Core.Lifting.Functionality
-import Sic.Core.Lifting.Substitution
+import Sic.Core.Lifting.Instantiation
 import Sic.Core.Typing.Inversion
 import Sic.Core.Typing.Lifting.Context
 import Sic.Core.Typing.Prelude
@@ -456,6 +457,90 @@ theorem HasInstanceArgs.uniform {Γ : Scope} {ctx : Context k Γ} :
         cases ih with
         | var has _ => exact has
 
+theorem Telescope.subst_lift_subst₀_single {Γ Δ : Scope} {ps : List Parameter}
+    (as : InstanceArgs k Γ Δ) (b : Term k Γ) (Θ : Telescope k (.var :: Δ) ps) :
+    (Θ.subst (Subst.lift as.toSubst)).subst₀ (Subst₀.single b) =
+      Θ.subst (InstanceArgs.snoc (e := .var) as b).toSubst := by
+  rw [Telescope.subst₀_eq_subst]
+  refine Telescope.subst_subst_of (fun x => ?_) Θ
+  cases x with
+  | zero => exact Var.eta_subst _ .zero
+  | succ x =>
+    show ((as.toSubst x).rename (Ren.liftN _ Ren.weaken)).subst (Subst.liftN _ _) = as.toSubst x
+    refine (Term.subst_rename_of (α := Ren.liftN _ Ren.weaken)
+      (θ' := Subst.liftN _ fun y => Var.eta y) (Subst.liftN_rename_of _ fun _ => rfl) _).trans ?_
+    exact Term.subst_id_of (Subst.liftN_id_of _ fun _ => rfl) _
+
+/-- Arguments of an instance whose last parameters vary are uniform arguments of the uniform
+parameters and arguments that vary of the parameters that vary at them. -/
+theorem HasInstanceArgs.withVarying_inv {Γ : Scope} {ctx : Context k Γ} :
+    (n : Nat) → {Δ : Scope} → {params : Context k (Δ.extend n)} →
+      (as : InstanceArgs k Γ Δ) → (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) →
+      HasInstanceArgs sig ctx (as.withVarying bs) params →
+        HasInstanceArgs sig ctx as (params.split n).1 ∧
+          HasArgs sig ctx bs ((params.split n).2.subst as.toSubst)
+  | 0, _, _, _, .nil, h => ⟨h, .nil (contextPresuppositions.hasInstanceArgs h)⟩
+  | n + 1, Δ, params, as, .cons b bs, h => by
+    have ih := HasInstanceArgs.withVarying_inv (Δ := .var :: Δ) n (.snoc (e := .var) as b) bs h
+    simp only [Context.split]
+    generalize Context.split (Δ := .var :: Δ) n params = q at ih ⊢
+    obtain ⟨c, Θ⟩ := q
+    cases c with
+    | var c B =>
+      obtain ⟨hc, hbs⟩ := ih
+      cases hc with
+      | var has hb =>
+        refine ⟨has, .cons hb ?_⟩
+        rw [Telescope.subst_lift_subst₀_single]
+        exact hbs
+
+/-- Uniform arguments of the uniform parameters, followed by arguments that vary of the parameters
+that vary at them, are arguments of an instance. -/
+theorem HasInstanceArgs.withVarying {Γ : Scope} {ctx : Context k Γ} :
+    (n : Nat) → {Δ : Scope} → {params : Context k (Δ.extend n)} →
+      {as : InstanceArgs k Γ Δ} → {bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)} →
+      HasInstanceArgs sig ctx as (params.split n).1 →
+        HasArgs sig ctx bs ((params.split n).2.subst as.toSubst) →
+          HasInstanceArgs sig ctx (as.withVarying bs) params
+  | 0, _, _, _, .nil, has, _ => has
+  | n + 1, Δ, params, as, .cons b bs, has, hbs => by
+    have ih := fun has' hbs' =>
+      HasInstanceArgs.withVarying (ctx := ctx) (Δ := .var :: Δ) n (params := params)
+        (as := .snoc (e := .var) as b) (bs := bs) has' hbs'
+    simp only [Context.split] at has hbs
+    generalize Context.split (Δ := .var :: Δ) n params = q at has hbs ih
+    obtain ⟨c, Θ⟩ := q
+    cases c with
+    | var c B =>
+      cases hbs with
+      | cons hb hbs =>
+        rw [Telescope.subst_lift_subst₀_single] at hbs
+        exact ih (.var has hb) hbs
+
+/-- Uniform arguments of the uniform parameters, followed by equal arguments that vary of the
+parameters that vary at them, are equal arguments of an instance. -/
+theorem EqInstanceArgs.withVarying {Γ : Scope} {ctx : Context k Γ} :
+    (n : Nat) → {Δ : Scope} → {params : Context k (Δ.extend n)} →
+      {as₁ as₂ : InstanceArgs k Γ Δ} → {bs cs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)} →
+      EqInstanceArgs sig ctx as₁ as₂ (params.split n).1 →
+        EqArgs sig ctx bs cs ((params.split n).2.subst as₁.toSubst) →
+          EqInstanceArgs sig ctx (as₁.withVarying bs) (as₂.withVarying cs) params
+  | 0, _, _, _, _, .nil, .nil, has, _ => has
+  | n + 1, Δ, params, as₁, as₂, .cons b bs, .cons c cs, has, hbs => by
+    have ih := fun has' hbs' =>
+      EqInstanceArgs.withVarying (ctx := ctx) (Δ := .var :: Δ) n (params := params)
+        (as₁ := .snoc (e := .var) as₁ b) (as₂ := .snoc (e := .var) as₂ c) (bs := bs) (cs := cs)
+        has' hbs'
+    simp only [Context.split] at has hbs
+    generalize Context.split (Δ := .var :: Δ) n params = q at has hbs ih
+    obtain ⟨c, Θ⟩ := q
+    cases c with
+    | var c B =>
+      cases hbs with
+      | cons hb hbs =>
+        rw [Telescope.subst_lift_subst₀_single] at hbs
+        exact ih (.var has hb) hbs
+
 /-- Arguments of uniform parameters that agree with the uniform arguments of an instance through
 the renaming `β` of the parameters, followed by its arguments that vary renamed by `α` and by a
 term `t`, are of these parameters followed by the parameters that vary renamed by `β` and by the
@@ -513,6 +598,7 @@ theorem Term.Lifts.hasType_inst {v : Lifting.Variables} {Γ' Γ : Scope} {ctx' :
     {asu : InstanceArgs k Γ decl.uniformScope} (hρ : Lifting.Typed sig v.quality ctx' ρ ctx)
     (hd : .typeDeclaration decl ∈ sig) (hD : D ∈ decl.names) (hI : decl.AsMany qs ls ps)
     (hasu : as.uniform decl.varying = asu) (has : InstanceArgs.Lifts sig v ρ νs asu S ms as')
+    (hq : decl.DirectCodata D ∨ v.quality = .type)
     (hL : .typeDeclaration (decl.lifting D S ns body) ∈ sig)
     (hA : HasType sig ctx (.inst D qs ls ps as) T)
     (he : HasType sig ctx' e ((Term.inst D qs ls ps as).rename ρ.ren))
@@ -545,7 +631,9 @@ theorem Term.Lifts.hasType_inst {v : Lifting.Variables} {Γ' Γ : Scope} {ctx' :
         TypeDeclaration.liftingMotive_inst has.nodup hI hlen j h₁ h₂)
     subst hΔ
     have hlift := hI.lifted_inst hqp'
-    have hadm' : decl.constraint I'.lifted := hlift ▸ hadm
+    have hadm' : decl.constraint I'.lifted ∧
+        (decl.DirectCodata D ∨ I'.sorts (Fin.last decl.sorts) = .type) :=
+      ⟨hlift ▸ hadm, hq.imp_right (Instance.AsMany.sorts_last_inst hqp').trans⟩
     have hc' : ∀ {a} (x : Var decl.uniformScope a),
         as'.toSubst ((decl.liftingUniform S I').ren x) =
           ((as.uniform decl.varying).toSubst x).rename (Ren.liftN a.params.length ρ.ren) :=
@@ -610,40 +698,96 @@ theorem Term.Lifts.hasType_inst {v : Lifting.Variables} {Γ' Γ : Scope} {ctx' :
     exact HasType.inst (decl := decl.lifting D S ns body)
       ⟨hL, .inr ⟨_, List.mem_singleton_self _, rfl⟩⟩ hIL hadm' hargs'
 
-/-- The lifting lifts no type of a block, since the rule of such a type does not tell that the term
-is of the type that its motive is over. -/
-theorem Term.Lifts.hasType {v : Lifting.Variables} {Γ' Γ : Scope} {ctx' : Context k Γ'}
-    {ρ : Lifting k Γ' Γ} {ctx : Context k Γ} {n : Nest Name} {e A' : Term k Γ'} {A T : Term k Γ}
+/-- The motive of a type of the block, at arguments that vary, renamed, and at a term of this type
+at the uniform arguments and at them, is a type of the sort of its level. -/
+theorem Lifting.Typed.motiveAt {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)}
+    {ps : List Grade} {hI : decl.AsMany qs ls ps} {s : Quality} {Γ' Γ : Scope}
+    {ctx' : Context k Γ'} {ρ : Lifting k Γ' Γ} {ctx : Context k Γ}
+    {as : InstanceArgs k Γ decl.scope} {E : Name}
+    {M : Term k ((Γ'.extend decl.varyingParams.length).extend 1)} {l : Level k} {π χ : Grade}
+    (hρ : Lifting.Typed sig s ctx' ρ ctx)
+    (hE : ρ.block E = some ⟨decl.varying, hI.varyingTelescope as, hI.typeAt E as, M, l, π, χ⟩)
+    {bs : Args k Γ decl.varyingParams} (hbs : HasArgs sig ctx bs (hI.varyingTelescope as))
+    {e : Term k Γ'} (he : HasType sig ctx' e
+      ((Term.inst E qs ls ps ((as.uniform decl.varying).withVarying bs)).rename ρ.ren)) :
+    HasType sig ctx' (M.motiveAt (bs.rename ρ.ren) e) (.sort ⟨s, l⟩) := by
+  have hM := HasType.append_snoc (p := Lifting.termParam) (q := .unrestrictedUnrestricted)
+    (hρ.block hE)
+  rw [Term.motiveAt_eq_instantiate_snoc Lifting.termParam e M (bs.rename ρ.ren)]
+  refine Term.sort_instantiate _ _ ▸ hM.instantiate
+    (HasArgs.snoc (stableUnderRenaming.hasArgs hbs hρ.ren) ?_)
+  rw [← Term.instantiate_rename, Term.instantiate_eq_subst₀]
+  show HasType sig ctx' e (((Term.inst E qs ls ps (as.boundVarying decl.varying)).subst₀
+    bs.toSubst₀).rename ρ.ren)
+  rw [Term.subst₀, InstanceArgs.boundVarying_toSubst₀]
+  exact he
+
+/-- The type lifted is over the types of a block at an instance and at the uniform arguments of
+`ā`, those that the motives of the lifting are over, and the lifting follows its nesting in the
+block, so that a motive of the block is at a term of the type that it is over. -/
+theorem Term.Lifts.hasType {v : Lifting.Variables} {sig₀ : Signature} {decl : TypeDeclaration}
+    (fresh : ∀ e ∈ sig₀, ∀ D ∈ decl.names, D ∉ e.names) (hdecl : .typeDeclaration decl ∈ sig)
+    {qs : List Quality} {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    {Γ' Γ : Scope} {ctx' : Context k Γ'} {ρ : Lifting k Γ' Γ} {ctx : Context k Γ}
+    {as : InstanceArgs k Γ decl.scope} {e A' : Term k Γ'} {A T : Term k Γ}
     {m : Lifting.Result k} (hρ : Lifting.Typed sig v.quality ctx' ρ ctx)
-    (hb : ∀ D, ρ.block D = none) (h : Term.Lifts sig v ρ n e A A' m) (hA : HasType sig ctx A T)
+    (hb : Lifting.BlocksOver hI as ρ) (h : Term.Lifts sig v ρ (A.blockNest decl.names) e A A' m)
+    (hO : A.OverBlock sig₀ decl qs ls ps as) (hA : HasType sig ctx A T)
     (he : HasType sig ctx' e (A.rename ρ.ren)) : HasType sig ctx' A' (.sort ⟨v.quality, m.level⟩) :=
-  type h hρ hb hA he
+  type h hρ hb rfl hO hA he
 where
   type {Γ' Γ : Scope} {ctx' : Context k Γ'} {ρ : Lifting k Γ' Γ} {ctx : Context k Γ}
+      {as : InstanceArgs k Γ decl.scope}
       {n : Nest Name} {e A' : Term k Γ'} {A T : Term k Γ} {m : Lifting.Result k} :
       Term.Lifts sig v ρ n e A A' m → Lifting.Typed sig v.quality ctx' ρ ctx →
-        (∀ D, ρ.block D = none) → HasType sig ctx A T → HasType sig ctx' e (A.rename ρ.ren) →
-          HasType sig ctx' A' (.sort ⟨v.quality, m.level⟩)
-    | .var (a := .var) (ts := .nil) hx _, hρ, _, _, he =>
+        Lifting.BlocksOver hI as ρ → n = A.blockNest decl.names →
+        A.OverBlock sig₀ decl qs ls ps as → HasType sig ctx A T →
+        HasType sig ctx' e (A.rename ρ.ren) → HasType sig ctx' A' (.sort ⟨v.quality, m.level⟩)
+    | .var (a := .var) (ts := .nil) hx _, hρ, _, _, _, _, he =>
       Term.sort_instantiate _ _ ▸
         HasType.secondOrder (hρ.var hx).2 (HasArgs.snoc (.nil hρ.ren.wfCtx) he)
-    | .var (a := .secondOrder _ _) (x := X) (ts := ts) hx _, hρ, _, hA, he => by
+    | .var (a := .secondOrder _ _) (x := X) (ts := ts) hx _, hρ, _, _, _, hA, he => by
       obtain ⟨Θ, A₀, hX, hts⟩ := hA.secondOrder_inv
       have he' : HasType sig ctx' e ((Var.eta (ρ.ren X)).instantiate (ts.rename ρ.ren)) := by
         rw [Var.eta_instantiate]
         exact he
       exact Term.sort_instantiate _ _ ▸ HasType.secondOrder (hρ.secondOrder hx hX).2
         (HasArgs.snoc (stableUnderRenaming.hasArgs hts hρ.ren) he')
-    | .block (D := D) hD, _, hb, _, _ => nomatch (hb D).symm.trans hD
-    | .inst hd hD _ hI _ hasu has _ _ _ hL _, hρ, hb, hA, he =>
-      Term.Lifts.hasType_inst hρ hd hD hI hasu has hL hA he
-        (fun hargs S₂ mv hS hlv => args has hρ hb hargs S₂ mv hS hlv)
+    | .block (E := E) hE, hρ, hb, hn, hO, hA, he => by
+      obtain ⟨M, l, π, χ, rfl⟩ := hb E _ hE
+      rcases hO.inst_inv fresh with ⟨hD, bs, h⟩ | ⟨hD, -⟩
+      · rw [Term.blockNest, Term.nest, Nest.marks, ite_eq_left hD] at hn
+        cases hn
+        injection h with _ hΔ _ hqs hls hps has
+        subst hqs hls hps
+        obtain rfl := Scope.extend_inj _ hΔ
+        cases eq_of_heq has
+        obtain ⟨_, _, _, has⟩ := hA.inst_inv_of_mem hdecl hD
+        have hbs := (HasInstanceArgs.withVarying_inv decl.varying _ _ has).2
+        rw [congrArg Prod.snd (Context.split_substLevels hI.levelSubst decl.varying
+          (decl.params hI.inst))] at hbs
+        rw [InstanceArgs.varying_withVarying]
+        exact hρ.motiveAt hE hbs he
+      · rw [Term.blockNest, Term.nest, Nest.marks, ite_eq_right hD] at hn
+        exact absurd hn.symm (Nest.ofArgs_ne_direct _ E)
+    | .inst (D := D) hd hD hn' hI' hνs hasu has _ _ _ hq hL _, hρ, hb, hn, hO, hA, he => by
+      rcases hO.inst_inv fresh with ⟨hD', -⟩ | ⟨hD', hO⟩
+      · rw [Term.blockNest, Term.nest, Nest.marks, ite_eq_left hD'] at hn
+        exact absurd hn (hn' D)
+      · exact Term.Lifts.hasType_inst hρ hd hD hI' hasu has hq hL hA he
+          (fun hargs S₂ mv hS hlv => args has hρ hb
+            (Nesting.ofArgs_uniform hn (ite_eq_right hD') hνs hasu) (hasu ▸ hO.uniform _) hargs S₂
+            mv hS hlv)
   args {Γ' Γ : Scope} {ctx' : Context k Γ'} {ρ : Lifting k Γ' Γ} {ctx : Context k Γ} {Δ : Scope}
+      {as₀ : InstanceArgs k Γ decl.scope}
       {ns : List (Nest Name)} {as : InstanceArgs k Γ Δ} {S : List Nat}
       {ms : List (Lifting.Result k)} {Δ' : Scope} {as' : InstanceArgs k Γ' Δ'}
       {params : Context k Δ} :
       InstanceArgs.Lifts sig v ρ ns as S ms as' → Lifting.Typed sig v.quality ctx' ρ ctx →
-        (∀ D, ρ.block D = none) → HasInstanceArgs sig ctx as params →
+        Lifting.BlocksOver hI as₀ ρ →
+        (∀ (a : Scope.Entry) (x : Var Δ a), Nesting.ofArgs ns x =
+          Nesting.ofArgs (as.nest (Nest.marks decl.names id) Nesting.plain) x) →
+        as.OverBlock sig₀ decl qs ls ps as₀ → HasInstanceArgs sig ctx as params →
           ∀ (S₂ : List Nat) (mv : Nat → Lifting.Result k),
           (∀ i, i < Δ.length → (i ∈ S₂ ↔ i ∈ S)) →
             (∀ j (h₁ : j < S.length) (h₂ : j < ms.length), mv S[j] = ms[j]) →
@@ -652,26 +796,31 @@ where
                   ∀ {a} (x : Var Δ a),
                     (hΔ ▸ as').toSubst ((Lifting.base S₂ mv Δ).ren x) =
                       (as.toSubst x).rename (Ren.liftN a.params.length ρ.ren)
-    | .nil, hρ, _, .nil _, _, _, _, _ => ⟨rfl, .nil hρ.ren.wfCtx, fun x => nomatch x⟩
-    | .absent (a := .var) (Δ := Δ₀) has _ _, hρ, hk, .var hps ha, S₂, mv, hS, hlv => by
+    | .nil, hρ, _, _, _, .nil _, _, _, _, _ => ⟨rfl, .nil hρ.ren.wfCtx, fun x => nomatch x⟩
+    | .absent (a := .var) (Δ := Δ₀) has _ _, hρ, hk, hns, hO, .var hps ha, S₂, mv, hS,
+        hlv => by
       obtain ⟨hΔ, has', hc⟩ :=
-        args has hρ hk hps S₂ mv (fun i hi => hS i (Nat.lt_succ_of_lt hi)) hlv
+        args has hρ hk (Nesting.ofArgs_nest_snoc hns).2 hO.snoc_inv.1 hps S₂ mv
+          (fun i hi => hS i (Nat.lt_succ_of_lt hi)) hlv
       subst hΔ
       exact HasInstanceArgs.liftedVar_false _ (mv Δ₀.length) hρ has' hc ha _
         (decide_eq_false fun h =>
           Nat.lt_irrefl _ (has.lt _ ((hS _ (Nat.lt_succ_self _)).1 h)))
-    | .absent (a := .secondOrder _ _) (Δ := Δ₀) has _ _, hρ, hk, .secondOrder hps hb, S₂, mv, hS,
-        hlv => by
+    | .absent (a := .secondOrder _ _) (Δ := Δ₀) has _ _, hρ, hk, hns, hO, .secondOrder hps hb, S₂,
+        mv, hS, hlv => by
       obtain ⟨hΔ, has', hc⟩ :=
-        args has hρ hk hps S₂ mv (fun i hi => hS i (Nat.lt_succ_of_lt hi)) hlv
+        args has hρ hk (Nesting.ofArgs_nest_snoc hns).2 hO.snoc_inv.1 hps S₂ mv
+          (fun i hi => hS i (Nat.lt_succ_of_lt hi)) hlv
       subst hΔ
       exact HasInstanceArgs.liftedSecondOrder_false _ (mv Δ₀.length) hρ has' hc hb _
         (decide_eq_false fun h =>
           Nat.lt_irrefl _ (has.lt _ ((hS _ (Nat.lt_succ_self _)).1 h)))
     | .lifted (a := .var) (Δ := Δ₀) (S := S) (ms := ms) (m := l) (B := B) has hB, hρ,
-        hk, .var hps ha, S₂, mv, hS, hlv => by
+        hk, hns, hO, .var hps ha, S₂, mv, hS, hlv => by
       have hlen := has.length_eq
-      obtain ⟨hΔ, has', hc⟩ := args has hρ hk hps S₂ mv
+      obtain ⟨hz, hs⟩ := Nesting.ofArgs_nest_snoc hns
+      obtain ⟨hOs, hOB⟩ := hO.snoc_inv
+      obtain ⟨hΔ, has', hc⟩ := args has hρ hk hs hOs hps S₂ mv
         (fun i hi => (hS i (Nat.lt_succ_of_lt hi)).trans
           ⟨fun h => (List.mem_append.1 h).elim id fun h' =>
             absurd (List.mem_singleton.1 h') (Nat.ne_of_lt hi), List.mem_append_left _⟩)
@@ -684,17 +833,18 @@ where
         simpa [hlen] using h
       have hw := stableUnderRenaming.wfType
         (hB.wfType hρ (fun x h => Lifting.isSome_of_weaken ρ x h) ha) hρ.ren
-      have ih := type hB (hρ.weaken (.var hw))
-        (fun D => by show (ρ.block D).map _ = none; rw [hk D]; rfl) ha
+      have ih := type hB (hρ.weaken (.var hw)) (hk.liftN 0).weaken hz hOB ha
         (Term.rename_rename_of (α₁ := Ren.weaken) (α₂ := ρ.ren) (fun _ => rfl) B ▸
           HasType.var (.var hw) .zero)
       rw [← hl] at ih
       exact HasInstanceArgs.liftedVar_true _ hρ has' hc ha ih _
         (decide_eq_true ((hS _ (Nat.lt_succ_self _)).2 (List.mem_append_right _ (.head _))))
     | .lifted (a := .secondOrder ps _) (Δ := Δ₀) (S := S) (ms := ms) (m := l) (B := B) has hB,
-        hρ, hk, .secondOrder hps hb, S₂, mv, hS, hlv => by
+        hρ, hk, hns, hO, .secondOrder hps hb, S₂, mv, hS, hlv => by
       have hlen := has.length_eq
-      obtain ⟨hΔ, has', hc⟩ := args has hρ hk hps S₂ mv
+      obtain ⟨hz, hs⟩ := Nesting.ofArgs_nest_snoc hns
+      obtain ⟨hOs, hOB⟩ := hO.snoc_inv
+      obtain ⟨hΔ, has', hc⟩ := args has hρ hk hs hOs hps S₂ mv
         (fun i hi => (hS i (Nat.lt_succ_of_lt hi)).trans
           ⟨fun h => (List.mem_append.1 h).elim id fun h' =>
             absurd (List.mem_singleton.1 h') (Nat.ne_of_lt hi), List.mem_append_left _⟩)
@@ -709,11 +859,7 @@ where
       have hw := stableUnderRenaming.wfType
         (hB.wfType hρn (fun x h => Lifting.isSome_of_weaken _ x h) hb) hρn.ren
       have ih := type hB (hρn.weaken (.var hw))
-        (fun D => by
-          show ((ρ.liftN ps.length).block D).map _ = none
-          rw [Lifting.liftN_block, hk D]
-          rfl)
-        hb
+        (hk.liftN ps.length).weaken hz hOB hb
         (Term.rename_rename_of (α₁ := Ren.weaken) (α₂ := (ρ.liftN ps.length).ren)
           (fun _ => rfl) B ▸ HasType.var (.var hw) .zero)
       rw [Lifting.liftN_ren, ← hl] at ih

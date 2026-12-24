@@ -1,12 +1,11 @@
 module
 
-public import Sic.Core.Lifting.Extension
 public import Sic.Core.RunTime.Relation.Recursors.Results
+public import Sic.Core.Soundness.Recursors.Nested.Premises
 public import Sic.Core.Soundness.Recursors.Premises
 import Sic.Core.Erasure.Fields
 import Sic.Core.Erasure.Renaming
 import Sic.Core.Results.Existence
-import Sic.Core.Results.Substitution
 import Sic.Core.RunTime.Monotonicity
 import Sic.Core.RunTime.Relation.Computation
 import Sic.Core.RunTime.Relation.DeclaredTypes
@@ -214,8 +213,7 @@ theorem RunsAs.recursor_of_redStar (hd : sig.Distinct) (hv : ValidTypeDeclaratio
 instances, at the uniform arguments of the recursor, whose address holds the constructor of its
 case, evaluates by its branch to an address related to the recursor at its motive, when the fields
 are related to their addresses and the recursive results evaluate to addresses related to them. -/
-theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
-    (h : sig.HasDataType D decl T)
+theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataType D decl T)
     (hv : ValidTypeDeclaration sig ι decl) (hadm : decl.constraint hI.inst)
     (hprem : ValidRecursorPremises sig ι ctx decl qs ls ps hI as Cs us κ)
     {Rs : (con : Constructor decl.sorts decl.grades decl.levels decl.scope) →
@@ -259,7 +257,7 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
             (Lifting.ofMotives decl.names qs ls ps
               (hI.varyingTelescope (as.subst σ)) (as.subst σ) κ.level χ'
               (Cs.subst σ))
-            (Term.recursorAt r ς χ' qs ls ps (as.subst σ) κ (Cs.subst σ) (us.subst σ))
+            (.ofBlock (Term.recursorAt r ς χ' qs ls ps (as.subst σ) κ (Cs.subst σ) (us.subst σ)))
             (.direct D') A t e →
           Term.Lifts sig ⟨κ.quality, r, ς⟩
             (Lifting.ofMotives decl.names qs ls ps
@@ -273,15 +271,17 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
             (sig.recursiveResults D qs ps ⟨κ.quality, r, ς⟩ χ')
             ((sig.caseFieldParams D qs ps).getD [])).rename g') b v H₂ tr ∧ H''.Extends H₂ ∧
             RunsAs sig ι P H₂ e v A')
-        (fun ν A t b => ∀ (σ' : Shape) (π χ'' : Grade) (e A' : Term 0 [])
+        (fun ν A t b => ∀ (σ' : Shape) (top : Bool) (π χ'' : Grade) (e A' : Term 0 [])
           (mr : Lifting.Result 0),
           A.shape ⟨κ.quality, r, ς⟩ (Signature.shapes ⟨κ.quality, r, ς⟩ .oneOne Grade.run sig)
-            (sig.blockShapes decl.names qs ps χ') Nesting.plain ν = some ⟨.lifting σ', π, χ''⟩ →
+            (sig.blockShapes decl.names qs ps χ') Nesting.plain ν =
+              some ⟨.lifting top σ', π, χ''⟩ →
           Term.NestedResult sig ⟨κ.quality, r, ς⟩
             (Lifting.ofMotives decl.names qs ls ps
               (hI.varyingTelescope (as.subst σ)) (as.subst σ) κ.level χ'
               (Cs.subst σ))
-            (Term.recursorAt r ς χ' qs ls ps (as.subst σ) κ (Cs.subst σ) (us.subst σ)) ν A t e →
+            (.ofBlock (Term.recursorAt r ς χ' qs ls ps (as.subst σ) κ (Cs.subst σ) (us.subst σ)))
+            ν A t e →
           Term.Lifts sig ⟨κ.quality, r, ς⟩
             (Lifting.ofMotives decl.names qs ls ps
               (hI.varyingTelescope (as.subst σ)) (as.subst σ) κ.level χ'
@@ -309,6 +309,8 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         RunsAs sig ι P H₃ (.recursor r ς χ' T'.name qs ls ps a w κ (Cs.subst σ) (us.subst σ)) v
           ((C'.subst (Subst.lift (Subst.append σ (a.varying decl.varying).toSubst))).subst₀
             (Subst₀.single w)) := by
+  have hd := hlifts.distinct
+  have hord := hlifts.order
   have ⟨hRs, hctx, hsorts, hrec, hg, hδ⟩ := hrp
   obtain ⟨hdecl, hT, rfl⟩ := id h
   have hT' : T' ∈ decl.dataTypes := List.mem_of_getElem? hj
@@ -316,7 +318,7 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   have hRt := hRs ⟨i, j, T', con, hi⟩
   -- The fields, the equality of the constructor at the instance, the substitution of the scope of
   -- the branch, and the recursive results.
-  obtain ⟨ts, rfl, hts, hca, hθ, hEqR⟩ := EqSubst.recursorResults hd hord hdecl hv hadm hs hσ
+  obtain ⟨ts, rfl, hts, hca, hθ, hEqR⟩ := EqSubst.recursorResults hlifts hdecl hv hadm hs hσ
     (fun j T' C' hj hC => hrec j T' C' hj hC σ hσ) hT' hcon hu hA hwv hRt (hctx ⟨i, j, T', con, hi⟩)
   obtain ⟨hfa, hQ⟩ := hfr ts rfl hts
   obtain ⟨u, hu'⟩ : ∃ u, us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length,
@@ -325,7 +327,8 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     κ.level χ' Cs hu
   have hba := InstanceArgs.boundVarying_subst_append_of σ as hu
   obtain ⟨rs, hrs⟩ := Constructor.ResultTypes.exists_resultTerms hd hord (fun _ => rfl)
-    (fun _ => rfl) (hRt.subst hρ) (Lifting.ofMotives_varying _ _ _ _ _ _ _ _ _)
+    (fun _ => rfl) (hRt.subst hρ)
+    (hd.notLifting_of_nest hdecl hT con _) (Lifting.ofMotives_varying _ _ _ _ _ _ _ _ _)
     (Term.recursorAt r ς χ' qs ls ps a κ (Cs.subst σ) (us.subst σ)) ts
   have hEq := hEqR rs hrs
   have hrsa := hrs
@@ -396,9 +399,9 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         (Telescope.mem_nestPositions.2 ⟨_, hn, rfl⟩ : 0 + l ∈ _)
       rw [Nat.zero_add] at hj'
       obtain ⟨σ', hσ'⟩ := hRt.nestedShapes_isSome (md := .oneOne) (ax := Grade.run) hd hord hj' hn
-      obtain ⟨π, χ'', hsh⟩ := (Constructor.nestedShapes_shape hI.levelSubst a ts hA' hn
+      obtain ⟨top, π, χ'', hsh⟩ := (Constructor.nestedShapes_shape hI.levelSubst a ts hA' hn
         σ').1 hσ'
-      exact ⟨σ', π, χ'', by rw [hσ']; rfl, hsh⟩)
+      exact ⟨σ', top, π, χ'', by rw [hσ']; rfl, hsh⟩)
     hrs' hEq (hsorts ⟨i, j, T', con, hi⟩ _ hθ) hQ ϖ₀ H' (List.prefix_refl _) g E' hgE
   have hEqbr := (EqSubst.append_append_iff _ (Rs con) _ _ _ _).2 ⟨hθ, hEq⟩
   -- The environment of the branch: the cells of the fields and of the recursive results, then no

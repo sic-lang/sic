@@ -74,6 +74,17 @@ theorem RunFieldRel.hasRun {n : Nat} {v : Term 0 []} {R : RunRel}
   | prop h => exact ⟨_, .prop n _ (levelRel_prop_iff.2 h) fun _ _ _ => trivial⟩
   | propBelow m _ h => exact ⟨_, .prop m _ h fun _ _ _ => trivial⟩
 
+/-- The relation of run time of a proposition holds of every term. -/
+theorem RunFieldRel.true_of_isProp (hd : sig.Distinct) {n : Nat} {v : Term 0 []} {R : RunRel}
+    (hR : RunFieldRel sig ι P n (fun m _ => levelRel sig ι m) v R) (hv : IsProp sig ι v) :
+    ∀ H t a, R H t a := by
+  obtain ⟨k, b, hk⟩ := hv
+  cases hR with
+  | univ h => exact absurd (levelRel_prop_iff.1 hk) fun hk => h.not_prop hd hk
+  | univBelow _ _ h =>
+    exact absurd (levelRel_prop_iff.1 hk) fun hk => (levelRel_run_iff.1 h).not_prop hd hk
+  | prop _ | propBelow _ _ _ => exact fun _ _ _ => trivial
+
 theorem RunFieldRel.runsAs {n : Nat} {v A t : Term 0 []} {R : RunRel} {H : Heap} {b : Nat}
     (hR : RunFieldRel sig ι P n (fun m _ => levelRel sig ι m) v R) (hA : Computesι sig ι A v)
     (h : R H t b) : RunsAs sig ι P H t b A := by

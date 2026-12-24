@@ -234,13 +234,13 @@ theorem Telescope.nest_of_nestedShapes {lookup : Shape.Lookup}
       rw [hn] at h
       exfalso
       cases A with
-      | inst D _ _ _ _ =>
+      | inst _ _ _ _ _ =>
         simp only [Term.shape] at h
-        cases hD : block D with
-        | none => rw [hD] at h; exact nomatch h
+        cases hE : block E with
+        | none => rw [hE] at h; exact nomatch h
         | some μ =>
-          rw [hD] at h
-          obtain ⟨K, hK⟩ := hb D μ hD
+          rw [hE] at h
+          obtain ⟨K, hK⟩ := hb E μ hE
           obtain ⟨next, f, o⟩ := μ
           cases hK
           exact nomatch h

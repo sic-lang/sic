@@ -113,11 +113,6 @@ theorem Destructors.Plain.rename {Γ Δ : Scope} {names : List Name} {ns : List 
     {ds : Destructors k Δ ns} (h : ds.Plain names) : (ds.rename ρ).Plain names :=
   fun ν hν => h ν (Destructors.nest_rename names ρ ds ▸ hν)
 
-theorem Destructors.Direct.of_rename {Γ Δ : Scope} {names : List Name} {D : Name}
-    {ns : List Name} (ρ : Ren Γ Δ) {ds : Destructors k Δ ns} (h : (ds.rename ρ).Direct names D) :
-    ds.Direct names D :=
-  fun ν hν => h ν ((Destructors.nest_rename names ρ ds).symm ▸ hν)
-
 mutual
 
 theorem Term.nest_substLevels {k' : Nat} (mark : Name → Option α) (ls' : Fin k → Level k') :
@@ -169,11 +164,6 @@ theorem Destructors.nestInAt_substLevels {k' : Nat} (mark : Name → Option α)
 theorem Destructors.Plain.substLevels {k' : Nat} {names : List Name} (ls' : Fin k → Level k')
     {Γ : Scope} {ns : List Name} {ds : Destructors k Γ ns} (h : ds.Plain names) :
     (ds.substLevels ls').Plain names :=
-  fun ν hν => h ν (Destructors.nest_substLevels names ls' ds ▸ hν)
-
-theorem Destructors.Direct.substLevels {k' : Nat} {names : List Name} {D : Name}
-    (ls' : Fin k → Level k') {Γ : Scope} {ns : List Name} {ds : Destructors k Γ ns}
-    (h : ds.Direct names D) : (ds.substLevels ls').Direct names D :=
   fun ν hν => h ν (Destructors.nest_substLevels names ls' ds ▸ hν)
 
 theorem Telescope.nestIn_substLevels {k' : Nat} (mark : Name → Option α)
@@ -435,6 +425,20 @@ theorem Destructors.Pos.nesting_map {β : Type} (f : α → β) {d : Name}
     (hν : ∀ (e : Scope.Entry) (x : Var Γ e), (ν x).map f = ν' x) :
     ∀ (e : Scope.Entry) (x : Var Ξ e), (h.nesting @ν x).map f = h.nesting @ν' x :=
   h.nesting_apply (s := (·.map f)) rfl hν
+
+/-- The nesting of the result of a destructor of a block at the positions that `G` gives the names
+of the block and the positions of the arguments of an instance. -/
+theorem Destructors.Pos.nest_inner {β γ : Type} {k : Nat} (G : β ⊕ Name → γ) (names : List Name)
+    (μs : List (Nest β)) {d : Name} {p q ς : Grading.Grade} {ps : List Parameter} {Γ : Scope}
+    {ns : List Name} {ds : Destructors k Γ ns} {Ξ : Scope} {Θ : Telescope k Ξ ps}
+    {B : Term k (Ξ.extend ps.length)} {ψ : ResultOwnership Grading.Grade ps.length}
+    (hpos : ds.Pos d p q ς Ξ Θ B ψ) :
+    B.nest (Nest.marks names fun D => G (.inr D)) (Nesting.liftN ps.length
+        (hpos.nesting (Nesting.ofArgs (Nest.mapList (fun b => G (.inl b)) μs)))) =
+      (B.nest (Nest.marks names .inr)
+        (Nesting.liftN ps.length (hpos.nesting (innerNesting μs)))).map G :=
+  ((Term.nest_map G _ (Nesting.liftN_map G _ (hpos.nesting_map G (innerNesting_map G μs))) B).trans
+    (congrArg (fun m => B.nest m _) (Nest.marks_map names G .inr))).symm
 
 /-! ## Substitutions by Marked Instances
 
@@ -883,5 +887,17 @@ theorem InstanceArgs.all_nest_split {Γ Δ : Scope} (mark : Name → Option α) 
     (as.nest mark Λ).all f =
       (((as.varying n).nest mark Λ).all f && ((as.uniform n).nest mark Λ).all f) := by
   rw [InstanceArgs.nest_split mark Λ n, List.all_append, List.all_reverse]
+
+/-- The nesting of the result of a destructor whose scope has no position is that of its block, at
+the marks of its names. -/
+theorem Destructors.Pos.nest_marks_plain {k : Nat} {β : Type} (names : List Name) (g : Name → β)
+    {d : Name} {p q ς : Grading.Grade} {ps : List Parameter} {Γ : Scope} {ns : List Name}
+    {ds : Destructors k Γ ns} {Ξ : Scope} {Θ : Telescope k Ξ ps} {B : Term k (Ξ.extend ps.length)}
+    {ψ : ResultOwnership Grading.Grade ps.length} (hpos : ds.Pos d p q ς Ξ Θ B ψ) :
+    B.nest (Nest.marks names g) (Nesting.liftN ps.length (hpos.nesting Nesting.plain)) =
+      (B.blockNest names).map g := by
+  rw [hpos.nesting_plain, Term.blockNest, Term.nest_map g _ (ν := Nesting.plain)
+    (ν' := Nesting.liftN ps.length Nesting.plain)
+      (fun _ x => (Nesting.liftN_plain ps.length (fun _ _ => rfl) _ x).symm), Nest.marks_id_map]
 
 end Sic.Core

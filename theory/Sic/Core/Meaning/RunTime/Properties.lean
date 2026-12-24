@@ -673,14 +673,14 @@ theorem RunNestRel.codata_inv {T : CodataType decl.sorts decl.grades decl.levels
     (hκ : hI.sort.quality = .type)
     {motive : (R : RunRel) → RunNestRel sig ι P n below (.inst νs) (.inst D qs ls ps as) R → Prop}
     (hR : RunNestRel sig ι P n below (.inst νs) (.inst D qs ls ps as) R)
-    (codata : ∀ hadm hn E hE hA₀ S hS hr hb hm hcl,
-      motive _ (.codata h hI rfl hadm hκ hn E hE hA₀ S hS hr hb hm hcl)) :
+    (codata : ∀ hadm hn E hE hA₀ S hS hr hb hm,
+      motive _ (.codata h hI rfl hadm hκ hn E hE hA₀ S hS hr hb hm)) :
     motive R hR := by
   cases hR with
   | data h' _ hA' | dataProp h' _ hA' => exact (hd.inst_data_codata h' h hA'.symm).elim
-  | codata h' _ hA' hadm _ hn E hE hA₀ S hS hr hb hm hcl =>
+  | codata h' _ hA' hadm _ hn E hE hA₀ S hS hr hb hm =>
     obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
-    exact codata hadm hn E hE hA₀ S hS hr hb hm hcl
+    exact codata hadm hn E hE hA₀ S hS hr hb hm
   | codataProp h' _ hA' _ hκ' =>
     obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
     exact nomatch hκ.symm.trans hκ'
@@ -959,11 +959,11 @@ theorem RunNestRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
     | direct hr =>
       cases h' with
       | direct => exact hr _
-  | .codata h hI hA _ hκ _ E hE hA₀ S hS _ hb hm _, _, _, h', hτ => by
+  | .codata h hI hA _ hκ _ E hE hA₀ S hS _ hb hm, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA
-      refine RunNestRel.codata_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' hm' _ => ?_
+      refine RunNestRel.codata_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' hm' => ?_
       exact RunRel.computed_congr (CodataType.runBlockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
         (fun X hX hX' T hT A hA₁ hA₂ H o a => by
           obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁

@@ -49,10 +49,10 @@ def ResumeAction.Closed (sig : Signature) (ι : Interpretation) {β : Type} (a :
   ∀ b A A' x x' y y', Term.LevelEquiv A A' → Term.Alike sig ι x x' → Term.Alike sig ι y y' →
     a b A x y → a b A' x' y'
 
-theorem Res.congr (hd : sig.Distinct) {k : Prop} {β : Type} {q : β → Nest Name}
+theorem Res.congr (hd : sig.Distinct) {k : Prop} {e : Bool} {β : Type} {q : β → Nest Name}
     {a : ResumeAction β} (ha : a.Closed sig ι) {ν : Nest β} {A A' t t' w w' : Term 0 []}
-    (h : Res sig ι k q a ν A t w) (hA : Term.LevelEquiv A A') (ht : Term.Alike sig ι t t')
-    (hw : Term.Alike sig ι w w') : Res sig ι k q a ν A' t' w' := by
+    (h : Res sig ι k e q a ν A t w) (hA : Term.LevelEquiv A A') (ht : Term.Alike sig ι t t')
+    (hw : Term.Alike sig ι w w') : Res sig ι k e q a ν A' t' w' := by
   cases h with
   | plain h =>
     exact .plain (h.imp (·.levelEquiv hd hA) fun h z => ((hw z).symm.trans (h z)).trans (ht z))
@@ -74,12 +74,12 @@ theorem Res.congr (hd : sig.Distinct) {k : Prop} {β : Type} {q : β → Nest Na
     obtain ⟨_, _, rfl, hls, _⟩ := hA.inst_inv_left
     exact .dataProp h (hI.levelEquiv hls) rfl hκ Z (hl _ _ _ hA hZ) hl hk W hW step
 
-theorem ResFields.levelEquiv (hd : sig.Distinct) {k : Prop} {β : Type} {q : β → Nest Name}
-    {a : ResumeAction β} (ha : a.Closed sig ι) {m : Name → Option β} :
+theorem ResFields.levelEquiv (hd : sig.Distinct) {k : Prop} {e : Bool} {β : Type}
+    {q : β → Nest Name} {a : ResumeAction β} (ha : a.Closed sig ι) {m : Name → Option β} :
     {ps : List Parameter} → {Γ : Scope} → {ν : Nesting β Γ} → {Θ Θ' : Telescope 0 Γ ps} →
       {θ θ' : Subst 0 [] Γ} → {ts ws : Terms 0 []} →
-      ResFields sig ι k False q a m @ν Θ @θ ts ws → Telescope.LevelEquiv Θ Θ' →
-      Subst.LevelEquiv θ θ' → ResFields sig ι k False q a m @ν Θ' @θ' ts ws
+      ResFields sig ι k e False q a m @ν Θ @θ ts ws → Telescope.LevelEquiv Θ Θ' →
+      Subst.LevelEquiv θ θ' → ResFields sig ι k e False q a m @ν Θ' @θ' ts ws
   | [], _, _, _, _, _, _, _, _, .nil, .nil, _ => .nil
   | _ :: _, _, _, _, _, _, _, _, _, .cons h he hs, .cons _ _ hA hΘ, hθ => by
     have hA' := hA.subst hθ
@@ -125,8 +125,9 @@ structure ResumesPositions (sig : Signature) (ι : Interpretation) {β : Type}
 
 variable (sig ι) in
 /-- The property of the induction for two types: a term that the reduction resumes at a type read
-in place of the second one, along the nestings `g`, is resumed at the first one. -/
-abbrev ResumedMotive : PosMotive := fun {β} E ν A₁ A₂ =>
+in place of the second one, along the nestings `g`, is resumed at the first one, whose results are
+read with `e` as `Res` reads them. -/
+abbrev ResumedMotive (e : Bool) : PosMotive := fun {β} E ν A₁ A₂ =>
   ∀ {names : List Name} {r : Grade} {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
     {κ : Universe 0} {χ : Grade} {Ss : States 0 []} {gs : DestructorBranches 0 []}
     {q : β → Nest Name} {g : β → Nest Position} {S : β → Term 0 [] → Term 0 [] → Prop}
@@ -134,7 +135,7 @@ abbrev ResumedMotive : PosMotive := fun {β} E ν A₁ A₂ =>
     ResumesPositions sig ι E names r qs ls ps κ Ss gs q g S E₁ a →
     Term.Placed sig ι q E₁ ν A₁ → Term.ReadsAs q g S ν A₂ A' →
     Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss gs (ν.bind g) A' t w →
-      Res sig ι True q a ν A₁ t w
+      Res sig ι True e q a ν A₁ t w
 
 /-! ## Passes of a Map of a Codata Type -/
 
@@ -206,7 +207,7 @@ theorem Term.Alike.observed (hd : sig.Distinct) (hpre : sig.HasPrelude) {decl : 
 variable (sig ι) in
 /-- The property of the induction for the fields of a constructor: the terms that the reduction
 gives for those of the fields at the second substitution resume them at the first one. -/
-abbrev ResumedFieldsMotive : PosFieldsMotive := fun {β} E m {_} ν {_} Θ θ₁ θ₂ =>
+abbrev ResumedFieldsMotive (e : Bool) : PosFieldsMotive := fun {β} E m {_} ν {_} Θ θ₁ θ₂ =>
   ∀ {names : List Name} {r : Grade} {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
     {κ : Universe 0} {Ss : States 0 []} {gs : DestructorBranches 0 []}
     {q : β → Nest Name} {g : β → Nest Position} {S : β → Term 0 [] → Term 0 [] → Prop}
@@ -214,15 +215,15 @@ abbrev ResumedFieldsMotive : PosFieldsMotive := fun {β} E m {_} ν {_} Θ θ₁
     ResumesPositions sig ι E names r qs ls ps κ Ss gs q g S E₁ a →
     Telescope.Placed sig ι q E₁ m @ν Θ @θ₁ →
     Telescope.Resumes (sig.interpret ι) names r qs ls ps κ Ss gs E q g S E₁ a m @ν Θ @θ₂ ts ws →
-      ResFields sig ι True False q a m @ν Θ @θ₁ ts ws
+      ResFields sig ι True e False q a m @ν Θ @θ₁ ts ws
 
 /-! ## Resumption along Two Types -/
 
 theorem PosInduction.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
-    (hU : (sig.interpret ι).SecondPasses) :
-    PosInduction sig ι (fun {β} E ν A₁ A₂ =>
-        (∀ b : β, ν = .direct b → E b A₁ A₂) ∧ ResumedMotive sig ι E ν A₁ A₂)
-      (ResumedFieldsMotive sig ι) where
+    (hU : (sig.interpret ι).SecondPasses) {e : Bool} :
+    PosInduction sig ι e (fun {β} E ν A₁ A₂ =>
+        (∀ b : β, ν = .direct b → E b A₁ A₂) ∧ ResumedMotive sig ι e E ν A₁ A₂)
+      (ResumedFieldsMotive sig ι e) where
   plain {β E A₁ A₂} := by
     refine ⟨nofun, ?_⟩
     intro names r qs ls ps κ χ Ss gs q g S E₁ a A' t w _ _ _ hw
@@ -271,15 +272,16 @@ theorem PosInduction.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
         (fun T' hT' A x y v o hxy hx ho => ⟨v, o,
           ((hxy.2 (TypeDeclaration.codata_name_mem_names hT')).2 v).2 hx, ho⟩) ?_
       rintro T' hT' l hIl as' x y v v' o o' ⟨hY', hxy⟩ hx hy ho ho' f hf d p q' ς ps' Ξ Θ B ψ hpos
-        ts₀ ts hts _
+        ts₀ ts hts he _
       obtain ⟨⟨B₀, hB₀⟩, hxy⟩ := hxy (TypeDeclaration.codata_name_mem_names hT')
       cases Computesι.det hd ((hxy _).2 hx) hy
       cases ho.unique ho'
       obtain ⟨-, _, bs₂, -, h₂⟩ := hu _ _ _ hB₀
       obtain ⟨l', a₂, rfl, -, -⟩ := h₂.symm.inst_inv_left
       have hb := hpos.nest_innerNesting_plain (decl := decl) hν
-      have key : ResumedMotive sig ι (Sum.elim E P) _ _ _ := (hS T' hT' l l' hIl as' a₂ hB₀ f o
-        (fun hpos hp ts us hts => (hf _ _ _ _ _ _ _ _ _ hpos hp ts us hts).1) hpos ts₀ ts hts).2
+      have key : ResumedMotive sig ι e (Sum.elim E P) _ _ _ := (hS T' hT' l l' hIl as' a₂ hB₀ f o
+        (fun hpos hp ts us hts => (hf _ _ _ _ _ _ _ _ _ hpos hp ts us hts).1) hpos ts₀ ts hts ts
+        (fun _ => rfl) fun h hn => (he h hn).symm).2
       refine key
         (names := names) (r := r) (qs := qs) (ls := ls) (ps := ps) (κ := κ) (χ := χ) (Ss := Ss)
         (gs := gs) (q := innerBase q νs) (g := Sum.elim g fun _ => .plain)
@@ -341,7 +343,7 @@ theorem PosInduction.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
         rw [InstanceArgs.toSubst_targetIn Ss _ as' y hg']
         exact (InstanceArgs.ReadsAs.toSubst νs as₂ as' has e y).levelEquiv_of_plain hq'
       rintro T' hT' l hIl as₁' x y v v' o o' ⟨hY', hxy⟩ hx hy ho ho' f hf d p q' ς ps' Ξ Θ B ψ hpos
-        ts₀ ts hts hpr
+        ts₀ ts hts he hpr
       obtain ⟨l', a₂, a', x₀, hB₀, ha, hx₀, hy₀⟩ :=
         hxy (TypeDeclaration.codata_name_mem_names hT')
       cases Computesι.det hd ((hy₀ _).1 hy) (Whnf.corec ..).computes
@@ -545,10 +547,10 @@ theorem PosInduction.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
             exact Term.Alike.observed hd hpre hD hI' hκ hy₁
         · exact fun b A hE hA y z x _ => hZp b A hE hA x z
       have hD := (hk T' hT' l hIl as₁' hY').1
-      revert hts hpl hq
+      revert hts hpl hq he
       clear hpr
       refine Destructors.Pos.substLevels_rec hIl.levelSubst (T'.body hI.inst) ?_ Ξ Θ B ψ hpos
-      intro Ξ Θ B ψ hpos hts hpl hq
+      intro Ξ Θ B ψ hpos hts he hpl hq
       obtain ⟨u, w, χ₁, hw₁, hw₂, hw⟩ := hps hpos ts
         ((congrArg Universe.quality (hpos.sort_substLevels hIl.levelSubst)).symm.trans hq)
       have hn : (B.substLevels hIl.levelSubst).nest (Nest.marks decl.names .inr)
@@ -557,12 +559,12 @@ theorem PosInduction.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
               (Nesting.liftN ps'.length (hpos.nesting (innerNesting νs))) := by
         rw [hpos.nesting_substLevels, Term.nest_substLevels]
       have hB := (Term.substLevels_levelEquiv (hL.getFin hIl.levels hI'.levels) B)
-      have key₁ : ResumedMotive sig ι (Sum.elim E P) _ _ _ :=
+      have key₁ : ResumedMotive sig ι e (Sum.elim E P) _ _ _ :=
         (hS T' hT' l l' hIl as₁' a₂ hB₀ f _ hf₁
-        (hpos.substLevels hIl.levelSubst) ts₀ ts hts).2
-      have key₂ : ResumedMotive sig ι (Sum.elim E P) _ _ _ :=
+        (hpos.substLevels hIl.levelSubst) ts₀ ts hts ts (fun _ => rfl) fun h hn => (he h hn).symm).2
+      have key₂ : ResumedMotive sig ι e (Sum.elim E P) _ _ _ :=
         (hS T' hT' l l' hIl as₁' a₂ hB₀ f _ hf₂
-        (hpos.substLevels hIl.levelSubst) ts₀ ts hts).2
+        (hpos.substLevels hIl.levelSubst) ts₀ ts hts ts (fun _ => rfl) fun h hn => (he h hn).symm).2
       have pass₁ := key₁ hr₁ hpl ((hD.readsAs hS₁ hm₁ (innerNesting_bind _ νs)
         (hpos.substLevels hIl.levelSubst) hθ₁ _ ts).congr hS₁ (.refl _) (by
           rw [hpos.obsSubst_posSubstLevels_eq]
@@ -620,7 +622,7 @@ theorem PosInduction.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
           (Sum.elim E₁ Y) (Sum.elim a Z) (Nest.marks decl.names .inr) (innerNesting νs)
           ((c.fields hI.inst).atLevels σ)
           ((as₂.uniform decl.varying).withVarying bs₂).toSubst ts ws →
-        ResFields sig ι True False (innerBase q νs) (Sum.elim a Z) (Nest.marks decl.names .inr)
+        ResFields sig ι True e False (innerBase q νs) (Sum.elim a Z) (Nest.marks decl.names .inr)
           (innerNesting νs) ((c.fields hI.inst).substLevels hIl.levelSubst) as.toSubst ts ws := by
       intro g' S' Z hr' T' hT' c hc bs₁ bs₂ hbs l hIl as has hY' ts ws hw
       cases has with
@@ -872,7 +874,7 @@ theorem NestPos.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
     (hU : (sig.interpret ι).SecondPasses) {β : Type} {E : β → Term 0 [] → Term 0 [] → Prop}
     (hE : ∀ b A₁ A₂ A₁' A₂', E b A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
       E b A₁' A₂') {use : NestUse} {ν ν₂ : Nest β} {A₁ A₂ : Term 0 []}
-    (h : NestPos sig ι E use ν ν₂ A₁ A₂) : ResumedMotive sig ι E ν A₁ A₂ :=
+    (h : NestPos sig ι E use ν ν₂ A₁ A₂) : ResumedMotive sig ι false E ν A₁ A₂ :=
   (NestPos.induction hd (PosInduction.resumed hd hpre hU) hE h).2
 
 end Sic.Core

@@ -3,6 +3,7 @@ module
 public import Sic.Core.Lifting.Extension
 public import Sic.Core.Lifting.Functionality
 public import Sic.Core.Shape.Results.Substitution
+import Sic.Core.Positivity.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
 
@@ -80,7 +81,8 @@ theorem Term.shape_inst {lookup : Shape.Lookup} {block : Name → Option Shape.M
     {l : List (Nat × Shape.Motive)} (h : as.shapes v lookup block @ν n.args = some l)
     (hl : l ≠ []) :
     (Term.inst D qs ls ps as).shape v lookup block @ν n =
-      (lookup D qs ps l).map fun σ => ⟨.lifting σ.1, σ.2, .linearLinear⟩ := by
+      (lookup D qs ps l).map fun σ =>
+        ⟨.lifting (Shape.motivesTop l) σ.1, σ.2, .linearLinear⟩ := by
   obtain ⟨a, l, rfl⟩ := List.exists_cons_of_ne_nil hl
   cases n with
   | direct E => exact absurd rfl (hn E)
@@ -102,10 +104,11 @@ theorem Term.Lifts.shape
     · cases h₁.symm.trans hx
     · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj (h₁.symm.trans hx))
       exact ⟨m', by show (ν x).motive = _; rw [h₂]; rfl, h₃⟩
-  | _, _, _, _, _, _, _, _, .block (D := D) hD, _, _, hb => by
-    obtain ⟨Υ, hΥ⟩ := hb D _ hD
+  | _, _, _, _, _, _, _, _, .block (E := E) hE, _, _, hb => by
+    obtain ⟨Υ, hΥ⟩ := hb E _ hE
     exact ⟨_, hΥ, rfl, rfl⟩
-  | _, _, _, n, _, _, _, _, .inst (S := S) h hD hn hI hνs hasu has hv hvn hS hL hπ, ν, hν, hb => by
+  | _, _, _, n, _, _, _, _, .inst (S := S) h hD hn hI hνs hasu has hv hvn hS hq hL hπ, ν, hν,
+      hb => by
     obtain ⟨ms', hms', hms⟩ := has.shapes hsub hM hν hb
     rw [← InstanceArgs.shapes_of_lifts hν hνs hasu hv hvn] at hms'
     have hl' : S.zip ms' ≠ [] := by
@@ -115,7 +118,7 @@ theorem Term.Lifts.shape
       exact hS (List.eq_nil_of_length_eq_zero this)
     obtain ⟨σ, hσ⟩ := hM _ v (hsub _ h) hD hL hI.toAsMany has.nodup has.lt
       has.length_eq hms (hπ.ofTypeDeclarations hsub)
-    refine ⟨⟨.lifting σ, _, .linearLinear⟩, ?_, rfl, rfl⟩
+    refine ⟨⟨.lifting (Shape.motivesTop (S.zip ms')) σ, _, .linearLinear⟩, ?_, rfl, rfl⟩
     rw [Term.shape_inst hn hms' hl', hσ]
     rfl
 
@@ -188,7 +191,7 @@ theorem Term.Lifts.shape_append {sig₀ pre : Signature} (hsig : (pre ++ sig₁)
             A.shape v (Signature.shapes v md ax (pre ++ sig₁)) block @ν n
   | _, _, _, _, _, _, _, _, .var _ _, _, _, _ => rfl
   | _, _, _, _, _, _, _, _, .block _, _, _, _ => rfl
-  | _, _, _, _, _, _, _, _, .inst (S := S) _ _ hn _ hνs hasu has hv hvn hS hL _, _, hν, hb => by
+  | _, _, _, _, _, _, _, _, .inst (S := S) _ _ hn _ hνs hasu has hv hvn hS hq hL _, _, hν, hb => by
     obtain ⟨ms', hms', hms⟩ := has.shapes hsub hM hν hb
     have hms'' := (InstanceArgs.Lifts.shapes_append hsig hsub hM has hν hb).symm.trans hms'
     rw [← InstanceArgs.shapes_of_lifts hν hνs hasu hv hvn] at hms' hms''
@@ -540,12 +543,6 @@ theorem TypeDeclaration.liftingScope_blockShapes (decl : TypeDeclaration) (D : N
       exact ⟨.self, by simp only [Shape.selfBlock, ↓reduceIte]; rfl⟩
     · cases h
 
-/-- The renaming that skips the last new variable keeps the level of each variable. -/
-theorem Var.level_weakenTop : (n : Nat) → {Γ : Scope} → {e : Scope.Entry} →
-    (x : Var (Γ.extend n) e) → (Ren.weakenTop n x).level = x.level
-  | 0, _, _, _ => rfl
-  | n + 1, Γ, _, x => Var.level_weakenTop n (Γ := .var :: Γ) x
-
 /-- The shapes of the parameters at positions of a scope `Γ` are, in `Γ` extended, those of `Γ`
 lifted: the new variables have no shape. -/
 theorem Shape.motives_liftN {ms : List (Nat × Shape.Motive)} :
@@ -651,7 +648,7 @@ theorem Signature.LiftsInOrder.liftingsHaveShapes (hsig : sig.Distinct) (hord : 
     · -- The entry is the lifting: its shape is that of the destructors of `D`, lifted before it.
       have hLs : Entry.typeDeclaration (decl.lifting D S ns body) ∈ sig :=
         he ▸ List.mem_append_right pre List.mem_cons_self
-      obtain ⟨hdecl₁, ⟨T, hT, hTn, hb⟩, hPc, -⟩ := hord pre sig₁ decl D S ns body he hdecl hD
+      obtain ⟨hdecl₁, ⟨T, hT, hTn, hb⟩, -⟩ := hord pre sig₁ decl D S ns body he hdecl hD
       have hsig₁ : Signature.Distinct sig₁ :=
         Signature.Distinct.suffix (pre ++ [.typeDeclaration (decl.lifting D S ns body)])
           (by rw [List.append_assoc]; exact he ▸ hsig)
@@ -751,7 +748,7 @@ theorem Signature.LiftsInOrder.shapes_get (hsig : sig.Distinct) (hord : sig.Lift
     rw [List.append_assoc]
     exact he
   have ih := hord.liftingsHaveShapes (md := md) (ax := ax) hsig sig₁ _ hpre
-  obtain ⟨hdecl₁, ⟨T₀, hT₀, hn₀, hb⟩, hPc, -⟩ := hord pre sig₁ decl D S ns body he hT.1 hD
+  obtain ⟨hdecl₁, ⟨T₀, hT₀, hn₀, hb⟩, -⟩ := hord pre sig₁ decl D S ns body he hT.1 hD
   cases eq_of_heq (hsig.hasCodataType_unique ⟨hT.1, hT₀, hn₀⟩ hT).2
   have hsig₁ : Signature.Distinct sig₁ :=
     Signature.Distinct.suffix (pre ++ [.typeDeclaration (decl.lifting D S ns body)]) (hpre ▸ hsig)

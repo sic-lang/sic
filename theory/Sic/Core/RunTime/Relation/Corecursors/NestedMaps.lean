@@ -9,10 +9,10 @@ import Sic.Core.RunTime.Monotonicity
 import Sic.Core.RunTime.Relation.Computation
 import Sic.Core.RunTime.Relation.Corecursors.NestedMaps.Agreement
 import Sic.Core.RunTime.Relation.DeclaredTypes
-import Sic.Core.RunTime.Relation.Recursors.Nested
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
+import Sic.Core.Syntax.Signature
 
 /-!
 # Resumption of the Values at Any Nesting
@@ -125,7 +125,7 @@ theorem RunNestRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
       EvaluatesPositions sig ι P names κ r Ss E₀ Ps leaf q σ a E G H₀ →
       RelatesPositions sig ι P names κ r Ss E₀ Ps leaf q σ a E G Q H₀ → τ = ν.map Q →
       ResumedNest.Agrees sig G ϰ ν A → ϰ.ClosedAt 0 → Term.Placed sig ι q E ν A →
-      Res sig ι True q a ν A t w → ∀ {H : Heap} {c : Nat}, H₀.Extends H →
+      Res sig ι True false q a ν A t w → ∀ {H : Heap} {c : Nat}, H₀.Extends H →
       RunNestAs sig ι P (ν.bind σ) (A.positionsIn names κ r Grade.one Ss (ν.bind q)) H t c →
       ∀ H₁ v H', H.Extends H₁ → EvalResume H₁ m E₀ Ps (ϰ.erase leaf) resumedOwnership c v H' →
       ∀ H'', H'.Extends H'' → R H'' w v
@@ -155,7 +155,7 @@ theorem RunNestRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
   | .dataProp .., _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
       _, _, _ => trivial
   | .codata (decl := decl) (D := D) (T := T) (qs := qs) (ls := ls) (ps := ps) (as := as)
-      h hI hA hadm hκ _ E hE hA₀ S hS _ hb hm _,
+      h hI hA hadm hκ _ E hE hA₀ S hS _ hb hm,
       β, q, σ, a, Ep, G, Q, ν, ϰ, t, w, hEv, hT, hν, ha, hcl, hp, hr, H, c, hH, hs, H₁, v, H',
       hH₁, hev, H'', hH'' => by
     subst hA
@@ -386,7 +386,7 @@ theorem RunNestDesRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
       RelatesPositions sig ι P names κ r Ss E₀ Ps leaf q σ a E G Q H₀ →
       (mR = fun D => (mk D).map Q) → (∀ (e : Scope.Entry) (x : Var Γ e), νR x = (ν x).map Q) →
       RunDesSourceAt sig ι P names κ r Ss q σ D mk @ν ds @θ Hs o c →
-      DesSteps sig ι True q a mk @ν ds @θ o o u →
+      DesSteps sig ι True false q a mk @ν ds @θ o o u →
       (∀ (d : Name) (p q' ς : Grade) (ps' : List Parameter) (Ξ : Scope) (Θ : Telescope 0 Ξ ps')
           (B : Term 0 (Ξ.extend ps'.length)) (ψ : ResultOwnership Grade ps'.length)
           (hpos : ds.Pos d p q' ς Ξ Θ B ψ) (ts₀ ts : Args 0 [] ps'),
@@ -414,8 +414,10 @@ theorem RunNestDesRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
       have htt' := (hΘ.eqSubst_iff_plain hd ts ts).1 htt
       have iff := NestRel.plain_validEqTerm_iff hd (hF ts htt)
       have hu := ((hs _ _ _ _ _ _ _ _ _ .here).1 hB' ts us hts').1
-      have hr₁ := (hst _ _ _ _ _ _ _ _ _ .here ts ts htt' fun _ h => absurd hB' h).plain_inv hB'
-      have hr₂ := (hst _ _ _ _ _ _ _ _ _ .here ts us hts' fun _ h => absurd hB' h).plain_inv hB'
+      have hr₁ := (hst _ _ _ _ _ _ _ _ _ .here ts ts htt' nofun
+        fun _ h => absurd hB' h).plain_inv hB'
+      have hr₂ := (hst _ _ _ _ _ _ _ _ _ .here ts us hts' nofun
+        fun _ h => absurd hB' h).plain_inv hB'
       exact ⟨(iff _ _).2 hu, (iff _ _).2 (hu.resumed_right hd hr₂),
         (iff _ _).2 ((hu.resumed_right hd hr₂).symm.resumed_right hd hr₁).symm⟩
     refine ⟨fun ts us hts => (key ts us hts).2.2, fun hp H' hH' ts bs hts ϖ => ?_,
@@ -436,7 +438,7 @@ theorem RunNestDesRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
         hτ bs hts) ϖ
     obtain ⟨hκt, ϰ, hcl, hag, hob'⟩ := hob _ _ _ _ _ _ _ _ _ .here hp _ hi
     have hHs₂ : H₀.Extends H₂ := hHs.trans (hH.trans (hH'.trans hev.extends))
-    have hst' := hst _ _ _ _ _ _ _ _ _ .here ts ts hτ fun h => nomatch hκt.symm.trans h
+    have hst' := hst _ _ _ _ _ _ _ _ _ .here ts ts hτ nofun fun h => nomatch hκt.symm.trans h
     have hpl' := hpl _ _ _ _ _ _ _ _ _ .here ts ts hτ
     obtain ⟨w', H₃, hres⟩ := Res.evaluates hd hleaf hst' trivial hEv (hag ts) hcl hpl'
       (fun ⟨_, h⟩ => nomatch hB'.symm.trans h) hHs₂ hw H₂ (List.prefix_refl _)
@@ -465,7 +467,7 @@ theorem RunNestDesRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
         hτ bs hts) ϖ
     obtain ⟨hκt, ϰ, hcl, hag, hob'⟩ := hob _ _ _ _ _ _ _ _ _ .here hp _ hi
     have hHs₂ : H₀.Extends H₂ := hHs.trans (hH.trans (hH'.trans hev.extends))
-    have hst' := hst _ _ _ _ _ _ _ _ _ .here ts ts hτ fun h => nomatch hκt.symm.trans h
+    have hst' := hst _ _ _ _ _ _ _ _ _ .here ts ts hτ nofun fun h => nomatch hκt.symm.trans h
     have hpl' := hpl _ _ _ _ _ _ _ _ _ .here ts ts hτ
     obtain ⟨k, hk⟩ := hκB ts htt
     rw [show κ₀.quality = .type from hκt] at hk
@@ -491,7 +493,7 @@ theorem RunTelRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
       EvaluatesPositions sig ι P names κ r Ss E₀ Ps leaf q σ a E G H₀ →
       RelatesPositions sig ι P names κ r Ss E₀ Ps leaf q σ a E G Q H₀ → Θ₀ = Θ.subst θ →
       (∀ i, rs i = (Θ.nestInAt mk @ν i).map Q) →
-      ResFields sig ι True False q a mk @ν Θ @θ ts ws →
+      ResFields sig ι True false False q a mk @ν Θ @θ ts ws →
       ResumedNestFields.Agrees sig G mk @ν Θ @θ fs → fs.shift 0 = fs →
       Telescope.Placed sig ι q E mk @ν Θ @θ → fse.unfold (.data ks) 0 = fs.erase leaf →
       ∀ {H : Heap} {as : List Nat}, H₀.Extends H →

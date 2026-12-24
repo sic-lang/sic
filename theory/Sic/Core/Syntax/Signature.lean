@@ -233,6 +233,14 @@ theorem Signature.HasDeclaredType.mem_names {sig : Signature} {D : Name} {decl :
   · exact TypeDeclaration.name_mem_names hT
   · exact TypeDeclaration.codata_name_mem_names hT
 
+/-- A name of a type declaration of the signature names a declared type. -/
+theorem Signature.HasDeclaredType.of_mem_names {sig : Signature} {decl : TypeDeclaration}
+    (h : .typeDeclaration decl ∈ sig) {D : Name} (hD : D ∈ decl.names) :
+    sig.HasDeclaredType D decl := by
+  rw [decl.names_eq] at hD
+  refine ⟨h, (List.mem_append.1 hD).imp (fun hD => ?_) fun hD => ?_⟩ <;>
+    exact List.mem_map.1 hD
+
 theorem TypeDeclaration.codataTypes_nodup {decl : TypeDeclaration} (h : decl.names.Nodup) :
     (decl.codataTypes.map (·.name)).Nodup :=
   (List.nodup_append.1 (decl.names_eq ▸ h)).2.1

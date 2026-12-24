@@ -353,9 +353,9 @@ The positions of the nestings of two types of a block are its names, and `E` rel
 The nestings of the results of the destructors and of the fields of a declared type have, beside the
 positions of the nestings of its arguments, the names of its own block, at which a relation between
 the instances of this block is read.
-The head of the types may be an instance of a codata type whose destructors are recursive, except at
-the use `below`; the types in the results of the destructors and in the fields are read at the inner
-use.
+The head of the types may be an instance of a codata type whose destructors are recursive or nested,
+except at the use `below`; the types in the results of the destructors and in the fields are read at
+the inner use.
 -/
 inductive NestPos (sig : Signature) (ι : Interpretation) :
     {α : Type} → (α → Term 0 [] → Term 0 [] → Prop) → NestUse → Nest α → Nest α → Term 0 [] →
@@ -370,8 +370,9 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
   by a family `P` of the instances of its block, whose destructors, at each pair of instances that
   `P` relates, hold related types at their positions, those of the nestings of the arguments and
   those of the block, which `P` relates.
-  A map resumes the results of any destructor, while no destructor is nested or recursive to
-  another type of its block at the other uses, and none is recursive at the use `below`.
+  A map resumes the results of any destructor, while at the other uses the destructors hold no other
+  type of the block than `D`, and hold it below plain codata types only, and none of them holds a
+  type of the block at the use `below`.
   The family is a greatest one: the positions of a recursive codata type lie at every depth of its
   observations, which a derivation of an inductive relation does not reach.
   When the result of a destructor holds a type of the block, the signature has the prelude, which
@@ -386,7 +387,7 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
       (hadm : decl.constraint hI.inst)
       (hls : Level.ListEquiv ls₁ ls₂)
       (hrec : use = .below → (T.body hI.inst).Plain decl.names)
-      (hdir : use ≠ .map → (T.body hI.inst).Direct decl.names D)
+      (hlift : use ≠ .map → (T.body hI.inst).Liftable sig decl.names D)
       (hpre : ¬ (T.body hI.inst).Plain decl.names → sig.HasPrelude)
       (P : Name → Term 0 [] → Term 0 [] → Prop)
       (hP : P D (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂))

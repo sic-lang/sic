@@ -777,7 +777,7 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
         Signature.MapsIn sigF decl D j → j < decl.uniformScope.length :=
       fun _ hD _ => hdecl.mapsIn_uniform hD
     cases hdecl with
-    | codata hb _ _ _ _ _ _ _ _ => exact absurd hT.2.1 (by simp [TypeDeclaration.dataTypes, hb])
+    | codata hb _ _ _ _ _ _ _ => exact absurd hT.2.1 (by simp [TypeDeclaration.dataTypes, hb])
     | data hb _ _ hΘF hpF _ freshF _ =>
     have hvar : ∀ (e : Scope.Entry) (y : Var decl.scope e), decl.uniformScope.length ≤ y.level →
         Nesting.ofArgs νs y = .plain := fun e y hy => by
@@ -932,7 +932,7 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
   | data hb _ _ _ _ _ _ =>
     have hT' := hT.2.1
     simp [TypeDeclaration.codataTypes, hb] at hT'
-  | codata hb _ _ hds hpF _ _ freshF _ =>
+  | codata hb _ _ hds hpF _ freshF _ =>
     have hF := hsig.of_suffix ((List.suffix_cons _ _).trans hsuf)
     have hvar : ∀ (e : Scope.Entry) (y : Var decl.scope e), decl.uniformScope.length ≤ y.level →
         Nesting.ofArgs νs y = .plain := fun e y hy => by

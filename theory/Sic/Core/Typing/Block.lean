@@ -18,6 +18,8 @@ the block at its uniform parameters, `Term.InBlock`.
 
 A property of the nesting of such a result thus follows from the same property of the instances of
 the signature before the block, and of the instances of the block, by recursion on the result.
+Such a result is also strictly positive in the types of the block, which the strict positivity of
+the lifting of the type reads.
 
 ADE have no declared types.
 -/
@@ -335,6 +337,95 @@ theorem Term.Instanced.inBlock (fresh : ∀ e ∈ sig, ∀ D ∈ decl.names, D �
   exact Term.Instanced.subst_inBlock fresh (Λ := Nesting.plain)
     (fun x => .inr ⟨x, _, rfl, rfl⟩) hA fun _ _ h => absurd rfl h
 
+/-- The abstractions of the types of the block give the type variables of the block instances of the
+block, and each other variable itself. -/
+theorem TypeDeclaration.blockFamilies_inBlock (decl : TypeDeclaration)
+    (ι : Instance decl.sorts decl.grades) {Γ : Scope} (as : InstanceArgs decl.levels Γ decl.scope) :
+    ∃ Λ : Nesting Name (Γ.extendBy (.family decl.varyingParams) decl.names.length),
+      Subst.InBlock decl as (decl.blockFamilies ι as) Λ ∧
+      (∀ {e : Scope.Entry} (y : Var Γ e), Λ (Ren.weakenBy _ decl.names.length y) = .plain) ∧
+      ∀ {e : Scope.Entry}
+        (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length) e),
+        Λ (Ren.liftBy _ _ Ren.empty z) ≠ .plain := by
+  let Λ : Nesting Name (Γ.extendBy (.family decl.varyingParams) decl.names.length) :=
+    fun x => (decl.blockFamilies ι as x).nest (Nest.marks decl.names id) Nesting.plain
+  have context_plain : ∀ {e : Scope.Entry} (y : Var Γ e),
+      Λ (Ren.weakenBy _ decl.names.length y) = .plain := fun y => by
+    show (decl.blockFamilies ι as _).nest _ Nesting.plain = _
+    rw [TypeDeclaration.blockFamilies, Subst.snocNames_weakenBy]
+    rfl
+  have block_direct : ∀ {e : Scope.Entry}
+      (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length) e),
+      ∃ (D : Name) (qs : List Quality) (ls : List (Level decl.levels)) (ps : List Grade)
+        (bs : Args decl.levels (Γ.extend e.params.length) decl.varyingParams), D ∈ decl.names ∧
+        decl.AsMany qs ls ps ∧ Λ (Ren.liftBy _ _ Ren.empty z) = .direct D ∧
+        decl.blockFamilies ι as (Ren.liftBy _ _ Ren.empty z) = .inst D qs ls ps
+          (((as.rename (Ren.weakenN e.params.length)).uniform decl.varying).withVarying bs) :=
+    fun z => by
+      obtain rfl := Var.extendBy_entry _ z
+      obtain ⟨D, hD, h⟩ := Subst.snocNames_liftBy decl.names z
+      refine ⟨D, List.ofFn ι.sorts, List.ofFn Level.var, List.ofFn ι.grades, Args.bound _, hD,
+        ⟨⟨List.length_ofFn, List.length_ofFn⟩, List.length_ofFn⟩, ?_, ?_⟩
+      · show (decl.blockFamilies ι as _).nest _ Nesting.plain = _
+        rw [TypeDeclaration.blockFamilies, h, TypeDeclaration.blockInstance, Term.nest]
+        simp only [Nest.marks, hD, ↓reduceIte, id]
+      · rw [InstanceArgs.uniform_rename]
+        exact h _ _
+  refine ⟨Λ, fun x => ?_, context_plain, fun z hz => ?_⟩
+  · rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
+    · exact .inr ⟨y, Args.bound _, Subst.snocNames_weakenBy (fun x => Var.eta x) _ decl.names y,
+        context_plain y⟩
+    · exact .inl (block_direct z)
+  · obtain ⟨_, _, _, _, _, _, _, h, _⟩ := block_direct z
+    exact nomatch h.symm.trans hz
+
+mutual
+
+/-- A type over the type variables of a block, strictly positive in a variable that stands for a
+type of the block, is so at the marks at which it is strictly positive in the types of the block at
+their abstractions. -/
+theorem Term.Instanced.positive_of_blockPositive
+    (fresh : ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names) {marks marks' : Name → Nat → Prop} :
+    {Γ Δ : Scope} → {as : InstanceArgs k Γ decl.scope} → {θ : Subst k Γ Δ} →
+      {Λ : Nesting Name Δ} → Subst.InBlock decl as θ Λ → {A : Term k Δ} → A.Instanced sig →
+      (A.subst θ).BlockPositive marks' decl.names → {e : Scope.Entry} → {x : Var Δ e} →
+      Λ x ≠ .plain → Term.Positive marks x A → Term.Positive marks' x A
+  | _, _, _, _, _, _, _, _, _, _, _, _, .absent h => .absent h
+  | _, _, _, _, _, _, _, _, _, _, _, _, .var h => .var h
+  | _, _, _, _, _, hθ, .inst D _ _ _ _, hA, hB, _, _, hx, .inst h => by
+    simp only [Term.Instanced] at hA
+    obtain ⟨_, _, _, hD, -⟩ := hA.1
+    rw [Term.subst] at hB
+    exact .inst (InstanceArgs.Instanced.positive_of_blockPositive fresh hθ hA.2
+      (hB.inst_args fun h => fresh _ hD.1 D h hD.mem_names) hx h)
+
+theorem InstanceArgs.Instanced.positive_of_blockPositive
+    (fresh : ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names) {marks marks' : Name → Nat → Prop}
+    {head head' : Nat → Prop} :
+    {Γ Δ Ξ : Scope} → {as : InstanceArgs k Γ decl.scope} → {θ : Subst k Γ Δ} →
+      {Λ : Nesting Name Δ} → Subst.InBlock decl as θ Λ → {as' : InstanceArgs k Δ Ξ} →
+      as'.Instanced sig → (as'.subst θ).BlockPositive marks' decl.names head' →
+      {e : Scope.Entry} → {x : Var Δ e} → Λ x ≠ .plain → InstanceArgs.Positive marks head x as' →
+      InstanceArgs.Positive marks' head' x as'
+  | _, _, _, _, _, _, _, .nil, _, _, _, _, _, _ => .nil
+  | _, _, _, _, θ, _, hθ, .snoc (e := e') _ B, hA, hB, _, x, hx, h => by
+    simp only [InstanceArgs.Instanced] at hA
+    rw [InstanceArgs.subst] at hB
+    obtain ⟨hm, hB, has⟩ := hB.snoc_inv
+    have hx' := fun h => hx ((Nesting.liftN_weakenN e'.params.length _ x).symm.trans h)
+    cases h with
+    | absent has' hB' =>
+      exact .absent (InstanceArgs.Instanced.positive_of_blockPositive fresh hθ hA.2 has hx has') hB'
+    | positive _ has' hB' =>
+      have has' := InstanceArgs.Instanced.positive_of_blockPositive fresh hθ hA.2 has hx has'
+      by_cases hpl : (B.subst (Subst.liftN _ @θ)).blockNest decl.names = .plain
+      · refine .absent has' (hB'.avoids (mark := Nest.marks decl.names id) hx' ?_)
+        rwa [Term.blockNest, Term.nest_subst_marked (Subst.InBlock.nestsMarked (hθ.liftN _))] at hpl
+      · exact .positive (hm hpl) has'
+          (Term.Instanced.positive_of_blockPositive fresh (hθ.liftN _) hA.1 hB hx' hB')
+
+end
+
 /-- The type `A₀` over the type variables of the block, at the abstractions of the types of the
 block, has only the instances of `Term.InBlock`. -/
 theorem Term.Instanced.blockFamilies_inBlock
@@ -346,31 +437,13 @@ theorem Term.Instanced.blockFamilies_inBlock
       (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length) e),
       Term.Positive (sig.MapsIn decl) (Ren.liftBy _ _ Ren.empty z) A₀) :
     (A₀.subst (decl.blockFamilies ι as)).InBlock sig decl as := by
-  let Λ : Nesting Name (Γ.extendBy (.family decl.varyingParams) decl.names.length) :=
-    fun x => (decl.blockFamilies ι as x).nest (Nest.marks decl.names id) Nesting.plain
-  have context_plain : ∀ {e : Scope.Entry} (y : Var Γ e),
-      Λ (Ren.weakenBy _ decl.names.length y) = .plain := fun y => by
-    show (decl.blockFamilies ι as _).nest _ Nesting.plain = _
-    rw [TypeDeclaration.blockFamilies, Subst.snocNames_weakenBy]
-    rfl
-  refine Term.Instanced.subst_inBlock fresh (Λ := Λ) (fun x => ?_) hA₀ fun e x hx => ?_
-  · rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
-    · exact .inr ⟨y, Args.bound _, Subst.snocNames_weakenBy (fun x => Var.eta x) _ decl.names y,
-        context_plain y⟩
-    · obtain rfl := Var.extendBy_entry _ z
-      obtain ⟨D, hD, h⟩ := Subst.snocNames_liftBy decl.names z
-      refine .inl ⟨D, List.ofFn ι.sorts, List.ofFn Level.var, List.ofFn ι.grades, Args.bound _, hD,
-        ⟨⟨List.length_ofFn, List.length_ofFn⟩, List.length_ofFn⟩, ?_, ?_⟩
-      · show (decl.blockFamilies ι as _).nest _ Nesting.plain = _
-        rw [TypeDeclaration.blockFamilies, h, TypeDeclaration.blockInstance, Term.nest]
-        simp only [Nest.marks, hD, ↓reduceIte, id]
-      · rw [InstanceArgs.uniform_rename]
-        exact h _ _
-  · rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
-    · exact absurd (context_plain y) hx
-    · refine Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl) (hpos z) ?_
-      rw [hA₀.nest_of_fresh _ (Nest.marks_of_fresh fresh)]
-      exact Term.nest_plain (fun _ _ => rfl) A₀
+  obtain ⟨Λ, hθ, context_plain, -⟩ := decl.blockFamilies_inBlock ι as
+  refine Term.Instanced.subst_inBlock fresh hθ hA₀ fun e x hx => ?_
+  rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
+  · exact absurd (context_plain y) hx
+  · refine Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl) (hpos z) ?_
+    rw [hA₀.nest_of_fresh _ (Nest.marks_of_fresh fresh)]
+    exact Term.nest_plain (fun _ _ => rfl) A₀
 
 /-- An instance of the block at the uniform arguments of `ā` satisfies `Term.InBlock`. -/
 theorem TypeDeclaration.blockInstance_inBlock {ι : Instance decl.sorts decl.grades} {D : Name}
@@ -398,6 +471,47 @@ theorem WfDestructors.inBlock (fresh : ∀ e ∈ sig, ∀ D ∈ decl.names, D �
   | _, _, _, _, _, _, _, .nestedBlock _ _ hA₀ _ _ hpos _ _ hds =>
     ⟨(HasType.instanced hA₀).blockFamilies_inBlock fresh _ _ hpos,
       (WfDestructors.inBlock fresh hds).rename _⟩
+
+mutual
+
+/-- A type that satisfies `Term.InBlock` is strictly positive in the types of the block. -/
+theorem Term.InBlock.blockPositive :
+    {Γ : Scope} → {as : InstanceArgs k Γ decl.scope} → {A : Term k Γ} → A.InBlock sig decl as →
+      A.BlockPositive (sig.MapsIn decl) decl.names
+  | _, _, .inst _ _ _ _ _, h => by
+    simp only [Term.InBlock, Term.BlockPositive] at h ⊢
+    exact h.imp (fun h => h.1) fun h => InstanceArgs.InBlock.blockPositive h.2.2
+  | _, _, .var .., _ | _, _, .sort _, _ | _, _, .const .., _ | _, _, .ctor .., _
+  | _, _, .recursor .., _ | _, _, .obs .., _ | _, _, .corec .., _ | _, _, .equality .., _
+  | _, _, .refl .., _ | _, _, .transp .., _ | _, _, .propExt .., _ | _, _, .coind .., _ => trivial
+
+theorem InstanceArgs.InBlock.blockPositive {E : Name} :
+    {Γ Δ : Scope} → {as : InstanceArgs k Γ decl.scope} → {as' : InstanceArgs k Γ Δ} →
+      as'.InBlock sig decl E as → as'.BlockPositive (sig.MapsIn decl) decl.names (sig.MapsIn decl E)
+  | _, _, _, .nil, _ => trivial
+  | _, _, _, .snoc _ _, h => by
+    simp only [InstanceArgs.InBlock, InstanceArgs.BlockPositive] at h ⊢
+    exact ⟨fun hB => .inr (h.1 hB), Term.InBlock.blockPositive h.2.1,
+      InstanceArgs.InBlock.blockPositive h.2.2⟩
+
+end
+
+theorem Destructors.InBlock.blockPositive :
+    {Γ : Scope} → {ns : List Name} → {as : InstanceArgs k Γ decl.scope} →
+      {ds : Destructors k Γ ns} → ds.InBlock sig decl as →
+        ds.BlockPositive (sig.MapsIn decl) decl.names
+  | _, _, _, .nil, _ => trivial
+  | _, _, _, .cons .., h => ⟨h.1.blockPositive, Destructors.InBlock.blockPositive h.2⟩
+
+/-- The well-formed destructors of a type of a block, in a signature that declares no name of the
+block, are strictly positive in the types of the block, as the lifting of the type requires. -/
+theorem WfDestructors.blockPositive (fresh : ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names)
+    {ι : Instance decl.sorts decl.grades} {Γ : Scope} {ns : List Name} {ν : Nesting Nat Γ}
+    {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
+    {ds : Destructors decl.levels Γ ns} {κ : Universe decl.levels}
+    (h : WfDestructors sig decl ι @ν as ctx ds κ) :
+    ds.BlockPositive (sig.MapsIn decl) decl.names :=
+  (h.inBlock fresh).blockPositive
 
 /-- At the position of a destructor of a type, its result satisfies `Term.InBlock` at arguments
 that have the nestings of the arguments of the type. -/

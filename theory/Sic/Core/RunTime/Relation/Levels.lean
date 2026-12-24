@@ -225,13 +225,13 @@ theorem RunNestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
     | direct hr =>
       cases h' with
       | direct => exact hr _
-  | .codata hD hI hA _ hκ _ E hE hA₀ S hS _ _ hm _, _, _, h', hτ, hinv => by
+  | .codata hD hI hA _ hκ _ E hE hA₀ S hS _ _ hm, _, _, h', hτ, hinv => by
     cases hτ with
     | inst hνs =>
       cases hinv
       rename_i hνs₂
       subst hA
-      refine RunNestRel.codata_inv hd hD hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' _ _ => ?_
+      refine RunNestRel.codata_inv hd hD hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' _ => ?_
       exact fun H _ _ _ => RunRel.computed_levelEquiv hd fun v v' a hv hvv =>
         Family.gfp_rel (F₁ := CodataType.runBlockStep _ S)
           (F₂ := CodataType.runBlockStep _ S') (a := (H, v, a)) (a' := (H, v', a))

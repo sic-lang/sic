@@ -481,14 +481,25 @@ abbrev TypeDeclaration.LiftingBody (decl : TypeDeclaration) (S : List Nat) (ns :
     Destructors (decl.levels + S.length) ((decl.uniformScope.lifted S).extend (decl.varying + 1))
       ns
 
+/-- The number of motives of a lifting at the parameters at the positions `S` that precede the
+parameter at the position `i`. -/
+def Lifting.motivesBefore (S : List Nat) (i : Nat) : Nat := (List.range i).countP (· ∈ S)
+
+/-- The position of the motive of the parameter at the position `i` in the parameters of a lifting
+at the parameters at the positions `S`, among which `i` is: the motive follows its parameter, which
+follows the motives of the parameters before it. -/
+def Lifting.motivePosition (S : List Nat) (i : Nat) : Nat := i + Lifting.motivesBefore S i + 1
+
 /-- `D^Π ≔ body`: the codata type of the lifting of the type `D` of `decl` at its parameters at the
-positions `S`, of destructors `body`, which is strictly positive in none of its parameters. -/
+positions `S`, of destructors `body`, which is strictly positive in the motive of each parameter
+lifted in which `D` is. -/
 def TypeDeclaration.liftingType (decl : TypeDeclaration) (D : Name) (S : List Nat)
     {ns : List Name} (body : decl.LiftingBody S ns) :
     CodataType (decl.sorts + 1) (decl.liftingGrades S) (decl.levels + S.length)
       ((decl.uniformScope.lifted S).extend (decl.varying + 1)) where
   name := Lifting.name D S
-  positive := fun _ => false
+  positive := fun j => S.any fun i => Lifting.motivePosition S i == j &&
+    decl.codataTypes.any fun T => T.name == D && T.positive i
   destructors := ns
   body := body
 
@@ -513,13 +524,15 @@ positions `S`, with the destructors `d̄'`, whose names are `ns`: a block of one
 the variables of `decl` and those that the lifting adds, whose uniform parameters are those of
 `decl`, each parameter of `S` followed by its motive, and whose parameters that vary are those of
 `decl` followed by a term `y` of `D` at the parameters.
+Its motives are types when `D` has a nested destructor.
 RFC: `\mathsf{lifting}_{\mathcal{D}}` -/
 def TypeDeclaration.lifting (decl : TypeDeclaration) (D : Name) (S : List Nat) (ns : List Name)
     (body : decl.LiftingBody S ns) : TypeDeclaration where
   sorts := decl.sorts + 1
   levels := decl.levels + S.length
   grades := decl.liftingGrades S
-  constraint := fun I => decl.constraint I.lifted
+  constraint := fun I => decl.constraint I.lifted ∧
+    (decl.DirectCodata D ∨ I.sorts (Fin.last decl.sorts) = .type)
   uniformScope := decl.uniformScope.lifted S
   params := decl.liftingParams D S
   varying := decl.varying + 1
@@ -659,16 +672,19 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
       {y : Var Γ' a.motive} {m : Lifting.Result k} {ts : Args k Γ a.params}
       (hx : ρ.motive x = some (y, m)) (hts : ts.AvoidsLifted ρ) :
       Term.Lifts sig v ρ .plain u (.var x ts) (.var y ((ts.rename ρ.ren).snoc u)) m
-  /-- An instance of a type of the block lifted, at a position that holds this type: the motive of
-  this type at the arguments that vary of the instance and at the term, of the factor and the
-  ownership that the motive gives the recursive result.
+  /-- An instance of a declared type, at a position that holds the type `E` of the block: the motive
+  of `E` at the arguments that vary of the instance and at the term, of the factor and the ownership
+  that the motive gives the recursive result.
+  The nesting of a type marks an instance of `E` by the name `E` itself, or by the name that stands
+  for `E` in the block, so that the rule does not compare the two names.
   The position tells that the uniform arguments of the instance are those that the motive is over,
   which a well-formed declaration ensures, so the rule does not compare them.
   RFC: `\uparrow_T` -/
-  | block {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {u : Term k Γ'} {D : Name} {qs : List Quality}
-      {ls : List (Level k)} {ps : List Grade} {b : Lifting.BlockMotive k Γ' Γ} {Δ : Scope}
-      {as : InstanceArgs k Γ (Δ.extend b.varying)} (hD : ρ.block D = some b) :
-      Term.Lifts sig v ρ (.direct D) u (.inst D qs ls ps as)
+  | block {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {u : Term k Γ'} {E D : Name}
+      {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+      {b : Lifting.BlockMotive k Γ' Γ} {Δ : Scope} {as : InstanceArgs k Γ (Δ.extend b.varying)}
+      (hE : ρ.block E = some b) :
+      Term.Lifts sig v ρ (.direct E) u (.inst D qs ls ps as)
         (b.motive.motiveAt ((as.varying b.varying).rename ρ.ren) u)
         ⟨b.level, b.factor, b.ownership⟩
   /-- An instance of a declared type of which an argument at least is lifted: the instance of the
@@ -679,6 +695,9 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
   position, so that the lifting is at uniform parameters.
   The uniform arguments and their nestings are named apart from the instance, so that a proof by
   recursion on the relation recurses on their lifting.
+  The lifting of a type with a nested destructor is at motives that are types, since the branch of
+  this destructor in a corecursor of the lifting, a corecursor of another lifting, is a map, which
+  no corecursor of a proposition has.
   RFC: `\uparrow_D` -/
   | inst {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {n : Nest Name} {u : Term k Γ'}
       {decl : TypeDeclaration} {Δ' : Scope}
@@ -694,6 +713,7 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
       (has : InstanceArgs.Lifts sig v ρ νs asu S ms as')
       (hv : (as.varying decl.varying).AvoidsLifted ρ)
       (hvn : ∀ ν ∈ n.args.take decl.varying, ν = .plain) (hS : S ≠ [])
+      (hq : decl.DirectCodata D ∨ v.quality = .type)
       (hL : .typeDeclaration (decl.lifting D S ns body) ∈ sig)
       (hπ : Term.Factor sig ρ.withoutBlocks
         (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level)) (v.grades ps ms)

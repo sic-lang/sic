@@ -57,13 +57,23 @@ inductive Shape.Next : Type where
   /-- `⋆_Z`: the recursor itself, with the skeleton `Z` of the motive, on whose term the recursor of
   the multiplicity `0` runs instead of the observation. -/
   | recursor (K : Skeleton) : Shape.Next
-  /-- `Ξ`. -/
-  | lifting (σ : Shape) : Shape.Next
-  /-- `self`: the lifting that holds the result, the result of a recursive destructor lifted, whose
-  observation the corecursor of the lifting resumes at the value observed. -/
+  /-- `Ξ`, at the top or not: the next lifting is at the top when none of its results is a position
+  `self` of a lifting around it, and otherwise its `self` are those of the lifting around it.
+  The RFC does not write the condition, since it lifts no type whose result holds the lifting below
+  another type. -/
+  | lifting (top : Bool) (σ : Shape) : Shape.Next
+  /-- `self`: the closest lifting at the top around the result, which holds the result or holds it
+  below other liftings, and which its corecursor resumes at the value observed. -/
   | self : Shape.Next
 
 end
+
+/-- The result is a position `self` of a lifting around it, or a lifting below the top that holds
+one. -/
+def Shape.Next.isOpen : Shape.Next → Bool
+  | .recursor _ => false
+  | .lifting top _ => !top
+  | .self => true
 
 /-- The shape `Ξ` from its destructor at the index `k` on, empty past its last destructor: the
 element at the index `k` of the list that the RFC writes. -/
@@ -91,7 +101,7 @@ the result, which an observation of it resumes as often as it is observed.
 RFC: `\mathsf{factor}_\Upsilon` -/
 def Shape.Next.factor : Shape.Next → Multiplicity
   | .recursor _ => .one
-  | .lifting σ => σ.factor
+  | .lifting _ σ => σ.factor
   | .self => .omega
 
 end
@@ -113,7 +123,7 @@ need to state.
 RFC: `\mathsf{fits}_\Upsilon` -/
 def Shape.Next.Fits (ρ : Multiplicity) : Shape.Next → Prop
   | .recursor _ => True
-  | .lifting σ => σ.Fits ρ
+  | .lifting _ σ => σ.Fits ρ
   | .self => True
 
 end

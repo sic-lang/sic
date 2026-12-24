@@ -20,6 +20,10 @@ its variable `0`, which its branches observe in place of `y`, so that the evalua
 before it captures this scope.
 Each built branch observes a path from the field, the field itself or an observation of it at the
 level before, and the branches of the recursor are shifted under the arguments of each built branch.
+A result of a recursive destructor is a position of the lifting itself, which its corecursor resumes
+at the observation of the field; below another lifting, the corecursor of this lifting gives the
+position as it is, and the corecursor of the lifting at the top resumes it through the map of the
+types that hold it.
 When the recursor is of the multiplicity `0`, its term is erased and the field in the term of its
 skeleton is `↯`: the recursor then runs on the term of the skeleton of the motive instead of the
 observation, which is never evaluated.
@@ -48,37 +52,58 @@ entry of a state and the `c` arguments, the last one first. -/
 def Shape.argVar (m c : Nat) (k : Fin c) : Fin (m + (0 + c)) :=
   ⟨c - 1 - k, by omega⟩
 
-/-- The resumption of the branch of a lifted destructor whose result has the shape `Υ`: `rebind` at
-the lifting that holds the result, whose position resumes the same corecursor, and none otherwise.
--/
+mutual
+
+/-- The resumptions of the results of the destructors of a lifting below the top, by the lifting at
+the top around it.
+A destructor of the multiplicity `0`, which is never observed at run time, resumes no position. -/
+def Shape.cases : Shape → ResumptionCases
+  | .nil => .nil
+  | .cons _ _ ρᵢ _ _ _ _ _ _ _ _ next rest =>
+    .cons 0 ρᵢ (if ρᵢ = .zero then .none else next.resumption) rest.cases
+
+/-- The resumption of a result of the shape `Υ` by the lifting at the top around it: `rebind` at a
+position `self`, which resumes the same corecursor, that of its positions through the map of a
+lifting below the top, and none at the recursor and at a lifting at the top, which hold no position
+of the lifting around them. -/
 def Shape.Next.resumption : Shape.Next → Resumption
+  | .recursor _ | .lifting true _ => .none
+  | .lifting false σ => .codata σ.cases 0
   | .self => .rebind
-  | _ => .none
+
+end
+
+theorem Shape.Next.resumption_of_isOpen : {next : Shape.Next} → next.isOpen = false →
+    next.resumption = .none
+  | .recursor _, _ | .lifting true _, _ => rfl
+  | .lifting false _, h | .self, h => nomatch h
 
 mutual
 
 /-- `branches_{ρ,ϱ}(Ξ, M, N̄)`: the branches built from the shape `Ξ` for the recursor
 `rec_ρ · ◀ ϱ with N̄` on the observations of the term `M`, the path from the field.
+At the top, each branch resumes the positions `self` of its result, and below the top, no branch
+does: the corecursor of the lifting at the top resumes them when it is observed.
 The term and the branches are shifted under the arguments, which the RFC names by fresh variables
 instead.
 RFC: `\mathsf{branches}_\Xi` -/
-def Shape.branches {m : Nat} (ρ ϱ : Multiplicity) : Shape → Target m → TargetBranches m →
-    TargetCorecBranches m
+def Shape.branches {m : Nat} (top : Bool) (ρ ϱ : Multiplicity) : Shape → Target m →
+    TargetBranches m → TargetCorecBranches m
   | .nil, _, _ => .nil
   | .cons i c ρᵢ πs ϱs πs' ϱs' ψ ς ψ₀ ς₀ next rest, M, Ns =>
-    .cons next.resumption 0 c Fin.elim0 Fin.elim0 πs' ϱs' ψ ς
+    .cons (if top then next.resumption else .none) 0 c Fin.elim0 Fin.elim0 πs' ϱs' ψ ς
       (if ρᵢ = .zero then .erased else
         next.body ρ ϱ
           (.obs (M.rename (TargetRen.shift m (0 + c))) i ψ₀ ς₀
             (Targets.ofVars πs ϱs (Shape.argVar m c)))
           (Ns.rename (TargetRen.shift m (0 + c))))
-      (rest.branches ρ ϱ M Ns)
+      (rest.branches top ρ ϱ M Ns)
 
 /-- `body_{ρ,ϱ}(Υ, M, N̄)`: the result of the observation `M` of a field.
 When `ρ` is `0`, the recursor runs on the term of the skeleton of the motive, as the erasure of a
 recursor on an erased term.
-At the lifting that holds the result, it is the position `next(M)`, which the resumption of the
-branch resumes into the same corecursor at `M`, read as often as the factor `ω` allows, and `↯` when
+At a position `self`, it is `next(M)`, which the lifting at the top around it resumes into the same
+corecursor at `M`, read as often as the factor `ω` allows, and `↯` when
 `ρ` is `0`, which is never read; the position stores `M` at the multiplicity `ω`, that of the cell
 of the field that the resumption rebinds to it, and requires no ownership of `M`, of the requirement
 `ω`.
@@ -86,7 +111,7 @@ RFC: `\mathsf{body}_\Upsilon` -/
 def Shape.Next.body {m : Nat} (ρ ϱ : Multiplicity) : Shape.Next → Target m → TargetBranches m →
     Target m
   | .recursor K, M, Ns => .recursor ρ ϱ (if ρ = .zero then K.target else M) Ns
-  | .lifting σ, M, Ns => .corec .nil (σ.branches ρ ϱ M Ns)
+  | .lifting top σ, M, Ns => .corec .nil (σ.branches top ρ ϱ M Ns)
   | .self, M, _ => .ctor 0 (.cons .omega .omega (if ρ = .zero then .erased else M) .nil)
 
 end
@@ -112,9 +137,10 @@ mutual
 
 /-- The reason of the guard of `(own_N̄.,)`: where `ρ · factor(Ξ) = 0`, the branches built do not
 read the term observed, so that the ownership of a nested result asks nothing of its field there. -/
-theorem Shape.branches_eq_of_mul_factor {m : Nat} {ρ : Multiplicity} (ϱ : Multiplicity) :
+theorem Shape.branches_eq_of_mul_factor {m : Nat} {top : Bool} {ρ : Multiplicity}
+    (ϱ : Multiplicity) :
     (σ : Shape) → ρ * σ.factor = .zero → (O O' : Target m) → (Ns : TargetBranches m) →
-      σ.branches ρ ϱ O Ns = σ.branches ρ ϱ O' Ns
+      σ.branches top ρ ϱ O Ns = σ.branches top ρ ϱ O' Ns
   | .nil, _, _, _, _ => rfl
   | .cons i c ρᵢ πs ϱs πs' ϱs' ψ ς ψ₀ ς₀ next rest, h, O, O', Ns => by
     have h' := Shape.mul_factor_cons_eq_zero h
@@ -132,7 +158,7 @@ theorem Shape.Next.body_eq_of_mul_factor {m : Nat} {ρ : Multiplicity} (ϱ : Mul
   | .recursor K, h, _, _, _ => by
     have hρ : ρ = .zero := (Multiplicity.modality.semiring.mul_one ρ).symm.trans h
     simp only [Shape.Next.body, hρ, ↓reduceIte]
-  | .lifting σ, h, O, O', Ns => by
+  | .lifting _ σ, h, O, O', Ns => by
     simp only [Shape.Next.body]
     rw [Shape.branches_eq_of_mul_factor ϱ σ h O O' Ns]
   | .self, h, _, _, _ => by
@@ -148,6 +174,6 @@ field.
 RFC: `\mathsf{nested}_\Xi` -/
 def Target.nested {n : Nat} (ρ ϱ : Multiplicity) (Ξ : Shape) (Ns : TargetBranches n) :
     Target (n + 1) :=
-  .corec .nil (Ξ.branches ρ ϱ (.var 0) (Ns.rename (TargetRen.shift n 1)))
+  .corec .nil (Ξ.branches true ρ ϱ (.var 0) (Ns.rename (TargetRen.shift n 1)))
 
 end Sic.Core

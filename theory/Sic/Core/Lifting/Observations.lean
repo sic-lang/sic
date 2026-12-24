@@ -5,7 +5,6 @@ public import Sic.Core.Lifting.Shape
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Nesting
 import Sic.Core.Lifting.Strengthening
-import Sic.Core.Substitution.Closed
 import Sic.Core.Substitution.Levels
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
@@ -40,20 +39,6 @@ variable {k : Nat} {sig : Signature} {v : Lifting.Variables}
 
 The nestings of the parameters of an instance are those of its arguments, the last one first, and no
 position for the parameters after them. -/
-
-theorem Nesting.ofArgs_nil {α : Type} {Δ : Scope} {a : Scope.Entry} (x : Var Δ a) :
-    Nesting.ofArgs (α := α) [] x = .plain := by
-  cases x <;> rfl
-
-theorem Nesting.ofArgs_zero {α : Type} {Δ : Scope} {e : Scope.Entry} (ns : List (Nest α)) :
-    Nesting.ofArgs (Δ := e :: Δ) ns .zero = ns.headD .plain := by
-  cases ns <;> rfl
-
-theorem Nesting.ofArgs_succ {α : Type} {Δ : Scope} {e a : Scope.Entry} (ns : List (Nest α))
-    (x : Var Δ a) : Nesting.ofArgs (Δ := e :: Δ) ns (.succ x) = Nesting.ofArgs ns.tail x := by
-  cases ns with
-  | nil => exact (Nesting.ofArgs_nil x).symm
-  | cons _ _ => rfl
 
 theorem Nesting.liftN_congr {α : Type} : (n : Nat) → {Γ : Scope} → {ν ν' : Nesting α Γ} →
     (∀ {e : Scope.Entry} (x : Var Γ e), ν x = ν' x) →
@@ -150,10 +135,10 @@ theorem Subst.Nests.snocObs {α : Type} {Γ Δ : Scope} {θ : Subst k Γ Δ} {ν
 
 mutual
 
-theorem Term.nest_subst_of {α : Type} :
+theorem Term.nest_subst_of {α : Type} {mark : Name → Option α} :
     {Γ Δ : Scope} → {θ : Subst k Γ Δ} → {ν : Nesting α Δ} → {ν' : Nesting α Γ} →
       Subst.Nests θ @ν @ν' → (A : Term k Δ) →
-        (A.subst θ).nest (fun _ => none) @ν' = A.nest (fun _ => none) @ν
+        (A.subst θ).nest mark @ν' = A.nest mark @ν
   | _, _, θ, _, _, h, .var x ts => by
     rw [Term.subst]
     rcases h x with ⟨hν, Ξ, D, qs, ls, ps, as, t, d, bs, hθ⟩ | ⟨y, us, hθ, hν⟩
@@ -174,10 +159,10 @@ theorem Term.nest_subst_of {α : Type} :
   | _, _, _, _, _, _, .transp .. | _, _, _, _, _, _, .propExt .. | _, _, _, _, _, _, .coind .. => by
     rw [Term.subst]; rfl
 
-theorem InstanceArgs.nest_subst_of {α : Type} :
+theorem InstanceArgs.nest_subst_of {α : Type} {mark : Name → Option α} :
     {Γ Δ Ξ : Scope} → {θ : Subst k Γ Δ} → {ν : Nesting α Δ} → {ν' : Nesting α Γ} →
       Subst.Nests θ @ν @ν' → (as : InstanceArgs k Δ Ξ) →
-        (as.subst θ).nest (fun _ => none) @ν' = as.nest (fun _ => none) @ν
+        (as.subst θ).nest mark @ν' = as.nest mark @ν
   | _, _, _, _, _, _, _, .nil => rfl
   | _, _, _, _, _, _, h, .snoc as B => by
     rw [InstanceArgs.subst, InstanceArgs.nest, InstanceArgs.nest,
@@ -527,14 +512,14 @@ An instance of a type of the block lifted, at a position that holds this type, i
 this type at the arguments that vary of the instance and at the term. -/
 
 theorem Term.Lifts.direct_inv {v : Lifting.Variables} {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
-    {D : Name} {u : Term k Γ'} {A : Term k Γ} {A' : Term k Γ'} {m : Lifting.Result k}
-    (h : Term.Lifts sig v ρ (.direct D) u A A' m) {b : Lifting.BlockMotive k Γ' Γ}
-    (hb : ρ.block D = some b) {Δ : Scope} {qs : List Quality} {ls : List (Level k)}
+    {E D : Name} {u : Term k Γ'} {A : Term k Γ} {A' : Term k Γ'} {m : Lifting.Result k}
+    (h : Term.Lifts sig v ρ (.direct E) u A A' m) {b : Lifting.BlockMotive k Γ' Γ}
+    (hb : ρ.block E = some b) {Δ : Scope} {qs : List Quality} {ls : List (Level k)}
     {ps : List Grade} {as : InstanceArgs k Γ (Δ.extend b.varying)}
     (hA : A = .inst D qs ls ps as) :
     A' = b.motive.motiveAt ((as.varying b.varying).rename ρ.ren) u ∧
       m = ⟨b.level, b.factor, b.ownership⟩ := by
-  generalize hn : Nest.direct D = n at h
+  generalize hn : Nest.direct E = n at h
   cases h with
   | var => cases hn
   | block hD =>
@@ -545,7 +530,7 @@ theorem Term.Lifts.direct_inv {v : Lifting.Variables} {Γ' Γ : Scope} {ρ : Lif
     obtain rfl := Scope.extend_inj _ hΔ
     cases eq_of_heq has
     exact ⟨rfl, rfl⟩
-  | inst _ _ hn' => exact absurd hn.symm (hn' D)
+  | inst _ _ hn' => exact absurd hn.symm (hn' E)
 
 /-! ## Motive of the Lifting Itself
 
@@ -832,21 +817,21 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
         (hI.length_lifted has.length_eq)]
   · exact Term.substLevels_subst_cast _ _ _ B'
 
-/-- A type lifted at a position of a type `D` of the block is an instance of `D` whose arguments
-that vary are those of the motive that the lifting gives `D`. -/
-theorem Term.Lifts.direct_scope {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {D : Name}
+/-- A type lifted at a position of a type `E` of the block is an instance of a declared type, whose
+arguments that vary are those of the motive that the lifting gives `E`. -/
+theorem Term.Lifts.direct_scope {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {E : Name}
     {u : Term k Γ'} {A : Term k Γ} {A' : Term k Γ'} {m : Lifting.Result k}
-    (h : Term.Lifts sig v ρ (.direct D) u A A' m) :
-    ∃ (b : Lifting.BlockMotive k Γ' Γ) (Δ : Scope) (qs : List Quality) (ls : List (Level k))
-      (ps : List Grade) (as : InstanceArgs k Γ (Δ.extend b.varying)),
-      ρ.block D = some b ∧ A = .inst D qs ls ps as := by
-  generalize hn : Nest.direct D = n at h
+    (h : Term.Lifts sig v ρ (.direct E) u A A' m) :
+    ∃ (b : Lifting.BlockMotive k Γ' Γ) (Δ : Scope) (D : Name) (qs : List Quality)
+      (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ (Δ.extend b.varying)),
+      ρ.block E = some b ∧ A = .inst D qs ls ps as := by
+  generalize hn : Nest.direct E = n at h
   cases h with
   | var => cases hn
   | block hD =>
     cases hn
-    exact ⟨_, _, _, _, _, _, hD, rfl⟩
-  | inst _ _ hn' => exact absurd hn.symm (hn' D)
+    exact ⟨_, _, _, _, _, _, _, hD, rfl⟩
+  | inst _ _ hn' => exact absurd hn.symm (hn' E)
 
 /-- The declared result of a destructor of a codata type, recursive to this type, is an instance of
 it at arguments of its scope, whose arguments that vary the lifting of the type reads. -/
@@ -875,7 +860,7 @@ theorem TypeDeclaration.Lifts.result_direct {decl : TypeDeclaration} {D : Name}
     hb'.pos (hsig.destructors_nodup hT) (hd.substLevels (Level.lifted S.length)) hd'
   rw [Term.blockNest_substLevels, hB] at hL₀
   obtain ⟨-, qs', ls', ps', Δ₀, bs₀, rfl⟩ := Term.blockNest_direct_inv B hB
-  obtain ⟨b, Δ, _, _, _, as, hbD, hA⟩ := hL₀.direct_scope
+  obtain ⟨b, Δ, _, _, _, _, as, hbD, hA⟩ := hL₀.direct_scope
   injection hA with _ hΔ
   rw [Lifting.liftN_block] at hbD
   have hv := hbl D
@@ -938,7 +923,8 @@ theorem TypeDeclaration.Lifts.observation {decl : TypeDeclaration} {D : Name}
   obtain ⟨m, hps, _, _, _, _, hL₁, -, hIs, hΘ, h₁, -, h₂, h₃, h₄⟩ :=
     hL.result hsig hT hρ hI has bs t hd hd' o'
   rw [hP] at hL₁
-  exact ⟨m, hps, hΘ, (hL₁.instantiate rfl (hIs.liftN ps₁.length)).congr h₁ h₂ h₃ h₄⟩
+  exact ⟨m, hps, hΘ, ((hL₁.instantiate (Term.nest_plain (fun _ _ => rfl) _).symm
+    (hIs.liftN ps₁.length) .none).congr h₁ h₂ h₃ h₄)⟩
 
 /-- The result of a recursive destructor of a lifting at an instance is the lifting itself, at the
 arguments that vary of the result of the destructor that it lifts and at the observation of the
@@ -993,7 +979,7 @@ theorem TypeDeclaration.Lifts.observation_direct {decl : TypeDeclaration} {D : N
   refine ⟨m, hps, hΘ, fun {Δ qs' ls' ps'} bsB hbsB => ?_⟩
   rw [hB] at hL₁
   rw [← hA₀']
-  obtain ⟨b, Δ₀, qs₀, ls₀, ps₀, as₀, hbD, rfl⟩ := hL₁.direct_scope
+  obtain ⟨b, Δ₀, _, qs₀, ls₀, ps₀, as₀, hbD, rfl⟩ := hL₁.direct_scope
   obtain ⟨rfl, -⟩ := hL₁.direct_inv hbD rfl
   rw [Lifting.liftN_block, hbl] at hbD
   simp only [TypeDeclaration.liftingScope, ↓reduceIte, Option.map_some, Option.some.injEq] at hbD
@@ -1057,7 +1043,7 @@ theorem TypeDeclaration.Lifts.blockNest_direct {decl : TypeDeclaration} {D : Nam
   obtain ⟨_, hps, ρ₁, _, -, -, -, -, hL₀, hbl⟩ :=
     (hb I).pos (hsig.destructors_nodup hT) (hd.substLevels (Level.lifted S.length)) hd'
   rw [Term.blockNest_substLevels, hB] at hL₀
-  obtain ⟨b, _, _, _, _, _, hbD, hA⟩ := hL₀.direct_scope
+  obtain ⟨b, _, _, _, _, _, _, hbD, hA⟩ := hL₀.direct_scope
   obtain ⟨hB', -⟩ := hL₀.direct_inv hbD hA
   rw [Lifting.liftN_block, hbl] at hbD
   simp only [TypeDeclaration.liftingScope, ↓reduceIte, Option.map_some, Option.some.injEq] at hbD

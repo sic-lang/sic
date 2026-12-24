@@ -153,12 +153,13 @@ theorem Telescope.nestedShapes_types (names : List Name) {k' : Nat} (ls : Fin k'
     Telescope.nestedShapes_types names ls Θ (Subst.lift θ) l hA hn
 
 theorem Shape.Motive.nested_eq_some {m : Option Shape.Motive} {σ : Shape} :
-    Shape.Motive.nested m = some σ ↔ ∃ π χ', m = some ⟨.lifting σ, π, χ'⟩ := by
+    Shape.Motive.nested m = some σ ↔
+      ∃ top π χ', m = some ⟨.lifting top σ, π, χ'⟩ := by
   constructor
   · intro h
     match m, h with
-    | some ⟨.lifting _, π, χ'⟩, rfl => exact ⟨π, χ', rfl⟩
-  · rintro ⟨π, χ', rfl⟩
+    | some ⟨.lifting top _, π, χ'⟩, rfl => exact ⟨top, π, χ', rfl⟩
+  · rintro ⟨top, π, χ', rfl⟩
     rfl
 
 theorem Constructor.nestedShapes_shape {j g k' : Nat} {Δ : Scope} {sig : Signature}
@@ -168,8 +169,8 @@ theorem Constructor.nestedShapes_shape {j g k' : Nat} {Δ : Scope} {sig : Signat
     {n : Nest Name} (hA : ((con.fieldsAt I ls as).typesAt ts).get l = some A)
     (hn : ((con.fields I).nest names)[l]? = some n) (σ : Shape) :
     (con.nestedShapes sig v .oneOne Grade.run names qs ps χ I)[l]? = some (some σ) ↔
-      ∃ π χ', A.shape v (sig.shapes v .oneOne Grade.run) (sig.blockShapes names qs ps χ)
-        Nesting.plain n = some ⟨.lifting σ, π, χ'⟩ := by
+      ∃ top π χ', A.shape v (sig.shapes v .oneOne Grade.run) (sig.blockShapes names qs ps χ)
+        Nesting.plain n = some ⟨.lifting top σ, π, χ'⟩ := by
   rw [Constructor.nestedShapes, Telescope.nestedShapes_typesAt names ls (con.fields I)
     as.toSubst ts l hA hn, Option.some.injEq, Shape.Motive.nested_eq_some]
 
@@ -177,13 +178,13 @@ theorem Telescope.exists_shape_of_nestedShapes {v : Lifting.Variables} {lookup :
     {block : Name → Option Shape.Motive} {names : List Name} {σ : Shape} :
     {Γ : Scope} → {ps : List Parameter} → (Θ : Telescope k Γ ps) → (l : Nat) →
       (Θ.nestedShapes v lookup block names)[l]? = some (some σ) →
-        ∃ (Δ : Scope) (A : Term k Δ) (n : Nest Name) (π χ' : Grade),
-          A.shape v lookup block Nesting.plain n = some ⟨.lifting σ, π, χ'⟩
+        ∃ (Δ : Scope) (A : Term k Δ) (n : Nest Name) (top : Bool) (π χ' : Grade),
+          A.shape v lookup block Nesting.plain n = some ⟨.lifting top σ, π, χ'⟩
   | _, [], .nil, _, h => nomatch h
   | _, _ :: _, .cons _ _ A _, 0, h => by
     simp only [Telescope.nestedShapes, List.getElem?_cons_zero, Option.some.injEq] at h
     match hA : A.shape v lookup block Nesting.plain (A.blockNest names), h with
-    | some ⟨.lifting _, π, χ'⟩, rfl => exact ⟨_, A, _, π, χ', hA⟩
+    | some ⟨.lifting top _, π, χ'⟩, rfl => exact ⟨_, A, _, top, π, χ', hA⟩
   | _, _ :: _, .cons _ _ _ Θ, l + 1, h => Telescope.exists_shape_of_nestedShapes Θ l h
 
 theorem Constructor.nestedShapes_fits {j g k' : Nat} {Δ : Scope} {sig : Signature}
@@ -191,7 +192,7 @@ theorem Constructor.nestedShapes_fits {j g k' : Nat} {Δ : Scope} {sig : Signatu
     {con : Constructor j g k' Δ} {I : Instance j g} {l : Nat} {σ : Shape}
     (h : (con.nestedShapes sig v .oneOne Grade.run names qs ps χ I)[l]? = some (some σ)) :
     σ.Fits v.recursion.run := by
-  obtain ⟨_, _, _, _, _, hA⟩ := Telescope.exists_shape_of_nestedShapes _ l h
+  obtain ⟨_, _, _, _, _, _, hA⟩ := Telescope.exists_shape_of_nestedShapes _ l h
   exact Shape.fits_of_shapes hA
 
 theorem Constructor.nestedShapes_uniform {j g k' : Nat} {Δ : Scope} {sig : Signature}
@@ -199,7 +200,7 @@ theorem Constructor.nestedShapes_uniform {j g k' : Nat} {Δ : Scope} {sig : Sign
     {χ : Grade} {con : Constructor j g k' Δ} {I : Instance j g} {l : Nat} {σ : Shape}
     (h : (con.nestedShapes sig v md Grade.run names qs ps χ I)[l]? = some (some σ)) :
     σ.Uniform v.requirement.run χ.run := by
-  obtain ⟨_, _, _, _, _, hA⟩ := Telescope.exists_shape_of_nestedShapes _ l h
+  obtain ⟨_, _, _, _, _, _, hA⟩ := Telescope.exists_shape_of_nestedShapes _ l h
   exact Shape.uniform_of_shapes hA
 
 /-! ## Shapes of the Block
@@ -207,16 +208,16 @@ theorem Constructor.nestedShapes_uniform {j g k' : Nat} {Δ : Scope} {sig : Sign
 The shapes that the erasure gives the types of the block are those that the lifting of the block of
 a recursor asks. -/
 
-/-- The types of the block of a recursor have the shape of the recursor, and none the shape `self`
-of a lifting. -/
-theorem Signature.blockShapes_ne_self {sig : Signature} {names : List Name} {qs : List Quality}
+/-- The types of the block of a recursor have the shape of the recursor, which holds no position
+`self` of a lifting around it. -/
+theorem Signature.blockShapes_isOpen {sig : Signature} {names : List Name} {qs : List Quality}
     {ps : List Grade} {χ : Grade} :
-    ∀ D m, sig.blockShapes names qs ps χ D = some m → Shape.Motive.next m ≠ .self := by
+    ∀ D m, sig.blockShapes names qs ps χ D = some m → (Shape.Motive.next m).isOpen = false := by
   intro D m h
   simp only [Signature.blockShapes] at h
   split at h
   · cases h
-    nofun
+    rfl
   · cases h
 
 theorem Signature.blockShapes_of_block {sig : Signature} {Γ Δ : Scope}
@@ -343,13 +344,13 @@ theorem Term.nested_shape_direct {sig : Signature} {md : Mode} {ax : Grade → M
 theorem Term.shape_inst_lifting {lookup : Shape.Lookup} {block : Name → Option Shape.Motive}
     {Γ : Scope} {ms : List (Nest Name)} {m : Shape.Motive} :
     (A : Term k Γ) → A.shape v lookup block Nesting.plain (.inst ms) = some m →
-      ∃ σ, m.next = .lifting σ
+      ∃ top σ, m.next = .lifting top σ
   | .var _ _, h => by simp [Term.shape, Nesting.plain, Nest.motive] at h
   | .inst _ _ _ _ _, h => by
     simp only [Term.shape] at h
     split at h
     · obtain ⟨σ, -, rfl⟩ := Option.map_eq_some_iff.1 h
-      exact ⟨σ.1, rfl⟩
+      exact ⟨_, σ.1, rfl⟩
     · cases h
   | .sort _, h | .const _ _ _ _, h | .ctor _ _ _ _ _ _ _, h | .recursor _ _ _ _ _ _ _ _ _ _ _ _, h
   | .obs _ _ _ _ _ _ _ _, h | .corec _ _ _ _ _ _ _ _ _, h => by simp [Term.shape] at h
@@ -385,7 +386,7 @@ theorem Constructor.ResultTypes.factor_nested {sig : Signature} {md : Mode}
   obtain ⟨n, A, hn, hp, hA⟩ := Constructor.exists_nest_of_nestPositions ls as hl
   rw [Constructor.nestedShapes, Telescope.nestedShapes_types names ls (con.fields I) as.toSubst l
     hA hn, Option.some.injEq] at hσ
-  obtain ⟨π, χ', hm⟩ := Shape.Motive.nested_eq_some.1 hσ
+  obtain ⟨_, π, χ', hm⟩ := Shape.Motive.nested_eq_some.1 hσ
   cases n with
   | plain => cases hp
   | direct D => rw [Term.nested_shape_direct D A] at hσ; cases hσ
@@ -418,7 +419,7 @@ theorem Constructor.ResultTypes.nestedShapes_isSome {sig : Signature} {md : Mode
   obtain ⟨-, hi⟩ := h.factor_shape (md := md) (ax := ax) hsig hord (Lifting.ofMotives_shapes _)
     (Signature.blockShapes_of_block_liftN _) 0 i l _ A (by rw [Nat.zero_add]; exact hl) hn hA
   obtain ⟨m', hm', -⟩ := hi ms rfl
-  obtain ⟨σ, hσ⟩ := Term.shape_inst_lifting A hm'
+  obtain ⟨_, σ, hσ⟩ := Term.shape_inst_lifting A hm'
   refine ⟨σ, ?_⟩
   rw [Constructor.nestedShapes, Telescope.nestedShapes_types names ls (con.fields I) as.toSubst l
     hA hn, hm']

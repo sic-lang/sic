@@ -85,7 +85,7 @@ theorem NestPos.res_corec (hd : sig.Distinct) (hpre : sig.HasPrelude)
     {A A' t w : Term 0 []} (h : NestPos sig ι E use ν ν' A A')
     (hA : Term.Placed sig ι .direct (fun D A => ∃ A', E' D A A') ν A)
     (hw : Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss gs (ν.map .corec) A' t w) :
-    Res sig ι True .direct (.corec sig ι E names r qs ls ps κ Ss gs) ν A t w := by
+    Res sig ι True false .direct (.corec sig ι E names r qs ls ps κ Ss gs) ν A t w := by
   refine h.resumed hd hpre hU hE (E₁ := fun D A => ∃ A', E' D A A')
     (g := fun D => .direct (.corec D)) (S := fun _ => Term.LevelEquiv) (A' := A')
     ⟨nofun, fun _ _ _ _ _ h₁ h₂ h => (h₁.symm.trans h).trans h₂, ResumeAction.corec_closed hE,

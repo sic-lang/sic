@@ -27,7 +27,7 @@ of the lifting that holds the result, resumed, new values.
 RFC: `\mathsf{own}_\Upsilon` -/
 def Shape.Next.ownership (χ : Multiplicity) : Shape.Next → Multiplicity
   | .recursor _ => χ
-  | .lifting _ => .one
+  | .lifting _ _ => .one
   | .self => .one
 
 /-- `scale_ς(Υ)`: the ownership by which the observation built for a destructor whose result has the
@@ -37,7 +37,7 @@ the position of the lifting that holds the result holds it as the branch evaluat
 RFC: `\mathsf{scale}_\Upsilon` -/
 def Shape.Next.scale (ς : Multiplicity) : Shape.Next → Multiplicity
   | .recursor _ => .one
-  | .lifting _ => ς
+  | .lifting _ _ => ς
   | .self => .one
 
 mutual
@@ -56,7 +56,7 @@ need to state.
 RFC: `\mathsf{uniform}_\Upsilon` -/
 def Shape.Next.Uniform (ς χ : Multiplicity) : Shape.Next → Prop
   | .recursor _ => True
-  | .lifting σ => σ.Uniform ς χ
+  | .lifting _ σ => σ.Uniform ς χ
   | .self => True
 
 end
@@ -92,7 +92,7 @@ the next lifting when its shape does.
 RFC: `\mathsf{meets}_\Upsilon` -/
 def Shape.Next.Meets (o ς : Multiplicity) : Shape.Next → Prop
   | .recursor _ => True
-  | .lifting σ => σ.Meets o ς
+  | .lifting _ σ => σ.Meets o ς
   | .self => True
 
 end
@@ -118,7 +118,7 @@ the next lifting when its shape does.
 RFC: `\mathsf{keeps}_\Upsilon` -/
 def Shape.Next.Keeps (o ς : Multiplicity) : Shape.Next → Prop
   | .recursor _ => True
-  | .lifting σ => σ.Keeps o ς
+  | .lifting _ σ => σ.Keeps o ς
   | .self => True
 
 end
@@ -162,7 +162,7 @@ result, whose paths the enclosing shape lists, and those of the next lifting.
 RFC: `\mathsf{prefixes}_\Upsilon` -/
 def Shape.Next.prefixes (ς π : Multiplicity) : Shape.Next → List Multiplicity
   | .recursor _ => []
-  | .lifting σ => σ.prefixes ς π
+  | .lifting _ σ => σ.prefixes ς π
   | .self => []
 
 end
@@ -255,7 +255,7 @@ theorem Shape.Next.keeps_of_prefixes {ς R o ϱ π : Multiplicity} (hR : R ≠ .
     (next : Shape.Next) → (a : Multiplicity) → next.Meets (o * R) ς →
       (∀ y ∈ next.prefixes ς a, R ≤ ϱ * y * π) → next.Keeps (o * R) ς
   | .recursor _, _, _, _ => trivial
-  | .lifting σ, a, hm, hy => Shape.keeps_of_prefixes hR σ a hm hy
+  | .lifting _ σ, a, hm, hy => Shape.keeps_of_prefixes hR σ a hm hy
   | .self, _, _, _ => trivial
 
 end

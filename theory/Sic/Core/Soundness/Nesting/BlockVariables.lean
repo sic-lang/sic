@@ -33,23 +33,6 @@ section
 
 variable {k : Nat}
 
-theorem Telescope.subst_snocNames_weakenBy {Γ Δ : Scope} {e : Scope.Entry} {ps : List Parameter}
-    (θ : Subst k Γ Δ) (f : Name → Term k (Γ.extend e.params.length)) (names : List Name)
-    (Θ : Telescope k Δ ps) :
-    (Θ.rename (Ren.weakenBy e names.length)).subst (Subst.snocNames θ f names) = Θ.subst θ :=
-  Telescope.subst_rename_of (fun y => Subst.snocNames_weakenBy θ f names y) Θ
-
-theorem Context.blockVariables_substLevels {k' : Nat} {Γ : Scope} {ps : List Parameter}
-    (ls' : Fin k → Level k') (ctx : Context k Γ) (Θ : Telescope k Γ ps) (κ : Universe k) :
-    (n : Nat) → (ctx.blockVariables Θ κ n).substLevels ls' =
-      (ctx.substLevels ls').blockVariables (Θ.substLevels ls') (κ.substLevels ls') n
-  | 0 => rfl
-  | n + 1 => by
-    show Context.secondOrder ((ctx.blockVariables Θ κ n).substLevels ls')
-      ((Θ.rename (Ren.weakenBy _ n)).substLevels ls') ((Term.sort κ).substLevels ls') _ = _
-    rw [Context.blockVariables_substLevels ls' ctx Θ κ n, Telescope.substLevels_rename]
-    rfl
-
 theorem WfCtx.of_blockVariables {sig : Signature} {Γ : Scope} {ps : List Parameter}
     {ctx : Context k Γ} {Θ : Telescope k Γ ps} {κ : Universe k} :
     (n : Nat) → WfCtx sig (ctx.blockVariables Θ κ n) → WfCtx sig ctx

@@ -3,6 +3,7 @@ module
 public import Sic.Core.Meaning.Levels.Substitution
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Substitution
+import Sic.Core.Meaning.Levels.Positions
 import Sic.Core.Syntax.Signature
 
 /-!
@@ -255,25 +256,9 @@ structure Lifting.LevelEquiv {k : Nat} {Γ' Γ : Scope} (ρ₁ ρ₂ : Lifting k
 theorem Lifting.Result.LevelEquiv.refl {k : Nat} (m : Lifting.Result k) : m.LevelEquiv m :=
   ⟨Level.equivalence.refl _, rfl, rfl⟩
 
-theorem Lifting.BlockMotive.LevelEquiv.refl {k : Nat} {Γ' Γ : Scope} :
-    (b : Lifting.BlockMotive k Γ' Γ) → b.LevelEquiv b
-  | ⟨_, Θ, T, C, l, _, _⟩ => .mk (Telescope.LevelEquiv.refl Θ) (Term.LevelEquiv.refl T)
-    (Term.LevelEquiv.refl C) (Level.equivalence.refl l)
-
 namespace Lifting.LevelEquiv
 
 variable {k : Nat} {Γ' Γ : Scope} {ρ₁ ρ₂ : Lifting k Γ' Γ}
-
-theorem refl (ρ : Lifting k Γ' Γ) : Lifting.LevelEquiv ρ ρ where
-  ren := rfl
-  motive x := by
-    cases ρ.motive x with
-    | none => exact .inl ⟨rfl, rfl⟩
-    | some p => exact .inr ⟨p.1, p.2, p.2, rfl, rfl, Lifting.Result.LevelEquiv.refl _⟩
-  block D := by
-    cases ρ.block D with
-    | none => exact .inl ⟨rfl, rfl⟩
-    | some b => exact .inr ⟨b, b, rfl, rfl, Lifting.BlockMotive.LevelEquiv.refl b⟩
 
 theorem lift {e : Scope.Entry} (h : Lifting.LevelEquiv ρ₁ ρ₂) :
     Lifting.LevelEquiv (ρ₁.lift (e := e)) ρ₂.lift where
@@ -397,19 +382,19 @@ theorem Term.Lifts.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Variables
           m₁.LevelEquiv m₂
   | _, _, _, _, _, _, _, _, _, _, _, .var (x := x) hx _, _, hρ₁, _, _ =>
     nomatch (hρ₁ x).symm.trans hx
-  | _, _, _, _, _, _, _, _, _, _, _, .block (D := D) hD, hρ, _, he, hA => by
+  | _, _, _, _, _, _, _, _, _, _, _, .block (E := E) hE, hρ, _, he, hA => by
     cases hA with
     | inst _ _ _ _ hase =>
-      rcases hρ.block D with ⟨h₁, _⟩ | ⟨b₁, b₂, h₁, h₂, hb⟩
-      · exact nomatch h₁.symm.trans hD
-      · cases Option.some.inj (h₁.symm.trans hD)
+      rcases hρ.block E with ⟨h₁, _⟩ | ⟨b₁, b₂, h₁, h₂, hb⟩
+      · exact nomatch h₁.symm.trans hE
+      · cases Option.some.inj (h₁.symm.trans hE)
         cases hb with
         | @mk n _ Θ₂ _ T₂ _ C₂ _ l₂ π χ _ _ hC hl =>
           exact ⟨_, _, .block (b := ⟨n, Θ₂, T₂, C₂, l₂, π, χ⟩) h₂,
             hC.motiveAt (hρ.args_rename (hase.split _).2) he, ⟨hl, rfl, rfl⟩⟩
   | _, _, _, _, _, _, _, _, _, _, _,
-      .inst (decl := decl) (ps := ps) (ms := ms₁) h hD hn hI hνs hasu has _ hvn hS hL hπ, hρ, hρ₁,
-      he, hA => by
+      .inst (decl := decl) (ps := ps) (ms := ms₁) h hD hn hI hνs hasu has _ hvn hS hq hL hπ, hρ,
+      hρ₁, he, hA => by
     cases hA with
     | inst _ _ _ hls hase =>
       obtain ⟨ms₂, as₂', has₂, hms, has'⟩ := InstanceArgs.Lifts.levelEquiv has hρ hρ₁
@@ -420,7 +405,7 @@ theorem Term.Lifts.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Variables
       rw [hg] at hπ
       rw [hg]
       exact ⟨_, _, .inst h hD hn hI₂ hνs rfl has₂
-          (fun x hx => absurd hx (by simp [hρ.motive_eq_none hρ₁ x])) hvn hS hL
+          (fun x hx => absurd hx (by simp [hρ.motive_eq_none hρ₁ x])) hvn hS hq hL
           (hπ.inst_congr _ _ _ fun _ => rfl),
         .inst _ _ _ (hls.append hms.levels)
           (has'.withVarying ((hρ.args_rename (hase.split _).2).snocVarying he)),
@@ -478,39 +463,112 @@ theorem TypeDeclaration.AsMany.sort_levelEquiv {decl : TypeDeclaration} {k : Nat
   subst hp
   exact ⟨rfl, Level.subst_equiv (hls.getFin hI₁.levels hI₂.levels) _⟩
 
-/-- The positions of an empty state at sorts of the same quality and of equivalent levels, at
-instances equal up to their levels, are equal up to their levels. -/
-theorem Term.emptyPosition_levelEquiv {k : Nat} {Γ : Scope} {κ₁ κ₂ : Universe k}
-    (hq : κ₁.quality = κ₂.quality) (hl : κ₁.level ≈ κ₂.level) (r χ : Grade) {T₁ T₂ : Term k Γ}
-    (hT : Term.LevelEquiv T₁ T₂) :
-    Term.LevelEquiv (Term.emptyPosition κ₁ r χ T₁) (Term.emptyPosition κ₂ r χ T₂) := by
-  obtain ⟨s, l₁⟩ := κ₁
-  obtain ⟨_, l₂⟩ := κ₂
-  cases hq
-  exact .ctor _ _ _ _ (.cons (fun _ => rfl) (.cons hl .nil)) (.snoc (.snoc .nil (.refl _)) hT)
-    (.refl _)
+/-! ## Results of the Types of a Block
+
+The results of the branches of the corecursor of a lifting are equal up to their levels when those
+of the block and the lifting are. -/
+
+/-- Two results of the types of a block equal up to their levels: over as many parameters that
+vary. -/
+def BlockResults.LevelEquiv {k : Nat} {Γ : Scope} (ℱ₁ ℱ₂ : BlockResults k Γ) : Prop :=
+  ∀ E, ∃ (n : Nat) (r₁ r₂ : Term k
+    ((Γ.extend (List.replicate n (⟨.zero, .zero⟩ : Parameter)).length).extend 1)),
+      ℱ₁ E = ⟨n, r₁⟩ ∧ ℱ₂ E = ⟨n, r₂⟩ ∧ Term.LevelEquiv r₁ r₂
+
+namespace BlockResults.LevelEquiv
+
+variable {k : Nat} {Γ : Scope} {ℱ₁ ℱ₂ : BlockResults k Γ}
+
+theorem ofBlock {n : Nat} {φ₁ φ₂ : Name → Term k
+      ((Γ.extend (List.replicate n (⟨.zero, .zero⟩ : Parameter)).length).extend 1)}
+    (h : ∀ E, Term.LevelEquiv (φ₁ E) (φ₂ E)) :
+    BlockResults.LevelEquiv (.ofBlock φ₁) (.ofBlock φ₂) :=
+  fun E => ⟨n, _, _, rfl, rfl, h E⟩
+
+theorem weakenN (h : BlockResults.LevelEquiv ℱ₁ ℱ₂) (m : Nat) :
+    BlockResults.LevelEquiv (ℱ₁.weakenN m) (ℱ₂.weakenN m) := fun E => by
+  obtain ⟨n, r₁, r₂, h₁, h₂, hr⟩ := h E
+  unfold BlockResults.weakenN
+  rw [h₁, h₂]
+  exact ⟨n, _, _, rfl, rfl, hr.rename _⟩
+
+theorem set (h : BlockResults.LevelEquiv ℱ₁ ℱ₂) (N : Name) {n : Nat}
+    {e₁ e₂ : Term k ((Γ.extend (List.replicate n (⟨.zero, .zero⟩ : Parameter)).length).extend 1)}
+    (he : Term.LevelEquiv e₁ e₂) :
+    BlockResults.LevelEquiv (ℱ₁.set N n e₁) (ℱ₂.set N n e₂) := fun E => by
+  unfold BlockResults.set
+  split
+  · exact ⟨n, _, _, rfl, rfl, he⟩
+  · exact h E
+
+theorem inBranches (h : BlockResults.LevelEquiv ℱ₁ ℱ₂) (decl : TypeDeclaration) (N : Name)
+    {κ₁ κ₂ : Universe k} (hq : κ₁.quality = κ₂.quality) (hl : κ₁.level ≈ κ₂.level) (r : Grade)
+    {T₁ T₂ : Term k (((Γ.extend (decl.varyingParams.length + 1)).extend
+      decl.varyingParams.length).extend 1)} (hT : Term.LevelEquiv T₁ T₂) :
+    BlockResults.LevelEquiv (ℱ₁.inBranches decl N κ₁ r T₁) (ℱ₂.inBranches decl N κ₂ r T₂) :=
+  (h.weakenN _).set N (Term.position_levelEquiv hq hl r _ .nil .nil .nil hT)
+
+end BlockResults.LevelEquiv
+
+/-- The parameters that vary of a declaration at two instances equal up to their levels. -/
+theorem TypeDeclaration.AsMany.varyingTelescope_levelEquiv {decl : TypeDeclaration} {k : Nat}
+    {qs : List Quality} {ls₁ ls₂ : List (Level k)} {ps : List Grade} (hI₁ : decl.AsMany qs ls₁ ps)
+    (hI₂ : decl.AsMany qs ls₂ ps) (hls : Level.ListEquiv ls₁ ls₂) {Γ : Scope}
+    {as₁ as₂ : InstanceArgs k Γ decl.scope} (has : InstanceArgs.LevelEquiv as₁ as₂) :
+    Telescope.LevelEquiv (hI₁.varyingTelescope as₁) (hI₂.varyingTelescope as₂) :=
+  (Telescope.substLevels_levelEquiv (hls.getFin hI₁.levels hI₂.levels) _).subst
+    (has.split decl.varying).1.toSubst
+
+theorem Lifting.LevelEquiv.set {k : Nat} {Γ' Γ : Scope} {ρ₁ ρ₂ : Lifting k Γ' Γ}
+    (h : Lifting.LevelEquiv ρ₁ ρ₂) (N : Name) {b₁ b₂ : Lifting.BlockMotive k Γ' Γ}
+    (hb : b₁.LevelEquiv b₂) : Lifting.LevelEquiv (ρ₁.set N b₁) (ρ₂.set N b₂) where
+  ren := h.ren
+  motive := h.motive
+  block := fun D => by
+    unfold Lifting.set
+    dsimp only
+    split
+    · exact .inr ⟨_, _, rfl, rfl, hb⟩
+    · exact h.block D
+
+/-- The liftings of the branches of the corecursors of a lifting at two instances equal up to their
+levels. -/
+theorem Lifting.LevelEquiv.inBranches {k : Nat} {Γ : Scope} {ρ₁ ρ₂ : Lifting k Γ Γ}
+    (h : Lifting.LevelEquiv ρ₁ ρ₂) {decl : TypeDeclaration} {qs : List Quality}
+    {ls₁ ls₂ : List (Level k)} {ps : List Grade} (hI₁ : decl.AsMany qs ls₁ ps)
+    (hI₂ : decl.AsMany qs ls₂ ps) (hls : Level.ListEquiv ls₁ ls₂) (D N : Name) {κ₁ κ₂ : Universe k}
+    (hq : κ₁.quality = κ₂.quality) (hl : κ₁.level ≈ κ₂.level) (r : Grade)
+    {as₁ as₂ : InstanceArgs k Γ decl.scope} (has : InstanceArgs.LevelEquiv as₁ as₂)
+    {T₁ T₂ : Term k (((Γ.extend (decl.varyingParams.length + 1)).extend
+      decl.varyingParams.length).extend 1)} (hT : Term.LevelEquiv T₁ T₂) :
+    Lifting.LevelEquiv (ρ₁.inBranches hI₁ D N κ₁ r as₁ T₁) (ρ₂.inBranches hI₂ D N κ₂ r as₂ T₂) :=
+  have hb : InstanceArgs.LevelEquiv (as₁.liftingBound decl) (as₂.liftingBound decl) :=
+    (has.boundVarying _).rename _
+  (h.liftN _).set N (.mk (hI₁.varyingTelescope_levelEquiv hI₂ hls hb)
+    (.inst _ _ _ hls (hb.boundVarying _)) (Term.positions_levelEquiv hq hl r _ .nil .nil hT) hl)
 
 theorem Term.NestedResult.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Variables}
-    (hsig : sig.Distinct) {nv : Nat} :
-    {Γ : Scope} → {ρ₁ ρ₂ : Lifting k Γ Γ} →
-      {φ₁ φ₂ : Name → Term k
-        ((Γ.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend 1)} →
+    (hsig : sig.Distinct) :
+    {Γ : Scope} → {ρ₁ ρ₂ : Lifting k Γ Γ} → {ℱ₁ ℱ₂ : BlockResults k Γ} →
       {n : Nest Name} → {A₁ A₂ t₁ t₂ e₁ : Term k Γ} →
-      Term.NestedResult sig v ρ₁ φ₁ n A₁ t₁ e₁ → Lifting.LevelEquiv ρ₁ ρ₂ →
-      (∀ {a} (x : Var Γ a), ρ₁.motive x = none) → (∀ E, Term.LevelEquiv (φ₁ E) (φ₂ E)) →
+      Term.NestedResult sig v ρ₁ ℱ₁ n A₁ t₁ e₁ → Lifting.LevelEquiv ρ₁ ρ₂ →
+      (∀ {a} (x : Var Γ a), ρ₁.motive x = none) → BlockResults.LevelEquiv ℱ₁ ℱ₂ →
       Term.LevelEquiv A₁ A₂ → Term.LevelEquiv t₁ t₂ →
-        ∃ e₂, Term.NestedResult sig v ρ₂ φ₂ n A₂ t₂ e₂ ∧ Term.LevelEquiv e₁ e₂
-  | _, _, _, _, _, _, _, _, _, _, _, .block (D := D) hD, hρ, _, hφ, hA, ht => by
+        ∃ e₂, Term.NestedResult sig v ρ₂ ℱ₂ n A₂ t₂ e₂ ∧ Term.LevelEquiv e₁ e₂
+  | _, _, _, ℱ₁, _, _, _, _, _, _, _, .block (E := E) (as := as) hE, hρ, _, hℱ, hA, ht => by
     cases hA with
-    | inst _ _ _ _ hase =>
-      rcases hρ.block D with ⟨h₁, _⟩ | ⟨b₁, b₂, h₁, h₂, hb⟩
-      · exact nomatch h₁.symm.trans hD
-      · exact ⟨_, .block h₂, (hφ D).motiveAt (hase.split _).2 ht⟩
-  | Γ, _, ρ₂, _, φ₂, n, _, _, t₁, t₂, _,
+    | @inst _ _ _ _ _ _ _ _ as₂ _ hase =>
+      rcases hρ.block E with ⟨h₁, _⟩ | ⟨b₁, b₂, h₁, h₂, hb⟩
+      · exact nomatch h₁.symm.trans hE
+      · obtain ⟨n, r₁, r₂, hr₁, hr₂, hr⟩ := hℱ E
+        generalize ℱ₁ E = x at hr₁ as as₂ hase
+        subst hr₁
+        exact ⟨_, .block_of h₂ hr₂, hr.motiveAt (hase.split _).2 ht⟩
+  | Γ, ρ₁, ρ₂, _, ℱ₂, n, _, _, t₁, t₂, _,
       .inst (decl := decl) (T := T) (D := D) (qs := qs) (ls := ls₁) (ms := ms₁) (ps := ps)
         (as := as₁) (S := S) (ns := ns) (body := body) (as' := as₁') (gs := gs₁) (νs := νs) h hn hI
-        hνs hasu has hvn hS hL hgl hgs hgt hgp,
-      hρ, hρ₁, hφ, hA, ht => by
+        hνs hasu has hvn hS hL hgl hgs hN hgt,
+      hρ, hρ₁, hℱ, hA, ht => by
     cases hA with
     | @inst _ _ _ _ _ ls₂ _ _ as₂ hls hase =>
       obtain ⟨ms₂, as₂', has₂, hms, has'⟩ := InstanceArgs.Lifts.levelEquiv has hρ hρ₁
@@ -528,39 +586,31 @@ theorem Term.NestedResult.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Va
           (Terms.LevelEquiv.refl _)
       have hκ := TypeDeclaration.AsMany.sort_levelEquiv (hI.lifted D ns body v has.length_eq)
         (hI₂.lifted D ns body v has₂.length_eq) hgr (hls.append hms.levels)
-      -- The branch `g` of a destructor at the levels `ls₂`: the result of its observation, or its
-      -- position.
+      let κ₂ := (hI₂.lifted D ns body v has₂.length_eq).sort
+      let T₂ := decl.liftedInstanceAt (Lifting.name D S) (qs ++ [v.quality])
+        (ls₂ ++ ms₂.map (·.level)) (v.grades ps ms₂)
+        (as₂'.rename (Ren.weakenN (decl.varyingParams.length + 1)))
+      have hT : Term.LevelEquiv (decl.liftedInstanceAt (Lifting.name D S) (qs ++ [v.quality])
+          (ls₁ ++ ms₁.map (·.level)) (v.grades ps ms₁)
+          (as₁'.rename (Ren.weakenN (decl.varyingParams.length + 1)))) T₂ := by
+        rw [hgr]
+        exact .inst _ _ _ (hls.append hms.levels) (InstanceArgs.LevelEquiv.withVarying
+          ((has'.rename _).rename _) (Args.LevelEquiv.refl _))
+      -- The branch `g` of a destructor at the levels `ls₂`: the result of its observation.
       let Branch : ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope}
           {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
           {ψ : ResultOwnership Grade ps₁.length}, (T.body hI.inst).Pos d p q ς Ξ Θ B ψ →
             Term k (((Γ.extend (decl.varyingParams.length + 1)).extend 0).extend ps₁.length) →
               Prop :=
         fun {d _ _ _ ps₁ _ _ B _} hd g =>
-          (B.blockNest decl.names ≠ .direct D →
-            Term.NestedResult sig v ((ρ₂.liftN (decl.varyingParams.length + 1)).liftN ps₁.length)
-              (fun E => ((φ₂ E).rename (Ren.liftN 1 (Ren.liftN _
-                (Ren.weakenN (decl.varyingParams.length + 1))))).rename
-                  (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₁.length))))
-              (B.nest (fun _ => none) (Nesting.liftN ps₁.length
-                (hd.nesting (Nesting.liftN decl.varying (Nesting.ofArgs νs)))))
-              ((B.substLevels hI₂.levelSubst).subst (Subst.liftN _
-                (hd.obsSubstOf D qs ls₂ ps (as₂.liftingBound decl) decl.liftingTop)))
-              (decl.liftingTop.observation D qs ls₂ ps (as₂.liftingBound decl) d ps₁) g) ∧
-          (B.blockNest decl.names = .direct D →
-            ∃ (Δ : Scope) (qs' : List Quality) (ls' : List (Level k)) (ps' : List Grade)
-              (bs : InstanceArgs k ((Γ.extend (decl.varyingParams.length + 1)).extend ps₁.length)
-                (Δ.extend decl.varying)),
-              (B.substLevels hI₂.levelSubst).subst (Subst.liftN _
-                  (hd.obsSubstOf D qs ls₂ ps (as₂.liftingBound decl) decl.liftingTop)) =
-                .inst D qs' ls' ps' bs ∧
-              g = Term.emptyPosition (hI₂.lifted D ns body v has₂.length_eq).sort v.recursion
-                Grade.linearLinear
-                (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls₂ ++ ms₂.map (·.level))
-                  (v.grades ps ms₂)
-                  (((as₂'.rename (Ren.weakenN (decl.varyingParams.length + 1))).rename
-                      (Ren.weakenN ps₁.length)).withVarying
-                    ((bs.varying decl.varying).snocVarying
-                      (decl.liftingTop.observation D qs ls₂ ps (as₂.liftingBound decl) d ps₁)))))
+          Term.NestedResult sig v
+            ((ρ₂.inBranches hI₂ D (Lifting.name D S) κ₂ v.recursion as₂ T₂).liftN ps₁.length)
+            ((ℱ₂.inBranches decl (Lifting.name D S) κ₂ v.recursion T₂).weakenN ps₁.length)
+            (B.nest (Nest.marks [D] fun _ => Lifting.name D S) (Nesting.liftN ps₁.length
+              (hd.nesting (Nesting.liftN decl.varying (Nesting.ofArgs νs)))))
+            ((B.substLevels hI₂.levelSubst).subst (Subst.liftN _
+              (hd.obsSubstOf D qs ls₂ ps (as₂.liftingBound decl) decl.liftingTop)))
+            (decl.liftingTop.observation D qs ls₂ ps (as₂.liftingBound decl) d ps₁) g
       obtain ⟨gs₂, hgse, hQ⟩ := DestructorBranches.LevelEquiv.exists_of_forall gs₁
         (fun i b => ∀ d, ns[i]? = some d → ∀ (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
           (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
@@ -579,25 +629,12 @@ theorem Term.NestedResult.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Va
                   (hd.obsSubstOf D qs ls₂ ps (as₂.liftingBound decl) decl.liftingTop))) :=
               (Term.substLevels_levelEquiv (hls.getFin hI.levels hI₂.levels) B).subst
                 (Subst.LevelEquiv.liftN _ (hd.obsSubst_levelEquiv ho hb.toSubst))
-            have branch : ∃ g₂, Term.LevelEquiv g g₂ ∧ Branch hd g₂ := by
-              by_cases hB : B.blockNest decl.names = .direct D
-              · obtain ⟨Δ₀, qs', ls', ps', bs₁, hR₁, rfl⟩ :=
-                  hgp i d p q ς ps₁ Ξ Θ B ψ g hnd hd hB hg
-                rw [hR₁] at hR
-                obtain ⟨ls₂', bs₂, hR₂, -, hbs⟩ := hR.inst_inv_left
-                refine ⟨_, Term.emptyPosition_levelEquiv hκ.1 hκ.2 _ _
-                  (.inst _ _ _ (hls.append hms.levels) (InstanceArgs.LevelEquiv.withVarying
-                    ((has'.rename _).rename _)
-                    (Args.LevelEquiv.snocVarying (hbs.split _).2 (ho d ps₁)))),
-                  fun h => absurd hB h, fun _ => ⟨Δ₀, qs', ls₂', ps', bs₂, hR₂, ?_⟩⟩
-                rw [hgr]
-                rfl
-              · obtain ⟨g₂, hres, hgg⟩ := Term.NestedResult.levelEquiv hsig
-                  (hgt i d p q ς ps₁ Ξ Θ B ψ g hnd hd hB hg) ((hρ.liftN _).liftN _)
-                  (Lifting.liftN_motive_eq_none (Lifting.liftN_motive_eq_none hρ₁ _) _)
-                  (fun E => ((hφ E).rename _).rename _) hR (ho d ps₁)
-                exact ⟨g₂, hgg, fun _ => hres, fun h => absurd h hB⟩
-            obtain ⟨g₂, hgg, hbr⟩ := branch
+            obtain ⟨g₂, hbr, hgg⟩ := Term.NestedResult.levelEquiv hsig
+              (hgt i d p q ς ps₁ Ξ Θ B ψ g hnd hd hg)
+              ((hρ.inBranches hI hI₂ hls D _ hκ.1 hκ.2 v.recursion hase hT).liftN _)
+              (Lifting.liftN_motive_eq_none (ρ := ρ₁.inBranches _ _ _ _ _ _ _)
+                (Lifting.liftN_motive_eq_none hρ₁ (decl.varyingParams.length + 1)) _)
+              ((hℱ.inBranches decl _ hκ.1 hκ.2 v.recursion hT).weakenN _) hR (ho d ps₁)
             refine ⟨g₂, hgg, fun d' hd' => ?_⟩
             cases hd'
             intro p' q' ς' ps₁' Ξ' Θ' B' ψ' hd₂
@@ -610,17 +647,14 @@ theorem Term.NestedResult.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Va
                       ⟨decl.varyingParams.length + 1, 0, ps₁'.length, g⟩ → Branch hd g)
               hd (fun g hg' => by cases hg'; exact hbr) hd₂)
       refine ⟨_, .inst h hn hI₂ hνs rfl has₂ hvn hS hL (hgse.length_eq.symm.trans hgl)
-          (fun i d hnd => ?_)
-          (fun i d p q ς ps₁ Ξ Θ B ψ g hnd hd hB hg =>
-            (hQ i _ hg d hnd p q ς ps₁ Ξ Θ B ψ hd g rfl).1 hB)
-          (fun i d p q ς ps₁ Ξ Θ B ψ g hnd hd hB hg =>
-            (hQ i _ hg d hnd p q ς ps₁ Ξ Θ B ψ hd g rfl).2 hB),
+          (fun i d hnd => ?_) hN fun i d p q ς ps₁ Ξ Θ B ψ g hnd hd hg => ?_,
         .corec _ _ _ _ (hls.append hms.levels)
           (has'.withVarying ((hase.split _).2.snocVarying ht)) .nil
           (States.LevelEquiv.refl _) hgse⟩
-      obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, g, hg⟩ := hgs i d hnd
-      obtain ⟨g₂, hg₂, -⟩ := hgse.get hg
-      exact ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, g₂, hg₂⟩
+      · obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, g, hg⟩ := hgs i d hnd
+        obtain ⟨g₂, hg₂, -⟩ := hgse.get hg
+        exact ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, g₂, hg₂⟩
+      · exact hQ i _ hg d hnd p q ς ps₁ Ξ Θ B ψ hd g rfl
 
 theorem Terms.ResultTerms.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Variables}
     (hsig : sig.Distinct) {Γ : Scope} {ρ₁ ρ₂ : Lifting k Γ Γ} {nv : Nat}
@@ -645,7 +679,8 @@ theorem Terms.ResultTerms.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Va
       obtain ⟨rs₂, hr, hrs⟩ := Terms.ResultTerms.levelEquiv hsig hρ hρ₁ hφ h hAs hts
       exact ⟨.cons _ rs₂, .recursive hr, .cons ((hφ D).motiveAt (hase.split _).2 ht) hrs⟩
   | _, _, _, _, _, _, _, _, .nested he h, .cons hA hAs, .cons ht hts => by
-    obtain ⟨e₂, he₂, hee⟩ := he.levelEquiv hsig hρ hρ₁ hφ hA ht
+    obtain ⟨e₂, he₂, hee⟩ := he.levelEquiv hsig hρ hρ₁ (.ofBlock hφ) hA ht
     obtain ⟨rs₂, hr, hrs⟩ := Terms.ResultTerms.levelEquiv hsig hρ hρ₁ hφ h hAs hts
     exact ⟨.cons e₂ rs₂, .nested he₂ hr, .cons hee hrs⟩
+
 end Sic.Core

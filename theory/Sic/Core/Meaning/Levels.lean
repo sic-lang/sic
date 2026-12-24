@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Meaning
+public import Sic.Core.Meaning.Levels.Positions
 public import Sic.Core.Meaning.Levels.Substitution
 public import Sic.Core.Nesting.Relation
 import Sic.Core.Meaning.Equality.Properties
@@ -150,59 +151,6 @@ theorem Universe.ListEquiv.tail {k : Nat} {κs₁ κs₂ : List (Universe k)} :
   | .nil => .nil
   | .cons _ _ hs => hs
 
-theorem Telescope.packLevel_equiv {k : Nat} : {κs₁ κs₂ : List (Universe k)} →
-    Universe.ListEquiv κs₁ κs₂ → {l₁ l₂ : Level k} → l₁ ≈ l₂ →
-      Telescope.packLevel κs₁ l₁ ≈ Telescope.packLevel κs₂ l₂
-  | _, _, .nil, _, _, h => h
-  | _, _, .cons _ h hs, _, _, hl => fun ρ => by
-    show Level.value ρ (.max _ (Telescope.packLevel _ _)) =
-      Level.value ρ (.max _ (Telescope.packLevel _ _))
-    simp only [Level.value]
-    rw [h ρ, Telescope.packLevel_equiv hs hl ρ]
-
-theorem Telescope.LevelEquiv.pack {k : Nat} : {Γ : Scope} → {ps : List Parameter} →
-    {Θ₁ Θ₂ : Telescope k Γ ps} → Telescope.LevelEquiv Θ₁ Θ₂ →
-    {κs₁ κs₂ : List (Universe k)} → Universe.ListEquiv κs₁ κs₂ → {l₁ l₂ : Level k} → l₁ ≈ l₂ →
-      Term.LevelEquiv (Θ₁.pack κs₁ l₁) (Θ₂.pack κs₂ l₂)
-  | _, [], _, _, .nil, _, _, _, _, _, hl =>
-    .inst _ _ _ (.cons hl .nil) .nil
-  | _, _ :: _, _, _, .cons _ _ hA hΘ, _, _, .nil, _, _, hl =>
-    .inst _ _ _ (.cons hl (.cons (Telescope.packLevel_equiv .nil hl) .nil))
-      (.snoc (.snoc .nil hA) (hΘ.pack .nil hl))
-  | _, _ :: _, _, _, .cons _ _ hA hΘ, _, _, .cons _ h hs, _, _, hl =>
-    .inst _ _ _ (.cons h (.cons (Telescope.packLevel_equiv hs hl) .nil))
-      (.snoc (.snoc .nil hA) (hΘ.pack hs hl))
-
-theorem Args.LevelEquiv.pack {k : Nat} {Γ : Scope} : {ps : List Parameter} →
-    {ts₁ ts₂ : Args k Γ ps} → Args.LevelEquiv ts₁ ts₂ → {Θ₁ Θ₂ : Telescope k Γ ps} →
-    Telescope.LevelEquiv Θ₁ Θ₂ → {κs₁ κs₂ : List (Universe k)} → Universe.ListEquiv κs₁ κs₂ →
-    {l₁ l₂ : Level k} → l₁ ≈ l₂ → Term.LevelEquiv (ts₁.pack Θ₁ κs₁ l₁) (ts₂.pack Θ₂ κs₂ l₂)
-  | [], _, _, .nil, _, _, .nil, _, _, _, _, _, hl => .ctor _ _ _ _ (.cons hl .nil) .nil .nil
-  | _ :: _, _, _, .cons ht hts, _, _, .cons _ _ hA hΘ, _, _, .nil, _, _, hl =>
-    .ctor _ _ _ _ (.cons hl (.cons (Telescope.packLevel_equiv .nil hl) .nil))
-      (.snoc (.snoc .nil hA) (hΘ.pack .nil hl))
-      (.cons ht (.cons (hts.pack (hΘ.subst₀ (Subst₀.LevelEquiv.single ht)) .nil hl) .nil))
-  | _ :: _, _, _, .cons ht hts, _, _, .cons _ _ hA hΘ, _, _, .cons _ h hs, _, _, hl =>
-    .ctor _ _ _ _ (.cons h (.cons (Telescope.packLevel_equiv hs hl) .nil))
-      (.snoc (.snoc .nil hA) (hΘ.pack hs hl))
-      (.cons ht (.cons (hts.pack (hΘ.subst₀ (Subst₀.LevelEquiv.single ht)) hs hl) .nil))
-
-/-- The positions of new states equal up to their levels, at sorts of the same quality and of
-equivalent levels, are equal up to their levels. -/
-theorem Term.position_levelEquiv {k : Nat} {Γ : Scope} {ps : List Parameter}
-    {κ₁ κ₂ : Universe k} (hq : κ₁.quality = κ₂.quality) (hl : κ₁.level ≈ κ₂.level) (r χ : Grade)
-    {S₁ S₂ : Telescope k Γ ps} (hS : Telescope.LevelEquiv S₁ S₂) {κs₁ κs₂ : List (Universe k)}
-    (hκs : Universe.ListEquiv κs₁ κs₂) {ts₁ ts₂ : Args k Γ ps} (hts : Args.LevelEquiv ts₁ ts₂)
-    {T₁ T₂ : Term k Γ} (hT : Term.LevelEquiv T₁ T₂) :
-    Term.LevelEquiv (Term.position κ₁ r χ S₁ κs₁ ts₁ T₁)
-      (Term.position κ₂ r χ S₂ κs₂ ts₂ T₂) := by
-  obtain ⟨s, l₁⟩ := κ₁
-  obtain ⟨_, l₂⟩ := κ₂
-  cases hq
-  have h0 := Telescope.packLevel_equiv hκs (Level.equivalence.refl .zero)
-  exact .ctor _ _ _ _ (.cons (Telescope.packLevel_equiv hκs h0) (.cons hl .nil))
-    (.snoc (.snoc .nil (hS.pack hκs h0)) hT) (.cons (hts.pack hS hκs h0) .nil)
-
 theorem Term.LevelEquiv.unpack {k : Nat} (r : Grade) : {Γ : Scope} → {ps : List Parameter} →
     {u₁ u₂ : Term k Γ} → Term.LevelEquiv u₁ u₂ → {Θ₁ Θ₂ : Telescope k Γ ps} →
     Telescope.LevelEquiv Θ₁ Θ₂ → {κs₁ κs₂ : List (Universe k)} → Universe.ListEquiv κs₁ κs₂ →
@@ -281,18 +229,6 @@ theorem Term.LevelEquiv.varyingTerms {k : Nat} {Γ : Scope} (n : Nat) {T₁ T₂
   cases hT
   case inst has => exact has.varyingTerms n .nil
   all_goals exact Terms.LevelEquiv.refl _
-
-theorem Term.positions_levelEquiv {k : Nat} {Γ : Scope} {ps : List Parameter}
-    {κ₁ κ₂ : Universe k} (hq : κ₁.quality = κ₂.quality) (hl : κ₁.level ≈ κ₂.level) (r χ : Grade)
-    {S₁ S₂ : Telescope k Γ ps} (hS : Telescope.LevelEquiv S₁ S₂) {κs₁ κs₂ : List (Universe k)}
-    (hκs : Universe.ListEquiv κs₁ κs₂) {T₁ T₂ : Term k Γ} (hT : Term.LevelEquiv T₁ T₂) :
-    Term.LevelEquiv (Term.positions κ₁ r χ S₁ κs₁ T₁) (Term.positions κ₂ r χ S₂ κs₂ T₂) := by
-  obtain ⟨s, l₁⟩ := κ₁
-  obtain ⟨_, l₂⟩ := κ₂
-  cases hq
-  have h0 := Telescope.packLevel_equiv hκs (Level.equivalence.refl .zero)
-  exact .inst _ _ _ (.cons (Telescope.packLevel_equiv hκs h0) (.cons hl .nil))
-    (.snoc (.snoc .nil (hS.pack hκs h0)) hT)
 
 /-- The type of the positions of a state at instances equal up to their levels. -/
 theorem Term.LevelEquiv.positionAt {k : Nat} {Γ : Scope} (names : List Name) (r χ : Grade)
@@ -1667,7 +1603,7 @@ theorem RunNestRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
     | direct hr =>
       rw [hr _ _ h]
       exact .direct
-  | .codata hD hI hA hadm hκ hn E hE hA₀ S hS hr hb hm hcl, h, hτ => by
+  | .codata hD hI hA hadm hκ hn E hE hA₀ S hS hr hb hm, h, hτ => by
     subst hA
     have hAA := hE.levelEquiv _ _ _ _ hA₀ h
     cases hτ with
@@ -1685,7 +1621,6 @@ theorem RunNestRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
             (Subst.LevelEquiv.refl _)
             (Nest.marks_rel₃ _ fun D _ _ hB => X.leaf_levelEquiv D hB) (Nesting.ofArgs_rel₃ hνs))
           hr hb hm
-          ((Level.closedValue_subst_equiv hls' _) ▸ hcl)
   | .codataProp hD hI hA hadm hκ hn, h, hτ => by
     subst hA
     cases hτ with
