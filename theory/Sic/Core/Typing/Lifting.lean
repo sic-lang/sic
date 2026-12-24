@@ -20,9 +20,9 @@ import Sic.Core.Typing.Signature
 # Typing of the Liftings
 
 This module proves the typing of the liftings of annex 13 of RFC 36, which annex 15 states: the
-lifting of a codata type without nested destructor, and without recursive destructor to another type
-of its block, of a well-formed signature is a well-formed type declaration in this signature, when
-each parameter at which the type is lifted is a type.
+lifting of a codata type without recursive destructor to another type of its block, and whose nested
+destructors hold it below plain codata types only, of a well-formed signature is a well-formed type
+declaration in this signature, when each parameter at which the type is lifted is a type.
 
 The parameters of the lifting form a context, since the lifting of the parameters of the type in
 them is typed, and its destructors, those of the type lifted at the parameter `y`, are destructors
