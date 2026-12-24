@@ -4,10 +4,10 @@ public import Sic.Core.Lifting.Extension
 public import Sic.Core.Lifting.Positivity
 public import Sic.Core.Typing.Lifting.Context
 import Sic.Core.Lifting.Functionality
+import Sic.Core.Lifting.MotivePositions
 import Sic.Core.Lifting.Strengthening
 import Sic.Core.Lifting.Substitution
 import Sic.Core.Positivity.Substitution
-import Sic.Core.Typing.Block
 import Sic.Core.Typing.Freshness
 import Sic.Core.Typing.Identity
 import Sic.Core.Typing.Lifting.Destructors
@@ -152,7 +152,7 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
     (hd : .typeDeclaration decl ∈ sig) {F : Name} {S : List Nat} {ns : List Name}
     {body : decl.LiftingBody S ns}
     (hl : decl.Lifts sig F S body)
-    (hF : decl.DirectCodata F)
+    (hF : decl.LiftableCodata sig F)
     (hS : ∀ ι, decl.constraint ι → (decl.params ι).LiftsTypes sig S)
     (fresh : ∀ e ∈ sig, ∀ D ∈ (decl.lifting F S ns body).names, D ∉ e.names) :
     WfTypeDeclaration sig (decl.lifting F S ns body) := by
@@ -209,7 +209,7 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
     refine ⟨hqp'.inst, ?_, .inr (Instance.AsMany.sorts_last_inst hqp')⟩
     rw [hqp.lifted_inst hqp', Instance.AsMany.inst_ofFn]
     exact hι
-  · replace hI := hI.1
+  · obtain ⟨hI, hq⟩ := hI
     cases List.mem_singleton.1 hT''
     have hJ : decl.AsMany (List.ofFn I.lifted.sorts)
         (List.ofFn (Level.lifted (k := decl.levels) S.length)) (List.ofFn I.lifted.grades) :=
@@ -253,15 +253,18 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
         (((decl.liftingUniform S I).liftN (decl.varying + 1)).ren _)
       rw [Lifting.liftN_ren]
       exact congrArg (Var.eta (k := decl.levels + S.length)) (Ren.liftN_weakenN _ _ x).symm
-    exact Destructors.Lifts.wfDestructors (hI := hJ) hT' hI' hρ.ren.wfCtx hα
-      (HasType.var_top hα.wfCtx) hκ rfl _ _ _ _ _ _ _ _ (fun x => x) _ hds hρ
+    exact Destructors.Lifts.wfDestructors (hI := hJ) hT' hI' hρ.ren.wfCtx hα (fun _ => rfl)
+      (HasType.var_top hα.wfCtx)
+      (Signature.subset_of_cons_suffix hs) hdecl (fun e he => fresh e he _ List.mem_cons_self)
+      (hsig.lifting_marks hd _) hq hκ rfl _ _ _ _ _ _ _ _ (fun x => x) _ hds hρ
       (TypedRen.weakenN (Θ := .nil) hρ.ren.wfCtx)
       (fun E => by
         rw [show Lifting.BlockMotive.rename (fun x => x) = id from
           funext Lifting.BlockMotive.rename_id, Option.map_id]
         rfl)
       (InstanceArgs.rename_id_of (fun _ => rfl) _).symm hU
-      (InstanceArgs.identity_rename_neutral _) (hF T hT hn _) (hFN _ hI' T hT hn)
+      (InstanceArgs.identity_rename_neutral _) (hF T hT hn _).holdsOnly
+      (hblock _ hI') (hFN _ hI' T hT hn)
       (fun h => ⟨h, fun _ => rfl⟩)
   · cases List.mem_singleton.1 hT''
     obtain ⟨i, hi, hy, T', hT'', hn', hp⟩ := TypeDeclaration.liftingType_positive_iff.1 hy
