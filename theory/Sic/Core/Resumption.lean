@@ -220,7 +220,7 @@ inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : L
   the nestings of their arguments, and whose types of the block give a new state; and
   its branch of each destructor of the other types of the block is `z`.
   The positions below the instance require the ownership `11ᵖ`, as `Term.positionsIn` gives them.
-  -/
+  RFC: `\mathsf{map}_d` -/
   | codata {χ : Grade} {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {t : Term k Γ}
       {decl : TypeDeclaration} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
       {E : Name} {qs' : List Quality} {ls' : List (Level k)} {ps' : List Grade}
