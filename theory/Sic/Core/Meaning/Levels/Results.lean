@@ -256,25 +256,9 @@ structure Lifting.LevelEquiv {k : Nat} {Γ' Γ : Scope} (ρ₁ ρ₂ : Lifting k
 theorem Lifting.Result.LevelEquiv.refl {k : Nat} (m : Lifting.Result k) : m.LevelEquiv m :=
   ⟨Level.equivalence.refl _, rfl, rfl⟩
 
-theorem Lifting.BlockMotive.LevelEquiv.refl {k : Nat} {Γ' Γ : Scope} :
-    (b : Lifting.BlockMotive k Γ' Γ) → b.LevelEquiv b
-  | ⟨_, Θ, T, C, l, _, _⟩ => .mk (Telescope.LevelEquiv.refl Θ) (Term.LevelEquiv.refl T)
-    (Term.LevelEquiv.refl C) (Level.equivalence.refl l)
-
 namespace Lifting.LevelEquiv
 
 variable {k : Nat} {Γ' Γ : Scope} {ρ₁ ρ₂ : Lifting k Γ' Γ}
-
-theorem refl (ρ : Lifting k Γ' Γ) : Lifting.LevelEquiv ρ ρ where
-  ren := rfl
-  motive x := by
-    cases ρ.motive x with
-    | none => exact .inl ⟨rfl, rfl⟩
-    | some p => exact .inr ⟨p.1, p.2, p.2, rfl, rfl, Lifting.Result.LevelEquiv.refl _⟩
-  block D := by
-    cases ρ.block D with
-    | none => exact .inl ⟨rfl, rfl⟩
-    | some b => exact .inr ⟨b, b, rfl, rfl, Lifting.BlockMotive.LevelEquiv.refl b⟩
 
 theorem lift {e : Scope.Entry} (h : Lifting.LevelEquiv ρ₁ ρ₂) :
     Lifting.LevelEquiv (ρ₁.lift (e := e)) ρ₂.lift where
@@ -494,9 +478,6 @@ def BlockResults.LevelEquiv {k : Nat} {Γ : Scope} (ℱ₁ ℱ₂ : BlockResults
 namespace BlockResults.LevelEquiv
 
 variable {k : Nat} {Γ : Scope} {ℱ₁ ℱ₂ : BlockResults k Γ}
-
-theorem refl (ℱ : BlockResults k Γ) : BlockResults.LevelEquiv ℱ ℱ :=
-  fun _ => ⟨_, _, _, rfl, rfl, Term.LevelEquiv.refl _⟩
 
 theorem ofBlock {n : Nat} {φ₁ φ₂ : Name → Term k
       ((Γ.extend (List.replicate n (⟨.zero, .zero⟩ : Parameter)).length).extend 1)}
