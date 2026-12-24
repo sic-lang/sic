@@ -264,11 +264,11 @@ theorem Destructors.nestInAt_plain {k : Nat} {β : Type} (names : List Name) (g 
       {ns : List Name} → (ds : Destructors k Γ ns) → (i : Nat) →
       ds.nestInAt (Nest.marks names g) @ν i = (ds.nestAt names i).map g
   | _, _, _, _, .nil, _ => rfl
-  | _, ν, hν, _, .cons (ps := ps) _ _ _ _ B _ _ _, 0 => by
+  | _, ν, hν, _, .cons (ps := ps) _ _ _ _ _ B _ _ _, 0 => by
     show B.nest (Nest.marks names g) (Nesting.liftN ps.length @ν) = (B.blockNest names).map g
     rw [Term.blockNest, Term.nest_map g _ (ν := Nesting.plain) (ν' := Nesting.liftN ps.length @ν)
       (fun _ x => (Nesting.liftN_plain ps.length hν _ x).symm), Nest.marks_id_map]
-  | _, _, hν, _, .cons _ _ _ _ _ _ _ ds, i + 1 =>
+  | _, _, hν, _, .cons _ _ _ _ _ _ _ _ ds, i + 1 =>
     Destructors.nestInAt_plain names g (Nesting.lift_plain hν) ds i
 
 /-- A type at a nesting that is a position has the equality that the position holds at it. -/

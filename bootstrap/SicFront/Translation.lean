@@ -87,18 +87,19 @@ A declaration is a type declaration of the core without sort, level or grade var
 parameter, of the universe that its sort stands for, whose one data type has the constructors of
 the declaration, in order, without fields. -/
 
-/-- `c : ε`, a constructor of the core without fields. -/
+/-- `c : ε : ()`, a constructor of the core without fields. -/
 def Constructor.toCore (c : Constructor) : Sic.Core.Constructor 0 0 0 [] :=
-  { name := c.name.toCore, params := fun _ => [], fields := fun _ => .nil }
+  { name := c.name.toCore, params := fun _ => [], fields := fun _ => .nil,
+    fieldSorts := fun _ => [] }
 
-/-- `D ⊕ ∅ ≔ c₁ : ε | … | cₙ : ε`, the data type of a declaration, strictly positive in no
+/-- `D ⊕ ∅ ≔ c₁ : ε : () | … | cₙ : ε : ()`, the data type of a declaration, strictly positive in no
 parameter. -/
 def Declaration.dataType (d : Declaration) : DataType 0 0 0 [] :=
   { name := d.name.toCore, positive := fun _ => false,
     constructors := d.constructors.map Constructor.toCore }
 
-/-- `data.{;;|⊤} ε : κ where D ⊕ ∅ ≔ c₁ : ε | … | cₙ : ε`, the type declaration of a declaration
-whose sort stands for the universe `κ`, and `U_0` when its sort stands for none. -/
+/-- `data.{;;|⊤} ε : κ where D ⊕ ∅ ≔ c₁ : ε : () | … | cₙ : ε : ()`, the type declaration
+of a declaration whose sort stands for the universe `κ`, and `U_0` when its sort stands for none. -/
 def Declaration.typeDeclaration (d : Declaration) : TypeDeclaration where
   sorts := 0
   levels := 0

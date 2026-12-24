@@ -214,16 +214,17 @@ inductive Destructors.LevelEquiv {k : Nat} :
     {Γ : Scope} → {ns : List Name} → Destructors k Γ ns → Destructors k Γ ns → Prop where
   /-- No destructor. -/
   | nil {Γ : Scope} : Destructors.LevelEquiv (Γ := Γ) .nil .nil
-  /-- `d : (Θ ⊢ B : κ_B ◀ ψ) ▶ p; q ◀ ς`, then the destructors after it, the sorts of their results
-  having the same quality at equal levels. -/
+  /-- `d : (Θ : κ̄ ⊢ B : κ_B ◀ ψ) ▶ p; q ◀ ς`, then the destructors after it, the sorts of their
+  arguments and of their results having the same qualities at equal levels. -/
   | cons {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} (p q ς : Grade)
-      {Θ₁ Θ₂ : Telescope k Γ ps} {B₁ B₂ : Term k (Γ.extend ps.length)} (s : Quality)
+      {Θ₁ Θ₂ : Telescope k Γ ps} {κs₁ κs₂ : List (Universe k)}
+      {B₁ B₂ : Term k (Γ.extend ps.length)} (s : Quality)
       {l₁ l₂ : Level k} (ψ : ResultOwnership Grade ps.length)
       {ds₁ ds₂ : Destructors k (.secondOrder ps ψ :: Γ) ns}
-      (hΘ : Telescope.LevelEquiv Θ₁ Θ₂) (hB : Term.LevelEquiv B₁ B₂) (hκ : l₁ ≈ l₂)
-      (hds : Destructors.LevelEquiv ds₁ ds₂) :
-      Destructors.LevelEquiv (.cons (d := d) p q ς Θ₁ B₁ ⟨s, l₁⟩ ψ ds₁)
-        (.cons p q ς Θ₂ B₂ ⟨s, l₂⟩ ψ ds₂)
+      (hΘ : Telescope.LevelEquiv Θ₁ Θ₂) (hκs : Universe.ListEquiv κs₁ κs₂)
+      (hB : Term.LevelEquiv B₁ B₂) (hκ : l₁ ≈ l₂) (hds : Destructors.LevelEquiv ds₁ ds₂) :
+      Destructors.LevelEquiv (.cons (d := d) p q ς Θ₁ κs₁ B₁ ⟨s, l₁⟩ ψ ds₁)
+        (.cons p q ς Θ₂ κs₂ B₂ ⟨s, l₂⟩ ψ ds₂)
 
 /-- The function `f` gives the same value at two closed terms equal up to the values of their
 levels. -/
@@ -327,8 +328,9 @@ end
 theorem Destructors.LevelEquiv.refl {k : Nat} {Γ : Scope} {ns : List Name} :
     (ds : Destructors k Γ ns) → Destructors.LevelEquiv ds ds
   | .nil => .nil
-  | .cons p q ς Θ B ⟨s, l⟩ ψ ds =>
-    .cons p q ς s ψ (Telescope.LevelEquiv.refl Θ) (Term.LevelEquiv.refl B)
+  | .cons p q ς Θ κs B ⟨s, l⟩ ψ ds =>
+    .cons p q ς s ψ (Telescope.LevelEquiv.refl Θ) (Universe.ListEquiv.refl κs)
+      (Term.LevelEquiv.refl B)
       (Level.equivalence.refl l) (Destructors.LevelEquiv.refl ds)
 
 mutual

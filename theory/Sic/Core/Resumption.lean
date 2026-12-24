@@ -599,7 +599,7 @@ gives the resumed nestings of the variables of their scope; no position otherwis
 def Destructors.resultResumedNest : {Γ : Scope} → {ns : List Name} → ResumedNesting Γ →
     Destructors k Γ ns → Name → ResumedNest
   | _, [], _, .nil, _ => .plain
-  | _, d' :: _, Λ, .cons _ _ _ _ B _ _ ds, d =>
+  | _, d' :: _, Λ, .cons _ _ _ _ _ B _ _ ds, d =>
     if d' = d then Term.resumedNest maps mark (Λ.liftN _) B
     else Destructors.resultResumedNest Λ.lift ds d
 

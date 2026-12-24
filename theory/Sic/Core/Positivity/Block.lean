@@ -49,7 +49,7 @@ end
 def Destructors.BlockPositive (marks : Name → Nat → Prop) (names : List Name) :
     {Γ : Scope} → {ns : List Name} → Destructors k Γ ns → Prop
   | _, _, .nil => True
-  | _, _, .cons _ _ _ _ B _ _ ds => B.BlockPositive marks names ∧ ds.BlockPositive marks names
+  | _, _, .cons _ _ _ _ _ B _ _ ds => B.BlockPositive marks names ∧ ds.BlockPositive marks names
 
 variable {marks : Name → Nat → Prop} {names : List Name}
 

@@ -470,10 +470,11 @@ theorem WfDestructors.observations {sig₀ : Signature} (hs : sig₀ ⊆ sig) (h
       ∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
         {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
         {ψ : ResultOwnership Grade ps'.length} (h : Destructors.Pos d p q ς ds' Ξ Θ B ψ),
-        WfTelescope sig ctx'
+        WfTelescopeSorts sig ctx'
             ((Θ.substLevels hI.levelSubst).subst
               (h.obsSubst (t.observation D qs ls ps as) @θ'))
-            ⟨.type, (κ.substLevels hI.levelSubst).level⟩ ∧
+            (h.argumentSorts.map (Universe.substLevels hI.levelSubst))
+            (κ.substLevels hI.levelSubst).level ∧
           ((∀ E, B.blockNest decl.names ≠ .direct E) →
             (∃ κ₁, κ₁ ≼ κ ∧
               HasType sig
@@ -518,9 +519,9 @@ theorem WfDestructors.observations {sig₀ : Signature} (hs : sig₀ ⊆ sig) (h
     cases h with
     | here =>
       refine ⟨?_, fun _ => ⟨⟨κ₁, hκ, ?_⟩, ?_⟩, fun νs hE => ?_, fun E hE => ?_⟩
-      · have h₁ := (Subst.Observes.liftable hT hadm).stable.wfTelescope
-          (stableUnderLevels.wfTelescope hI.levelSubst
-            (stableUnderExtension.wfTelescope hs hsig hΘ)) (.base ⟨as, t, hO⟩)
+      · have h₁ := (Subst.Observes.liftable hT hadm).stable.wfTelescopeSorts
+          (stableUnderLevels.wfTelescopeSorts hI.levelSubst
+            (stableUnderExtension.wfTelescopeSorts hs hsig hΘ)) (.base ⟨as, t, hO⟩)
         rw [← hΘ'] at h₁
         exact h₁
       · have h₂ := stableUnderLevels.hasType hI.levelSubst
@@ -571,9 +572,9 @@ theorem WfDestructors.observations {sig₀ : Signature} (hs : sig₀ ⊆ sig) (h
     cases h with
     | here =>
       refine ⟨?_, fun _ => ⟨⟨κ₁, hκ, ?_⟩, ?_⟩, fun νs hE => ?_, fun E hE => ?_⟩
-      · have h₁ := (Subst.Observes.liftable hT hadm).stable.wfTelescope
-          (stableUnderLevels.wfTelescope hI.levelSubst
-            (stableUnderExtension.wfTelescope hs hsig hΘ)) (.base ⟨as, t, hO⟩)
+      · have h₁ := (Subst.Observes.liftable hT hadm).stable.wfTelescopeSorts
+          (stableUnderLevels.wfTelescopeSorts hI.levelSubst
+            (stableUnderExtension.wfTelescopeSorts hs hsig hΘ)) (.base ⟨as, t, hO⟩)
         rw [← hΘ'] at h₁
         exact h₁
       · have h₂ := stableUnderLevels.hasType hI.levelSubst
@@ -603,9 +604,9 @@ theorem WfDestructors.observations {sig₀ : Signature} (hs : sig₀ ⊆ sig) (h
     cases h with
     | here =>
       refine ⟨?_, fun hn => ?_, fun νs hE => ?_, fun E hE => ?_⟩
-      · have h₁ := (Subst.Observes.liftable hT hadm).stable.wfTelescope
-          (stableUnderLevels.wfTelescope hI.levelSubst
-            (stableUnderExtension.wfTelescope hs hsig hΘ)) (.base ⟨as, t, hO⟩)
+      · have h₁ := (Subst.Observes.liftable hT hadm).stable.wfTelescopeSorts
+          (stableUnderLevels.wfTelescopeSorts hI.levelSubst
+            (stableUnderExtension.wfTelescopeSorts hs hsig hΘ)) (.base ⟨as, t, hO⟩)
         rw [← Telescope.subst_rename_of hβ, ← Telescope.substLevels_rename] at h₁
         exact h₁
       · exact absurd (by
@@ -643,13 +644,14 @@ theorem WfDestructors.observations {sig₀ : Signature} (hs : sig₀ ⊆ sig) (h
     subst e
     cases h with
     | here =>
-      have h₁ := (Subst.Observes.liftable hT hadm).stable.wfTelescope
-        (stableUnderLevels.wfTelescope hI.levelSubst
-          (stableUnderExtension.wfTelescope hs hsig hΘ)) (.base ⟨as, t, hO⟩)
+      have h₁ := (Subst.Observes.liftable hT hadm).stable.wfTelescopeSorts
+        (stableUnderLevels.wfTelescopeSorts hI.levelSubst
+          (stableUnderExtension.wfTelescopeSorts hs hsig hΘ)) (.base ⟨as, t, hO⟩)
       refine ⟨?_, fun hn => ?_, fun νs hE => ?_, fun E hE => ?_⟩
       · rw [← Telescope.subst_rename_of hβ, ← Telescope.substLevels_rename] at h₁
         exact h₁
-      · have hθ' := (hO.append (Θ := Θ₀.substLevels hI.levelSubst) h₁.wfCtx_append).snocNames
+      · have hθ' := (hO.append (Θ := Θ₀.substLevels hI.levelSubst)
+            h₁.wfTelescope.wfCtx_append).snocNames
           (Θ := (decl.varyingTelescope hI.inst Level.var
             (as₀.rename (Ren.weakenN ps₀.length))).substLevels hI.levelSubst)
           (κ := κ.substLevels hI.levelSubst)
@@ -695,10 +697,10 @@ theorem Destructors.Pos.hasType_observations (hT : sig.HasCodataType D decl T)
     {ψ : ResultOwnership Grade ps'.length}
     (hd : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ) {sig₀ : Signature} (hs : sig₀ ⊆ sig)
     (hdecl : WfTypeDeclaration sig₀ decl) :
-    WfTelescope sig ctx'
+    WfTelescopeSorts sig ctx'
         ((Θ.substLevels hI.levelSubst).subst
           (hd.obsSubstOf D qs ls ps ((InstanceArgs.identity decl.scope).rename α) t))
-        ⟨.type, hI.sort.level⟩ ∧
+        (hd.argumentSorts.map (Universe.substLevels hI.levelSubst)) hI.sort.level ∧
       ((∀ E, B.blockNest decl.names ≠ .direct E) →
         (∃ κ₁, κ₁ ≼ decl.sort hI.inst ∧
           HasType sig

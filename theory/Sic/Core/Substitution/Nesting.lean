@@ -96,7 +96,7 @@ theorem Destructors.nested_rename :
       (∀ (e : Scope.Entry) (x : Var Δ e), ν' (ρ x) = ν x) → (ds : Destructors k Δ ns) →
       (ds.rename ρ).nested @ν' = ds.nested @ν
   | _, _, _, _, _, _, _, .nil => rfl
-  | _, _, _, ρ, _, _, h, .cons (ps := ps) _ _ _ _ B _ _ ds => by
+  | _, _, _, ρ, _, _, h, .cons (ps := ps) _ _ _ _ _ B _ _ ds => by
     rw [Destructors.rename, Destructors.nested, Destructors.nested,
       Term.nest_rename _ (Ren.liftN ps.length ρ) (Nesting.liftN_rename ps.length h) B,
       Destructors.nested_rename (Ren.lift ρ) (Nesting.lift_rename h) ds]
@@ -105,7 +105,7 @@ theorem Destructors.nest_rename {Γ Δ : Scope} (names : List Name) :
     {ns : List Name} → (ρ : Ren Γ Δ) → (ds : Destructors k Δ ns) →
       (ds.rename ρ).nest names = ds.nest names
   | _, _, .nil => rfl
-  | _, ρ, .cons _ _ _ _ B _ _ ds => by
+  | _, ρ, .cons _ _ _ _ _ B _ _ ds => by
     rw [Destructors.rename, Destructors.nest, Destructors.nest, Term.blockNest_rename,
       Destructors.nest_rename names (Ren.lift ρ) ds]
 
@@ -149,7 +149,7 @@ theorem Destructors.nest_substLevels {k' : Nat} (names : List Name) (ls' : Fin k
     {Γ : Scope} → {ns : List Name} → (ds : Destructors k Γ ns) →
       (ds.substLevels ls').nest names = ds.nest names
   | _, _, .nil => rfl
-  | _, _, .cons _ _ _ _ B _ _ ds => by
+  | _, _, .cons _ _ _ _ _ B _ _ ds => by
     rw [Destructors.substLevels, Destructors.nest, Destructors.nest, Term.blockNest_substLevels,
       Destructors.nest_substLevels names ls' ds]
 
@@ -158,8 +158,8 @@ theorem Destructors.nestInAt_substLevels {k' : Nat} (mark : Name → Option α)
     {Γ : Scope} → {ν : Nesting α Γ} → {ns : List Name} → (ds : Destructors k Γ ns) → (i : Nat) →
       (ds.substLevels ls').nestInAt mark @ν i = ds.nestInAt mark @ν i
   | _, _, _, .nil, _ => rfl
-  | _, _, _, .cons _ _ _ _ B _ _ _, 0 => Term.nest_substLevels mark ls' B
-  | _, _, _, .cons _ _ _ _ _ _ _ ds, i + 1 => Destructors.nestInAt_substLevels mark ls' ds i
+  | _, _, _, .cons _ _ _ _ _ B _ _ _, 0 => Term.nest_substLevels mark ls' B
+  | _, _, _, .cons _ _ _ _ _ _ _ _ ds, i + 1 => Destructors.nestInAt_substLevels mark ls' ds i
 
 theorem Destructors.Plain.substLevels {k' : Nat} {names : List Name} (ls' : Fin k → Level k')
     {Γ : Scope} {ns : List Name} {ds : Destructors k Γ ns} (h : ds.Plain names) :

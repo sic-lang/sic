@@ -92,20 +92,22 @@ theorem Computesι.obs_corec_iff {Δ₁ Δ₂ Δ : Scope} {D₁ D₂ D : Name} {
     | obs h => exact nomatch h
 
 theorem ObsEquiv.tail {s : Quality} {k : Nat} {Γ : Scope} {d : Name} {ns : List Name}
-    {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ ps} {B : Term k (Γ.extend ps.length)}
+    {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ ps} {κs : List (Universe k)}
+    {B : Term k (Γ.extend ps.length)}
     {κ : Universe k} {ψ : ResultOwnership Grade ps.length}
     {ds : Destructors k (.secondOrder ps ψ :: Γ) ns} {f o : Observations}
-    (h : ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ ψ ds) f o) : ObsEquiv sig ι s ds f o :=
+    (h : ObsEquiv sig ι s (.cons (d := d) p q ς Θ κs B κ ψ ds) f o) : ObsEquiv sig ι s ds f o :=
   h.imp_right fun h _ _ _ _ _ _ _ _ _ hpos hq => h (.there hpos) hq
 
 /-- The observations compute alike by the first destructor, when its result is not a proposition,
 or when the quality `s` is not that of the propositions and its result is a recursive one, which
 the destructor records in the sort of its block. -/
 theorem ObsEquiv.head {s : Quality} {k : Nat} {Γ : Scope} {d : Name} {ns : List Name}
-    {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ ps} {B : Term k (Γ.extend ps.length)}
+    {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ ps} {κs : List (Universe k)}
+    {B : Term k (Γ.extend ps.length)}
     {κ : Universe k} {ψ : ResultOwnership Grade ps.length}
     {ds : Destructors k (.secondOrder ps ψ :: Γ) ns} {f o : Observations}
-    (h : ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ ψ ds) f o) {s' : Quality}
+    (h : ObsEquiv sig ι s (.cons (d := d) p q ς Θ κs B κ ψ ds) f o) {s' : Quality}
     (hs : s = .prop → s' = .prop) (hκ : s' = .prop ∨ κ.quality = .type) :
     s' = .prop ∨
       ∀ τ w, Computesι sig ι ((f d ps).subst τ) w ↔ Computesι sig ι ((o d ps).subst τ) w :=
@@ -117,10 +119,11 @@ theorem ObsEquiv.head {s : Quality} {k : Nat} {Γ : Scope} {d : Name} {ns : List
 /-- The observations compute alike by the first destructor, unless the quality `s` or that of the
 result of the destructor is that of the propositions. -/
 theorem ObsEquiv.head_or {s : Quality} {k : Nat} {Γ : Scope} {d : Name} {ns : List Name}
-    {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ ps} {B : Term k (Γ.extend ps.length)}
+    {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ ps} {κs : List (Universe k)}
+    {B : Term k (Γ.extend ps.length)}
     {κ : Universe k} {ψ : ResultOwnership Grade ps.length}
     {ds : Destructors k (.secondOrder ps ψ :: Γ) ns} {f o : Observations}
-    (h : ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ ψ ds) f o) :
+    (h : ObsEquiv sig ι s (.cons (d := d) p q ς Θ κs B κ ψ ds) f o) :
     s = .prop ∨ κ.quality = .prop ∨
       ∀ τ w, Computesι sig ι ((f d ps).subst τ) w ↔ Computesι sig ι ((o d ps).subst τ) w := by
   rcases h with h | h
@@ -252,18 +255,20 @@ theorem NestRel.validEqTerm_of_agree (hd : sig.Distinct) {n : Nat} {s : Quality}
 
 theorem DesRel.headNested (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Nest NestLeaf}
     {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
-    {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {κ_B : Universe 0}
+    {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)}
+    {B : Term 0 (Γ.extend ps.length)} {κ_B : Universe 0}
     {ψ : ResultOwnership Grade ps.length} {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns}
     {θ : Subst 0 [] Γ} {S : ObsRel}
-    (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (.cons (d := d) p q ς Θ B κ_B ψ ds) @θ S)
+    (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (.cons (d := d) p q ς Θ κs B κ_B ψ ds)
+      @θ S)
     {νs : List (Nest NestLeaf)} (hr : rs 0 = .inst νs)
     (hB : ∀ ts : Args 0 [] ps,
       EqSubst sig ι (Context.empty.append (Θ.subst θ)) ts.toSubst ts.toSubst →
       ∀ v, Computesι sig ι (B.subst (Subst.append θ ts.toSubst)) v →
         ∃ k, v.IsTypeOfSort sig κ_B.quality k)
     {o₁ o₂ f₁ f₂ : Observations} (hS : S o₁ o₂)
-    (hf₁ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ_B ψ ds) f₁ o₁)
-    (hf₂ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ_B ψ ds) f₂ o₂) :
+    (hf₁ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ κs B κ_B ψ ds) f₁ o₁)
+    (hf₂ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ κs B κ_B ψ ds) f₂ o₂) :
     (∀ ts us : Args 0 [] ps,
       EqSubst sig ι (Context.empty.append (Θ.subst θ)) ts.toSubst us.toSubst →
       ∀ F, NestRel sig ι n (fun m _ => levelRel sig ι m) s (.inst νs)
@@ -273,7 +278,7 @@ theorem DesRel.headNested (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat 
       (Subst.snoc (e := .secondOrder ps ψ) θ f) S' ∧ S' o₁ o₂ := by
   cases h with
   | cons _ _ _ _ _ _ _ _ _ hrs | recursive hrs => rw [hr] at hrs; cases hrs
-  | @nested _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ νs' hrs hΘ F hF _ G hG =>
+  | @nested _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ νs' hrs hΘ F hF _ G hG =>
     have hF0 : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
         NestRel sig ι n (fun m _ => levelRel sig ι m) s (.inst νs)
           (B.subst (Subst.append θ ts.toSubst)) (F ts.terms) := fun ts h => hr ▸ hF ts h
@@ -296,13 +301,15 @@ theorem DesRel.headNested (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat 
 
 theorem DesRel.head (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Nest NestLeaf}
     {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
-    {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {κ_B : Universe 0}
+    {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)}
+    {B : Term 0 (Γ.extend ps.length)} {κ_B : Universe 0}
     {ψ : ResultOwnership Grade ps.length} {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns}
     {θ : Subst 0 [] Γ} {S : ObsRel}
-    (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (.cons (d := d) p q ς Θ B κ_B ψ ds) @θ S)
+    (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (.cons (d := d) p q ς Θ κs B κ_B ψ ds)
+      @θ S)
     (hr : rs 0 = .plain) {o₁ o₂ f₁ f₂ : Observations} (hS : S o₁ o₂)
-    (hf₁ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ_B ψ ds) f₁ o₁)
-    (hf₂ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ_B ψ ds) f₂ o₂) :
+    (hf₁ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ κs B κ_B ψ ds) f₁ o₁)
+    (hf₂ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ κs B κ_B ψ ds) f₂ o₂) :
     (∀ ts us : Args 0 [] ps,
       EqSubst sig ι (Context.empty.append (Θ.subst θ)) ts.toSubst us.toSubst →
       ValidEqTerm₀ sig ι ((f₁ d ps).subst ts.toSubst) ((f₂ d ps).subst us.toSubst)
@@ -311,7 +318,7 @@ theorem DesRel.head (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Ne
       (Subst.snoc (e := .secondOrder ps ψ) θ (f₁ d ps)) S' ∧ S' o₁ o₂ := by
   cases h with
   | recursive hrs | nested hrs => rw [hr] at hrs; cases hrs
-  | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hκ hBresp G hG hresp =>
+  | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hκ hBresp G hG hresp =>
     obtain ⟨hA, hGo⟩ := hS
     have ih := levelRel_isPer_lt (ι := ι) hd n
     have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
@@ -324,7 +331,7 @@ theorem DesRel.head (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Ne
       have ⟨_, hv⟩ := hFv ts hts
       FieldRel.isPer hd ih hv) hBresp
     have hc : ∀ {f o : Observations},
-        ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ_B ψ ds) f o → κ_B.quality = .prop ∨
+        ObsEquiv sig ι s (.cons (d := d) p q ς Θ κs B κ_B ψ ds) f o → κ_B.quality = .prop ∨
           ∀ τ w, Computesι sig ι ((f d ps).subst τ) w ↔ Computesι sig ι ((o d ps).subst τ) w :=
       fun hf => hf.head hκ (by cases κ_B.quality <;> simp)
     have hA' : AbstractionRel SΘ F (f₁ d ps) (f₂ d ps) :=
@@ -352,10 +359,12 @@ relates with two terms those that compute alike, and any observation leaves the 
 it related. -/
 theorem DesRel.headLeaf (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Nest NestLeaf}
     {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
-    {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {κ_B : Universe 0}
+    {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)}
+    {B : Term 0 (Γ.extend ps.length)} {κ_B : Universe 0}
     {ψ : ResultOwnership Grade ps.length} {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns}
     {θ : Subst 0 [] Γ} {S : ObsRel}
-    (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (.cons (d := d) p q ς Θ B κ_B ψ ds) @θ S)
+    (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (.cons (d := d) p q ς Θ κs B κ_B ψ ds)
+      @θ S)
     {Y : NestLeaf} (hr : rs 0 = .direct Y)
     (hY : ∀ ts : Args 0 [] ps,
       EqSubst sig ι (Context.empty.append (Θ.subst θ)) ts.toSubst ts.toSubst →
@@ -364,8 +373,8 @@ theorem DesRel.headLeaf (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat �
         (Y (B.subst (Subst.append θ ts.toSubst)) u₁ u₂ ↔
           Y (B.subst (Subst.append θ ts.toSubst)) u₁' u₂'))
     {o₁ o₂ f₁ f₂ : Observations} (hS : S o₁ o₂)
-    (hf₁ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ_B ψ ds) f₁ o₁)
-    (hf₂ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ_B ψ ds) f₂ o₂) :
+    (hf₁ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ κs B κ_B ψ ds) f₁ o₁)
+    (hf₂ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ κs B κ_B ψ ds) f₂ o₂) :
     ((s = .prop ∨ κ_B.quality = .type) → ∀ ts us : Args 0 [] ps,
       EqSubst sig ι (Context.empty.append (Θ.subst θ)) ts.toSubst us.toSubst →
       Y (B.subst (Subst.append θ ts.toSubst)) ((f₁ d ps).subst ts.toSubst)
@@ -374,14 +383,14 @@ theorem DesRel.headLeaf (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat �
       (Subst.snoc (e := .secondOrder ps ψ) θ f) S' ∧ S' o₁ o₂ := by
   cases h with
   | cons _ _ _ _ _ _ _ _ _ hrs | nested hrs => rw [hr] at hrs; cases hrs
-  | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ Y' hrs hΘ F hF _ G hG =>
+  | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ Y' hrs hΘ F hF _ G hG =>
     rw [hr] at hrs
     cases hrs
     obtain ⟨hA, hGo⟩ := hS
     have hSp := TelRel.isPer hd (levelRel_isPer_lt hd _) (fun _ => .plain) hΘ
     refine ⟨fun hκ ts us hτ => ?_, fun f => ⟨G, hG f, hGo⟩⟩
     have hc : ∀ {f o : Observations},
-        ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ_B ψ ds) f o → s = .prop ∨
+        ObsEquiv sig ι s (.cons (d := d) p q ς Θ κs B κ_B ψ ds) f o → s = .prop ∨
           ∀ τ w, Computesι sig ι ((f d ps).subst τ) w ↔ Computesι sig ι ((o d ps).subst τ) w :=
       fun hf => hf.head id hκ
     have hts := (TelRel.eqSubst_iff_plain hd hΘ ts us).2 hτ
@@ -396,18 +405,20 @@ theorem DesRel.headLeaf (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat �
 
 theorem DesRel.headRec (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Nest NestLeaf}
     {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
-    {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {κ_B : Universe 0}
+    {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)}
+    {B : Term 0 (Γ.extend ps.length)} {κ_B : Universe 0}
     {ψ : ResultOwnership Grade ps.length} {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns}
     {θ : Subst 0 [] Γ} {S : ObsRel}
-    (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (.cons (d := d) p q ς Θ B κ_B ψ ds) @θ S)
+    (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (.cons (d := d) p q ς Θ κs B κ_B ψ ds)
+      @θ S)
     {Y : NestLeaf} (hr : rs 0 = .direct Y)
     (hR : ∀ ts : Args 0 [] ps,
       EqSubst sig ι (Context.empty.append (Θ.subst θ)) ts.toSubst ts.toSubst →
       ∃ v, FieldRel sig ι n (fun m _ => levelRel sig ι m) s v
         (Y (B.subst (Subst.append θ ts.toSubst))))
     (hκ : s = .prop ∨ κ_B.quality = .type) {o₁ o₂ f₁ f₂ : Observations} (hS : S o₁ o₂)
-    (hf₁ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ_B ψ ds) f₁ o₁)
-    (hf₂ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ_B ψ ds) f₂ o₂) :
+    (hf₁ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ κs B κ_B ψ ds) f₁ o₁)
+    (hf₂ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ κs B κ_B ψ ds) f₂ o₂) :
     (∀ ts us : Args 0 [] ps,
       EqSubst sig ι (Context.empty.append (Θ.subst θ)) ts.toSubst us.toSubst →
       Y (B.subst (Subst.append θ ts.toSubst)) ((f₁ d ps).subst ts.toSubst)
@@ -1174,7 +1185,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
   | _, _, .nil, _, _, _, _, _, _, _, h, _, _, _, _, _ => by
     cases h
     trivial
-  | _, _, .cons (d := d) (ps := ps) p q ς Θ B κ₁ ψ ds, rs, ns, θ, θ', hm, hrsN, _, h,
+  | _, _, .cons (d := d) (ps := ps) p q ς Θ κs B κ₁ ψ ds, rs, ns, θ, θ', hm, hrsN, _, h,
       o₁, o₂, hv, hnv, hr => by
     have ih := levelRel_isPer_lt (ι := ι) hd n
     have hI' : ∀ D ∈ names, ∀ B₁ B₂, Pos D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ) :=
@@ -1209,7 +1220,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
       fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos ts us hτ =>
         hv d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos) ts us hτ
     have hnv' : (∀ Pos₁ : IndexRel (Term 0 []), ValidEqDestructors₀ sig ι κ names E Pos₁ rs ns
-          ((Destructors.cons (d := d) p q ς Θ B κ₁ ψ ds).substLevels L) θ θ →
+          ((Destructors.cons (d := d) p q ς Θ κs B κ₁ ψ ds).substLevels L) θ θ →
         ValidEqDestructors₀ sig ι κ names E Pos₁ (fun i => rs (i + 1)) (fun i => ns (i + 1))
           (ds.substLevels L) (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))
           (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))) →
@@ -1288,7 +1299,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
       obtain ⟨⟨-, hB0⟩, hds⟩ := hm
       cases h with
       | recursive hrs | nested hrs => simp [hr0, Nest.map] at hrs
-      | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF _ hBresp G hG hresp =>
+      | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF _ hBresp G hG hresp =>
         have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
         have hEp := AbstractionRel.isPer hSp (fun ts hts =>
           have ⟨v, hv'⟩ := hB ts hts
@@ -1328,7 +1339,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
       obtain ⟨hκ₁, hBP, hds⟩ := hm
       cases h with
       | cons _ _ _ _ _ _ _ _ _ hrs | nested hrs => simp [hr0, Nest.map] at hrs
-      | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ R' hrs hΘ F hF _ G hG =>
+      | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ R' hrs hΘ F hF _ G hG =>
         simp only [hr0, Nest.map, Nest.direct.injEq] at hrs
         subst hrs
         have hT := TelRel.eqSubst_iff_plain hd hΘ
@@ -1345,7 +1356,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
       have hνs : Nest.All (· ∈ names) (.inst νs) := hr0 ▸ hrsN 0
       cases h with
       | cons _ _ _ _ _ _ _ _ _ hrs | recursive hrs => simp [hr0, Nest.map] at hrs
-      | @nested _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ νs' hrs hΘ F hF _ G hG =>
+      | @nested _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ νs' hrs hΘ F hF _ G hG =>
         have hF0 : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
             NestRel sig ι n (fun m _ => levelRel sig ι m) s (Nest.map R (.inst νs))
               ((B.substLevels L).subst (Subst.append θ ts.toSubst)) (F ts.terms) :=
@@ -2219,7 +2230,7 @@ theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Univer
   | _, _, _, .nil, _, _, _, _, _, _, h, _, _, _, _, _, _, _ => by
     cases h
     trivial
-  | rs, _, _, .cons (d := d) (ps := ps) p q ς Θ B κ_B ψ ds, θ, _, rs', nst, hm, hRF, h,
+  | rs, _, _, .cons (d := d) (ps := ps) p q ς Θ κs B κ_B ψ ds, θ, _, rs', nst, hm, hRF, h,
       f₁, f₂, o₁, o₂, hS, hf₁, hf₂ => by
     have hRF' : ∀ i Y, rs (i + 1) = .direct Y → ∀ A {a a' b b' : Term 0 []},
         (s = .prop ∨ ((∀ w, Computesι sig ι a w ↔ Computesι sig ι a' w) ∧
@@ -2227,9 +2238,10 @@ theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Univer
       fun i => hRF (i + 1)
     have ih := levelRel_isPer_lt (ι := ι) hd n
     cases h with
-    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hκ hBresp G hG hresp =>
+    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hκ hBresp G hG hresp =>
       obtain ⟨hA, hGf⟩ := hS
-      have hc : ∀ {f o : Observations}, ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ_B ψ ds) f o →
+      have hc : ∀ {f o : Observations},
+          ObsEquiv sig ι s (.cons (d := d) p q ς Θ κs B κ_B ψ ds) f o →
           κ_B.quality = .prop ∨
             ∀ τ w, Computesι sig ι ((f d ps).subst τ) w ↔ Computesι sig ι ((o d ps).subst τ) w :=
         fun hf => hf.head hκ (by cases κ_B.quality <;> simp)
@@ -2277,7 +2289,7 @@ theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Univer
       · exact hm.2 _ _ hcond
       · exact hm.2.2 _ _
       · exact hm.2.2 _ _
-    | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ Y hrs hΘ F hF hBresp G hG =>
+    | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ Y hrs hΘ F hF hBresp G hG =>
       obtain ⟨hA, hGf⟩ := hS
       rcases hm with hm | ⟨hm, R, hR⟩
       · rw [hm 0] at hrs
@@ -2290,7 +2302,8 @@ theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Univer
       · rename_i hr'
         simp [hR 0, hr', Nest.map] at hrs
       obtain ⟨hκ, -, hds⟩ := hm
-      have hc : ∀ {f o : Observations}, ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ_B ψ ds) f o →
+      have hc : ∀ {f o : Observations},
+          ObsEquiv sig ι s (.cons (d := d) p q ς Θ κs B κ_B ψ ds) f o →
           s = .prop ∨
             ∀ τ w, Computesι sig ι ((f d ps).subst τ) w ↔ Computesι sig ι ((o d ps).subst τ) w :=
         fun hf => hf.head id (by rw [hκ]; exact hsκ)
@@ -2304,7 +2317,7 @@ theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Univer
       rcases hc hf₂ with h₂ | h₂
       · exact .inl h₂
       exact .inr ⟨h₁ _, h₂ _⟩
-    | @nested _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ νs hrs hΘ F hF hBresp G hG =>
+    | @nested _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ νs hrs hΘ F hF hBresp G hG =>
       obtain ⟨hA, hGf⟩ := hS
       rcases hm with hm | ⟨hm, R, hR⟩
       · rw [hm 0] at hrs

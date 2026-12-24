@@ -70,6 +70,13 @@ theorem WfTelescope.mono {Γ : Scope} {κ κ' : Universe k} (hκ : κ ≼ κ') :
   | _, _, _, .cons hA hκ₁ hΘ hp =>
     .cons hA (Universe.preorder.trans hκ₁ hκ) (WfTelescope.mono (Γ := .var :: Γ) hκ hΘ) hp
 
+theorem WfTelescopeSorts.mono {l l' : Level k} (hl : l ≤ l') :
+    {Γ : Scope} → {ps : List Parameter} → {ctx : Context k Γ} → {Θ : Telescope k Γ ps} →
+      {κs : List (Universe k)} → WfTelescopeSorts sig ctx Θ κs l → WfTelescopeSorts sig ctx Θ κs l'
+  | _, _, _, _, _, .nil hctx => .nil hctx
+  | _, _, _, _, _, .cons hA hκ hΘ hp =>
+    .cons hA (fun ρ => Nat.le_trans (hκ ρ) (hl ρ)) (hΘ.mono hl) hp
+
 /-! ## Telescopes Used More
 
 A telescope whose entries are used more stays a telescope of its sort, and extends a context with
@@ -82,6 +89,14 @@ theorem WfTelescope.scale {Γ : Scope} {κ : Universe k} (r : Grade) :
   | _, _, _, .cons hA hκ₁ hΘ hp =>
     .cons hA hκ₁ (WfTelescope.scale (Γ := .var :: Γ) r hΘ)
       (fun h => Mode.mul_mode_ne_oneOne r _ (hp h))
+
+theorem WfTelescopeSorts.scale (r : Grade) {l : Level k} :
+    {Γ : Scope} → {ps : List Parameter} → {ctx : Context k Γ} → {Θ : Telescope k Γ ps} →
+      {κs : List (Universe k)} → WfTelescopeSorts sig ctx Θ κs l →
+      WfTelescopeSorts sig ctx (Θ.scale r) κs l
+  | _, _, _, _, _, .nil hctx => .nil hctx
+  | _, _, _, _, _, .cons hA hκ hΘ hp =>
+    .cons hA hκ (hΘ.scale r) (fun h => Mode.mul_mode_ne_oneOne r _ (hp h))
 
 theorem HasType.append_scale {Γ : Scope} (r : Grade) {κ : Universe k} {ps : List Parameter}
     {ctx : Context k Γ} {Θ : Telescope k Γ ps} {B : Term k (Γ.extend ps.length)}
@@ -99,6 +114,7 @@ theorem WfDestructors.nestedBlock_scale {decl : TypeDeclaration}
     {ι : Instance decl.sorts decl.grades} {Γ : Scope} {ν : Nesting Nat Γ}
     {as : InstanceArgs decl.levels Γ decl.scope} {d : Name} {ns : List Name} {ps : List Parameter}
     {ctx : Context decl.levels Γ} {p q ς : Grade} {Θ : Telescope decl.levels Γ ps}
+    {κs : List (Universe decl.levels)}
     {A₀ : Term decl.levels
       ((Γ.extend ps.length).extendBy (.family decl.varyingParams) decl.names.length)}
     {B : Term decl.levels (Γ.extend ps.length)} (r : Grade)
@@ -106,7 +122,7 @@ theorem WfDestructors.nestedBlock_scale {decl : TypeDeclaration}
     {ds : Destructors decl.levels Γ ns} {κ₁ κ : Universe decl.levels} {νs : List (Nest Name)}
     (h : ps.length = (ps.map (Parameter.scale r)).length)
     (hB : A₀.subst (decl.blockFamilies ι (as.rename (Ren.weakenN ps.length))) = B)
-    (hn : B.blockNest decl.names = .inst νs) (hΘ : WfTelescope sig ctx Θ ⟨.type, κ.level⟩)
+    (hn : B.blockNest decl.names = .inst νs) (hΘ : WfTelescopeSorts sig ctx Θ κs κ.level)
     (hA₀ : HasType sig
       ((ctx.append Θ).blockVariables
         (decl.varyingTelescope ι Level.var (as.rename (Ren.weakenN ps.length))) κ
@@ -118,7 +134,7 @@ theorem WfDestructors.nestedBlock_scale {decl : TypeDeclaration}
     (hpre : sig.HasPrelude) (hp : κ₁.quality = .prop → p.mode ≠ .oneOne)
     (hds : WfDestructors sig decl ι @ν as ctx ds κ) :
     WfDestructors sig decl ι @ν as ctx
-      (.cons (d := d) p q ς (Θ.scale r) (h ▸ B) κ₁ ψ (ds.rename Ren.weaken)) κ := by
+      (.cons (d := d) p q ς (Θ.scale r) κs (h ▸ B) κ₁ ψ (ds.rename Ren.weaken)) κ := by
   have H : ∀ {n : Nat} (h : ps.length = n), ∃ A₁ : Term decl.levels
       ((Γ.extend n).extendBy (.family decl.varyingParams) decl.names.length),
       h ▸ B = A₁.subst (decl.blockFamilies ι (as.rename (Ren.weakenN n))) ∧
@@ -246,7 +262,8 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
         (∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ' : Scope}
           {Θ : Telescope decl.levels Ξ' ps'} {B : Term decl.levels (Ξ'.extend ps'.length)}
           {ψ : ResultOwnership Grade ps'.length} (h : Destructors.Pos d p q ς ds Ξ' Θ B ψ),
-          ∃ hd : (T.body hI.inst).Pos d p q ς Ξ' Θ B ψ, ∀ {a} (x : Var Ξ' a),
+          ∃ hd : (T.body hI.inst).Pos d p q ς Ξ' Θ B ψ, hd.argumentSorts = h.argumentSorts ∧
+            ∀ {a} (x : Var Ξ' a),
             hd.obsSubstOf D (List.ofFn I.lifted.sorts) (List.ofFn (Level.lifted S.length))
                 (List.ofFn I.lifted.grades) ((InstanceArgs.identity decl.scope).rename α) t x =
               h.obsSubst
@@ -256,7 +273,7 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
   | _, _, .nil => fun _ _ _ _ _ _ _ _ _ h hρ _ _ _ _ _ _ _ _ _ => by
     cases h
     exact .nil hρ.ren.wfCtx
-  | _, _, .cons (d := d) (ps := ps') p q ς Θ B _ ψ ds =>
+  | _, _, .cons (d := d) (ps := ps') p q ς Θ _ B _ ψ ds =>
     fun Γ' ρ θ ns' ds' ctx' as' β' ν' h hρ hβ' hblk has' hU hθ hrec hbp hrecN link => by
     have hrec' : ds.HoldsOnly decl.names D := fun ν hν => hrec ν (List.mem_cons_of_mem _ hν)
     have hrecN' : ds.Plain [Lifting.name D S] := hrecN.cons_inv.2
@@ -266,8 +283,8 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
     | absent _ _ hds =>
       exact ih _ _ _ _ _ _ as' β' @ν'
         hds hρ hβ' hblk has' hU (hθ.snoc (.obs ..)) hrec' hbp.2 hrecN' (fun h' => link (.there h'))
-    | @lifted _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ B' m _ hB hκ' hds =>
-      obtain ⟨hd, hx⟩ := link .here
+    | @lifted _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ B' m _ hB hκ' hds =>
+      obtain ⟨hd, hκs, hx⟩ := link .here
       have hx : ∀ {a} (x : Var _ a),
           hd.obsSubstOf D (List.ofFn I.lifted.sorts) (List.ofFn (Level.lifted S.length))
             (List.ofFn I.lifted.grades) ((InstanceArgs.identity decl.scope).rename α) t x =
@@ -276,8 +293,7 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
         ((presuppositions.wfCtx hα.wfCtx).wfCtx_params hT.1 hadm)
       have has₀ := stableUnderRenaming.hasInstanceArgs (HasInstanceArgs.identity hP) hα
       obtain ⟨hΘ₀, hB₀, hprelude, hB₁⟩ := hd.hasType_observations hT hadm hα ht hs hdecl
-      have hκ₀ : (⟨.type, hI.sort.level⟩ :
-          Universe (decl.levels + S.length)) ≼ ⟨.type, κ.level⟩ := ⟨fun h => h, hκ⟩
+      rw [hκs] at hΘ₀
       have hθN : Subst.Neutral (Subst.liftN ps'.length θ) := hθ.liftN _
       have hnest : ∀ N : List Name, ((B.substLevels hI.levelSubst).subst
           (Subst.liftN ps'.length θ)).blockNest N = B.blockNest N := fun N =>
@@ -324,7 +340,7 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
               (ρ.liftN ps'.length).ren) := by
           rw [Lifting.liftN_ren]
           exact stableUnderRenaming.hasType hobs (hρ.ren.liftN hΘctx)
-        have hΘ' := (stableUnderRenaming.wfTelescope hΘ₀ hρ.ren).mono hκ₀
+        have hΘ' := (stableUnderRenaming.wfTelescopeSorts hΘ₀ hρ.ren).mono hκ
         have hp' : v.quality = .prop → (Lifting.resultGrade v.quality p).mode ≠ .oneOne :=
           fun hs => hs ▸ Lifting.resultGrade_prop_mode p
         obtain ⟨ds₀, rfl, hds₀⟩ := Destructors.Lifts.of_rename (Lifting.renames_weaken ρ) hds
@@ -467,7 +483,7 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
             (Parameter.scale (v.recursion * Grade.unrestrictedUnrestricted)) (as := ps')).symm
           (decl.lifting D S ns₀ body) I Level.var (fun m => as'.rename (Ren.weakenN m))
         exact .recursive List.mem_cons_self
-          (((stableUnderRenaming.wfTelescope hΘ₀ hρ.ren).mono hκ₀).scale _) (hcT ▸ hbs₂)
+          (((stableUnderRenaming.wfTelescopeSorts hΘ₀ hρ.ren).mono hκ).scale _) (hcT ▸ hbs₂)
           (fun hs => (show v.quality = .prop from hs) ▸ Lifting.resultGrade_prop_mode p)
           (ih _ _ _ _ _ _ as' β' @ν'
             hds₀ hρ hβ' hblk has' hU (hθ.snoc (.obs ..)) hrec' hbp.2 hrecN'

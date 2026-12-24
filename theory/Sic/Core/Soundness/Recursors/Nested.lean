@@ -387,10 +387,10 @@ theorem DesRel.of_positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Na
   | _, _, .nil, _, _, _, h, _, _, _, _, _ => by
     cases h
     trivial
-  | _, _, .cons (d := d) (ps := ps) p q ς Θ B _ ψ ds, rs, θ, _, h, o₁, o₂, hv, hy, hn => by
+  | _, _, .cons (d := d) (ps := ps) p q ς Θ _ B _ ψ ds, rs, θ, _, h, o₁, o₂, hv, hy, hn => by
     have ih := levelRel_isPer_lt (ι := ι) hd n
     cases h with
-    | @nested _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ νs hrs hΘ F hF hBresp G hG =>
+    | @nested _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ νs hrs hΘ F hF hBresp G hG =>
       have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
       have hA : AbstractionRel SΘ F (o₁ d ps) (o₂ d ps) := fun ts us hts =>
         hn d p q ς ps _ Θ B ψ .here νs hrs SΘ hΘ ts us hts _ (hrs ▸ hF ts (hSp.left hts))
@@ -398,7 +398,7 @@ theorem DesRel.of_positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Na
         (fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hv d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos))
         (fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hy d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos))
         fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hn d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos)⟩
-    | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ Y hrs hΘ F hF hBresp G hG =>
+    | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ Y hrs hΘ F hF hBresp G hG =>
       have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
       have hA : AbstractionRel SΘ F (o₁ d ps) (o₂ d ps) := fun ts us hts =>
         (hF ts (hSp.left hts) _ _).2 (hy d p q ς ps _ Θ B ψ .here Y hrs SΘ hΘ ts us hts)
@@ -406,7 +406,7 @@ theorem DesRel.of_positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Na
         (fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hv d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos))
         (fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hy d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos))
         fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hn d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos)⟩
-    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hκ hBresp G hG hresp hrs0 =>
+    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hκ hBresp G hG hresp hrs0 =>
       have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
       have hEp := AbstractionRel.isPer hSp (fun ts hts =>
         have ⟨v, hv'⟩ := hB ts hts
@@ -889,11 +889,12 @@ theorem Nest.Rel₃.cast {α β γ : Type} {r : α → β → γ → Prop} {n : 
 /-- The observations compute alike by the first destructor at any two substitutions of its
 arguments, unless its result is a proposition, when the quality `s` bounds that of its result. -/
 theorem ObsEquiv.at {s : Quality} {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter}
-    {p q ς : Grade} {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {κ : Universe 0}
+    {p q ς : Grade} {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)}
+    {B : Term 0 (Γ.extend ps.length)} {κ : Universe 0}
     {ψ : ResultOwnership Grade ps.length} {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns}
     {f₁ f₂ o₁ o₂ : Observations}
-    (hf₁ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ ψ ds) f₁ o₁)
-    (hf₂ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ ψ ds) f₂ o₂) (hκ : κ.quality ≤ s)
+    (hf₁ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ κs B κ ψ ds) f₁ o₁)
+    (hf₂ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ κs B κ ψ ds) f₂ o₂) (hκ : κ.quality ≤ s)
     (τ₁ τ₂ : Subst 0 [] (Scope.extend [] ps.length)) :
     κ.quality = .prop ∨ ((∀ w, Computesι sig ι ((f₁ d ps).subst τ₁) w ↔
       Computesι sig ι ((o₁ d ps).subst τ₁) w) ∧

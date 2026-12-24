@@ -180,7 +180,7 @@ def Destructors.shape (sig : Signature) (v : Lifting.Variables) (m : Mode)
     {Γ : Scope} → Nesting Shape.Motive Γ → {ns : List Name} → Destructors k Γ ns →
       Shape × Option Grade
   | _, _, [], .nil => (.nil, none)
-  | _, Λ, d :: _, .cons (ps := ps) p _ ς₀ _ B _ ψ₀ ds =>
+  | _, Λ, d :: _, .cons (ps := ps) p _ ς₀ _ _ B _ ψ₀ ds =>
     let rest := ds.shape sig v m ax lookup names D (Nesting.lift Λ)
     match B.shape v lookup (Shape.selfBlock D) (Nesting.liftN ps.length Λ) (B.blockNest names) with
     | none => rest

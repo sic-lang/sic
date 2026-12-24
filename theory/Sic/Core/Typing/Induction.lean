@@ -83,8 +83,8 @@ structure Derivations.Conclusion
       ∀ (sig : Signature) (decl : TypeDeclaration) (ι : Instance decl.sorts decl.grades)
         {Γ : Scope} (ν : Nesting Nat Γ) (as : InstanceArgs decl.levels Γ decl.scope)
         (ctx : Context decl.levels Γ) {ps : List Parameter} (Θ : Telescope decl.levels Γ ps)
-        (κ : Universe decl.levels),
-        WfFields sig decl ι ν as ctx Θ κ → Prop := fun _ _ _ _ _ _ _ _ _ _ _ => True)
+        (κs : List (Universe decl.levels)) (κ : Universe decl.levels),
+        WfFields sig decl ι ν as ctx Θ κs κ → Prop := fun _ _ _ _ _ _ _ _ _ _ _ _ => True)
     (wfDestructors :
       ∀ (sig : Signature) (decl : TypeDeclaration) (ι : Instance decl.sorts decl.grades)
         {Γ : Scope} {ns : List Name} (ν : Nesting Nat Γ)
@@ -149,8 +149,8 @@ structure Derivations.Conclusion
   wfFields : ∀ {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
       {ctx : Context decl.levels Γ} {ps : List Parameter} {Θ : Telescope decl.levels Γ ps}
-      {κ : Universe decl.levels} (h : WfFields sig decl ι ν as ctx Θ κ),
-      wfFields sig decl ι ν as ctx Θ κ h
+      {κs : List (Universe decl.levels)} {κ : Universe decl.levels}
+      (h : WfFields sig decl ι ν as ctx Θ κs κ), wfFields sig decl ι ν as ctx Θ κs κ h
   /-- The motive of `WfDestructors` holds of its derivations. -/
   wfDestructors : ∀ {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ns : List Name} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}

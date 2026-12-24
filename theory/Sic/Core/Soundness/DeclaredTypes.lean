@@ -2409,7 +2409,7 @@ theorem ValidEqDestructors₀.desRel (hd : sig.Distinct) {κ : Universe 0} {name
         DesRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
           (fun i => (rs i).map R₂) ds @θ₂ S
   | _, _, _, _, .nil, _, _, _, _, _, _, _, _, _ => ⟨fun _ _ => True, .nil, .nil⟩
-  | _, _, rs, _, .cons (d := d) (ps := ps) _ _ _ Θ B κ₁ ψ ds, θ₁, θ₂, R₁, R₂, hR₁, hR₂, hR, hP,
+  | _, _, rs, _, .cons (d := d) (ps := ps) _ _ _ Θ _ B κ₁ ψ ds, θ₁, θ₂, R₁, R₂, hR₁, hR₂, hR, hP,
       h => by
     replace h := h.cons_inv
     obtain ⟨hΘ, h⟩ := h
@@ -2544,7 +2544,7 @@ theorem ValidEqDestructors₀.runDesRel (hd : sig.Distinct) (P : Program) {κ : 
         RunDesRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m) D
           (fun i => (rs i).map Q₂) ds @θ₂ S
   | _, _, _, _, .nil, _, _, _, _, _, _, _, _, _, _ => ⟨fun _ _ _ => True, .nil, .nil⟩
-  | _, _, rs, _, .cons (d := d) (ps := ps) _ _ _ Θ B κ₁ ψ ds, θ₁, θ₂, Q₁, Q₂, hQ₁, hQ₂, hQ, hP,
+  | _, _, rs, _, .cons (d := d) (ps := ps) _ _ _ Θ _ B κ₁ ψ ds, θ₁, θ₂, Q₁, Q₂, hQ₁, hQ₂, hQ, hP,
       hcase, h => by
     replace h := h.cons_inv
     obtain ⟨hΘ, h⟩ := h

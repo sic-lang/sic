@@ -150,7 +150,7 @@ theorem NestDesPos.levelEquiv :
       NestDesPos sig ι E' use m₁ m₂ @ν₁ @ν₂ ds' @θ₁' @θ₂'
   | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .nil, .nil, _, _ => .nil
   | _, _, _, hE, _, _, _, _, _, _, _, _, _, _, _, _, _, .cons hν₁ hν₂ hG,
-      .cons _ _ _ _ _ hΘ hB _ hds, h₁, h₂ =>
+      .cons _ _ _ _ _ hΘ _ hB _ hds, h₁, h₂ =>
     .cons ((hB.nest _).symm.trans hν₁) ((hB.nest _).symm.trans hν₂) fun f₁ f₂ hf =>
       NestDesPos.levelEquiv hE (hG f₁ f₂ fun τ₁ τ₂ hτ => (hf τ₁ τ₂ (EqSubst.levelEquiv
           (Context.LevelEquiv.append .empty (hΘ.subst h₁)) hτ)).levelEquiv
@@ -158,7 +158,7 @@ theorem NestDesPos.levelEquiv :
         (hB.subst (Subst.LevelEquiv.append h₁ (Subst.LevelEquiv.refl _))).symm) hds
       (h₁.snoc (Term.LevelEquiv.refl f₁)) (h₂.snoc (Term.LevelEquiv.refl f₂))
   | _, _, _, hE, _, _, _, _, _, _, _, _, _, _, _, _, _, .nested hB' hG,
-      .cons _ _ _ _ _ hΘ hB _ hds, h₁, h₂ =>
+      .cons _ _ _ _ _ hΘ _ hB _ hds, h₁, h₂ =>
     .nested
       (fun τ₁ τ₂ hτ => (hB.nest _) ▸ (hB.nest _) ▸ NestPos.levelEquiv hE (hB' τ₁ τ₂
         (EqSubst.levelEquiv (Context.LevelEquiv.append .empty (hΘ.subst h₁).symm) hτ))
@@ -345,9 +345,10 @@ variable {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUs
 arguments. -/
 theorem NestDesPos.head {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {d : Name}
     {ns : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope 0 Γ ps}
+    {κs : List (Universe 0)}
     {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length} {κ : Universe 0}
     {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ₁ θ₂ : Subst 0 [] Γ}
-    (h : NestDesPos sig ι E use m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ B κ ψ ds) @θ₁ @θ₂)
+    (h : NestDesPos sig ι E use m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ₁ @θ₂)
     {τ₁ τ₂ : Subst 0 [] (Scope.extend [] ps.length)}
     (hτ : EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂) :
     NestPos sig ι E use (B.nest m₁ (Nesting.liftN ps.length @ν₁))
@@ -361,9 +362,10 @@ theorem NestDesPos.head {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν�
 it that are equal when its result has no position. -/
 theorem NestDesPos.tail {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {d : Name}
     {ns : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope 0 Γ ps}
+    {κs : List (Universe 0)}
     {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length} {κ : Universe 0}
     {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ₁ θ₂ : Subst 0 [] Γ}
-    (h : NestDesPos sig ι E use m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ B κ ψ ds) @θ₁ @θ₂)
+    (h : NestDesPos sig ι E use m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ₁ @θ₂)
     (f₁ f₂ : Term 0 (Scope.extend [] ps.length))
     (hf : B.nest m₁ (Nesting.liftN ps.length @ν₁) = .plain → ∀ ts us : Args 0 [] ps,
       EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) ts.toSubst us.toSubst →
@@ -419,10 +421,11 @@ theorem Term.nest_inner_eq_plain {k : Nat} {Γ : Scope} {ν : Nesting α Γ} {A 
 `NestDesPos.tail` gives them. -/
 theorem NestDesPos.tail_inner {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {d : Name}
     {ns : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope 0 Γ ps}
+    {κs : List (Universe 0)}
     {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length} {κ : Universe 0}
     {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ₁ θ₂ : Subst 0 [] Γ}
     (h : NestDesPos sig ι (Sum.elim E P) use (Nest.marks names .inr) (Nest.marks names .inr)
-      (Nesting.map .inl @ν₁) (Nesting.map .inl @ν₂) (.cons (d := d) p q ς Θ B κ ψ ds) @θ₁ @θ₂)
+      (Nesting.map .inl @ν₁) (Nesting.map .inl @ν₂) (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ₁ @θ₂)
     (f₁ f₂ : Term 0 (Scope.extend [] ps.length))
     (hf : B.blockNest names = .plain →
       B.nest (fun _ => none) (Nesting.liftN ps.length @ν₁) = .plain → ∀ ts us : Args 0 [] ps,

@@ -573,16 +573,16 @@ theorem RunTelRel.nested_inv {rs : Nat → Nest RunNestLeaf} {q : Grade} {p : Pa
 section Destructors
 
 variable {D : Name} {rs : Nat → Nest RunNestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
-  {ps : List Parameter} {p q ς : Grade} {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)}
-  {κ : Universe 0} {ψ : ResultOwnership Grade ps.length}
+  {ps : List Parameter} {p q ς : Grade} {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)}
+  {B : Term 0 (Γ.extend ps.length)} {κ : Universe 0} {ψ : ResultOwnership Grade ps.length}
   {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ} {S : RunObsRel}
 
 /-- Destructors whose first one has no position are of run time by `(rt_d̄|)`. -/
 @[elab_as_elim]
 theorem RunDesRel.cons_inv
     {motive : (S : RunObsRel) →
-      RunDesRel sig ι P n below D rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ S → Prop}
-    (h : RunDesRel sig ι P n below D rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ S)
+      RunDesRel sig ι P n below D rs (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ S → Prop}
+    (h : RunDesRel sig ι P n below D rs (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ S)
     (hrs : rs 0 = .plain)
     (cons : ∀ i hi SΘ hΘ RΘ hRΘ F R hB hF hR G hG hresp hκB,
       motive _ (.cons (SΘ := SΘ) (RΘ := RΘ) (i := i) hi hΘ hRΘ F R hB hF hR G hG hresp hrs
@@ -597,8 +597,8 @@ theorem RunDesRel.cons_inv
 @[elab_as_elim]
 theorem RunDesRel.recursive_inv
     {motive : (S : RunObsRel) →
-      RunDesRel sig ι P n below D rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ S → Prop}
-    (h : RunDesRel sig ι P n below D rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ S)
+      RunDesRel sig ι P n below D rs (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ S → Prop}
+    (h : RunDesRel sig ι P n below D rs (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ S)
     (hrs : ∃ Y, rs 0 = .direct Y)
     (recursive : ∀ i hi (Y : RunNestLeaf) (hrs : rs 0 = .direct Y) RΘ hRΘ R hR G hG,
       motive _ (.recursive (RΘ := RΘ) (i := i) hi hrs hRΘ R hR G hG)) :
@@ -613,8 +613,8 @@ destructors. -/
 @[elab_as_elim]
 theorem RunDesRel.nested_inv
     {motive : (S : RunObsRel) →
-      RunDesRel sig ι P n below D rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ S → Prop}
-    (h : RunDesRel sig ι P n below D rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ S)
+      RunDesRel sig ι P n below D rs (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ S → Prop}
+    (h : RunDesRel sig ι P n below D rs (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ S)
     (hrs : ∃ νs, rs 0 = .inst νs)
     (nested : ∀ i hi (νs : List (Nest RunNestLeaf)) (hrs : rs 0 = .inst νs) RΘ hRΘ R hR G hG,
       motive _ (.nested (RΘ := RΘ) (i := i) hi hrs hRΘ R hR G hG)) :
@@ -631,8 +631,8 @@ variable {mark : Name → Option RunNestLeaf} {ν : Nesting RunNestLeaf Γ}
 @[elab_as_elim]
 theorem RunNestDesRel.cons_inv
     {motive : (S : RunObsRel) →
-      RunNestDesRel sig ι P n below D mark @ν (.cons (d := d) p q ς Θ B κ ψ ds) @θ S → Prop}
-    (h : RunNestDesRel sig ι P n below D mark @ν (.cons (d := d) p q ς Θ B κ ψ ds) @θ S)
+      RunNestDesRel sig ι P n below D mark @ν (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ S → Prop}
+    (h : RunNestDesRel sig ι P n below D mark @ν (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ S)
     (hν : B.nest mark (Nesting.liftN ps.length @ν) = .plain)
     (cons : ∀ i hi SΘ hΘ RΘ hRΘ F R hF hR G hG hresp hκB,
       motive _ (.cons (SΘ := SΘ) (RΘ := RΘ) (i := i) hi hν hΘ hRΘ F R hF hR G hG hresp hκB)) :
@@ -647,8 +647,8 @@ theorem RunNestDesRel.cons_inv
 @[elab_as_elim]
 theorem RunNestDesRel.nested_inv
     {motive : (S : RunObsRel) →
-      RunNestDesRel sig ι P n below D mark @ν (.cons (d := d) p q ς Θ B κ ψ ds) @θ S → Prop}
-    (h : RunNestDesRel sig ι P n below D mark @ν (.cons (d := d) p q ς Θ B κ ψ ds) @θ S)
+      RunNestDesRel sig ι P n below D mark @ν (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ S → Prop}
+    (h : RunNestDesRel sig ι P n below D mark @ν (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ S)
     (hν : B.nest mark (Nesting.liftN ps.length @ν) ≠ .plain)
     (nested : ∀ i hi SΘ hΘ RΘ hRΘ R hR G hG hκB,
       motive _ (.nested (SΘ := SΘ) (RΘ := RΘ) (i := i) hi hν hΘ hRΘ R hR G hG hκB)) :

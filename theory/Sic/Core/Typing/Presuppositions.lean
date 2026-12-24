@@ -103,11 +103,13 @@ structure Presuppositions : Prop where
   eqTelescope : ∀ {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
     {ctx : Context k Γ} {Θ₁ Θ₂ : Telescope k Γ ps} {κ : Universe k},
     EqTelescope sig ctx Θ₁ Θ₂ κ → WfSig sig
-  /-- The fields of a constructor in a sort are in a well-formed signature. -/
+  /-- The fields of a constructor in sorts are in a well-formed signature.
+  RFC: `\mathsf{presup}_\Sigma.\mathsf{fields}` -/
   wfFields : ∀ {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
     {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
     {ctx : Context decl.levels Γ} {ps : List Parameter} {Θ : Telescope decl.levels Γ ps}
-    {κ : Universe decl.levels}, WfFields sig decl ι ν as ctx Θ κ → WfSig sig
+    {κs : List (Universe decl.levels)} {κ : Universe decl.levels},
+    WfFields sig decl ι ν as ctx Θ κs κ → WfSig sig
   /-- The destructors of a codata type in a sort are in a well-formed signature.
   RFC: `\mathsf{presup}_\Sigma.\bar d` -/
   wfDestructors : ∀ {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
@@ -197,7 +199,7 @@ theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
       (wfTelescope := fun sig {k Γ ps} ctx Θ κ _ => WfCtx sig ctx ∧ WfSig sig)
       (wfTelescopeSorts := fun sig {k Γ ps} ctx Θ κs l _ => WfCtx sig ctx ∧ WfSig sig)
       (eqTelescope := fun sig {k Γ ps} ctx Θ₁ Θ₂ κ _ => WfCtx sig ctx ∧ WfSig sig)
-      (wfFields := fun sig decl ι {Γ} ν as ctx {ps} Θ κ _ => WfSig sig)
+      (wfFields := fun sig decl ι {Γ} ν as ctx {ps} Θ κs κ _ => WfSig sig)
       (wfDestructors := fun sig decl ι {Γ ns} ν as ctx ds κ _ => WfSig sig)
       (wfTypeDeclaration := fun sig decl _ => WfSig sig) from
     ⟨⟨H.wfConstantDefinition, H.wfConstantDeclaration, H.wfCtx, (H.wfType · |>.2),

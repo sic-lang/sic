@@ -617,8 +617,8 @@ theorem ValidEqDestructors₀.rename {κ : Universe 0} {names : List Name}
       ValidEqDestructors₀ sig ι κ names E P rs nested ds θ₁' θ₂' →
       ValidEqDestructors₀ sig ι κ names E P rs nested (ds.rename α) θ₁ θ₂
   | _, _, _, _, _, _, .nil, _, _, _, _, _, _, h => h
-  | _, _, _, α, rs, nested, .cons (ps := ps) (ψ := ψ) _ _ _ Θ B _ ds, θ₁, θ₂, θ₁', θ₂', h₁,
-      h₂, h => by
+  | _, _, _, α, rs, nested, .cons (ps := ps) (ψ := ψ) _ _ _ Θ _ B _ ds, θ₁, θ₂, θ₁', θ₂',
+      h₁, h₂, h => by
     rw [ValidEqDestructors₀] at h
     rw [Destructors.rename, ValidEqDestructors₀, Telescope.subst_rename_of h₁,
       Telescope.subst_rename_of h₂]
@@ -672,7 +672,8 @@ theorem ValidDestructorsΓ.nil {Γ Δ : Scope} {ctx : Context 0 Γ} {params : Co
 
 /-- `(⊨d̄_κ|)` in a context. -/
 theorem ValidDestructorsΓ.cons {Γ Δ : Scope} {d : Name} {ns : List Name} {ps : List Parameter}
-    {ctx : Context 0 Γ} {p q : Grade} {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)}
+    {ctx : Context 0 Γ} {p q : Grade} {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)}
+    {B : Term 0 (Γ.extend ps.length)}
     {ψ : ResultOwnership Grade ps.length}
     {ς : Grade} {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns}
     {κ₁ κ : Universe 0} {params : Context 0 Δ} {inst : Name → Term 0 Δ}
@@ -685,7 +686,7 @@ theorem ValidDestructorsΓ.cons {Γ Δ : Scope} {d : Name} {ns : List Name} {ps 
       (as.rename Ren.weaken) n
       (fun i => rs (i + 1)) (fun i => nested (i + 1)) ds κ) :
     ValidDestructorsΓ sig ι ctx params inst names as n rs nested
-      (.cons (d := d) p q ς Θ B κ₁ ψ ds) κ := by
+      (.cons (d := d) p q ς Θ κs B κ₁ ψ ds) κ := by
   refine ⟨hΘ.1, fun σ₁ σ₂ h => ?_⟩
   rw [ValidEqDestructors₀, hr, hn]
   refine ⟨hΘ.2 σ₁ σ₂ h, ⟨hκ, fun τ₁ τ₂ hτ =>
@@ -704,7 +705,8 @@ theorem ValidDestructorsΓ.cons {Γ Δ : Scope} {d : Name} {ns : List Name} {ps 
 
 /-- `(⊨d̄_κλ)` in a context. -/
 theorem ValidDestructorsΓ.nested {Γ Δ : Scope} {d : Name} {ns : List Name} {ps : List Parameter}
-    {ctx : Context 0 Γ} {p q : Grade} {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)}
+    {ctx : Context 0 Γ} {p q : Grade} {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)}
+    {B : Term 0 (Γ.extend ps.length)}
     {ψ : ResultOwnership Grade ps.length} {ς : Grade} {ds : Destructors 0 Γ ns}
     {κ₁ κ : Universe 0} {params : Context 0 Δ} {inst : Name → Term 0 Δ}
     {names : List Name} {as : InstanceArgs 0 Γ Δ} {n : Nat} {rs : Nat → Nest Name}
@@ -715,7 +717,7 @@ theorem ValidDestructorsΓ.nested {Γ Δ : Scope} {d : Name} {ns : List Name} {p
     (hds : ValidDestructorsΓ sig ι ctx params inst names as n (fun i => rs (i + 1))
       (fun i => nested (i + 1)) ds κ) :
     ValidDestructorsΓ sig ι ctx params inst names as n rs nested
-      (.cons (d := d) p q ς Θ B κ₁ ψ (ds.rename Ren.weaken)) κ := by
+      (.cons (d := d) p q ς Θ κs B κ₁ ψ (ds.rename Ren.weaken)) κ := by
   refine ⟨hΘ.1, fun σ₁ σ₂ h => ?_⟩
   rw [ValidEqDestructors₀, hr, hn]
   exact ⟨hΘ.2 σ₁ σ₂ h, ⟨hκ, fun τ₁ τ₂ hτ =>
@@ -726,6 +728,7 @@ theorem ValidDestructorsΓ.nested {Γ Δ : Scope} {d : Name} {ns : List Name} {p
 /-- `(⊨d̄_κrec)` in a context, whose results at equal arguments `hB` relates. -/
 theorem ValidDestructorsΓ.recursive {Γ Δ : Scope} {d : Name} {ns : List Name}
     {ps : List Parameter} {ctx : Context 0 Γ} {p q : Grade} {Θ : Telescope 0 Γ ps}
+    {κs : List (Universe 0)}
     {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length} {ς : Grade}
     {ds : Destructors 0 Γ ns} {κ : Universe 0} {params : Context 0 Δ} {inst : Name → Term 0 Δ}
     {names : List Name} {as : InstanceArgs 0 Γ Δ} {n : Nat} {rs : Nat → Nest Name}
@@ -738,7 +741,7 @@ theorem ValidDestructorsΓ.recursive {Γ Δ : Scope} {d : Name} {ns : List Name}
     (hds : ValidDestructorsΓ sig ι ctx params inst names as n (fun i => rs (i + 1))
       (fun i => nested (i + 1)) ds κ) :
     ValidDestructorsΓ sig ι ctx params inst names as n rs nested
-      (.cons (d := d) p q ς Θ B κ ψ (ds.rename Ren.weaken)) κ := by
+      (.cons (d := d) p q ς Θ κs B κ ψ (ds.rename Ren.weaken)) κ := by
   refine ⟨hΘ.1, fun σ₁ σ₂ h => ?_⟩
   rw [ValidEqDestructors₀, hr]
   exact ⟨hΘ.2 σ₁ σ₂ h, rfl, hB σ₁ σ₂ h, fun f₁ f₂ =>
@@ -749,6 +752,7 @@ theorem ValidDestructorsΓ.recursive {Γ Δ : Scope} {d : Name} {ns : List Name}
 their nesting, as `ValidFieldsΓ.nested` does for a nested field. -/
 theorem ValidDestructorsΓ.nestedBlock {Γ Δ : Scope} {d : Name} {ns : List Name}
     {ps : List Parameter} {ctx : Context 0 Γ} {p q : Grade} {Θ : Telescope 0 Γ ps}
+    {κs : List (Universe 0)}
     {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length} {ς : Grade}
     {ds : Destructors 0 Γ ns} {κ₁ κ : Universe 0} {params : Context 0 Δ}
     {inst : Name → Term 0 Δ} {names : List Name} {as : InstanceArgs 0 Γ Δ} {n : Nat}
@@ -783,7 +787,7 @@ theorem ValidDestructorsΓ.nestedBlock {Γ Δ : Scope} {d : Name} {ns : List Nam
     (hds : ValidDestructorsΓ sig ι ctx params inst names as n (fun i => rs (i + 1))
       (fun i => nested (i + 1)) ds κ) :
     ValidDestructorsΓ sig ι ctx params inst names as n rs nested
-      (.cons (d := d) p q ς Θ B κ₁ ψ (ds.rename Ren.weaken)) κ := by
+      (.cons (d := d) p q ς Θ κs B κ₁ ψ (ds.rename Ren.weaken)) κ := by
   refine ⟨hΘ.1, fun σ₁ σ₂ h => ?_⟩
   rw [ValidEqDestructors₀, hr]
   exact ⟨hΘ.2 σ₁ σ₂ h, hκ, hB σ₁ σ₂ h, fun f₁ f₂ =>

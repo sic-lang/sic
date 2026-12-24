@@ -563,7 +563,7 @@ theorem Destructors.nest_all (names : List Name) :
     {Γ : Scope} → {ns : List Name} → (ds : Destructors k Γ ns) →
       ∀ ν ∈ ds.nest names, Nest.All (· ∈ names) ν
   | _, _, .nil, _, h => nomatch h
-  | _, _, .cons _ _ _ _ B _ _ ds, ν, h => by
+  | _, _, .cons _ _ _ _ _ B _ _ ds, ν, h => by
     rcases List.mem_cons.1 h with rfl | h
     · exact Term.blockNest_all names B
     · exact Destructors.nest_all names ds ν h
@@ -828,9 +828,9 @@ theorem Destructors.nestInAt_drop₃ {p : α → Prop} {r : α → β → γ →
       Nesting.Drop₃ p r @ν @ν' @ν'' → {ns : List Name} → (ds : Destructors k Γ ns) → (i : Nat) →
       Nest.Drop₃ p r (ds.nestInAt m₁ @ν i) (ds.nestInAt m₂ @ν' i) (ds.nestInAt m₃ @ν'' i)
   | _, _, _, _, _, _, .nil, _ => .plain .plain
-  | _, _, _, _, h, _, .cons (ps := ps) _ _ _ _ B _ _ _, 0 =>
+  | _, _, _, _, h, _, .cons (ps := ps) _ _ _ _ _ B _ _ _, 0 =>
     Term.nest_drop₃ hm (Nesting.liftN_drop₃ ps.length h) B
-  | _, _, _, _, h, _, .cons _ _ _ _ _ _ _ ds, i + 1 =>
+  | _, _, _, _, h, _, .cons _ _ _ _ _ _ _ _ ds, i + 1 =>
     Destructors.nestInAt_drop₃ hm (Nesting.lift_drop₃ h) ds i
 
 end Sic.Core

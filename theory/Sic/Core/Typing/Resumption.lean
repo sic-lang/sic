@@ -354,8 +354,8 @@ resumable at their nestings. -/
 theorem WfFields.exists_resumed {sigF : Signature} {decl : TypeDeclaration}
     {ι : Instance decl.sorts decl.grades} {Ψ : Scope} {ν₀ : Nesting Nat Ψ}
     {as₀ : InstanceArgs decl.levels Ψ decl.scope} {ctx : Context decl.levels Ψ}
-    {pts : List Parameter} {Θ : Telescope decl.levels Ψ pts} {κ₀ : Universe decl.levels}
-    (h : WfFields sigF decl ι @ν₀ as₀ ctx Θ κ₀)
+    {pts : List Parameter} {Θ : Telescope decl.levels Ψ pts} {κs : List (Universe decl.levels)}
+    {κ₀ : Universe decl.levels} (h : WfFields sigF decl ι @ν₀ as₀ ctx Θ κs κ₀)
     (hI : Signature.InstancesResumable sig names r qs ls ps κ Grade.one sigF)
     (fresh : ∀ e ∈ sigF, ∀ D ∈ decl.names, D ∉ e.names)
     (hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying,
@@ -380,7 +380,7 @@ theorem WfFields.exists_resumed {sigF : Signature} {decl : TypeDeclaration}
       (Θ.nest decl.names) ((Θ.rename β).nestIn (fun _ => none) @Λ)
       ((((Θ.rename β).substLevels L).subst φ).typesAt ts) ts.terms ys.terms ws := by
   suffices H : Derivations.Conclusion
-      (wfFields := fun sigF decl ι {Ψ} ν₀ as₀ _ {pts} Θ _ _ =>
+      (wfFields := fun sigF decl ι {Ψ} ν₀ as₀ _ {pts} Θ _ _ _ =>
         Signature.InstancesResumable sig names r qs ls ps κ Grade.one sigF →
         (∀ e ∈ sigF, ∀ D ∈ decl.names, D ∉ e.names) →
         (∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying,
@@ -414,8 +414,8 @@ theorem WfFields.exists_resumed {sigF : Signature} {decl : TypeDeclaration}
     cases ys
     exact ⟨_, .nil⟩
   case wfFields_cons =>
-    intro sigF decl ι Ψ ν₀ as₀ ctx pts q p A Θ κ₁ κ₀ hn hA hκ hν hΘ hp hA_ih hΘ_ih hI fresh hu νs
-      hlen hvar L Γ' β Λ Γ φ ts ys Ss gs hnn hν₀ hpos hφ hA'
+    intro sigF decl ι Ψ ν₀ as₀ ctx pts q p A Θ κ₁ κ₀ κs hn hA hκ hν hΘ hp hA_ih hΘ_ih hI fresh hu
+      νs hlen hvar L Γ' β Λ Γ φ ts ys Ss gs hnn hν₀ hpos hφ hA'
     cases ts with
     | cons t ts =>
     have hAp : (A.rename β).nest (fun _ => none) @Λ = .plain := by
@@ -461,8 +461,8 @@ theorem WfFields.exists_resumed {sigF : Signature} {decl : TypeDeclaration}
     rw [hAp, hT]
     exact .plain hws
   case wfFields_positioned =>
-    intro sigF decl ι Ψ ν₀ as₀ ctx pts q p A Θ κ₁ κ₀ hn hν hA hκ hΘ hp hA_ih hΘ_ih hI fresh hu νs
-      hlen hvar L Γ' β Λ Γ φ ts ys Ss gs hnn hν₀ hpos hφ hA'
+    intro sigF decl ι Ψ ν₀ as₀ ctx pts q p A Θ κ₁ κ₀ κs hn hν hA hκ hΘ hp hA_ih hΘ_ih hI fresh hu
+      νs hlen hvar L Γ' β Λ Γ φ ts ys Ss gs hnn hν₀ hpos hφ hA'
     cases ts with
     | cons t ts =>
     have hR : (Θ.rename Ren.weaken).rename (Ren.lift (e := .var) β) =
@@ -520,8 +520,8 @@ theorem WfFields.exists_resumed {sigF : Signature} {decl : TypeDeclaration}
       obtain ⟨w, hw⟩ := hw hne
       exact ⟨_, .positioned hne hw hws⟩
   case wfFields_recursive =>
-    intro sigF decl ι Ψ ν₀ as₀ ctx pts q p D Θ κ₀ bs hD hbs hΘ hp hbs_ih hΘ_ih hI fresh hu νs hlen
-      hvar L Γ' β Λ Γ φ ts ys Ss gs hnn hν₀ hpos hφ hA'
+    intro sigF decl ι Ψ ν₀ as₀ ctx pts q p D Θ κ₀ κs bs hD hbs hΘ hp hbs_ih hΘ_ih hI fresh hu νs
+      hlen hvar L Γ' β Λ Γ φ ts ys Ss gs hnn hν₀ hpos hφ hA'
     cases ts with
     | cons t ts =>
     have hR : (Θ.rename Ren.weaken).rename (Ren.lift (e := .var) β) =
@@ -588,7 +588,7 @@ theorem WfFields.exists_resumed {sigF : Signature} {decl : TypeDeclaration}
     rw [hμ, hT, hR]
     exact .recursive ⟨_, rfl⟩ hws
   case wfFields_nested =>
-    intro sigF decl ι Ψ ν₀ as₀ ctx pts q p A₀ Θ κ₁ κ₀ μs hn hA₀ hκ hq hpos hpre hΘ hp hA₀_ih
+    intro sigF decl ι Ψ ν₀ as₀ ctx pts q p A₀ Θ κ₁ κ₀ κs μs hn hA₀ hκ hq hpos hpre hΘ hp hA₀_ih
       hΘ_ih hI fresh hu νs hlen hvar L Γ' β Λ Γ φ ts ys Ss gs hnn
     exact absurd hn (hnn _ List.mem_cons_self μs)
   all_goals intros; trivial

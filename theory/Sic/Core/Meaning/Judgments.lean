@@ -72,12 +72,13 @@ nestings. -/
 proofs that do not read the nestings. -/
 theorem ValidEqDestructors₀.cons_inv {sig : Signature} {ι : Interpretation} {κ : Universe 0}
     {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
-    {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {κ₁ : Universe 0}
+    {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)}
+    {B : Term 0 (Γ.extend ps.length)} {κ₁ : Universe 0}
     {ψ : ResultOwnership Grade ps.length}
     {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {names : List Name}
     {E P : IndexRel (Term 0 [])}
     {rs : Nat → Nest Name} {nested : Nat → Bool} {θ₁ θ₂ : Subst 0 [] Γ}
-    (h : ValidEqDestructors₀ sig ι κ names E P rs nested (.cons (d := d) p q ς Θ B κ₁ ψ ds) θ₁
+    (h : ValidEqDestructors₀ sig ι κ names E P rs nested (.cons (d := d) p q ς Θ κs B κ₁ ψ ds) θ₁
       θ₂) :
     ValidEqTelescope₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) ∧
     match rs 0 with

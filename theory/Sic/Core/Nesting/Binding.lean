@@ -312,8 +312,8 @@ theorem Destructors.nestInAt_bind_of_pos {f : α → Nest β}
           (B.nest m (Nesting.liftN ps.length (hpos.nesting @ν))).bind f) →
       ∀ i, ds.nestInAt m' @Λ i = (ds.nestInAt m @ν i).bind f
   | _, _, .nil, _, _, _, _ => rfl
-  | _, _, .cons _ _ _ _ _ _ _ _, _, _, h, 0 => h .here
-  | _, _, .cons _ _ _ _ _ _ _ ds, _, _, h, i + 1 =>
+  | _, _, .cons _ _ _ _ _ _ _ _ _, _, _, h, 0 => h .here
+  | _, _, .cons _ _ _ _ _ _ _ _ ds, _, _, h, i + 1 =>
     ds.nestInAt_bind_of_pos (fun hpos => h (.there hpos)) i
 
 theorem Destructors.Pos.nesting_bind_plain {f : α → Nest β} {d : Name}

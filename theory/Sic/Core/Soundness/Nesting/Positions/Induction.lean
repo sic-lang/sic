@@ -278,7 +278,7 @@ theorem PosInduction.destructors (hM : PosInduction sig ι false M MF) (hd : sig
   | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .nil, .nil, _, _, _, _, _, _, _, _, _, _,
       _, _, _, _, _, hpos, _, _, _ => nomatch hpos
   | _, _, _, _, hE, _, _, _, _, _, _, _, _, _, _, _, _, _, .cons (d := d₀) (ps := ps₀) hν₁ _ hG,
-      .cons _ _ _ _ _ hΘ hB _ hds, h₁, h₂, ho, f₁, f₂, hf, _, _, _, _, _, _,
+      .cons _ _ _ _ _ hΘ _ hB _ hds, h₁, h₂, ho, f₁, f₂, hf, _, _, _, _, _, _,
       _, _, _, hpos, ts, us, hts => by
     cases hpos with
     | here =>
@@ -296,7 +296,7 @@ theorem PosInduction.destructors (hM : PosInduction sig ι false M MF) (hd : sig
           (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
           (hB.subst (Subst.LevelEquiv.append h₁ (Subst.LevelEquiv.refl _))).symm
   | _, _, _, _, hE, _, _, _, _, _, _, _, _, _, _, _, _, _, .nested (d := d₀) (ps := ps₀) hB' hG,
-      .cons _ _ _ _ _ hΘ hB _ hds, h₁, h₂, ho, f₁, f₂, hf, _, _, _, _, _, _,
+      .cons _ _ _ _ _ hΘ _ hB _ hds, h₁, h₂, ho, f₁, f₂, hf, _, _, _, _, _, _,
       _, _, _, hpos, ts, us, hts => by
     cases hpos with
     | here =>

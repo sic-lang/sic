@@ -256,7 +256,7 @@ theorem Destructors.Lifts.of_rename_source {Γ₀ Γ' : Scope} {κ : Universe k}
   | _, _, _, _, _, _, _, .nil, _, _, h => by
     cases h
     exact .nil
-  | _, _, β, θ, θ', hθ, _, .cons (d := d) (ps := ps) p q ς Θ B κ_B ψ ds, _, _, h => by
+  | _, _, β, θ, θ', hθ, _, .cons (d := d) (ps := ps) p q ς Θ _ B κ_B ψ ds, _, _, h => by
     have hB : (B.rename (Ren.liftN ps.length β)).subst (Subst.liftN ps.length θ) =
         B.subst (Subst.liftN ps.length θ') :=
       Term.subst_rename_of (Subst.liftN_rename_of _ hθ) B

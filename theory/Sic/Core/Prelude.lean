@@ -33,15 +33,16 @@ open Sic.Grading
 The prelude declares the unit, the pair and the type of positions, and a signature holds the prelude
 when it holds these three declarations. -/
 
-/-- `mk : ()`, the constructor of the unit. -/
+/-- `mk : ε : ()`, the constructor of the unit. -/
 def Prelude.unitMk : Constructor 0 0 1 [] :=
-  { name := "mk", params := fun _ => [], fields := fun _ => .nil }
+  { name := "mk", params := fun _ => [], fields := fun _ => .nil, fieldSorts := fun _ => [] }
 
-/-- `Unit ⊕ ∅ ≔ mk : ()`, the type of the unit, strictly positive in no parameter. -/
+/-- `Unit ⊕ ∅ ≔ mk : ε : ()`, the type of the unit, strictly positive in no parameter. -/
 def Prelude.unitType : DataType 0 0 1 [] :=
   { name := "Unit", positive := fun _ => false, constructors := [Prelude.unitMk] }
 
-/-- `data.{; l; | ⊤} ε : U_l where Unit ⊕ ∅ ≔ mk : ε`: the unit, at each level.
+/-- `data.{; l; | ⊤} ε : U_l where Unit ⊕ ∅ ≔ mk : ε : ()`: the unit, at each level.
+RFC: `\mathsf{prelude}.\mathsf{Unit}`
 
 ADE: [`Unitʷ`][ADE], in `Definition/Untyped.agda`.
 
@@ -69,13 +70,15 @@ abbrev Prelude.pairScope : Scope :=
   [.secondOrder [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩] Prelude.pairOwnership,
     .var]
 
-/-- `mk : (x : A ▶ p; ωωᵖ ◀ r, y : X[x] ▶ 11ᵖ; 00ᵖ ◀ 11ᵖ)`, the constructor of the pair. -/
+/-- `mk : (x : A ▶ p; ωωᵖ ◀ r, y : X[x] ▶ 11ᵖ; 00ᵖ ◀ 11ᵖ) : (s_{l₁}, U_{l₂})`, the constructor of
+the pair. -/
 def Prelude.pairMk : Constructor 1 2 2 Prelude.pairScope where
   name := "mk"
   params ι := [⟨ι.grades 0, ι.grades 1⟩, ⟨Grade.one, Grade.one⟩]
   fields ι := .cons .unrestrictedUnrestricted ⟨ι.grades 0, ι.grades 1⟩ (.var₀ (.succ .zero))
     (.cons Grade.zero ⟨Grade.one, Grade.one⟩
       (.var (.succ .zero) (.cons (.var₀ .zero) .nil)) .nil)
+  fieldSorts ι := [⟨ι.sorts 0, .var 0⟩, ⟨.type, .var 1⟩]
 
 /-- `Pair ⊕ {X} ≔ mk : …`, the type of the pair, strictly positive in `X` alone,
 since the type of its second field depends on its first one, of type `A`. -/
@@ -84,10 +87,12 @@ def Prelude.pairType : DataType 1 2 2 Prelude.pairScope :=
 
 /-- `data.{s; l₁, l₂; p, r | s = Ω → ⌞p⌟ ≠ 11ᵐ} (A : s_{l₁},
 X : (x : A ▶ ωωᵖ; ωωᵖ ◀ ωωᵖ ⊢ U_{l₂} ◀ ωωᵖ))
-: U_{l₁ ⊔ l₂} where Pair ⊕ {X} ≔ mk : (x : A ▶ p; ωωᵖ ◀ r, y : X[x] ▶ 11ᵖ; 00ᵖ ◀ 11ᵖ)`:
+: U_{l₁ ⊔ l₂} where
+Pair ⊕ {X} ≔ mk : (x : A ▶ p; ωωᵖ ◀ r, y : X[x] ▶ 11ᵖ; 00ᵖ ◀ 11ᵖ) : (s_{l₁}, U_{l₂})`:
 the pair of a term of `A`, of any sort, used with the grade `p` and of the requirement `r`, and of a
 term of `X[x]`, used once, in a universe; the constraint admits the instances where a proposition
 `A` has a grade without use at run time, which the formation requires.
+RFC: `\mathsf{prelude}.\mathsf{Pair}`
 
 ADE: [`Σʷ_,_▷_▹_`][ADE], in `Definition/Untyped.agda`.
 
@@ -109,19 +114,21 @@ def Prelude.pair : TypeDeclaration where
 /-- The scope of the parameters of the type of positions, `A` and `B`, the last one first. -/
 abbrev Prelude.stepScope : Scope := [.var, .var]
 
-/-- `next : (x : A ▶ p; 00ᵖ ◀ 11ᵖ)`, the constructor of a new state, which requires the ownership of
-a new value, that of every packing of arguments. -/
+/-- `next : (x : A ▶ p; 00ᵖ ◀ 11ᵖ) : (U_{l₁})`, the constructor of a new state, which requires the
+ownership of a new value, that of every packing of arguments. -/
 def Prelude.stepNext : Constructor 1 3 2 Prelude.stepScope where
   name := "next"
   params ι := [⟨ι.grades 0, Grade.one⟩]
   fields ι := .cons Grade.zero ⟨ι.grades 0, Grade.one⟩ (.var₀ (.succ .zero)) .nil
+  fieldSorts _ := [⟨.type, .var 0⟩]
 
-/-- `done : (x : B ▶ q; 00ᵖ ◀ r)`, the constructor of a term already built, which requires the
-ownership `r`. -/
+/-- `done : (x : B ▶ q; 00ᵖ ◀ r) : (s_{l₂})`, the constructor of a term already built, which
+requires the ownership `r`. -/
 def Prelude.stepDone : Constructor 1 3 2 Prelude.stepScope where
   name := "done"
   params ι := [⟨ι.grades 1, ι.grades 2⟩]
   fields ι := .cons Grade.zero ⟨ι.grades 1, ι.grades 2⟩ (.var₀ .zero) .nil
+  fieldSorts ι := [⟨ι.sorts 0, .var 1⟩]
 
 /-- `Step ⊕ {A, B} ≔ next : … | done : …`, the type of positions, strictly positive in `A` and `B`.
 -/
@@ -130,11 +137,13 @@ def Prelude.stepType : DataType 1 3 2 Prelude.stepScope :=
     constructors := [Prelude.stepNext, Prelude.stepDone] }
 
 /-- `data.{s; l₁, l₂; p, q, r | s = Ω → ⌞q⌟ ≠ 11ᵐ} (A : U_{l₁}, B : s_{l₂}) : U_{l₁ ⊔ l₂}
-where Step ⊕ {A, B} ≔ next : (x : A ▶ p; 00ᵖ ◀ 11ᵖ) | done : (x : B ▶ q; 00ᵖ ◀ r)`: the type
-of the positions of a corecursor, either a new state of `A`, used with the grade `p`, of the
-ownership of a new value, or a term of `B`, of any sort, already built, used with the grade `q`, of
-the ownership `r`, in a universe; the constraint admits the instances where a proposition `B` has a
-grade without use at run time. -/
+where Step ⊕ {A, B} ≔
+next : (x : A ▶ p; 00ᵖ ◀ 11ᵖ) : (U_{l₁}) | done : (x : B ▶ q; 00ᵖ ◀ r) : (s_{l₂})`:
+the type of the positions of a corecursor, either a new state of `A`, used with the grade `p`, of
+the ownership of a new value, or a term of `B`, of any sort, already built, used with the grade `q`,
+of the ownership `r`, in a universe; the constraint admits the instances where a proposition `B` has
+a grade without use at run time.
+RFC: `\mathsf{prelude}.\mathsf{Step}` -/
 def Prelude.step : TypeDeclaration where
   sorts := 1
   levels := 2

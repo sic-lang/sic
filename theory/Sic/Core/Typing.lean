@@ -1122,11 +1122,12 @@ inductive EqTelescope : Signature → {k : Nat} → {Γ : Scope} → {ps : List 
       EqTelescope sig ctx (.cons q p A₁ Θ₁) (.cons q p A₂ Θ₂) κ₂
 
 /--
-`Σ; Γ ⊢_{𝒟; Π} Θ : κ`: the fields `Θ` of a constructor of the block of data types `decl`, at the
-instance `ι` of its sort and grade variables, live in the sort `κ`, in the context `Γ` of the
-parameters extended by the fields before them that are neither recursive nor nested and have no
-position, where `ā` are the parameters themselves and `Λ` gives the nestings of the variables,
-those of the parameters `Π` in which the type is strictly positive.
+`Σ; Γ ⊢_{𝒟; Π} Θ : κ̄ ≼ κ`: the fields `Θ` of a constructor of the block of data types `decl`, at
+the instance `ι` of its sort and grade variables, live in the sorts `κ̄`, one for each field, which
+the sort `κ` bounds, in the context `Γ` of the parameters extended by the fields before them that
+are neither recursive nor nested and have no position, where `ā` are the parameters themselves and
+`Λ` gives the nestings of the variables, those of the parameters `Π` in which the type is strictly
+positive.
 A field has a position when a parameter of `Π` occurs in it, a field whose type is an instance of a
 type of the block is recursive, and a field whose nesting is that of an instance is nested.
 The fields after a field with a position do not depend on it, as the destructors after a destructor
@@ -1141,58 +1142,66 @@ identity renamed under the fields before, since de Bruijn indices shift under ea
 inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.sorts decl.grades →
     {Γ : Scope} → Nesting Nat Γ → InstanceArgs decl.levels Γ decl.scope → Context decl.levels Γ →
     {ps : List Parameter} →
-    Telescope decl.levels Γ ps → Universe decl.levels → Prop where
+    Telescope decl.levels Γ ps → List (Universe decl.levels) → Universe decl.levels → Prop where
   /-- No field. -/
   | nil {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
       {ctx : Context decl.levels Γ}
       {κ : Universe decl.levels}
-      (hctx : WfCtx sig ctx) : WfFields sig decl ι @ν as ctx .nil κ
-  /-- A first field whose type has no position, and the others, in the context extended by it. -/
+      (hctx : WfCtx sig ctx) : WfFields sig decl ι @ν as ctx .nil [] κ
+  /-- A first field whose type has no position, of the sort `κ₁`, and the others, in the context
+  extended by it. -/
   | cons {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
       {ctx : Context decl.levels Γ}
       {ps : List Parameter} {q : Grade} {p : Parameter} {A : Term decl.levels Γ}
       {Θ : Telescope decl.levels (.var :: Γ) ps} {κ₁ κ : Universe decl.levels}
+      {κs : List (Universe decl.levels)}
       (hn : A.blockNest decl.names = .plain) (hA : HasType sig ctx A (.sort κ₁)) (hκ : κ₁ ≼ κ)
       (hν : A.nest (fun _ => none) @ν = .plain)
-      (hΘ : WfFields sig decl ι (Nesting.lift @ν) (as.rename Ren.weaken) (ctx.var A) Θ κ)
+      (hΘ : WfFields sig decl ι (Nesting.lift @ν) (as.rename Ren.weaken) (ctx.var A) Θ κs κ)
       (hp : κ₁.quality = .prop → p.usage.mode ≠ .oneOne) :
-      WfFields sig decl ι @ν as ctx (.cons q p A Θ) κ
-  /-- A first field whose type has a position, and the others, which do not depend on it, in the
-  same context. -/
+      WfFields sig decl ι @ν as ctx (.cons q p A Θ) (κ₁ :: κs) κ
+  /-- A first field whose type has a position, of the sort `κ₁`, and the others, which do not depend
+  on it, in the same context. -/
   | positioned {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
       {ctx : Context decl.levels Γ} {ps : List Parameter} {q : Grade} {p : Parameter}
       {A : Term decl.levels Γ} {Θ : Telescope decl.levels Γ ps} {κ₁ κ : Universe decl.levels}
+      {κs : List (Universe decl.levels)}
       (hn : A.blockNest decl.names = .plain) (hν : A.nest (fun _ => none) @ν ≠ .plain)
-      (hA : HasType sig ctx A (.sort κ₁)) (hκ : κ₁ ≼ κ) (hΘ : WfFields sig decl ι @ν as ctx Θ κ)
+      (hA : HasType sig ctx A (.sort κ₁)) (hκ : κ₁ ≼ κ)
+      (hΘ : WfFields sig decl ι @ν as ctx Θ κs κ)
       (hp : κ₁.quality = .prop → p.usage.mode ≠ .oneOne) :
-      WfFields sig decl ι @ν as ctx (.cons q p A (Θ.rename Ren.weaken)) κ
+      WfFields sig decl ι @ν as ctx (.cons q p A (Θ.rename Ren.weaken)) (κ₁ :: κs) κ
   /-- A first field that is recursive, a type `D` of the block at the instance of the block, at the
-  uniform parameters and at arguments `b̄` of the parameters that vary, typed in the context, and
-  the others, which do not depend on it, in the same context. -/
+  uniform parameters and at arguments `b̄` of the parameters that vary, typed in the context, of the
+  sort `κ` of the block, and the others, which do not depend on it, in the same context. -/
   | recursive {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
       {ctx : Context decl.levels Γ}
       {ps : List Parameter} {q : Grade} {p : Parameter} {D : Name} {Θ : Telescope decl.levels Γ ps}
-      {κ : Universe decl.levels} {bs : Args decl.levels Γ decl.varyingParams} (hD : D ∈ decl.names)
+      {κ : Universe decl.levels} {κs : List (Universe decl.levels)}
+      {bs : Args decl.levels Γ decl.varyingParams} (hD : D ∈ decl.names)
       (hbs : HasArgs sig ctx bs (decl.varyingTelescope ι Level.var as))
-      (hΘ : WfFields sig decl ι @ν as ctx Θ κ) (hp : κ.quality = .prop → p.usage.mode ≠ .oneOne) :
+      (hΘ : WfFields sig decl ι @ν as ctx Θ κs κ)
+      (hp : κ.quality = .prop → p.usage.mode ≠ .oneOne) :
       WfFields sig decl ι @ν as ctx
         (.cons q p (decl.blockInstance ι D ((as.uniform decl.varying).withVarying bs))
-          (Θ.rename Ren.weaken)) κ
+          (Θ.rename Ren.weaken)) (κ :: κs) κ
   /-- A first field that is nested, a type `A₀` at the abstractions `x̄. D(ā_u, x̄)` of the types
   of the block in place of its type variables `X̄`, one for each type of the block, second-order
   variables over the parameters that vary at the uniform arguments, in each of which `A₀` is
   strictly positive as the type of a nested field, whose head may be an instance of a codata type
-  that has a lifting, and the others, which do not depend on it, in the same context. -/
+  that has a lifting, of the sort `κ₁`, and the others, which do not depend on it, in the same
+  context. -/
   | nested {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
       {ctx : Context decl.levels Γ}
       {ps : List Parameter} {q : Grade} {p : Parameter}
       {A₀ : Term decl.levels (Γ.extendBy (.family decl.varyingParams) decl.names.length)}
-      {Θ : Telescope decl.levels Γ ps} {κ₁ κ : Universe decl.levels} {νs : List (Nest Name)}
+      {Θ : Telescope decl.levels Γ ps} {κ₁ κ : Universe decl.levels}
+      {κs : List (Universe decl.levels)} {νs : List (Nest Name)}
       (hn : (A₀.subst (decl.blockFamilies ι as)).blockNest decl.names = .inst νs)
       (hA₀ : HasType sig
         (ctx.blockVariables (decl.varyingTelescope ι Level.var as) κ decl.names.length) A₀
@@ -1201,14 +1210,15 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
       (hpos : ∀ {e : Scope.Entry}
         (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length) e),
         Term.NestedPositive sig decl (Ren.liftBy _ _ Ren.empty z) A₀)
-      (hpre : sig.HasPrelude) (hΘ : WfFields sig decl ι @ν as ctx Θ κ)
+      (hpre : sig.HasPrelude) (hΘ : WfFields sig decl ι @ν as ctx Θ κs κ)
       (hp : κ₁.quality = .prop → p.usage.mode ≠ .oneOne) :
       WfFields sig decl ι @ν as ctx
-        (.cons q p (A₀.subst (decl.blockFamilies ι as)) (Θ.rename Ren.weaken)) κ
+        (.cons q p (A₀.subst (decl.blockFamilies ι as)) (Θ.rename Ren.weaken)) (κ₁ :: κs) κ
 
 /--
 `Σ; Γ ⊢_{𝒟; Π} d̄ : κ`: the destructors `d̄` of a codata type of the block `decl`, at the instance
-`ι` of its sort and grade variables, live in the sort `κ = s_l`, in the context `Γ` of the
+`ι` of its sort and grade variables, live in the sort `κ = s_l`, the arguments of each in the sorts
+that it records, below the level `l`, whatever the quality `s`, in the context `Γ` of the
 parameters extended by the destructors before them that are not recursive and whose results have no
 position, where `ā` are the parameters themselves and `Λ` gives the nestings of the variables, those
 of the parameters `Π` in which the type is strictly positive.
@@ -1236,31 +1246,33 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
   | cons {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
       {ns : List Name} {ps : List Parameter} {ctx : Context decl.levels Γ} {p q ς : Grade}
-      {Θ : Telescope decl.levels Γ ps} {B : Term decl.levels (Γ.extend ps.length)}
+      {Θ : Telescope decl.levels Γ ps} {κs : List (Universe decl.levels)}
+      {B : Term decl.levels (Γ.extend ps.length)}
       {ψ : ResultOwnership Grade ps.length}
       {ds : Destructors decl.levels (.secondOrder ps ψ :: Γ) ns}
       {κ₁ κ : Universe decl.levels} (hn : B.blockNest decl.names = .plain)
       (hν : B.nest (fun _ => none) (Nesting.liftN ps.length @ν) = .plain)
-      (hΘ : WfTelescope sig ctx Θ ⟨.type, κ.level⟩)
+      (hΘ : WfTelescopeSorts sig ctx Θ κs κ.level)
       (hB : HasType sig (ctx.append Θ) B (.sort κ₁)) (hκ : κ₁ ≼ κ)
       (hp : κ₁.quality = .prop → p.mode ≠ .oneOne)
       (hds : WfDestructors sig decl ι (Nesting.lift @ν) (as.rename Ren.weaken)
         (ctx.secondOrder Θ B ψ) ds κ) :
-      WfDestructors sig decl ι @ν as ctx (.cons (d := d) p q ς Θ B κ₁ ψ ds) κ
+      WfDestructors sig decl ι @ν as ctx (.cons (d := d) p q ς Θ κs B κ₁ ψ ds) κ
   /-- A first destructor that is neither recursive nor nested and whose result has a position, of
   the sort `κ₁` that it records, and the others, which do not depend on it, in the same context. -/
   | nested {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
       {ns : List Name} {ps : List Parameter} {ctx : Context decl.levels Γ} {p q ς : Grade}
-      {Θ : Telescope decl.levels Γ ps} {B : Term decl.levels (Γ.extend ps.length)}
+      {Θ : Telescope decl.levels Γ ps} {κs : List (Universe decl.levels)}
+      {B : Term decl.levels (Γ.extend ps.length)}
       {ψ : ResultOwnership Grade ps.length} {ds : Destructors decl.levels Γ ns}
       {κ₁ κ : Universe decl.levels} (hn : B.blockNest decl.names = .plain)
       (hν : B.nest (fun _ => none) (Nesting.liftN ps.length @ν) ≠ .plain)
-      (hΘ : WfTelescope sig ctx Θ ⟨.type, κ.level⟩)
+      (hΘ : WfTelescopeSorts sig ctx Θ κs κ.level)
       (hB : HasType sig (ctx.append Θ) B (.sort κ₁)) (hκ : κ₁ ≼ κ)
       (hp : κ₁.quality = .prop → p.mode ≠ .oneOne)
       (hds : WfDestructors sig decl ι @ν as ctx ds κ) :
-      WfDestructors sig decl ι @ν as ctx (.cons (d := d) p q ς Θ B κ₁ ψ (ds.rename Ren.weaken)) κ
+      WfDestructors sig decl ι @ν as ctx (.cons (d := d) p q ς Θ κs B κ₁ ψ (ds.rename Ren.weaken)) κ
   /-- A first destructor that is recursive, whose result is a type `D` of the block at the instance
   of the block, at the uniform parameters and at arguments `b̄` of the parameters that vary, typed
   in the context extended by its telescope, of the sort `κ` of the block that it records, and the
@@ -1268,16 +1280,17 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
   | recursive {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
       {ns : List Name} {ps : List Parameter} {ctx : Context decl.levels Γ} {p q ς : Grade}
-      {Θ : Telescope decl.levels Γ ps} {ψ : ResultOwnership Grade ps.length} {D : Name}
+      {Θ : Telescope decl.levels Γ ps} {κs : List (Universe decl.levels)}
+      {ψ : ResultOwnership Grade ps.length} {D : Name}
       {ds : Destructors decl.levels Γ ns} {κ : Universe decl.levels}
       {bs : Args decl.levels (Γ.extend ps.length) decl.varyingParams} (hD : D ∈ decl.names)
-      (hΘ : WfTelescope sig ctx Θ ⟨.type, κ.level⟩)
+      (hΘ : WfTelescopeSorts sig ctx Θ κs κ.level)
       (hbs : HasArgs sig (ctx.append Θ) bs
         (decl.varyingTelescope ι Level.var (as.rename (Ren.weakenN ps.length))))
       (hp : κ.quality = .prop → p.mode ≠ .oneOne)
       (hds : WfDestructors sig decl ι @ν as ctx ds κ) :
       WfDestructors sig decl ι @ν as ctx
-        (.cons (d := d) p q ς Θ (decl.blockInstance ι D
+        (.cons (d := d) p q ς Θ κs (decl.blockInstance ι D
           (((as.rename (Ren.weakenN ps.length)).uniform decl.varying).withVarying bs)) κ ψ
           (ds.rename Ren.weaken)) κ
   /-- A first destructor that is nested, whose result is a type `A₀` at the abstractions
@@ -1289,14 +1302,14 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
   | nestedBlock {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
       {ns : List Name} {ps : List Parameter} {ctx : Context decl.levels Γ} {p q ς : Grade}
-      {Θ : Telescope decl.levels Γ ps}
+      {Θ : Telescope decl.levels Γ ps} {κs : List (Universe decl.levels)}
       {A₀ : Term decl.levels
         ((Γ.extend ps.length).extendBy (.family decl.varyingParams) decl.names.length)}
       {ψ : ResultOwnership Grade ps.length} {ds : Destructors decl.levels Γ ns}
       {κ₁ κ : Universe decl.levels} {νs : List (Nest Name)}
       (hn : (A₀.subst (decl.blockFamilies ι (as.rename (Ren.weakenN ps.length)))).blockNest
         decl.names = .inst νs)
-      (hΘ : WfTelescope sig ctx Θ ⟨.type, κ.level⟩)
+      (hΘ : WfTelescopeSorts sig ctx Θ κs κ.level)
       (hA₀ : HasType sig
         ((ctx.append Θ).blockVariables
           (decl.varyingTelescope ι Level.var (as.rename (Ren.weakenN ps.length))) κ
@@ -1308,7 +1321,7 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
       (hpre : sig.HasPrelude) (hp : κ₁.quality = .prop → p.mode ≠ .oneOne)
       (hds : WfDestructors sig decl ι @ν as ctx ds κ) :
       WfDestructors sig decl ι @ν as ctx
-        (.cons (d := d) p q ς Θ
+        (.cons (d := d) p q ς Θ κs
           (A₀.subst (decl.blockFamilies ι (as.rename (Ren.weakenN ps.length)))) κ₁ ψ
           (ds.rename Ren.weaken)) κ
 
@@ -1329,7 +1342,7 @@ inductive WfTypeDeclaration : Signature → TypeDeclaration → Prop where
       (hadm : ∃ ι, decl.constraint ι) (hΔ : ∀ ι, decl.constraint ι → WfCtx sig (decl.params ι))
       (hΘ : ∀ ι, decl.constraint ι → ∀ T ∈ decl.dataTypes, ∀ c ∈ T.constructors,
         WfFields sig decl ι (Nesting.ofPositive T.positive) (.identity decl.scope) (decl.params ι)
-          (c.fields ι) (decl.sort ι))
+          (c.fields ι) (c.fieldSorts ι) (decl.sort ι))
       (hp : ∀ ι, decl.constraint ι → ∀ T ∈ decl.dataTypes, ∀ {e : Scope.Entry}
         (x : Var decl.scope e), T.positive x.level → ∀ c ∈ T.constructors,
           (c.fields ι).Positive (sig.MapsIn decl) x)
@@ -1356,5 +1369,14 @@ inductive WfTypeDeclaration : Signature → TypeDeclaration → Prop where
       WfTypeDeclaration sig decl
 
 end
+
+/-- A telescope whose types live in sorts of levels below `l` lives in the universe of the level
+`l`, since a universe bounds the sorts of both qualities. -/
+theorem WfTelescopeSorts.wfTelescope {sig : Signature} {k : Nat} :
+    {Γ : Scope} → {ps : List Parameter} → {ctx : Context k Γ} → {Θ : Telescope k Γ ps} →
+      {κs : List (Universe k)} → {l : Level k} → WfTelescopeSorts sig ctx Θ κs l →
+      WfTelescope sig ctx Θ ⟨.type, l⟩
+  | _, _, _, _, _, _, .nil hctx => .nil hctx
+  | _, _, _, _, _, _, .cons hA hl hΘ hp => .cons hA ⟨nofun, hl⟩ hΘ.wfTelescope hp
 
 end Sic.Core
