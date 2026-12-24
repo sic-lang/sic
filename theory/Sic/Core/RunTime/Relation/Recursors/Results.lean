@@ -241,7 +241,8 @@ theorem Args.evalResults (hd : sig.Distinct) {v : Lifting.Variables} {ρr ϱ : M
         (∀ x : Fin m, u x → ∃ y : Fin m', g x = some y ∧ E'[(y : Nat)]? = E[(x : Nat)]?) →
         ∃ w H₂ tr, EvalRec P ϖ H' E' ρr ϱ (Ns.rename g) b w H₂ tr ∧ H'.Extends H₂ ∧
           RunsAs sig ι P H₂ e w A')
-      (fun ν A t b => ∀ (σ : Shape) (top : Bool) (π χ : Grade) (e A' : Term 0 []) (mr : Lifting.Result 0),
+      (fun ν A t b => ∀ (σ : Shape) (top : Bool) (π χ : Grade) (e A' : Term 0 [])
+          (mr : Lifting.Result 0),
         A.shape v lookup block Nesting.plain ν = some ⟨.lifting top σ, π, χ⟩ →
         Term.NestedResult sig v ρ₁ (.ofBlock φ) ν A t e → Term.Lifts sig v ρ₁ ν t A A' mr →
         (∃ vA R', Computesι sig ι A' vA ∧ HasRun sig ι P vA R') → ValidTerm₀ sig ι e A' →

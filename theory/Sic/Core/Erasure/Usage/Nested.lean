@@ -200,7 +200,8 @@ theorem Shape.cases_wf : (σ : Shape) → {i j : Nat} → {ρ : Multiplicity} �
 
 theorem Shape.Next.resumption_wf : (next : Shape.Next) → next.resumption.Wf
   | .recursor _ | .lifting true _ | .self => .leaf nofun nofun
-  | .lifting false σ => .codata (fun _ _ _ _ h => (σ.cases_wf h).1) fun _ _ _ _ h => (σ.cases_wf h).2
+  | .lifting false σ =>
+    .codata (fun _ _ _ _ h => (σ.cases_wf h).1) fun _ _ _ _ h => (σ.cases_wf h).2
 
 end
 
@@ -220,7 +221,8 @@ theorem TargetCorecBranches.Usage.branches {top : Bool} {ρ ϱ : Multiplicity} :
       · exact hπ
       · exact Multiplicity.le_trans' _ _ _ hπ
           ((by decide : ∀ a b : Multiplicity, a ⊓ b ≤ a) _ _)
-    have hrest' := TargetCorecBranches.Usage.branches (top := top) (ϱ := ϱ) rest hM hNs hrest fun hn => by
+    have hrest' := TargetCorecBranches.Usage.branches (top := top) (ϱ := ϱ) rest hM hNs hrest
+      fun hn => by
       cases rest
       · exact absurd rfl hn
       · exact Multiplicity.le_trans' _ _ _ hπ ((by decide : ∀ a b : Multiplicity, a ⊓ b ≤ b) _ _)

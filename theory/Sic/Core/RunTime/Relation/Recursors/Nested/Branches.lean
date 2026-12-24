@@ -25,7 +25,8 @@ open Sic.Grading
 
 The branches built from a shape have one branch for each element of the shape, at its position. -/
 
-theorem Shape.branches_get {m : Nat} (top : Bool) (ρ ϱ : Multiplicity) (M : Target m) (Ns : TargetBranches m) :
+theorem Shape.branches_get {m : Nat} (top : Bool) (ρ ϱ : Multiplicity) (M : Target m)
+    (Ns : TargetBranches m) :
     (k : Nat) → (σ : Shape) → {i c : Nat} → {ρᵢ : Multiplicity} →
       {πs ϱs πs' ϱs' : Fin c → Multiplicity} → {ψ : ResultOwnership Multiplicity c} →
       {ς : Multiplicity} → {ψ₀ : ResultOwnership Multiplicity c} → {ς₀ : Multiplicity} →

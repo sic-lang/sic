@@ -332,8 +332,8 @@ theorem Destructors.shape_fits (sig : Signature) (v : Lifting.Variables) {lookup
       simp only [Parameter.scale, Lifting.oneOne_odot_resultGrade, hf, (Grade.run_op _ _).2.1]
       exact Multiplicity.mul_fits _ _ _ _
 
-theorem Shape.fits_of_shapes {top : Bool} {sig : Signature} {v : Lifting.Variables} {names : List Name}
-    {qs : List Quality} {ps : List Grade} {χ : Grade} {Γ : Scope} {A : Term k Γ} {n : Nest Name}
+theorem Shape.fits_of_shapes {top : Bool} {sig : Signature} {v : Lifting.Variables}
+    {names : List Name} {qs : List Quality} {ps : List Grade} {χ : Grade} {Γ : Scope} {A : Term k Γ} {n : Nest Name}
     {σ : Shape} {π χ' : Grade}
     (h : A.shape v (sig.shapes v .oneOne Grade.run) (sig.blockShapes names qs ps χ) Nesting.plain
       n = some ⟨.lifting top σ, π, χ'⟩) : σ.Fits v.recursion.run :=
