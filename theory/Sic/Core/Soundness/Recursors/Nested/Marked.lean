@@ -1,13 +1,13 @@
 module
 
 public import Sic.Core.Soundness.Corecursors.NestedMaps.Sources
-import Sic.Core.Results.Branches
 import Sic.Core.Lifting.Observations
 import Sic.Core.Results.Agreement
+import Sic.Core.Results.Branches
+import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
-import Sic.Core.Soundness.Recursors.Nested
 
 /-!
 # Results of the Destructors of a Lifting at Its Own Mark

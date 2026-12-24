@@ -18,10 +18,10 @@ import Sic.Core.Soundness.Recursors
 import Sic.Core.Soundness.Resumption
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Typing.Induction
+import Sic.Core.Typing.Lifting.Context
 import Sic.Core.Typing.Presuppositions
 import Sic.Core.Typing.Signature
 import Sic.Core.Usage.Inversion
-import Sic.Core.Typing.Lifting.Context
 
 /-!
 # Fundamental Lemma of the Run Time

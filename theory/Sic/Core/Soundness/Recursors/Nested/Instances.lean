@@ -10,8 +10,8 @@ import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Nesting.Marks
-import Sic.Core.Resumption.Positions
 import Sic.Core.Results.Agreement
+import Sic.Core.Resumption.Positions
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Recursors.Nested.Marked
 import Sic.Core.Soundness.Substitution
