@@ -1,12 +1,10 @@
 module
 
 public import Sic.Core.Meaning
-import Sic.Core.Meaning.Levels.Substitution
 import Sic.Core.Meaning.StructuralEquality.Terms
 import Sic.Core.Meaning.StructuralEquality.Transitivity
 import Sic.Core.Meaning.StructuralEquality.Unfolding
 import Sic.Core.Meaning.Uniqueness
-import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Syntax.Signature
 
 /-!
