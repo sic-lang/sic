@@ -1,8 +1,8 @@
 module
 
 public import Sic.Core.Meaning
-public import Sic.Core.Nesting.Relation
 public import Sic.Core.Meaning.Equality.Properties
+public import Sic.Core.Nesting.Relation
 import Sic.Core.Meaning.Levels
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature

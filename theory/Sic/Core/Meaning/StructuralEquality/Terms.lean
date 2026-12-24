@@ -1,7 +1,7 @@
 module
 
-public import Sic.Core.Meaning.StructuralEquality.Graph
 public import Sic.Core.Meaning.Equality.NestedPropositions
+public import Sic.Core.Meaning.StructuralEquality.Graph
 import Sic.Core.Meaning.Equality.Indices
 import Sic.Core.Meaning.Equality.Properties
 import Sic.Core.Meaning.Levels.Results

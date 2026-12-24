@@ -1,8 +1,8 @@
 module
 
 public import Sic.Core.Meaning
-import Sic.Core.Meaning.Equality.Properties
 import Sic.Core.Meaning.Equality.Nesting
+import Sic.Core.Meaning.Equality.Properties
 import Sic.Core.Meaning.StructuralEquality.Unfolding
 import Sic.Core.Syntax.Signature
 
