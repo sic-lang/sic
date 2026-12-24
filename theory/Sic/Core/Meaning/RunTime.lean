@@ -17,6 +17,10 @@ A term of an instance of a data type is related to a constructor of the same cas
 grade that run time uses are related to the fields of the term, and a term of an instance of a
 codata type to a value whose observations by the destructors of a grade that run time uses, at
 related arguments, give results related to the observations of the term.
+A canonical term is related at an instance only when the equality of the instance relates it to
+itself.
+The steps that the fixed points of a block iterate, the families of the block and the graph of the
+nestings do not ask it of the terms that they relate.
 
 The relation of a type is defined as its equality of terms, by the graph of the relations of the
 types of each level, a least relation between a type and its relation of run time, whose relations
@@ -458,8 +462,8 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
       RunNestRel sig ι P n below (.direct Y) A (Y A)
   /-- `(rt_λD)`: an instance of a codata type of the signature that the constraint of its block
   admits, in a universe of types that `U_n` bounds, whose canonical terms are related by `(®_ν)`,
-  as `(rt_d)` gives them, with the destructors of its block read at the nestings `λ̄` of the
-  arguments of its parameters as well as at the positions of the block.
+  without the condition of `(rt_d)` on their equality, with the destructors of its block read at the
+  nestings `λ̄` of the arguments of its parameters as well as at the positions of the block.
   RFC: `\mathsf{rt}_{\lambda D}` -/
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -500,9 +504,10 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
       (hn : hI.sort.level.closedValue ≤ n) :
       RunNestRel sig ι P n below (.inst νs) A fun _ _ _ => True
   /-- An instance of a data type of the signature that the constraint of its block admits, in a
-  universe of types that `U_n` bounds, whose canonical terms are related by `(®_μ)`, as `(rt_D)`
-  gives them, with the fields of the constructors of its block read at the nestings `λ̄` of the
-  arguments of its parameters as well as at the positions of the block.
+  universe of types that `U_n` bounds, whose canonical terms are related by `(®_μ)`,
+  without the condition of `(rt_D)` on their equality, with the fields of the constructors of its
+  block read at the nestings `λ̄` of the arguments of its parameters as well as at the positions of
+  the block.
   RFC: `\mathsf{rt}_{\lambda\mu}` -/
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
