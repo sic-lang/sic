@@ -3,8 +3,8 @@ module
 public import Sic.Core.Results
 public import Sic.Core.Shape.Results.Substitution
 import Sic.Core.Lifting.Functionality
+import Sic.Core.Results.Observations
 import Sic.Core.Shape.Results.Block
-import Sic.Core.Soundness.Recursors.Nested.Marked
 import Sic.Core.Soundness.Substitution
 
 /-!
