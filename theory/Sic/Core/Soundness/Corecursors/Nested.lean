@@ -82,7 +82,7 @@ theorem NestPos.res_corec (hd : sig.Distinct) (hpre : sig.HasPrelude)
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade} {κ : Universe 0} {χ : Grade}
     {Ss : States 0 []} {gs : DestructorBranches 0 []} {ν ν' : Nest Name}
     (hν : ν.bind (fun D => .direct (Position.corec D)) = ν.map .corec) {use : NestUse}
-    {A A' t w : Term 0 []} (h : NestPos sig ι E use ν ν' A A')
+    {κ' : Universe 0} {A A' t w : Term 0 []} (h : NestPos sig ι E use κ' ν ν' A A')
     (hA : Term.Placed sig ι .direct (fun D A => ∃ A', E' D A A') ν A)
     (hw : Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss gs (ν.map .corec) A' t w) :
     Res sig ι True false .direct (.corec sig ι E names r qs ls ps κ Ss gs) ν A t w := by
@@ -111,7 +111,7 @@ theorem NestPos.placed_corec (hd : sig.Distinct) {E : IndexRel (Term 0 [])}
     {names : List Name} {r : Grade} {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
     {κ : Universe 0} {χ : Grade} {Ss : States 0 []} {gs : DestructorBranches 0 []}
     {ν ν' : Nest Name} (hν : ν.bind (fun D => .direct (Position.corec D)) = ν.map .corec)
-    {use : NestUse} {A t w : Term 0 []} (h : NestPos sig ι E use ν ν' A A)
+    {use : NestUse} {κ' : Universe 0} {A t w : Term 0 []} (h : NestPos sig ι E use κ' ν ν' A A)
     (hw : Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss gs (ν.map .corec) A t w) :
     ν.bind (fun D => .direct D) = ν ∧
       Term.Placed sig ι .direct (fun D A => ∃ A', E D A A') ν A := by
@@ -144,8 +144,8 @@ theorem NestRel.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
       Term.Alike sig ι y₂ (Term.observed names (some D) r qs ls₂ ps A₂ Ss₂ gs₂ κ χ₂ x₂) →
       R D A y₁ y₂)
     {ν ν₁ ν₂ : Nest Name} (hν : ν.bind (fun D => .direct (Position.corec D)) = ν.map .corec)
-    {use₁ use₂ : NestUse} {A A' t₁ t₂ w₁ w₂ y₁ y₂ : Term 0 []}
-    (h₁ : NestPos sig ι E₁ use₁ ν ν₁ A A) (h₂ : NestPos sig ι E₂ use₂ ν ν₂ A A')
+    {use₁ use₂ : NestUse} {κ₁ κ₂ : Universe 0} {A A' t₁ t₂ w₁ w₂ y₁ y₂ : Term 0 []}
+    (h₁ : NestPos sig ι E₁ use₁ κ₁ ν ν₁ A A) (h₂ : NestPos sig ι E₂ use₂ κ₂ ν ν₂ A A')
     (hw₁ : Term.Resumed (sig.interpret ι) names r qs ls₁ ps κ χ₁ Ss₁ gs₁ (ν.map .corec) A t₁ w₁)
     (hw₂ : Term.Resumed (sig.interpret ι) names r qs ls₂ ps κ χ₂ Ss₂ gs₂ (ν.map .corec) A' t₂ w₂)
     (ht : ValidEqTerm₀ sig ι t₁ t₂ (A.positionsIn names κ r Grade.one Ss₁ ν))

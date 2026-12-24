@@ -5,6 +5,7 @@ public import Sic.Core.Soundness.Nesting.Reading
 public import Sic.Core.Soundness.Nesting.Varying
 import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Exactness
+import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Substitution
@@ -118,7 +119,7 @@ theorem NestDesRel.of_plain_head (hd : sig.Distinct) {n : Nat} :
   intro hm₁ hm₂ hι₁ hι₂
   have hds := fun f₁ f₂ h => hds f₁ f₂ h hm₁ hm₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
   have ih := levelRel_isPer_lt (ι := ι) hd n
-  obtain ⟨SΘ, hT₁, hT₂⟩ := hΘ.telRel hd
+  obtain ⟨SΘ, hT₁, hT₂⟩ := hΘ.validEqTelescope.telRel hd
   have hSp := TelRel.isPer hd (levelRel_isPer_lt hd κ.level.closedValue)
     (fun _ => .plain) hT₁
   have hκn : κ₁.level.closedValue ≤ n := Nat.le_trans (hκ.2 Fin.elim0) hn
@@ -262,7 +263,7 @@ theorem NestDesRel.of_nested_head (hd : sig.Distinct) {n : Nat} :
   intro hmi₁ hmi₂ hι₁ hι₂
   exact NestDesRel.of_positioned_head hd hn rfl rfl hν₁ hν₂
     (Term.nest_all hmi₁ (Nesting.liftN_rel₃ _ hι₁) B)
-    (Term.nest_all hmi₂ (Nesting.liftN_rel₃ _ hι₂) B) hΘ hΘ₁ hΘ₂ hκ
+    (Term.nest_all hmi₂ (Nesting.liftN_rel₃ _ hι₂) B) hΘ.validEqTelescope hΘ₁ hΘ₂ hκ
     (fun τ₁ τ₂ hτ => hB _ ⟨Nat.le_trans (hκ.2 Fin.elim0) hn, rfl⟩ τ₁ τ₂ hτ) hq
     fun f₁ f₂ => hds f₁ f₂ hmi₁ hmi₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
 
@@ -461,7 +462,7 @@ theorem TypeDeclaration.nestFieldsRelAt_across (hd : sig.Distinct) {decl : TypeD
   have hsort : ∀ D' ∈ decl.names, ∀ σ : Subst 0 [] decl.scope,
       ∃ k, (((decl.blockInstance hI.inst D' (.identity decl.scope)).atLevels
         fun x => (hI.levelSubst x).closedValue).subst σ).IsTypeOfSort sig s k :=
-    fun D' hD' σ => hs ▸ decl.blockInstance_isTypeOfSort hdecl hI.inst hD' _ _ σ
+    fun D' hD' σ => hs ▸ ⟨_, decl.blockInstance_isTypeOfSort hdecl hI.inst hD' _ _ σ⟩
   obtain ⟨S, hS₁, hS₂⟩ := hfin (leaf X₁) (leaf X₂)
     (fun D' hD' cs₁ cs₂ hcs _ _ => by
       have e := hleaf X₁ X₂ D' _ _ fun B₁' B₂' e₁ e₂ a => hX D' B₁' B₂' ⟨cs₁, cs₂, hcs, e₁, e₂⟩ a
@@ -753,7 +754,7 @@ theorem TypeDeclaration.nestDesRelAt_across (hd : sig.Distinct) {decl : TypeDecl
   have hsort : ∀ D' ∈ decl.names, ∀ σ : Subst 0 [] decl.scope,
       ∃ k, (((decl.blockInstance hI.inst D' (.identity decl.scope)).atLevels
         fun x => (hI.levelSubst x).closedValue).subst σ).IsTypeOfSort sig s k :=
-    fun D' hD' σ => hs ▸ decl.blockInstance_isTypeOfSort h.1 hI.inst hD' _ _ σ
+    fun D' hD' σ => hs ▸ ⟨_, decl.blockInstance_isTypeOfSort h.1 hI.inst hD' _ _ σ⟩
   obtain ⟨G, hS₁, hS₂⟩ := hfin (leaf X₁) (leaf X₂)
     (fun D' hD' hSD cs₁ cs₂ hcs _ _ => by
       have e := hleaf X₁ X₂ D' _ _ fun B₁' B₂' e₁ e₂ a =>
@@ -966,9 +967,9 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
   nil := fun _ _ _ _ => ⟨fun _ _ => True, .nil, .nil⟩
   plain_head := NestDesRel.of_plain_head hd
   nested_head := NestDesRel.of_nested_head hd
-  blk s Y₁ Y₂ := NestReads sig ι n s (.direct Y₁) (.direct Y₂)
-  direct := fun ⟨_, hs⟩ ⟨_, hs'⟩ h => hs'.trans hs.symm ▸ h
-  ok_of_plain := fun ⟨hn, _⟩ hq hA h => ⟨hn, (h.quality_of_univ hq hA).trans hq.symm⟩
+  blk κ Y₁ Y₂ := NestReads sig ι n κ.quality (.direct Y₁) (.direct Y₂)
+  direct := fun ⟨_, hs⟩ h => hs ▸ h
+  ok_of_plain := fun ⟨hn, _⟩ hq hA _ h => ⟨hn, (h.quality_of_univ hq hA).trans hq.symm⟩
   inst := by
     intro s _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI _ _ _ hadm hctx hargs hr
     obtain ⟨FE, hrE, -⟩ := hr .plain .plain
@@ -979,6 +980,8 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
       refine ⟨(decl.sort hI.inst).quality,
         ⟨Nat.le_trans (Nat.le_of_eq (decl.sort_atLevels_closedValue hI)) hn, rfl⟩,
         fun hfin hν₁ hν₂ => ?_⟩
+      rw [show ((decl.sort hI.inst).atLevels fun x => (hI.levelSubst x).closedValue).quality =
+        (decl.sort hI.inst).quality from rfl] at hfin
       have hSD : decl.Reaches hI.inst D D := .refl
       generalize decl.Reaches hI.inst D = S at hfin hSD
       have hM := (decl.varyingRel_matches hctx as₁ as₁' as₂ as₂').on S
@@ -1111,10 +1114,10 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
         rwa [show CodataType.blockTruth decl.codataTypes _ _ D (.inst D qs ls ps as₂') =
             CodataType.blockTruth decl.codataTypes _ _ D (.inst D qs ls ps as₁') from
           propext heq.symm] at h₂
-  tr := NestTelReads sig ι n
+  tr s m₁ m₂ _ _ ν₁ ν₂ Θ _ := NestTelReads sig ι n s m₁ m₂ ν₁ ν₂ Θ
   tr_nil := fun _ _ _ _ => ⟨FieldsRel.nil, .nil, .nil⟩
   plain_field := by
-    intro s κ κ₁ ⟨hn, hs⟩ m₁ m₂ Γ ps q p A Θ ν₁ ν₂ θ₁ θ₂ h₁ h₂ hκ hA _ hΘ hm₁ hm₂ hι₁ hι₂
+    intro s κ κ₁ ⟨hn, hs⟩ m₁ m₂ Γ ps q p A Θ κs ν₁ ν₂ θ₁ θ₂ h₁ h₂ hκ hA _ hΘ hm₁ hm₂ hι₁ hι₂
     subst hs
     obtain ⟨w₁, w₂, F, hc₁, hc₂, hF₁, hF₂, hFv⟩ :=
       hA.fieldRel hκ.1 (Nat.le_trans (hκ.2 Fin.elim0) hn)
@@ -1122,13 +1125,14 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
     rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
     exact hΘ a₁ a₂ (hFv a₁ a₂ ha) hm₁ hm₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
   nested_field := by
-    intro s m₁ m₂ Γ ps q p A Θ ν₁ ν₂ θ₁ θ₂ _ _ hn₁ hn₂ hA _ hΘ hm₁ hm₂ hι₁ hι₂
+    intro s m₁ m₂ Γ ps q p A Θ κ₁ κs ν₁ ν₂ θ₁ θ₂ _ _ hn₁ hn₂ hA _ hΘ hm₁ hm₂ hι₁ hι₂
     refine TelRel.nested_both hd hn₁ hn₂
       (hA (Term.nest_all hm₁ hι₁ A) (Term.nest_all hm₂ hι₂ A)) fun a₁ a₂ => ?_
     rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
     exact hΘ a₁ a₂ hm₁ hm₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
   recursive_field := by
-    intro s m₁ m₂ Γ ps q p D qs ls ps' Δ as Θ ν₁ ν₂ θ₁ θ₂ y₁ y₂ h₁ h₂ hB hΘ hm₁ hm₂ hι₁ hι₂
+    intro s κ ⟨_, hs⟩ m₁ m₂ Γ ps q p D qs ls ps' Δ as Θ κ₁ κs ν₁ ν₂ θ₁ θ₂ y₁ y₂ h₁ h₂ hB hΘ hm₁ hm₂
+      hι₁ hι₂
     have e₁ : (Term.inst D qs ls ps' as).nest m₁ @ν₁ = .direct y₁ := by rw [Term.nest, h₁]
     have e₂ : (Term.inst D qs ls ps' as).nest m₂ @ν₂ = .direct y₂ := by rw [Term.nest, h₂]
     refine TelRel.nested_both hd
@@ -1137,7 +1141,7 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
     · show ∃ F, NestRel _ _ _ _ _ ((Term.inst D qs ls ps' as).nest m₁ @ν₁) _ F ∧
         NestRel _ _ _ _ _ ((Term.inst D qs ls ps' as).nest m₂ @ν₂) _ F
       rw [e₁, e₂]
-      exact hB (.direct (hm₁ D y₁ h₁)) (.direct (hm₂ D y₂ h₂))
+      exact hs ▸ hB (.direct (hm₁ D y₁ h₁)) (.direct (hm₂ D y₂ h₂))
     · rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
       exact hΘ a₁ a₂ hm₁ hm₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
   instData := by
@@ -1150,6 +1154,8 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
       refine ⟨(decl.sort hI.inst).quality,
         ⟨Nat.le_trans (Nat.le_of_eq (decl.sort_atLevels_closedValue hI)) hn, rfl⟩,
         fun hfin hν₁ hν₂ => ?_⟩
+      rw [show ((decl.sort hI.inst).atLevels fun x => (hI.levelSubst x).closedValue).quality =
+        (decl.sort hI.inst).quality from rfl] at hfin
       have hM := decl.varyingRel_matches hctx as₁ as₁' as₂ as₂'
       have hE₁ := decl.varyingRel_indexData hctx as₁ as₁'
       have hE₂ := decl.varyingRel_indexData hctx as₂ as₂'

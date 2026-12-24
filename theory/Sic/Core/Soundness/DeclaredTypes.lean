@@ -117,28 +117,34 @@ theorem TypeDeclaration.blockInstance_atLevels_subst_isTypeOfSort {decl : TypeDe
     ∃ k, (((decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
         fun i => (hI.levelSubst i).closedValue).subst as.toSubst).IsTypeOfSort sig
       (decl.sort hI.inst).quality k :=
-  (Term.IsTypeOfSort.inst hdecl hD hI rfl).levelEquiv
-    (decl.blockInstance_atLevels_subst hI as D).symm
+  ⟨_, (Term.IsTypeOfSort.inst hdecl hD hI rfl).levelEquiv
+    (decl.blockInstance_atLevels_subst hI as D).symm⟩
 
 /-- An instance of a type of a block of the signature, at values of the levels and at any closed
-substitution of the scope of its arguments, has the quality of the sort of the block at its
-instance. -/
+substitution of the scope of its arguments, has the sort of the block at its instance. -/
 theorem TypeDeclaration.blockInstance_isTypeOfSort {decl : TypeDeclaration}
     (hdecl : .typeDeclaration decl ∈ sig) (I : Instance decl.sorts decl.grades) {D : Name}
     (hD : D ∈ decl.names) {Γ : Scope} (as : InstanceArgs decl.levels Γ decl.scope)
     (ρ : Fin decl.levels → Nat) (σ : Subst 0 [] Γ) :
-    ∃ k, (((decl.blockInstance I D as).atLevels ρ).subst σ).IsTypeOfSort sig (decl.sort I).quality k
-    := by
+    (((decl.blockInstance I D as).atLevels ρ).subst σ).IsTypeOfSort sig (decl.sort I).quality
+      ((decl.sort I).atLevels ρ).level.closedValue := by
   have hI : decl.AsMany (List.ofFn I.sorts)
       ((List.ofFn (Level.var (k := decl.levels))).map
         (Level.subst (k' := 0) fun i => Level.ofNat (ρ i))) (List.ofFn I.grades) :=
     ⟨⟨List.length_ofFn, List.length_ofFn⟩, by simp⟩
   have h := Term.IsTypeOfSort.inst (sig := sig)
     (v := ((decl.blockInstance I D as).atLevels ρ).subst σ) hdecl hD hI rfl
-  have h' : ∃ k, (((decl.blockInstance I D as).atLevels ρ).subst σ).IsTypeOfSort sig
-      (decl.sort hI.inst).quality k := ⟨_, h⟩
-  rw [TypeDeclaration.AsMany.inst, Instance.AsMany.inst_ofFn] at h'
-  exact h'
+  have hls : hI.levelSubst = fun i => .ofNat (ρ i) := funext fun i => by
+    simp only [TypeDeclaration.AsMany.levelSubst, List.getFin, List.get_eq_getElem,
+      List.getElem_map,
+      List.getElem_ofFn]
+    rfl
+  have hs : hI.sort = (decl.sort I).atLevels ρ := by
+    rw [TypeDeclaration.AsMany.sort, TypeDeclaration.sortAt, hls, TypeDeclaration.AsMany.inst,
+      Instance.AsMany.inst_ofFn]
+    rfl
+  rw [hs] at h
+  exact h
 
 theorem Constructor.fields_atLevels_subst {decl : TypeDeclaration}
     (c : Constructor decl.sorts decl.grades decl.levels decl.scope) {qs : List Quality}
@@ -482,20 +488,20 @@ theorem TypeDeclaration.instanceRel_inv (hI : decl.AsMany qs ls ps)
     (Context.substLevels_levelEquiv (fun _ => Level.ofNat_closedValue _) _)
     (EqSubst.levelEquiv_subst hctx hσ₁ hσ₂ hσ)⟩
 
-/-- Two instances that the relation relates at a type of the block are types of sorts of the quality
-of the sort of the block. -/
+/-- Two instances that the relation relates at a type of the block are types of one sort, of the
+quality of the sort of the block. -/
 theorem TypeDeclaration.instanceRel_isTypeOfSort (hdecl : .typeDeclaration decl ∈ sig)
     (hI : decl.AsMany qs ls ps)
     {D : Name} (hD : D ∈ decl.names) {B₁ B₂ : Term 0 []}
     (h : decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) D B₁ B₂) :
-    (∃ k, B₁.IsTypeOfSort sig (decl.sort hI.inst).quality k) ∧
-      ∃ k, B₂.IsTypeOfSort sig (decl.sort hI.inst).quality k := by
+    ∃ k, B₁.IsTypeOfSort sig (decl.sort hI.inst).quality k ∧
+      B₂.IsTypeOfSort sig (decl.sort hI.inst).quality k := by
   obtain ⟨σ₁, σ₂, _, h₁, h₂⟩ := h
-  obtain ⟨_, hk₁⟩ := decl.blockInstance_isTypeOfSort hdecl hI.inst hD (.identity decl.scope)
+  have hk₁ := decl.blockInstance_isTypeOfSort hdecl hI.inst hD (.identity decl.scope)
     (fun i => (hI.levelSubst i).closedValue) σ₁
-  obtain ⟨_, hk₂⟩ := decl.blockInstance_isTypeOfSort hdecl hI.inst hD (.identity decl.scope)
+  have hk₂ := decl.blockInstance_isTypeOfSort hdecl hI.inst hD (.identity decl.scope)
     (fun i => (hI.levelSubst i).closedValue) σ₂
-  exact ⟨hk₁.levelEquiv h₁, hk₂.levelEquiv h₂⟩
+  exact ⟨_, hk₁.levelEquiv h₁, hk₂.levelEquiv h₂⟩
 
 /-- The relation is the data of the clauses of the graph. -/
 theorem TypeDeclaration.instanceRel_indexData
@@ -1299,7 +1305,8 @@ theorem ValidEqFields₀.usedTypes (hd : sig.Distinct) {P : Program} {n : Nat} {
     split at h
     · rename_i hr
       obtain ⟨-, hA, hc, hΘ⟩ := h
-      exact RunTelRel.usedTypes_cons hd hS (fun hu => (hA.computesToType (hc hu)).1) fun a ha G hG =>
+      exact RunTelRel.usedTypes_cons hd hS (fun hu => (hA.computesToType (hc hu)).1)
+        fun a ha G hG =>
         ValidEqFields₀.usedTypes hd Q hdir'
           (hΘ a a (ha (by show (rs 0).map Q = _; rw [hr]; rfl))) G hG
     · rename_i D hr
@@ -1799,7 +1806,9 @@ theorem ValidTypeDeclaration.telRel_atLevels (hd : sig.Distinct)
     have hD := Telescope.nestAt_all decl.names (c.fields hI.inst) i
     rw [hr] at hD
     cases hD with
-    | direct hD => exact decl.instanceRel_isTypeOfSort hdecl hI hD hB
+    | direct hD =>
+      obtain ⟨k, h₁, h₂⟩ := decl.instanceRel_isTypeOfSort hdecl hI hD hB
+      exact ⟨⟨k, h₁⟩, k, h₂⟩
   exact hF.telRel hd R₁ R₂ hR₁ hR₂ hR (fun _ _ _ h => by exact h.1) hdir
 
 /-- Two relations given at the positions that are the same at two instances that the relation
@@ -2222,7 +2231,7 @@ theorem ValidTypeDeclaration.runFieldsRelAt_usedTypes (hd : sig.Distinct)
       rw [hr] at hD
       cases hD with
       | direct hD =>
-        obtain ⟨⟨_, hk⟩, -⟩ := decl.instanceRel_isTypeOfSort hdecl hI hD hB.1
+        obtain ⟨_, hk, -⟩ := decl.instanceRel_isTypeOfSort hdecl hI hD hB.1
         rw [hs] at hk
         exact hk.computesToType hd)
     S' h₁ H ts bs h

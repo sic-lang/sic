@@ -796,23 +796,24 @@ theorem Term.LevelEquiv.sort_value {s : Quality} {l : Level 0} {A' : Term 0 []} 
   cases h with
   | sort _ h => exact ⟨_, rfl, (Level.equal_closed_iff.1 h) ▸ hl⟩
 
-/-- A type whose levels change for equal ones keeps the quality of its sort. -/
+/-- A type whose levels change for equal ones keeps its sort. -/
 theorem Term.IsTypeOfSort.levelEquiv {sig : Signature} {v v' : Term 0 []} {s : Quality} {n : Nat}
-    (h : v.IsTypeOfSort sig s n) (he : Term.LevelEquiv v v') : ∃ n', v'.IsTypeOfSort sig s n' := by
+    (h : v.IsTypeOfSort sig s n) (he : Term.LevelEquiv v v') : v'.IsTypeOfSort sig s n := by
   cases h with
-  | univ s' _ hv =>
+  | univ s' hl hv =>
     subst hv
     cases he with
-    | sort _ _ => exact ⟨_, .univ s' rfl rfl⟩
+    | sort _ hl' => exact .univ s' ((Level.equal_closed_iff.1 hl').symm.trans hl) rfl
   | inst h hD hI hv =>
     subst hv
     cases he with
     | inst _ _ _ hls _ =>
-      exact ⟨_, .inst h hD (hI.levelEquiv hls) rfl⟩
+      rw [Level.equal_closed_iff.1 (hI.sort_levelEquiv (hI.levelEquiv hls) rfl hls).2]
+      exact .inst h hD (hI.levelEquiv hls) rfl
   | equality s' hv =>
     subst hv
     cases he with
-    | equality _ _ _ _ _ => exact ⟨_, .equality s' rfl⟩
+    | equality _ hl _ _ _ => exact Level.equal_closed_iff.1 hl ▸ .equality s' rfl
 
 /-- The sort of an instance does not depend on its arguments. -/
 theorem Term.IsTypeOfSort.inst_args {sig : Signature} {Δ : Scope} {D : Name} {qs : List Quality}
@@ -832,7 +833,7 @@ theorem Term.LevelEquiv.computes_isTypeOfSort {sig : Signature} {ι : Interpreta
     ∀ v', Computesι sig ι A' v' → ∃ k, v'.IsTypeOfSort sig s k := fun _ hv' =>
   have ⟨v, hv, hvv⟩ := Computes.levelEquiv hd.interpret hv' he.symm
   have ⟨_, hk⟩ := h v hv
-  hk.levelEquiv hvv.symm
+  ⟨_, hk.levelEquiv hvv.symm⟩
 
 theorem Level.closedValue_subst_equiv {k : Nat} {ls₁ ls₂ : Fin k → Level 0}
     (h : ∀ i, ls₁ i ≈ ls₂ i) (l : Level k) :
@@ -1332,7 +1333,7 @@ theorem NestRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     cases hτ with
     | direct hr =>
       rw [hr _ _ h]
-      exact .direct (hs.elim fun _ h' => h'.levelEquiv h)
+      exact .direct (hs.elim fun _ h' => ⟨_, h'.levelEquiv h⟩)
   | .codata hD hI hA hadm hs hκ hn E hE hA₀ S hS hr hb hm, h, hτ => by
     subst hA
     have hAA := hE.levelEquiv _ _ _ _ hA₀ h
@@ -1442,7 +1443,7 @@ theorem NestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       (fun f => NestDesRel.levelEquiv hd ih (hG f) hds (hθ.snoc (Term.LevelEquiv.refl f))
         hm (Nesting.lift_rel₃ hνν))
       fun ts hts => (hκB ts hts).elim fun _ h =>
-        h.levelEquiv (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _)))
+        ⟨_, h.levelEquiv (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _)))⟩
 
 theorem DesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
@@ -1699,7 +1700,7 @@ theorem RunNestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Pr
       (fun f => RunNestDesRel.levelEquiv hd ih (hG f) hds (hθ.snoc (Term.LevelEquiv.refl f))
         hm (Nesting.lift_rel₃ hνν))
       fun ts hts => (hκB ts hts).elim fun _ h =>
-        h.levelEquiv (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _)))
+        ⟨_, h.levelEquiv (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _)))⟩
 
 theorem RunDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {D : Name} {Γ : Scope}
@@ -1958,5 +1959,31 @@ theorem ValidEqTelescope₀.levelEquiv {sig : Signature} {ι : Interpretation} {
       (hΘ v₁ v₂ (hv.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) hA₁.symm))
       (hΘ₁.subst₀ (Subst₀.LevelEquiv.single (Term.LevelEquiv.refl _)))
       (hΘ₂.subst₀ (Subst₀.LevelEquiv.single (Term.LevelEquiv.refl _)))
+
+theorem ValidEqTelescopeSorts₀.levelEquiv {sig : Signature} {ι : Interpretation}
+    {κ κ' : Universe 0} (hκ : Universe.LevelEquiv κ κ') :
+    {ps : List Parameter} → {Θ₁ Θ₂ Θ₁' Θ₂' : Telescope 0 [] ps} → {κs κs' : List (Universe 0)} →
+      ValidEqTelescopeSorts₀ sig ι κ Θ₁ Θ₂ κs → Telescope.LevelEquiv Θ₁ Θ₁' →
+        Telescope.LevelEquiv Θ₂ Θ₂' → Universe.ListEquiv κs κs' →
+          ValidEqTelescopeSorts₀ sig ι κ' Θ₁' Θ₂' κs'
+  | [], .nil, .nil, .nil, .nil, _, _, h, _, _, .nil => by
+    rw [ValidEqTelescopeSorts₀] at h ⊢
+    exact h
+  | [], .nil, .nil, .nil, .nil, _, _, h, _, _, .cons _ _ _ => by
+    rw [ValidEqTelescopeSorts₀] at h
+    exact h.elim
+  | _ :: _, .cons _ _ _ _, .cons _ _ _ _, .cons _ _ _ _, .cons _ _ _ _, _, _, h, _, _, .nil => by
+    rw [ValidEqTelescopeSorts₀] at h
+    exact h.elim
+  | _ :: _, .cons _ _ _ _, .cons _ _ _ _, .cons _ _ _ _, .cons _ _ _ _, _, _, h, .cons _ _ hA₁ hΘ₁,
+      .cons _ _ hA₂ hΘ₂, .cons _ hl hκs => by
+    rw [ValidEqTelescopeSorts₀] at h ⊢
+    obtain ⟨h₁, hp, hA, hΘ⟩ := h
+    refine ⟨(Universe.LevelEquiv.of_level _ hl).bounded hκ h₁, hp,
+      hA.levelEquiv hA₁ hA₂ (.sort _ hl), fun v₁ v₂ hv => ?_⟩
+    exact ValidEqTelescopeSorts₀.levelEquiv hκ
+      (hΘ v₁ v₂ (hv.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) hA₁.symm))
+      (hΘ₁.subst₀ (Subst₀.LevelEquiv.single (Term.LevelEquiv.refl _)))
+      (hΘ₂.subst₀ (Subst₀.LevelEquiv.single (Term.LevelEquiv.refl _))) hκs
 
 end Sic.Core

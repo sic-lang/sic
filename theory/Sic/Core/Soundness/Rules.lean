@@ -591,7 +591,7 @@ theorem ValidFieldsΓ.nested {Γ Δ : Scope} {ps : List Parameter} {ctx : Contex
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             (Nest.map Q₂ (.inst νs)) (A.subst σ₂) R) ∧
       NestPos sig ι (params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst)
-        .field (.inst νs) (.inst νs) (A.subst σ₁) (A.subst σ₂) ∧
+        .field κ₁ (.inst νs) (.inst νs) (A.subst σ₁) (A.subst σ₂) ∧
       (p.usage ∉ Mode.oneOne.erased → κ₁.quality = .type ∧
         (A.subst σ₁).ComputesToType sig ι ∧ (A.subst σ₂).ComputesToType sig ι) ∧
       ((∀ D ∈ names, ∀ B₁ B₂,
@@ -742,7 +742,8 @@ theorem ValidDestructorsΓ.recursive {Γ Δ : Scope} {d : Name} {ns : List Name}
     {ds : Destructors 0 Γ ns} {κ : Universe 0} {params : Context 0 Δ} {inst : Name → Term 0 Δ}
     {names : List Name} {as : InstanceArgs 0 Γ Δ} {n : Nat} {rs : Nat → Nest Name}
     {nested : Nat → Bool}
-    {D : Name} (hr : rs 0 = .direct D) (hΘ : ValidEqTelescopeSortsΓ sig ι ctx Θ Θ κs ⟨.type, κ.level⟩)
+    {D : Name} (hr : rs 0 = .direct D)
+    (hΘ : ValidEqTelescopeSortsΓ sig ι ctx Θ Θ κs ⟨.type, κ.level⟩)
     (hB : ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
       ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst σ₁)) τ₁ τ₂ →
         params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst D
@@ -766,7 +767,8 @@ theorem ValidDestructorsΓ.nestedBlock {Γ Δ : Scope} {d : Name} {ns : List Nam
     {ds : Destructors 0 Γ ns} {κ₁ κ : Universe 0} {params : Context 0 Δ}
     {inst : Name → Term 0 Δ} {names : List Name} {as : InstanceArgs 0 Γ Δ} {n : Nat}
     {rs : Nat → Nest Name} {nested : Nat → Bool} {νs : List (Nest Name)}
-    (hr : rs 0 = .inst νs) (hΘ : ValidEqTelescopeSortsΓ sig ι ctx Θ Θ κs ⟨.type, κ.level⟩) (hκ : κ₁ ≼ κ)
+    (hr : rs 0 = .inst νs) (hΘ : ValidEqTelescopeSortsΓ sig ι ctx Θ Θ κs ⟨.type, κ.level⟩)
+    (hκ : κ₁ ≼ κ)
     (hB : ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
       ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst σ₁)) τ₁ τ₂ →
         (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
@@ -786,7 +788,7 @@ theorem ValidDestructorsΓ.nestedBlock {Γ Δ : Scope} {d : Name} {ns : List Nam
             (Nest.map Q₂ (.inst νs)) (B.subst (Subst.append σ₂ τ₂)) R) ∧
         NestPos sig ι (params.positionRel sig ι inst n (as.subst σ₁).toSubst
             (as.subst σ₂).toSubst)
-          .map (.inst νs) (.inst νs) (B.subst (Subst.append σ₁ τ₁))
+          .map κ₁ (.inst νs) (.inst νs) (B.subst (Subst.append σ₁ τ₁))
           (B.subst (Subst.append σ₂ τ₂)) ∧
         ((∀ D ∈ names, ∀ B₁ B₂,
             params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst D B₁ B₂ →

@@ -84,7 +84,7 @@ structure NestRuns (sig : Signature) (ι : Interpretation) (P : Program) (τ : N
       {Ps : TargetCorecBranches m₁} {ν : Nest Name} {τr : Nest RunNestLeaf},
       Nest.Rel₃ (ResultRunsLeaf sig ι P v ρ₁ τ₁ φ block ρ ϱ Ns₀ E₀ Hb E f a Rs Y E₁ Ps) ν τ τr →
       Shape.OpenAt f block ν →
-    ∀ {use : NestUse}, NestPos sig ι E use ν ν A A → use ≠ .map →
+    ∀ {use : NestUse} {κ : Universe 0}, NestPos sig ι E use κ ν ν A A → use ≠ .map →
     ∀ {n : Nat} {Q : RunRel},
       (ρ ≠ .zero → RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τr A Q) →
     ∀ A', Term.LevelEquiv A A' →
@@ -180,10 +180,10 @@ theorem NestedRunOracle.of_runs
     {K : Name → Term 0 [] → Term 0 [] → Prop} {V : Term 0 [] → Term 0 [] → RunRel → Prop}
     (hV : ∀ B₁ B₂ A s Q, K D B₁ B₂ → Term.LevelEquiv B₁ A → Term.LevelEquiv B₂ A → lf D B₁ s s →
       (ρ ≠ .zero → Q = lr D B₁) → V A s Q)
-    {T₁ T₂ o : Term 0 []} {Q : RunRel}
+    {T₁ T₂ o : Term 0 []} {Q : RunRel} {κ : Universe 0}
     (hs : NestRuns sig ι P (B.nest (Nest.marks names lf)
       (Nesting.liftN ps.length (hpos.nesting (Nesting.ofArgs τs)))) T₁ o)
-    (hP : NestPos sig ι (Sum.elim E K) .below
+    (hP : NestPos sig ι (Sum.elim E K) .below κ
         (B.nest (Nest.marks names .inr) (Nesting.liftN ps.length
           (Nesting.map .inl (hpos.nesting (Nesting.ofArgs νs)))))
         (B.nest (Nest.marks names .inr) (Nesting.liftN ps.length
@@ -249,7 +249,7 @@ theorem NestedRunOracle.of_runs
         split at h <;> cases h
         exact absurd rfl hne
       · exact hop.other F (.inst hν h) rfl m hm
-  have hP₁ := (hP.mark hD hpos hB hN).levelEquiv hE₀ (.refl _) (h₂.trans h₁.symm)
+  have hP₁ := (hP.mark hD hpos hB hN).levelEquiv hE₀ (.refl _) (.refl _) (h₂.trans h₁.symm)
   exact (hs.apply hE₀ hb₁ hb hr hτ ha hrel hopN hP₁ nofun hQ A h₁).2.2 rfl
     (hpos.lifted_mark_ne_plain hD hB hne νs) hvq
 
@@ -277,14 +277,14 @@ theorem NestRuns.codata (he : LiftingPremises sig ι) (hprop : sig.ErasesPropDes
   obtain ⟨hdecl, hT, hTn⟩ := id h
   refine ⟨?_⟩
   intro v E hE ρ₁ τ₁ φ block hb₁ hb ρ ϱ m₀ Ns₀ E₀ Hb hr β f hτ a ha Rs Y m₁ E₁ Ps ν τr hν hop use
-    hP huse nr Q hQ A' hA'
+    _ hP huse nr Q hQ A' hA'
   cases hν with
   | inst hνs =>
   rename_i νs τrs
   obtain ⟨ls₁, as₁, rfl, hls₁, -⟩ := hA'.symm.inst_inv_right
   have hI₁ := hI.levelEquiv hls₁.symm
   obtain ⟨_, _, _, ⟨⟩, -, hpl, hD, hpre, P', hP', hu, hSP⟩ :=
-    (NestPos.levelEquiv hE hP hA' hA').codata_inv hd h hI₁ huse
+    (NestPos.levelEquiv hE (.refl _) hP hA' hA').codata_inv hd h hI₁ huse
   replace ht := ((hlf D).2 _ _ hA') ▸ ht
   have hTrue : Nesting.Rel (fun (_ : Name) (_ : NestLeaf) => True)
       (Nesting.ofArgs (Δ := decl.scope) νs) (Nesting.ofArgs τs) :=
@@ -338,11 +338,11 @@ theorem NestRuns.codata (he : LiftingPremises sig ι) (hprop : sig.ErasesPropDes
             (Nesting.liftN ps₁.length (hpos.nesting (Nesting.ofArgs τs)))) (T₁ ts) o₁ o₂ ∧
           (o₁ = o₂ → NestRuns sig ι P (B.nest (Nest.marks decl.names lf)
             (Nesting.liftN ps₁.length (hpos.nesting (Nesting.ofArgs τs)))) (T₁ ts) o₁) ∧
-          NestPos sig ι (Sum.elim E P') use.inner
+          (∃ κ', NestPos sig ι (Sum.elim E P') use.inner κ'
             (B.nest (Nest.marks decl.names .inr) (Nesting.liftN ps₁.length
               (Nesting.map .inl (hpos.nesting (Nesting.ofArgs νs)))))
             (B.nest (Nest.marks decl.names .inr) (Nesting.liftN ps₁.length
-              (Nesting.map .inl (hpos.nesting (Nesting.ofArgs νs))))) (T₁ ts) (T₂ us) ∧
+              (Nesting.map .inl (hpos.nesting (Nesting.ofArgs νs))))) (T₁ ts) (T₂ us)) ∧
           ∀ mark : Name → Option Name, (T₁ ts).SameHeads Level.ListEquiv
             (B.nest mark (Nesting.liftN ps₁.length (hpos.nesting (Nesting.ofArgs νs)))) (T₂ us)) ∧
         (ρ ≠ .zero → p ∉ Mode.oneOne.erased → ∃ i RΘ Rb, sig.destructorCase D d = some i ∧
@@ -384,7 +384,7 @@ theorem NestRuns.codata (he : LiftingPremises sig ι) (hprop : sig.ErasesPropDes
     · obtain ⟨hs₁, -, -, hs₃, hs₄⟩ := hs ts us hts _ _ _ _ rfl rfl eo₁ eo₂
       exact ⟨eA₁ ▸ Destructors.Pos.result_atLevels (D := D) (t := s) hIB hlB₁ haB₁ hpos ts,
         eA₂ ▸ Destructors.Pos.result_atLevels (D := D) (t := s) hIB hlB₁ haB₂ hpos us,
-        hs₁.1, hs₁.2, hs₃, hs₄⟩
+        hs₁.1, hs₁.2, ⟨_, hs₃⟩, hs₄⟩
     · have hκ : hI₁.sort.quality = .type := by
         cases hκ : hI₁.sort.quality with
         | type => rfl
@@ -434,11 +434,11 @@ theorem NestRuns.codata (he : LiftingPremises sig ι) (hprop : sig.ErasesPropDes
               (Nesting.liftN ps₁.length (hpos.nesting (Nesting.ofArgs τs)))) T₁ o o ∧
             NestRuns sig ι P (B.nest (Nest.marks decl.names lf)
               (Nesting.liftN ps₁.length (hpos.nesting (Nesting.ofArgs τs)))) T₁ o ∧
-            NestPos sig ι (Sum.elim E P') .below
+            (∃ κ', NestPos sig ι (Sum.elim E P') .below κ'
               (B.nest (Nest.marks decl.names .inr) (Nesting.liftN ps₁.length
                 (Nesting.map .inl (hpos.nesting (Nesting.ofArgs νs)))))
               (B.nest (Nest.marks decl.names .inr) (Nesting.liftN ps₁.length
-                (Nesting.map .inl (hpos.nesting (Nesting.ofArgs νs))))) T₁ T₂ ∧
+                (Nesting.map .inl (hpos.nesting (Nesting.ofArgs νs))))) T₁ T₂) ∧
             (∀ mark : Name → Option Name, T₁.SameHeads Level.ListEquiv
               (B.nest mark (Nesting.liftN ps₁.length (hpos.nesting (Nesting.ofArgs νs)))) T₂) ∧
             (ρ ≠ .zero → RunNestRel sig ι P nr (fun m _ => levelRel sig ι m)
@@ -490,7 +490,7 @@ theorem NestRuns.codata (he : LiftingPremises sig ι) (hprop : sig.ErasesPropDes
       (fun bs s Q' hC d p q ς ps₁ Ξ Θ B ψ hpos hpu => by
         obtain ⟨i, hi, SΘ, Rb, hΘ, hRΘ, hW⟩ := hobs hfit' hvn bs s Q' hC hpos hpu
         refine ⟨i, hi, SΘ, Rb, hΘ, hRΘ, fun ts hts A o eA eo => ?_⟩
-        obtain ⟨T₁, T₂, h₁, h₂, hs₁, hs₂, hs₃, hs₄, hs₅⟩ := hW ts hts A o eA eo
+        obtain ⟨T₁, T₂, h₁, h₂, hs₁, hs₂, ⟨_, hs₃⟩, hs₄, hs₅⟩ := hW ts hts A o eA eo
         refine ⟨fun hB => ?_, fun hne hvq => ⟨?_, ?_⟩⟩
         · rw [Term.nest_marks_of_blockNest decl.names lf (fun _ _ => rfl) _ B hB] at hs₂
           rw [Term.nest_marks_of_blockNest decl.names lr (fun _ _ => rfl) _ B hB] at hs₅
@@ -503,7 +503,8 @@ theorem NestRuns.codata (he : LiftingPremises sig ι) (hprop : sig.ErasesPropDes
           exact fun {_} => (hs₂.apply hE hb₁ hb₁ hr (.unresumed hτ.results) (a := nofun)
             ResumeAction.closed_empty (Rs := nofun) (Y := nofun)
             (Term.nest_rel₃ (Nesting.liftN_rel₃ _ (hpos.nesting_rel₃ (Nesting.ofArgs_rel₃ hνs'))) B)
-            hopB ((hs₃.of_blockNest_plain hB).levelEquiv hE (.refl _) (h₂.trans h₁.symm)) nofun hs₅
+            hopB ((hs₃.of_blockNest_plain hB).levelEquiv hE (.refl _) (.refl _) (h₂.trans h₁.symm))
+            nofun hs₅
             A h₁).1 rfl (Nest.lifted_none _)
         · exact NestedResultOracle.of_sound hE (hνs'.left fun _ _ _ h => h.sound rfl) hDn hlf hpos
             (hD.holdsOnly.pos hpos) hne hvq (fun _ _ _ _ _ _ _ _ _ _ => trivial) hs₁ hs₃ hs₄ h₁ h₂
@@ -558,7 +559,7 @@ theorem NestRuns.codata (he : LiftingPremises sig ι) (hprop : sig.ErasesPropDes
       obtain ⟨T₁, T₂, SΘ, hΘ, hs, -⟩ := hstat hfit' hvn _ t Q hC₀ hpos
       refine ⟨SΘ, hΘ, fun ts us hts νB eν hfB => ?_⟩
       subst eν
-      obtain ⟨h₁, h₂, hs₁, -, hs₃, hs₄⟩ := hs ts us hts _ _ _ _ rfl rfl rfl rfl
+      obtain ⟨h₁, h₂, hs₁, -, ⟨_, hs₃⟩, hs₄⟩ := hs ts us hts _ _ _ _ rfl rfl rfl rfl
       have hB := hpl.pos hpos
       rw [Term.nest_marks_of_blockNest decl.names lf (fun _ _ => rfl) _ B hB] at hs₁
       rw [← Nesting.map_liftN] at hs₃
@@ -571,14 +572,15 @@ theorem NestRuns.codata (he : LiftingPremises sig ι) (hprop : sig.ErasesPropDes
       obtain ⟨i, hi, SΘ, Rb, hΘ, hRΘ, hW⟩ := hobs hfit' hvn _ t Q hC₀ hpos hpu
       refine ⟨i, hi, SΘ, Rb, hΘ, hRΘ, fun ts hts νB eν => ?_⟩
       subst eν
-      obtain ⟨T₁, T₂, h₁, h₂, -, hs₂, hs₃, -, hs₅⟩ := hW ts hts _ _ rfl rfl
+      obtain ⟨T₁, T₂, h₁, h₂, -, hs₂, ⟨_, hs₃⟩, -, hs₅⟩ := hW ts hts _ _ rfl rfl
       have hB := hpl.pos hpos
       rw [Term.nest_marks_of_blockNest decl.names lf (fun _ _ => rfl) _ B hB] at hs₂
       rw [Term.nest_marks_of_blockNest decl.names lr (fun _ _ => rfl) _ B hB] at hs₅
       rw [← Nesting.map_liftN] at hs₃
       have := hs₂.apply hE hb₁ hb hr (hτ.map (.inl (β := Name))) (ResumeAction.closed_sum ha hZ)
         ((hνB hpos).imp fun _ _ _ h => h.sum Z Xs X) ((hopB hpos).map _)
-        ((hs₃.of_blockNest_plain hB).levelEquiv hE (.refl _) (h₂.trans h₁.symm)) nofun hs₅ _ h₁
+        ((hs₃.of_blockNest_plain hB).levelEquiv hE (.refl _) (.refl _) (h₂.trans h₁.symm))
+        nofun hs₅ _ h₁
       exact ⟨fun hf {_} => this.1 rfl (by rw [Nest.lifted_map, hf]; rfl),
         fun hf => this.2.2 rfl (by rwa [Nest.lifted_map, ne_eq, Nest.map_eq_plain]) hvq⟩)
     (bs := as₁.varying decl.varying)
@@ -591,7 +593,7 @@ theorem NestRuns.plain {A t : Term 0 []} : NestRuns sig ι P .plain A t := by
   refine ⟨?_⟩
   intro v E hE ρ₁ τ₁ φ block hb₁ hb ρ ϱ m₀ Ns₀ E₀ Hb hr β f hτ a ha Rs Y m₁ E₁ Ps ν τr hν
   cases hν
-  intro _ _ _ _ _ _ _ _ _
+  intro _ _ _ _ _ _ _ _ _ _
   have h : ∀ {m : Nat} (g : TargetRen m m₀) (E : List Nat) (O : Target m) (A' : Term 0 [])
       (Q : RunRel), NestedRunsFrom sig ι P v ρ₁ φ block ρ ϱ Ns₀ Hb g E O .plain A' t Q :=
     fun _ _ _ _ _ _ _ _ _ _ _ hL => (hL.not_avoidsLifted rfl fun x _ => nomatch x).elim
@@ -601,7 +603,7 @@ theorem NestRuns.direct {x : NestLeaf} {A t : Term 0 []} (hx : LeafCongr sig ι 
     (ht : x A t t) : NestRuns sig ι P (.direct x) A t := by
   refine ⟨?_⟩
   intro v E hE ρ₁ τ₁ φ block hb₁ hb ρ ϱ m₀ Ns₀ E₀ Hb hr β f hτ a ha Rs Y m₁ E₁ Ps ν τr hν hop use
-    hP huse n Q hQ A' hA'
+    _ hP huse n Q hQ A' hA'
   cases hν with
   | direct hr =>
     rename_i D y
@@ -629,7 +631,7 @@ theorem NestRuns.data (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     NestRuns sig ι P (.inst τs) (.inst D qs ls ps as) t := by
   refine ⟨?_⟩
   intro v E hE ρ₁ τ₁ φ block hb₁ hb ρ ϱ m₀ Ns₀ E₀ Hb hr β f hτ a ha Rs Y m₁ E₁ Ps ν τr hν hop use
-    hP huse n Q hQ A' hA'
+    _ hP huse n Q hQ A' hA'
   cases hν with
   | inst _ =>
   obtain ⟨_, _, rfl, -, -⟩ := hA'.symm.inst_inv_right
@@ -675,7 +677,7 @@ theorem RunsAs.nested (he : LiftingPremises sig ι) (hprop : sig.ErasesPropDestr
     (hQ : ρ ≠ .zero → RunNestRel sig ι P n' (fun m _ => levelRel sig ι m) τr A Q)
     (hν : Nest.Rel₃ (ResultRunsLeaf sig ι P v ρ₁ ρ₁ φ block ρ ϱ Ns₀ E₀ Hb E
       (fun _ => (none : Option Empty)) nofun nofun nofun (m₁ := 0) [] .nil) ν τ τr)
-    (hP : NestPos sig ι E .field ν ν A A) (hfit : A.Fits ν)
+    {κ : Universe 0} (hP : NestPos sig ι E .field κ ν ν A A) (hfit : A.Fits ν)
     {e A' : Term 0 []} {mr : Lifting.Result 0} (hres : Term.NestedResult sig v ρ₁ φ ν A t e)
     (hL : Term.Lifts sig v ρ₁ ν t A A' mr) {σ : Shape} {top : Bool} {π χ : Grade}
     (hsh : A.shape v (Signature.shapes v .oneOne Grade.run sig) block Nesting.plain ν =

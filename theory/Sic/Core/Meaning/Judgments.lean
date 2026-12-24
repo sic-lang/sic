@@ -101,6 +101,23 @@ theorem ValidEqTelescopeSorts₀.validEqTelescope {sig : Signature} {ι : Interp
     rw [ValidEqTelescope₀]
     exact ⟨⟨κ₁, hκ, hA⟩, fun v₁ v₂ hv => (hΘ v₁ v₂ hv).validEqTelescope⟩
 
+/-- Two telescopes equal at given sorts stay so when a greater sort bounds these sorts. -/
+theorem ValidEqTelescopeSorts₀.mono {sig : Signature} {ι : Interpretation}
+    {κ κ' : Universe 0} (h : κ ≼ κ') : {ps : List Parameter} → {Θ₁ Θ₂ : Telescope 0 [] ps} →
+      {κs : List (Universe 0)} → ValidEqTelescopeSorts₀ sig ι κ Θ₁ Θ₂ κs →
+      ValidEqTelescopeSorts₀ sig ι κ' Θ₁ Θ₂ κs
+  | [], .nil, .nil, [], hΘ => by rw [ValidEqTelescopeSorts₀] at hΘ ⊢; exact hΘ
+  | [], .nil, .nil, _ :: _, hΘ => by
+    rw [ValidEqTelescopeSorts₀] at hΘ
+    exact hΘ.elim
+  | _ :: _, .cons _ _ _ _, .cons _ _ _ _, [], hΘ => by
+    rw [ValidEqTelescopeSorts₀] at hΘ
+    exact hΘ.elim
+  | _ :: _, .cons _ _ _ _, .cons _ _ _ _, κ₁ :: _, hΘ => by
+    rw [ValidEqTelescopeSorts₀] at hΘ ⊢
+    obtain ⟨hκ, hp, hA, hΘ⟩ := hΘ
+    exact ⟨Universe.preorder.trans hκ h, hp, hA, fun v₁ v₂ hv => (hΘ v₁ v₂ hv).mono h⟩
+
 /-- Reads the two clauses of the destructors that are neither recursive nor nested as one, and
 their arguments as telescopes of the universe that bounds their sorts, for the proofs that read
 neither the nestings nor these sorts. -/
@@ -147,7 +164,7 @@ theorem ValidEqDestructors₀.cons_inv {sig : Signature} {ι : Interpretation} {
             (Nest.map Q₁ (.inst νs)) (B.subst (Subst.append θ₁ τ₁)) R ∧
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             (Nest.map Q₂ (.inst νs)) (B.subst (Subst.append θ₂ τ₂)) R) ∧
-        NestPos sig ι P .map (.inst νs) (.inst νs) (B.subst (Subst.append θ₁ τ₁))
+        NestPos sig ι P .map κ₁ (.inst νs) (.inst νs) (B.subst (Subst.append θ₁ τ₁))
           (B.subst (Subst.append θ₂ τ₂)) ∧
         ((∀ D ∈ names, ∀ B₁ B₂, P D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
           ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))

@@ -1016,8 +1016,8 @@ theorem soundnessIn : SoundnessIn := by
       ValidEqTelescopeSortsΓ.nil (hctx_ih hwf hι η)
   case wfTelescopeSorts_cons =>
     exact fun hA hl hΘ hp hA_ih hΘ_ih => fun hwf hι η =>
-      ValidEqTelescopeSortsΓ.cons (hA_ih hwf hι η) (Universe.substLevels_bounded _ (κ₂ := ⟨.type, _⟩) ⟨nofun, hl⟩) hp
-        (hΘ_ih hwf hι η)
+      ValidEqTelescopeSortsΓ.cons (hA_ih hwf hι η)
+        (Universe.substLevels_bounded _ (κ₂ := ⟨.type, _⟩) ⟨nofun, hl⟩) hp (hΘ_ih hwf hι η)
   case eqTelescope_nil =>
     exact fun hctx hctx_ih => fun hwf hι => fun η =>
       ValidEqTelescopeΓ.nil (hctx_ih hwf hι η)
@@ -1031,7 +1031,7 @@ theorem soundnessIn : SoundnessIn := by
 theorem soundnessIn.typingSound {ι : Interpretation} {sigM : Signature} (hwf : WfSig sigM) :
     TypingSound sigM ι where
   hasType hι h := soundnessIn.hasType hwf hι h
-  wfTelescope hι h := soundnessIn.wfTelescope hwf hι h
+  wfTelescopeSorts hι h := soundnessIn.wfTelescopeSorts hwf hι h
   hasArgs hι h := soundnessIn.hasArgs hwf hι h
   hasInstanceArgs hι h := soundnessIn.hasInstanceArgs hwf hι h
 
@@ -1167,8 +1167,8 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
         -- at the use `below`.
         obtain ⟨use, hread, hfield⟩ : ∃ use : NestUse,
             (∀ {α J : Type} (R : Reading sigM ι α J), R.ReadsFieldType use I as ctx κ A₀ η) ∧
-            ∀ {E : IndexRel (Term 0 [])} {τ₁ τ₂ : Nest Name} {A₁ A₂ : Term 0 []},
-              NestPos sigM ι E use τ₁ τ₂ A₁ A₂ → NestPos sigM ι E .field τ₁ τ₂ A₁ A₂ := by
+            ∀ {E : IndexRel (Term 0 [])} {κ : Universe 0} {τ₁ τ₂ : Nest Name} {A₁ A₂ : Term 0 []},
+              NestPos sigM ι E use κ τ₁ τ₂ A₁ A₂ → NestPos sigM ι E .field κ τ₁ τ₂ A₁ A₂ := by
           rcases Term.NestedPositive.inst_or_positive sig decl A₀ with
             ⟨D, qs₀, ls₀, ps₀, Δ, as₀, rfl⟩ | hP
           · obtain ⟨declF, -, -, hD, -, -⟩ := hA₀.inst_inv

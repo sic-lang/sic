@@ -34,6 +34,10 @@ inductive Level.ListEquiv {k : Nat} : List (Level k) → List (Level k) → Prop
   | cons {l₁ l₂ : Level k} {ls₁ ls₂ : List (Level k)} (h : l₁ ≈ l₂) (hs : ListEquiv ls₁ ls₂) :
       ListEquiv (l₁ :: ls₁) (l₂ :: ls₂)
 
+/-- Two sorts of the same quality at equal levels. -/
+def Universe.LevelEquiv {k : Nat} (κ₁ κ₂ : Universe k) : Prop :=
+  κ₁.quality = κ₂.quality ∧ κ₁.level ≈ κ₂.level
+
 /-- Lists of sorts with the same qualities, at levels equal one by one. -/
 inductive Universe.ListEquiv {k : Nat} : List (Universe k) → List (Universe k) → Prop where
   /-- No sort. -/
@@ -243,6 +247,23 @@ theorem Level.ListEquiv.symm {k : Nat} {ls₁ ls₂ : List (Level k)} :
     ListEquiv ls₁ ls₂ → ListEquiv ls₂ ls₁
   | .nil => .nil
   | .cons h hs => .cons (Level.equivalence.symm h) hs.symm
+
+theorem Universe.LevelEquiv.refl {k : Nat} (κ : Universe k) : LevelEquiv κ κ :=
+  ⟨rfl, Level.equivalence.refl _⟩
+
+theorem Universe.LevelEquiv.of_level {k : Nat} (s : Quality) {l₁ l₂ : Level k} (h : l₁ ≈ l₂) :
+    LevelEquiv ⟨s, l₁⟩ ⟨s, l₂⟩ :=
+  ⟨rfl, h⟩
+
+theorem Universe.LevelEquiv.symm {k : Nat} {κ₁ κ₂ : Universe k} (h : LevelEquiv κ₁ κ₂) :
+    LevelEquiv κ₂ κ₁ :=
+  ⟨h.1.symm, Level.equivalence.symm h.2⟩
+
+/-- A sort bounds another one when they are equal up to their levels to sorts of which the one
+bounds the other. -/
+theorem Universe.LevelEquiv.bounded {k : Nat} {κ₁ κ₂ κ₁' κ₂' : Universe k}
+    (h₁ : LevelEquiv κ₁ κ₁') (h₂ : LevelEquiv κ₂ κ₂') (h : κ₁ ≼ κ₂) : κ₁' ≼ κ₂' :=
+  ⟨h₁.1 ▸ h₂.1 ▸ h.1, fun ρ => (h₁.2 ρ) ▸ (h₂.2 ρ) ▸ h.2 ρ⟩
 
 theorem Universe.ListEquiv.refl {k : Nat} : (κs : List (Universe k)) → ListEquiv κs κs
   | [] => .nil
