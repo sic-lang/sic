@@ -344,7 +344,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
         hI.coindTelescope c as (.succ .zero) ≠ hI.coindTelescope c as .zero →
         ValidEqTelescopeSortsΓ sig ι (hI.coindContext ctx as c.T'.name)
           (hI.coindTelescope c as (.succ .zero)) (hI.coindTelescope c as (.succ .zero))
-            (hI.coindSorts c))
+            (hI.coindSorts c) ⟨.type, Telescope.packLevel (hI.coindSorts c) .zero⟩)
       (hgs : ∀ b : CoindBranchAt ctx hI as As,
         (hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁ =
           (hI.coindResult b.c as .zero).rename b.cb.emb₂ →

@@ -80,8 +80,30 @@ theorem validCtx₀_secondOrder {sig : Signature} {ι : Interpretation} {Γ : Sc
 The destructors of a codata type are meaningful by clauses that the proofs may read without the
 nestings. -/
 
-/-- Reads the two clauses of the destructors that are neither recursive nor nested as one, for the
-proofs that do not read the nestings. -/
+/-- Two telescopes equal at given sorts are equal in the sort that bounds them. -/
+theorem ValidEqTelescopeSorts₀.validEqTelescope {sig : Signature} {ι : Interpretation}
+    {κ : Universe 0} : {ps : List Parameter} → {Θ₁ Θ₂ : Telescope 0 [] ps} →
+      {κs : List (Universe 0)} → ValidEqTelescopeSorts₀ sig ι κ Θ₁ Θ₂ κs →
+      ValidEqTelescope₀ sig ι κ Θ₁ Θ₂
+  | [], .nil, .nil, [], h => by
+    rw [ValidEqTelescopeSorts₀] at h
+    rw [ValidEqTelescope₀]
+    exact h
+  | [], .nil, .nil, _ :: _, h => by
+    rw [ValidEqTelescopeSorts₀] at h
+    exact h.elim
+  | _ :: _, .cons _ _ _ _, .cons _ _ _ _, [], h => by
+    rw [ValidEqTelescopeSorts₀] at h
+    exact h.elim
+  | _ :: _, .cons _ _ _ _, .cons _ _ _ _, κ₁ :: _, h => by
+    rw [ValidEqTelescopeSorts₀] at h
+    obtain ⟨hκ, -, hA, hΘ⟩ := h
+    rw [ValidEqTelescope₀]
+    exact ⟨⟨κ₁, hκ, hA⟩, fun v₁ v₂ hv => (hΘ v₁ v₂ hv).validEqTelescope⟩
+
+/-- Reads the two clauses of the destructors that are neither recursive nor nested as one, and
+their arguments as telescopes of the universe that bounds their sorts, for the proofs that read
+neither the nestings nor these sorts. -/
 theorem ValidEqDestructors₀.cons_inv {sig : Signature} {ι : Interpretation} {κ : Universe 0}
     {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
     {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)}
@@ -136,7 +158,7 @@ theorem ValidEqDestructors₀.cons_inv {sig : Signature} {ι : Interpretation} {
         (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂) := by
   rw [ValidEqDestructors₀] at h
   obtain ⟨hΘ, h⟩ := h
-  refine ⟨hΘ, ?_⟩
+  refine ⟨hΘ.validEqTelescope, ?_⟩
   cases hr : rs 0 with
   | plain =>
     rw [hr] at h
@@ -166,7 +188,7 @@ theorem ValidTypeDeclaration.fields {sig : Signature} {ι : Interpretation} {dec
     {c : Constructor decl.sorts decl.grades decl.levels decl.scope} (hc : c ∈ T.constructors) :
     ValidFields sig ι (decl.params I) (decl.params I) decl.names
       (fun D => decl.blockInstance I D (.identity decl.scope)) (.identity decl.scope) decl.varying
-      ((c.fields I).nestAt decl.names) (c.fields I) (decl.sort I) := by
+      ((c.fields I).nestAt decl.names) (c.fields I) (c.fieldSorts I) (decl.sort I) := by
   unfold ValidTypeDeclaration at h
   unfold TypeDeclaration.dataTypes at hT
   split at h <;> rename_i heq <;> rw [heq] at hT

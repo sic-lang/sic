@@ -81,13 +81,16 @@ theorem ValidEqFields₀.positions {κ : Universe 0} {names : List Name}
     {ps : List Parameter} → {rs : Nat → Nest Name} → (ns : List (Nest Name)) →
       {Θ₁ Θ₂ : Telescope 0 [] ps} → {ts₁ ts₂ : Args 0 [] ps} →
       (∀ i, rs i = (ns[i]?).getD .plain) →
-      ValidEqFields₀ sig ι κ names E P rs Θ₁ Θ₂ →
+      {κs : List (Universe 0)} → ValidEqFields₀ sig ι κ names E P rs Θ₁ Θ₂ κs →
       EqSubst sig ι (Context.empty.append Θ₁) ts₁.toSubst ts₂.toSubst →
       Terms.Positions sig ι P .field ns (Θ₁.typesAt ts₁) (Θ₂.typesAt ts₂)
-  | [], _, ns, .nil, .nil, .nil, .nil, _, _, _ => by cases ns <;> trivial
-  | _ :: _, _, [], .cons _ _ _ _, .cons _ _ _ _, .cons _ _, .cons _ _, _, _, _ => trivial
-  | _ :: _, rs, ν :: ns, .cons _ _ A₁ Θ₁, .cons _ _ A₂ Θ₂, .cons t₁ ts₁, .cons t₂ ts₂, hrs, h,
-      hts => by
+  | [], _, ns, .nil, .nil, .nil, .nil, _, _, _, _ => by cases ns <;> trivial
+  | _ :: _, _, [], .cons _ _ _ _, .cons _ _ _ _, .cons _ _, .cons _ _, _, _, _, _ => trivial
+  | _ :: _, _, _ :: _, .cons _ _ _ _, .cons _ _ _ _, .cons _ _, .cons _ _, _, [], h, _ => by
+    rw [ValidEqFields₀] at h
+    exact h.elim
+  | _ :: _, rs, ν :: ns, .cons _ _ A₁ Θ₁, .cons _ _ A₂ Θ₂, .cons t₁ ts₁, .cons t₂ ts₂, hrs, _ :: _,
+      h, hts => by
     obtain ⟨ht, hts⟩ := EqSubst.args_cons_iff.1 hts
     have hr : rs 0 = ν := hrs 0
     have hrs' : ∀ i, rs (i + 1) = (ns[i]?).getD .plain := fun i => hrs (i + 1)
@@ -95,12 +98,12 @@ theorem ValidEqFields₀.positions {κ : Universe 0} {names : List Name}
     refine ⟨?_, ?_⟩
     · cases ν with
       | plain => exact .plain
-      | direct D => exact .direct h.1
-      | inst νs => exact h.2.2.1
+      | direct D => exact .direct h.2.1
+      | inst νs => exact h.2.2.2.1
     · cases ν with
-      | plain => exact ValidEqFields₀.positions ns hrs' (h.2.2 t₁ t₂ ht) hts
-      | direct D => exact ValidEqFields₀.positions ns hrs' (h.2 t₁ t₂) hts
-      | inst νs => exact ValidEqFields₀.positions ns hrs' (h.2.2.2.2.2 t₁ t₂) hts
+      | plain => exact ValidEqFields₀.positions ns hrs' (h.2.2.2 t₁ t₂ ht) hts
+      | direct D => exact ValidEqFields₀.positions ns hrs' (h.2.2 t₁ t₂) hts
+      | inst νs => exact ValidEqFields₀.positions ns hrs' (h.2.2.2.2.2.2 t₁ t₂) hts
 
 /-- The types `Ā₁` and `Ā₂` of fields one by one, at their nestings `λ̄`, are instances of the same
 declared types down to the positions of their nestings, at levels of the same values. -/
