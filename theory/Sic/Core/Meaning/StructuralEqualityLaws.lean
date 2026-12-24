@@ -1,11 +1,13 @@
 module
 
 public import Sic.Core.Meaning
+import Sic.Core.Meaning.Levels.Substitution
 import Sic.Core.Meaning.StructuralEquality.Terms
 import Sic.Core.Meaning.StructuralEquality.Transitivity
 import Sic.Core.Meaning.StructuralEquality.Unfolding
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Meaning.Uniqueness.Per
+import Sic.Core.Syntax.Signature
 
 /-!
 # Laws of the Structural Equality
@@ -17,6 +19,7 @@ which `Sic/Core/Meaning/StructuralEquality.lean` explains.
 Two types that it relates have the same terms, equal by the same equality, which
 `Sic/Core/Meaning/StructuralEquality/Terms.lean` proves on the graph of a level, and it is
 transitive, which `Sic/Core/Meaning/StructuralEquality/Transitivity.lean` proves from it.
+Two types of a universe that it relates have the same head, which this module defines.
 -/
 
 @[expose] public section
@@ -77,5 +80,66 @@ theorem HasStruct.eq (hd : sig.Distinct) (h : HasStruct sig ι v₁ v₂) (R : T
   have hR : ∀ {v}, HasEq sig ι v R → HasEq sig ι v R' → R = R' := fun h h' =>
     funext fun t => funext fun u => propext (h.unique hd h' t u)
   exact ⟨fun h => hR h h₁ ▸ h₂, fun h => hR h h₂ ▸ h₁⟩
+
+/-! ## Heads -/
+
+/-- `(head_=)`: `w₁` and `w₂` have the same head at the sort `κ`: they are two sorts of the same
+quality at equal levels, or two instances of a declared type at the same qualities and grades, at
+which its declaration has the sort `κ` and records the same sorts, for the fields of all its
+constructors, or for the arguments and the results of all its destructors.
+RFC: `\mathsf{head}_=` -/
+inductive Term.SameHead (sig : Signature) (κ : Universe 0) : Term 0 [] → Term 0 [] → Prop where
+  /-- Two sorts of the same quality at equal levels. -/
+  | sort {s : Quality} {l₁ l₂ : Level 0} (hl : l₁ ≈ l₂) :
+      SameHead sig κ (.sort ⟨s, l₁⟩) (.sort ⟨s, l₂⟩)
+  /-- Two instances of a data type. -/
+  | data {decl : TypeDeclaration} {D : Name}
+      {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls₁ ls₂ : List (Level 0)} {ps : List Grade} {as₁ as₂ : InstanceArgs 0 [] decl.scope}
+      (h : sig.HasDataType D decl T) (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+      (hs₁ : Universe.ListEquiv [hI₁.sort] [κ]) (hs₂ : Universe.ListEquiv [hI₂.sort] [κ])
+      (hκ : ∀ c ∈ T.constructors, Universe.ListEquiv (c.sortsAt hI₁.inst hI₁.levelSubst)
+        (c.sortsAt hI₂.inst hI₂.levelSubst)) :
+      SameHead sig κ (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
+  /-- Two instances of a codata type. -/
+  | codata {decl : TypeDeclaration} {D : Name}
+      {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls₁ ls₂ : List (Level 0)} {ps : List Grade} {as₁ as₂ : InstanceArgs 0 [] decl.scope}
+      (h : sig.HasCodataType D decl T) (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+      (hs₁ : Universe.ListEquiv [hI₁.sort] [κ]) (hs₂ : Universe.ListEquiv [hI₂.sort] [κ])
+      (hκ : Universe.ListEquiv ((T.body hI₁.inst).substLevels hI₁.levelSubst).sorts
+        ((T.body hI₂.inst).substLevels hI₂.levelSubst).sorts) :
+      SameHead sig κ (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
+
+/-- The declaration of an instance of `U_n` has the sort `U_l` at it, for each level `l` of
+the value `n`. -/
+theorem UnivRel.sort_equiv (hd : sig.Distinct) {n : Nat} {l : Level 0} (hl : l.closedValue = n)
+    {decl : TypeDeclaration} {D : Name} (h : .typeDeclaration decl ∈ sig) (hD : D ∈ decl.names)
+    {qs : List Quality} {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    {as : InstanceArgs 0 [] decl.scope}
+    (hR : ∃ R, UnivRel sig ι n (fun m _ => levelRel sig ι m) (.inst D qs ls ps as) R) :
+    Universe.ListEquiv [hI.sort] [⟨.type, l⟩] := by
+  obtain ⟨_, hR⟩ := hR
+  obtain ⟨hq, hn⟩ := (Term.IsTypeOfSort.inst (as := as) h hD hI rfl).unique hd hR.isTypeOfSort
+  generalize hI.sort = κ at hq hn
+  obtain ⟨s, l'⟩ := κ
+  cases hq
+  exact .cons _ (Level.equal_closed_iff.2 (hn.trans hl.symm)) .nil
+
+/-- Two structurally equal types of the universe `U_n` have the same head at each sort `U_l` whose
+level has the value `n`.
+RFC: `\mathsf{struct}.\mathsf{head}` -/
+theorem levelRel_struct_head (hd : sig.Distinct) {n : Nat} {l : Level 0} (hl : l.closedValue = n)
+    (h : (levelRel sig ι n).struct v₁ v₂) : Term.SameHead sig ⟨.type, l⟩ v₁ v₂ := by
+  cases (levelRel_struct_iff.1 h).unfold with
+  | sort hl' => exact .sort (Level.equal_closed_iff.2 hl')
+  | data hT hI₁ hI₂ h₁ h₂ hκ =>
+    have hD := hT.2.2 ▸ TypeDeclaration.name_mem_names hT.2.1
+    exact .data hT hI₁ hI₂ (UnivRel.sort_equiv hd hl hT.1 hD hI₁ h₁)
+      (UnivRel.sort_equiv hd hl hT.1 hD hI₂ h₂) hκ
+  | codata hT hI₁ hI₂ h₁ h₂ hκ =>
+    have hD := hT.2.2 ▸ TypeDeclaration.codata_name_mem_names hT.2.1
+    exact .codata hT hI₁ hI₂ (UnivRel.sort_equiv hd hl hT.1 hD hI₁ h₁)
+      (UnivRel.sort_equiv hd hl hT.1 hD hI₂ h₂) hκ
 
 end Sic.Core
