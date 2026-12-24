@@ -4,6 +4,7 @@ public import Sic.Core.Meaning
 public import Sic.Core.Meaning.Levels.Substitution
 public import Sic.Core.Nesting.Relation
 import Sic.Core.Meaning.Levels.Results
+import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
@@ -49,6 +50,20 @@ theorem TypeDeclaration.EqualInstances.levelEquiv {decl : TypeDeclaration} {qs p
   ⟨bs₁, bs₂, hbs,
     h₁.symm.trans (e₁.trans ((Term.LevelEquiv.refl _).subst (has₁.uniform_withVarying bs₁))),
     h₂.symm.trans (e₂.trans ((Term.LevelEquiv.refl _).subst (has₂.uniform_withVarying bs₂)))⟩
+
+/-- Two instances of a data type whose arguments that vary are equal beside the uniform arguments
+`a₁` and `a₂` are recursive instances of each other. -/
+theorem TypeDeclaration.EqualInstances.self {decl : TypeDeclaration} {qs : List Quality}
+    {ls₁ ls₂ : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls₁ ps)
+    (hls : Level.ListEquiv ls₁ ls₂) {as₁ as₂ a₁ a₂ : InstanceArgs 0 [] decl.scope} {D : Name}
+    (ha : EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
+      ((a₁.uniform decl.varying).withVarying (as₁.varying decl.varying)).toSubst
+      ((a₂.uniform decl.varying).withVarying (as₂.varying decl.varying)).toSubst) :
+    decl.EqualInstances sig ι hI.toAsMany (fun x => (hI.levelSubst x).closedValue) as₁ as₂ a₁ a₂ D
+      (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) := by
+  refine ⟨_, _, ha, ?_, ?_⟩ <;> rw [InstanceArgs.withVarying_split]
+  · exact (decl.blockInstance_atLevels_subst hI as₁ D).symm
+  · exact .trans (.inst _ _ _ hls.symm (.refl _)) (decl.blockInstance_atLevels_subst hI as₂ D).symm
 
 /-- Relations at two kinds of positions that hold of types equal to related ones up to the values of
 their levels do so together. -/

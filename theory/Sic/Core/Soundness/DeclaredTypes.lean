@@ -803,10 +803,10 @@ theorem ValidEqTerm₀.fieldRel {A₁ A₂ : Term 0 []} {κ₁ : Universe 0} {n 
           fun hn => absurd ⟨w₁, hw₁, _, _, h₁⟩ hn,
           fun _ => ⟨w₁, fun _ _ => b₁, hw₁, .prop _ b₁ h₁ fun _ _ => .rfl, hb₁⟩⟩⟩
 
-/-- A type of the sort `κ₁` computes to a type of a sort of the quality of `κ₁`. -/
-theorem ValidEqTerm₀.isTypeOfSort {A₁ A₂ : Term 0 []} {κ₁ : Universe 0}
+/-- A type of the sort `κ₁` computes to a type of this sort. -/
+theorem ValidEqTerm₀.isTypeOfSort_exact {A₁ A₂ : Term 0 []} {κ₁ : Universe 0}
     (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) :
-    ∃ w, Computesι sig ι A₁ w ∧ ∃ k, w.IsTypeOfSort sig κ₁.quality k := by
+    ∃ w, Computesι sig ι A₁ w ∧ w.IsTypeOfSort sig κ₁.quality κ₁.level.closedValue := by
   obtain ⟨s₁, l₁⟩ := κ₁
   obtain ⟨w₁, w₂, R, hw₁, -, hR, hvw⟩ := h.2.sort_inv
   refine ⟨w₁, hw₁, ?_⟩
@@ -819,11 +819,18 @@ theorem ValidEqTerm₀.isTypeOfSort {A₁ A₂ : Term 0 []} {κ₁ : Universe 0}
     | univ hl _ =>
       subst hl
       obtain ⟨⟨R', h₁, -⟩, -⟩ := hvw
-      exact ⟨_, (levelRel_univ_iff.1 h₁).isTypeOfSort⟩
+      exact (levelRel_univ_iff.1 h₁).isTypeOfSort
     | prop hl _ =>
       subst hl
       obtain ⟨b₁, -, h₁, -⟩ := hvw
-      exact ⟨_, (levelRel_prop_iff.1 h₁).isTypeOfSort⟩
+      exact (levelRel_prop_iff.1 h₁).isTypeOfSort
+
+/-- A type of the sort `κ₁` computes to a type of a sort of the quality of `κ₁`. -/
+theorem ValidEqTerm₀.isTypeOfSort {A₁ A₂ : Term 0 []} {κ₁ : Universe 0}
+    (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) :
+    ∃ w, Computesι sig ι A₁ w ∧ ∃ k, w.IsTypeOfSort sig κ₁.quality k :=
+  have ⟨w, hw, hk⟩ := h.isTypeOfSort_exact
+  ⟨w, hw, _, hk⟩
 
 /-- A type of the sort `κ₁` computes only to types of sorts of the quality of `κ₁`. -/
 theorem ValidEqTerm₀.computes_isTypeOfSort {A₁ A₂ : Term 0 []} {κ₁ : Universe 0}

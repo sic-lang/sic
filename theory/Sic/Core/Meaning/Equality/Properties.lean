@@ -1785,6 +1785,20 @@ theorem NestRel.qualityLe {sig : Signature} {ι : Interpretation} {n : Nat}
     NestRel sig ι n below s₁ .plain A F → NestRel sig ι n below s₂ .plain A F
   | .plain hA hF => .plain hA (hF.qualityLe hs)
 
+/-- An instance of a sort that the sort of a quality bounds is, at a nesting, one of a sort that the
+sort of a quality above it, at the same level, bounds. -/
+theorem NestRel.inst_qualityLe {sig : Signature} {ι : Interpretation} {n : Nat} {below : LevelRel.Below n} {s₁ s₂ : Quality}
+    (hs : s₁ ≤ s₂) {νs : List (Nest NestLeaf)} {A : Term 0 []} {F : TermRel} :
+    NestRel sig ι n below s₁ (.inst νs) A F → NestRel sig ι n below s₂ (.inst νs) A F
+  | .codata h hI hA hadm hq hκ hn E hE hA₀ S hS hr hb hm =>
+    .codata h hI hA hadm (Quality.eq_type_of_le (hq ▸ hs)) hκ hn E hE hA₀ S hS hr hb hm
+  | .codataProp h hI hA hadm hκ hn E hE hA₀ S hS hr hb hm =>
+    .codataProp h hI hA hadm hκ hn E hE hA₀ S hS hr hb hm
+  | .data h hI hA hadm hq hκ hn E hE hA₀ S hS hr hb hm =>
+    .data h hI hA hadm (Quality.eq_type_of_le (hq ▸ hs)) hκ hn E hE hA₀ S hS hr hb hm
+  | .dataProp h hI hA hadm hκ hn E hE hA₀ S hS hr hb hm =>
+    .dataProp h hI hA hadm hκ hn E hE hA₀ S hS hr hb hm
+
 theorem FieldRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality} {v : Term 0 []} {F : TermRel} :
     FieldRel sig ι n (fun m _ => levelRel sig ι m) s v F → IsPer F
