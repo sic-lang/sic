@@ -3,6 +3,7 @@ module
 public import Sic.Core.RunTime.Relation.Recursors.Nested
 public import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Meaning.Uniqueness.Per
+import Sic.Core.Shape.Results.Factor
 import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Substitution.Nesting
 
@@ -54,7 +55,7 @@ mutual
 
 theorem NestRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hb : ρ₁.BlockShapes block)
-    (hbn : ∀ E m, block E = some m → Shape.Motive.next m ≠ .self)
+    (hbn : ∀ E m, block E = some m → (Shape.Motive.next m).isOpen = false)
     {n : Nat} {s : Quality} {τ : Nest NestLeaf} {A : Term 0 []} {F : TermRel} :
     NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A F →
       Nest.All (fun x => LeafCongr sig ι x) τ →
@@ -137,7 +138,7 @@ termination_by structural h _ _ _ _ _ _ _ _ => h
 
 theorem NestDesRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hb : ρ₁.BlockShapes block)
-    (hbn : ∀ E m, block E = some m → Shape.Motive.next m ≠ .self)
+    (hbn : ∀ E m, block E = some m → (Shape.Motive.next m).isOpen = false)
     {names : List Name} {D₀ : Name} {lf : Name → NestLeaf} {mark : Name → Option NestLeaf}
     (hmark : mark = Nest.marks names lf) {Pb : Name → Term 0 [] → Term 0 [] → Prop}
     {n : Nat} {s : Quality} {d : Name} {p q ς : Grade} {ps : List Parameter} :
@@ -327,7 +328,7 @@ theorem NestedRunsAt.skeletonOracle (hd : sig.Distinct) {n : Nat} {decl : TypeDe
 
 theorem RunsAs.nestedSkeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hb : ρ₁.BlockShapes block)
-    (hbn : ∀ E m, block E = some m → Shape.Motive.next m ≠ .self)
+    (hbn : ∀ E m, block E = some m → (Shape.Motive.next m).isOpen = false)
     {n : Nat} {s : Quality} {τ : Nest NestLeaf} {A : Term 0 []} {F : TermRel}
     (hF : NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A F)
     (hτ : Nest.All (fun x => LeafCongr sig ι x) τ)
@@ -335,14 +336,15 @@ theorem RunsAs.nestedSkeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hP : NestPos sig ι false EI .field ν ν A A)
     {t t' e A' : Term 0 []} (ht : F t t') {mr : Lifting.Result 0}
     (hres : Term.NestedResult sig v ρ₁ φ ν A t e) (hL : Term.Lifts sig v ρ₁ ν t A A' mr)
-    {σ : Shape} {π χ : Grade}
+    {σ : Shape} {top : Bool} {π χ : Grade}
     (hsh : A.shape v (Signature.shapes v .oneOne Grade.run sig) block Nesting.plain ν =
-      some ⟨.lifting σ, π, χ⟩)
+      some ⟨.lifting top σ, π, χ⟩)
     (hrun : ∃ vA R', Computesι sig ι A' vA ∧ HasRun sig ι P vA R') (hval : ValidTerm₀ sig ι e A')
     (c : Nat) (H : Heap) (hHb : Hb.Extends H) (ϖ : Multiplicity) (H₁ : Heap)
     (hH₁ : H.Extends H₁) :
     ∃ w H₂ tr, Eval P ϖ H₁ (c :: E₀) (Target.nested .zero ϱ σ Ns₀) w H₂ tr ∧ H₁.Extends H₂ ∧
       RunsAs sig ι P H₂ e w A' := by
+  obtain rfl := Term.shape_top hbn hsh
   have hfin : NestPos sig ι false EI .below ν ν A A → ∃ w H₂ tr,
       Eval P ϖ H₁ (c :: E₀) (Target.nested .zero ϱ σ Ns₀) w H₂ tr ∧ H₁.Extends H₂ ∧
         RunsAs sig ι P H₂ e w A' := fun hP' =>

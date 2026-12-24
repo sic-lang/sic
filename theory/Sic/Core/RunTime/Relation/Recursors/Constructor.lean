@@ -271,10 +271,11 @@ theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataT
             (sig.recursiveResults D qs ps ⟨κ.quality, r, ς⟩ χ')
             ((sig.caseFieldParams D qs ps).getD [])).rename g') b v H₂ tr ∧ H''.Extends H₂ ∧
             RunsAs sig ι P H₂ e v A')
-        (fun ν A t b => ∀ (σ' : Shape) (π χ'' : Grade) (e A' : Term 0 [])
+        (fun ν A t b => ∀ (σ' : Shape) (top : Bool) (π χ'' : Grade) (e A' : Term 0 [])
           (mr : Lifting.Result 0),
           A.shape ⟨κ.quality, r, ς⟩ (Signature.shapes ⟨κ.quality, r, ς⟩ .oneOne Grade.run sig)
-            (sig.blockShapes decl.names qs ps χ') Nesting.plain ν = some ⟨.lifting σ', π, χ''⟩ →
+            (sig.blockShapes decl.names qs ps χ') Nesting.plain ν =
+              some ⟨.lifting top σ', π, χ''⟩ →
           Term.NestedResult sig ⟨κ.quality, r, ς⟩
             (Lifting.ofMotives decl.names qs ls ps
               (hI.varyingTelescope (as.subst σ)) (as.subst σ) κ.level χ'
@@ -398,9 +399,9 @@ theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataT
         (Telescope.mem_nestPositions.2 ⟨_, hn, rfl⟩ : 0 + l ∈ _)
       rw [Nat.zero_add] at hj'
       obtain ⟨σ', hσ'⟩ := hRt.nestedShapes_isSome (md := .oneOne) (ax := Grade.run) hd hord hj' hn
-      obtain ⟨π, χ'', hsh⟩ := (Constructor.nestedShapes_shape hI.levelSubst a ts hA' hn
+      obtain ⟨top, π, χ'', hsh⟩ := (Constructor.nestedShapes_shape hI.levelSubst a ts hA' hn
         σ').1 hσ'
-      exact ⟨σ', π, χ'', by rw [hσ']; rfl, hsh⟩)
+      exact ⟨σ', top, π, χ'', by rw [hσ']; rfl, hsh⟩)
     hrs' hEq (hsorts ⟨i, j, T', con, hi⟩ _ hθ) hQ ϖ₀ H' (List.prefix_refl _) g E' hgE
   have hEqbr := (EqSubst.append_append_iff _ (Rs con) _ _ _ _).2 ⟨hθ, hEq⟩
   -- The environment of the branch: the cells of the fields and of the recursive results, then no

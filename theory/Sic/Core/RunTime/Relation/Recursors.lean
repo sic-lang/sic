@@ -398,12 +398,12 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
         · have hn : (con.fields hI.inst).nestAt decl.names l = .inst ms := by
             simp only [Telescope.nestAt, hms, Option.getD_some]
           rw [hn] at hRn
-          intro σ' π χ'' e A' mr hsh hres hL hrun hval ϖ'' H'' c π' hH'' hcell _ g₂ E₂ hg₂
+          intro σ' top π χ'' e A' mr hsh hres hL hrun hval ϖ'' H'' c π' hH'' hcell _ g₂ E₂ hg₂
           obtain ⟨j', hj'⟩ := List.mem_iff_getElem?.1
             (Telescope.mem_nestPositions.2 ⟨_, hms, rfl⟩ : 0 + l ∈ _)
           rw [Nat.zero_add] at hj'
           have hσ' := (Constructor.nestedShapes_shape hI.levelSubst _ ts hA hms σ').2
-            ⟨π, χ'', hsh⟩
+            ⟨top, π, χ'', hsh⟩
           have hw : (con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ'
               hI.inst)[j']? = some (.nested l σ') :=
             (Constructor.recursiveResults_eq_nested hj' σ').2 ⟨by
@@ -422,7 +422,7 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
                 RunRel.computed_mono (fun _ _ h => hXmono D' A' hH₀ h) (hx A' hA')) _
           have hmR : R.Monotone := levelRel_runNest_mono hd hRn hτm
           exact RunsAs.nested hd hord hr Signature.blockShapes_of_block
-            Signature.blockShapes_ne_self hprop hRn
+            Signature.blockShapes_isOpen hprop hRn
             (Nest.map_rel₃ (r := fun (Y _ _ : RunNestLeaf) => ∀ B, RunLeafCongr sig ι (Y B))
               (fun D' B _ _ _ _ h => ⟨fun hx A' hA' => (RunRel.computed_leafCongr _ _ _ _ _ h).1
                 (hx A' hA'), fun hx A' hA' => (RunRel.computed_leafCongr _ _ _ _ _ h).2
@@ -826,10 +826,10 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
           rw [Term.recursorAt_motiveAt, hid, Term.motiveAt_subst_closed]
           exact RunsAs.recursor_of_redStar hd hv hadm hprem hrp.recursor hσ hj₃ hC₃
             ((hE₀.isPer _).right f₁) hcv.1 hvt hrun'
-        · intro σ' π χ'' e A' mr hsh hres hL hrun hval' ϖb H'' c π' hH'' _ _ g₂ E₂ hg₂
+        · intro σ' top π χ'' e A' mr hsh hres hL hrun hval' ϖb H'' c π' hH'' _ _ g₂ E₂ hg₂
           rw [hr0]
           exact RunsAs.nestedSkeleton hd hord Signature.blockShapes_of_block
-            Signature.blockShapes_ne_self hF
+            Signature.blockShapes_isOpen hF
             (Nest.map_rel₃ (r := fun (x _ _ : NestLeaf) => LeafCongr sig ι x)
               (fun D'' => LeafCongr.blockFamily hd hXtype D'') _)
             (Nest.rel_map (fun D'' => hleaf _ (InstanceArgs.uniform_withVarying _ _) g₂ E₂ hg₂ D'')

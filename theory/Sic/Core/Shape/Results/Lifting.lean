@@ -81,7 +81,8 @@ theorem Term.shape_inst {lookup : Shape.Lookup} {block : Name → Option Shape.M
     {l : List (Nat × Shape.Motive)} (h : as.shapes v lookup block @ν n.args = some l)
     (hl : l ≠ []) :
     (Term.inst D qs ls ps as).shape v lookup block @ν n =
-      (lookup D qs ps l).map fun σ => ⟨.lifting σ.1, σ.2, .linearLinear⟩ := by
+      (lookup D qs ps l).map fun σ =>
+        ⟨.lifting (Shape.motivesTop l) σ.1, σ.2, .linearLinear⟩ := by
   obtain ⟨a, l, rfl⟩ := List.exists_cons_of_ne_nil hl
   cases n with
   | direct E => exact absurd rfl (hn E)
@@ -116,7 +117,7 @@ theorem Term.Lifts.shape
       exact hS (List.eq_nil_of_length_eq_zero this)
     obtain ⟨σ, hσ⟩ := hM _ v (hsub _ h) hD hL hI.toAsMany has.nodup has.lt
       has.length_eq hms (hπ.ofTypeDeclarations hsub)
-    refine ⟨⟨.lifting σ, _, .linearLinear⟩, ?_, rfl, rfl⟩
+    refine ⟨⟨.lifting (Shape.motivesTop (S.zip ms')) σ, _, .linearLinear⟩, ?_, rfl, rfl⟩
     rw [Term.shape_inst hn hms' hl', hσ]
     rfl
 

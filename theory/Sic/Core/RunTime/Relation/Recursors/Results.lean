@@ -228,8 +228,8 @@ theorem Args.evalResults (hd : sig.Distinct) {v : Lifting.Variables} {ρr ϱ : M
     (∀ i D, ns[i]? = some (.direct D) → (f (o + i)).isSome) →
     (∀ i ms, ns[i]? = some (.inst ms) → f (o + i) = none) →
     (∀ i ms A, ns[i]? = some (.inst ms) → (As.subst θ).get i = some A →
-      ∃ σ π χ, s (o + i) = some σ ∧
-        A.shape v lookup block Nesting.plain (.inst ms) = some ⟨.lifting σ, π, χ⟩) →
+      ∃ σ top π χ, s (o + i) = some σ ∧
+        A.shape v lookup block Nesting.plain (.inst ms) = some ⟨.lifting top σ, π, χ⟩) →
     ∀ {rs : Args 0 [] ps'}, Terms.ResultTerms sig v ρ₁ φ ns ps (As.subst θ) (xs.subst θ) rs →
     EqSubst sig ι (Context.empty.append (R.subst θ')) rs.toSubst rs.toSubst →
     Telescope.ValidSorts₀ sig ι (R.subst θ') →
@@ -241,8 +241,8 @@ theorem Args.evalResults (hd : sig.Distinct) {v : Lifting.Variables} {ρr ϱ : M
         (∀ x : Fin m, u x → ∃ y : Fin m', g x = some y ∧ E'[(y : Nat)]? = E[(x : Nat)]?) →
         ∃ w H₂ tr, EvalRec P ϖ H' E' ρr ϱ (Ns.rename g) b w H₂ tr ∧ H'.Extends H₂ ∧
           RunsAs sig ι P H₂ e w A')
-      (fun ν A t b => ∀ (σ : Shape) (π χ : Grade) (e A' : Term 0 []) (mr : Lifting.Result 0),
-        A.shape v lookup block Nesting.plain ν = some ⟨.lifting σ, π, χ⟩ →
+      (fun ν A t b => ∀ (σ : Shape) (top : Bool) (π χ : Grade) (e A' : Term 0 []) (mr : Lifting.Result 0),
+        A.shape v lookup block Nesting.plain ν = some ⟨.lifting top σ, π, χ⟩ →
         Term.NestedResult sig v ρ₁ (.ofBlock φ) ν A t e → Term.Lifts sig v ρ₁ ν t A A' mr →
         (∃ vA R', Computesι sig ι A' vA ∧ HasRun sig ι P vA R') → ValidTerm₀ sig ι e A' →
         ∀ ϖ H' (c : Nat) (π' : Multiplicity), H₀.Extends H' → H'[c]? = some (.cell π' b) →
@@ -318,8 +318,8 @@ theorem Args.evalResults (hd : sig.Distinct) {v : Lifting.Variables} {ρr ϱ : M
     have hfn' : ∀ i ms, ns[i]? = some (.inst ms) → f (o + 1 + i) = none := fun i ms hi => by
       rw [show o + 1 + i = o + (i + 1) by omega]; exact hfn (i + 1) ms hi
     have hsn' : ∀ i ms A, ns[i]? = some (.inst ms) → (As.subst θ).get i = some A →
-        ∃ σ π χ, s (o + 1 + i) = some σ ∧
-          A.shape v lookup block Nesting.plain (.inst ms) = some ⟨.lifting σ, π, χ⟩ :=
+        ∃ σ top π χ, s (o + 1 + i) = some σ ∧
+          A.shape v lookup block Nesting.plain (.inst ms) = some ⟨.lifting top σ, π, χ⟩ :=
       fun i ms A hi hA => by
         rw [show o + 1 + i = o + (i + 1) by omega]; exact hsn (i + 1) ms A hi hA
     have hks : List.zipWith (fun e w => if e ∈ Mode.oneOne.erased then RecursiveResult.erased
@@ -381,14 +381,14 @@ theorem Args.evalResults (hd : sig.Distinct) {v : Lifting.Variables} {ρr ϱ : M
     obtain ⟨⟨κ, hκ⟩, hV'⟩ := hV
     have hV'' := hV' _ hvr
     rw [Telescope.subst_lift_single_snoc] at hV''
-    obtain ⟨σ, π, χ, hsσ, hsh⟩ := hsn 0 ms _ rfl rfl
+    obtain ⟨σ, top, π, χ, hsσ, hsh⟩ := hsn 0 ms _ rfl rfl
     have hf' : ∀ i D', ns[i]? = some (.direct D') → (f (o + 1 + i)).isSome := fun i D' hi => by
       rw [show o + 1 + i = o + (i + 1) by omega]; exact hf (i + 1) D' hi
     have hfn' : ∀ i ms, ns[i]? = some (.inst ms) → f (o + 1 + i) = none := fun i ms hi => by
       rw [show o + 1 + i = o + (i + 1) by omega]; exact hfn (i + 1) ms hi
     have hsn' : ∀ i ms A, ns[i]? = some (.inst ms) → (As.subst θ).get i = some A →
-        ∃ σ π χ, s (o + 1 + i) = some σ ∧
-          A.shape v lookup block Nesting.plain (.inst ms) = some ⟨.lifting σ, π, χ⟩ :=
+        ∃ σ top π χ, s (o + 1 + i) = some σ ∧
+          A.shape v lookup block Nesting.plain (.inst ms) = some ⟨.lifting top σ, π, χ⟩ :=
       fun i ms A hi hA => by
         rw [show o + 1 + i = o + (i + 1) by omega]; exact hsn (i + 1) ms A hi hA
     have hks : List.zipWith (fun e w => if e ∈ Mode.oneOne.erased then RecursiveResult.erased
@@ -415,7 +415,7 @@ theorem Args.evalResults (hd : sig.Distinct) {v : Lifting.Variables} {ρr ϱ : M
         exact hruns
     · let Hc := H' ++ [.cell ((ϖ * e.run) * (σ.factor * ρr)) a]
       have hHc : H'.Extends Hc := List.prefix_append _ _
-      obtain ⟨w, H₂, R₁, hev, hH₂, hrun⟩ := hQt he σ π χ eR (A'.subst θ') mr hsh hres hL
+      obtain ⟨w, H₂, R₁, hev, hH₂, hrun⟩ := hQt he σ top π χ eR (A'.subst θ') mr hsh hres hL
         (ValidTerm₀.hasRun P hκ) hvr (ϖ * e.run) Hc H'.length _ (hH'.trans hHc)
         List.getElem?_concat_length g E' hg
       obtain ⟨vs, H₃, R₂, hevs, hH₃, hruns⟩ := ih (hs.ofSnoc _) (o + 1) bs hdrop'

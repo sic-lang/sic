@@ -345,7 +345,7 @@ the path `O` when the type is not plain, the hypothesis `hEv`. -/
 theorem NestedRunsAt.inst_coind (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hr : ρ ≠ .zero → v.recursion ∉ Mode.oneOne.erased)
     (hb : ρ₁.BlockShapes block)
-    (hbn : ∀ E m, block E = some m → Shape.Motive.next m ≠ .self)
+    (hbn : ∀ E m, block E = some m → (Shape.Motive.next m).isOpen = false)
     {n : Nat} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -453,7 +453,10 @@ theorem NestedRunsAt.inst_coind (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     exact nomatch hsh
   rw [Term.shape_inst (fun _ h => by cases h) hmsI hne] at hsh
   obtain ⟨⟨σ, π⟩, hσ, rfl⟩ := Option.map_eq_some_iff.1 hsh
-  let Ps := σ.branches ρ ϱ O (Ns₀.rename g)
+  have hmsC := InstanceArgs.shapes_isOpen hbn Nesting.motives_plain hms'
+  have htop : Shape.motivesTop (S.zip ms') = true := Shape.motivesTop_iff.2 hmsC
+  rw [htop] at hsh ⊢
+  let Ps := σ.branches true ρ ϱ O (Ns₀.rename g)
   let H₂ : Heap := H₁ ++ [.corec m E Ps [] [] []]
   refine ⟨H₁.length, H₂, [], .corec .nil, List.prefix_append _ _, ?_⟩
   let L' := (ls ++ ms₁.map (·.level)).getFin (hI.length_lifted has₁.length_eq)
@@ -561,16 +564,10 @@ theorem NestedRunsAt.inst_coind (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       obtain ⟨σ₂, π₂, mS, rest, hσ₂, hmS, hp'g, hς', hps', hψ', hdrop, hfac⟩ :=
         hord.shapes_get hd h hLm has₁.nodup has₁.lt hI.toAsMany has₁.length_eq hmsA hpos hpos'
       rw [hBp, Term.shape_plain_block (fun _ => none)] at hmS
-      have hmSn : mS.next.resumption = .none := by
-        have hms'n := InstanceArgs.shapes_of_motives (P := fun m => m.next ≠ .self)
-          (fun _ _ _ _ _ _ _ _ => nofun) hbn Nesting.motives_plain _ _ _ hms'
-        have hn : mS.next ≠ .self := Term.shape_of_motives (P := fun m => m.next ≠ .self)
-          (fun _ _ _ _ _ _ _ _ => nofun) (fun _ _ h => by cases h)
-          (Nesting.motives_liftN _ (Nesting.motives_pos hpos (Nesting.motives_of_shapes _ hms'n)))
-          _ B mS hmS
-        cases hm : mS.next with
-        | self => exact absurd hm hn
-        | recursor _ | lifting _ => rfl
+      have hmSn : mS.next.resumption = .none := Shape.Next.resumption_of_isOpen
+        (Term.shape_isOpen (fun _ _ h => by cases h)
+          (Nesting.motives_liftN _ (Nesting.motives_pos hpos (Nesting.motives_of_shapes _ hmsC)))
+          hmS)
       rw [hσ] at hσ₂
       cases hσ₂
       have hiL : declL.codataCases[hpos'.index]? = some (0, TL, d') := by
@@ -628,7 +625,7 @@ theorem NestedRunsAt.inst_coind (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         ((hPos d' p' q' ς' _ Ξ' Θ' B' ψ' hpos' SΘ' hΘ' ts' ts' hSΘ').1
           (Nest.map_eq_plain.2 (Nest.map_eq_plain.1 hpl)) vB FB hvB hFB))
       obtain ⟨R'', hR''⟩ := hRB.hasRun
-      have hP := Shape.branches_get ρ ϱ O (Ns₀.rename g) hpos'.index σ hdrop
+      have hP := Shape.branches_get true ρ ϱ O (Ns₀.rename g) hpos'.index σ hdrop
       let c := ps₁.length
       let O' : Target (m + (0 + c)) :=
         .obs (O.rename (TargetRen.shift m (0 + c))) ((sig.destructorCase D d').getD 0)
@@ -686,7 +683,7 @@ theorem NestedRunsAt.inst_coind (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         (fun j => j.elim0) (fun j => ?_) (fun j => j.elim0) (fun j => ?_)
         (congrArg (fun x : Σ c, ResultOwnership Grade c =>
           (⟨x.1, x.2.map Grade.run⟩ : Σ c, ResultOwnership Multiplicity c)) hψ')
-        (hς' ▸ Multiplicity.le_refl' _) (hbody ▸ hev) (hmSn ▸ .none),
+        (hς' ▸ Multiplicity.le_refl' _) (hbody ▸ hev) (by rw [ite_eq_left rfl, hmSn]; exact .none),
         (RunsAs.congr_computes hred).2 hrunI⟩
       · refine ⟨_, ?_, Multiplicity.le_refl' _⟩
         simp only [hps', List.map_map, List.getElem?_map, Mode.grade_odot_of_not_erased p' hp'u,
@@ -764,7 +761,7 @@ theorem NestedRunsAt.inst_coind (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       cases Computesι.det hd hcomp hv₁
       cases Computesι.det hd hcomp hv₂
       obtain ⟨c₀, Et, rfl, hnext⟩ := (hEv Ec hEc).2 hnpl
-      have hP := Shape.branches_get ρ ϱ O (Ns₀.rename g) hpos'.index σ hdrop
+      have hP := Shape.branches_get true ρ ϱ O (Ns₀.rename g) hpos'.index σ hdrop
       let c := ps₁.length
       let O' : Target (m + (0 + c)) :=
         .obs (O.rename (TargetRen.shift m (0 + c))) ((sig.destructorCase D d').getD 0)
@@ -854,7 +851,7 @@ at which the shape of the instance is that of the lifting of the result. -/
 theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hr : ρ ≠ .zero → v.recursion ∉ Mode.oneOne.erased)
     (hb : ρ₁.BlockShapes block)
-    (hbn : ∀ E m, block E = some m → Shape.Motive.next m ≠ .self)
+    (hbn : ∀ E m, block E = some m → (Shape.Motive.next m).isOpen = false)
     {n : Nat} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -1119,7 +1116,7 @@ mutual
 theorem RunNestRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hr : v.recursion ∉ Mode.oneOne.erased)
     (hb : ρ₁.BlockShapes block)
-    (hbn : ∀ E m, block E = some m → Shape.Motive.next m ≠ .self)
+    (hbn : ∀ E m, block E = some m → (Shape.Motive.next m).isOpen = false)
     (hprop : sig.ErasesPropDestructors)
     {n : Nat} {τ : Nest RunNestLeaf} {A : Term 0 []} {R : RunRel} :
     RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R →
@@ -1187,7 +1184,7 @@ termination_by structural h _ _ _ _ _ _ _ => h
 theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hr : v.recursion ∉ Mode.oneOne.erased)
     (hb : ρ₁.BlockShapes block)
-    (hbn : ∀ E m, block E = some m → Shape.Motive.next m ≠ .self)
+    (hbn : ∀ E m, block E = some m → (Shape.Motive.next m).isOpen = false)
     (hprop : sig.ErasesPropDestructors)
     {names : List Name} {D₀ : Name} {lf : Name → RunNestLeaf} {mark : Name → Option RunNestLeaf}
     (hmark : mark = Nest.marks names lf) {Pb : Name → Term 0 [] → Term 0 [] → Prop}
@@ -1427,7 +1424,7 @@ the oracle `horacle` closes. -/
 theorem RunsAs.nestedDirect (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hr : v.recursion ∉ Mode.oneOne.erased)
     (hb : ρ₁.BlockShapes block)
-    (hbn : ∀ E m, block E = some m → Shape.Motive.next m ≠ .self)
+    (hbn : ∀ E m, block E = some m → (Shape.Motive.next m).isOpen = false)
     {n : Nat} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -1470,17 +1467,18 @@ theorem RunsAs.nestedDirect (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hRm : R.Monotone) {e A' : Term 0 []} {mr : Lifting.Result 0}
     (hres : Term.NestedResult sig v ρ₁ φ (.inst ns) (.inst D qs ls ps (as.withVarying bs)) t e)
     (hL : Term.Lifts sig v ρ₁ (.inst ns) t (.inst D qs ls ps (as.withVarying bs)) A' mr)
-    {σ : Shape} {π χ : Grade}
+    {σ : Shape} {top : Bool} {π χ : Grade}
     (hsh : (Term.inst D qs ls ps (as.withVarying bs)).shape v
       (Signature.shapes v .oneOne Grade.run sig) block Nesting.plain (.inst ns) =
-        some ⟨.lifting σ, π, χ⟩)
+        some ⟨.lifting top σ, π, χ⟩)
     (hrun : ∃ vA R', Computesι sig ι A' vA ∧ HasRun sig ι P vA R') (hval : ValidTerm₀ sig ι e A')
     {c : Nat} {H : Heap} (hHb : Hb.Extends H)
     (hc : π.run ≠ .zero → ∃ π' a, H[c]? = some (.cell π' a) ∧ R H t a) (ϖ : Multiplicity)
     (H₁ : Heap) (hH₁ : H.Extends H₁) :
     ∃ w H₂ tr, Eval P ϖ H₁ (c :: E₀) (Target.nested ρ ϱ σ Ns₀) w H₂ tr ∧ H₁.Extends H₂ ∧
-      RunsAs sig ι P H₂ e w A' :=
-  NestedRunsAt.inst_coind hd hord (fun _ => hr) hb hbn h hI hadm hpre C horacle
+      RunsAs sig ι P H₂ e w A' := by
+  obtain rfl := Term.shape_top hbn hsh
+  exact NestedRunsAt.inst_coind hd hord (fun _ => hr) hb hbn h hI hadm hpre C horacle
     (g := TargetRen.shift m₀ 1) (O := .var 0) (fun E => ∃ c, E = c :: E₀)
     (fun _ ⟨_, hE⟩ => hE ▸ ⟨fun x => ⟨x.addNat 1, rfl, List.getElem?_cons_succ⟩,
       fun _ => ⟨_, E₀, rfl, fun c' => ⟨⟨c', rfl⟩, fun _ _ _ _ _ hca hQm hQ =>
@@ -1496,7 +1494,7 @@ its recursive destructors stay in. -/
 theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hr : v.recursion ∉ Mode.oneOne.erased)
     (hb : ρ₁.BlockShapes block)
-    (hbn : ∀ E m, block E = some m → Shape.Motive.next m ≠ .self)
+    (hbn : ∀ E m, block E = some m → (Shape.Motive.next m).isOpen = false)
     (hprop : sig.ErasesPropDestructors)
     {n : Nat} {τ : Nest RunNestLeaf} {A : Term 0 []} {R : RunRel}
     (hR : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R)
@@ -1507,9 +1505,9 @@ theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hP : NestPos sig ι false EI .field ν ν A A)
     {t e A' : Term 0 []} (ht : ValidTerm₀ sig ι t A) {mr : Lifting.Result 0}
     (hres : Term.NestedResult sig v ρ₁ φ ν A t e) (hL : Term.Lifts sig v ρ₁ ν t A A' mr)
-    {σ : Shape} {π χ : Grade}
+    {σ : Shape} {top : Bool} {π χ : Grade}
     (hsh : A.shape v (Signature.shapes v .oneOne Grade.run sig) block Nesting.plain ν =
-      some ⟨.lifting σ, π, χ⟩)
+      some ⟨.lifting top σ, π, χ⟩)
     (hrun : ∃ vA R', Computesι sig ι A' vA ∧ HasRun sig ι P vA R') (hval : ValidTerm₀ sig ι e A')
     {c : Nat} {H : Heap} (hHb : Hb.Extends H)
     (hc : π.run ≠ .zero → ∃ π' a, H[c]? = some (.cell π' a) ∧ R H t a) (ϖ : Multiplicity)
@@ -1517,6 +1515,7 @@ theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     ∃ w H₂ tr, Eval P ϖ H₁ (c :: E₀) (Target.nested ρ ϱ σ Ns₀) w H₂ tr ∧ H₁.Extends H₂ ∧
       RunsAs sig ι P H₂ e w A' := by
   have hmono : R.Monotone := levelRel_runNest_mono hd hR hτm
+  obtain rfl := Term.shape_top hbn hsh
   have hfin : NestPos sig ι false EI .below ν ν A A → ∃ w H₂ tr,
       Eval P ϖ H₁ (c :: E₀) (Target.nested ρ ϱ σ Ns₀) w H₂ tr ∧ H₁.Extends H₂ ∧
         RunsAs sig ι P H₂ e w A' := fun hP' => by

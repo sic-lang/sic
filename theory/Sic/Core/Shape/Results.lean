@@ -26,6 +26,8 @@ parameters of the type have the shapes of the arguments.
 Each element also reads the factor and the ownership of the result lifted, which a variable lifted
 has from the argument of the instance: the shape of a type lifted carries them, as grades, beside
 the shape `Υ`, as the lifting carries them in its output.
+The lifting of an instance stands at the top when no shape of its arguments is `self`, a position of
+a lifting around it, or holds one.
 The multiplicity and the parameters of a destructor of the lifting are those that the lifting gives
 it, read from the destructor that it lifts: the mode of the grade of the destructor, its arguments
 used the grade of the recursor times the factor of the result more, the ownership of the result, and
@@ -89,6 +91,22 @@ def Nest.motive : Nest Shape.Motive → Option Shape.Motive
   | .direct m => some m
   | _ => none
 
+/-- The lifting at the shapes `ms` of its arguments is at the top: none of them holds a position
+`self` of a lifting around it. -/
+def Shape.motivesTop (ms : List (Nat × Shape.Motive)) : Bool :=
+  ms.all fun m => !m.2.next.isOpen
+
+theorem Shape.motivesTop_iff {ms : List (Nat × Shape.Motive)} :
+    Shape.motivesTop ms = true ↔ ∀ x ∈ ms, x.2.next.isOpen = false := by
+  simp only [Shape.motivesTop, List.all_eq_true, Bool.not_eq_true']
+
+/-- The next lifting is not open when the shapes of its arguments are not. -/
+theorem Shape.isOpen_lifting_motivesTop {ms : List (Nat × Shape.Motive)}
+    (h : ∀ x ∈ ms, x.2.next.isOpen = false) {σ : Shape} :
+    (Shape.Next.lifting (Shape.motivesTop ms) σ).isOpen = false := by
+  rw [Shape.motivesTop_iff.2 h]
+  rfl
+
 mutual
 
 /-- The shape of the recursive result of a term of the type `A`, whose nesting is `λ`, where
@@ -104,7 +122,9 @@ def Term.shape (v : Lifting.Variables) (lookup : Shape.Lookup) (block : Name →
     | .direct E => block E
     | _ =>
       match as.shapes v lookup block Λ n.args with
-      | some (m :: ms) => (lookup D qs ps (m :: ms)).map fun σ => ⟨.lifting σ.1, σ.2, .linearLinear⟩
+      | some (m :: ms) =>
+        (lookup D qs ps (m :: ms)).map fun σ =>
+          ⟨.lifting (Shape.motivesTop (m :: ms)) σ.1, σ.2, .linearLinear⟩
       | _ => none
   | _ => none
 termination_by structural A => A
@@ -133,7 +153,7 @@ The shape of a lifting is computed from the destructors that it lifts, entry by 
 signature. -/
 
 /-- The shapes of the types of the block of the lifting of the type `D`, as its lifting gives them:
-`D` itself, the result of a recursive destructor, has the shape `self` of the lifting that holds it,
+`D` itself, the result of a recursive destructor or a type below this result, has the shape `self`,
 of the factor `ωωᵖ` and the ownership `11ᵖ` of its block motive, and the other types none. -/
 def Shape.selfBlock (D : Name) : Name → Option Shape.Motive :=
   fun E => if E = D then some ⟨.self, .unrestrictedUnrestricted, .linearLinear⟩ else none
@@ -221,7 +241,7 @@ def Signature.blockShapes (sig : Signature) (names : List Name) (qs : List Quali
 
 /-- The shape of the nested result of a field, from the shape of its type. -/
 def Shape.Motive.nested : Option Shape.Motive → Option Shape
-  | some ⟨.lifting σ, _, _⟩ => some σ
+  | some ⟨.lifting _ σ, _, _⟩ => some σ
   | _ => none
 
 /-- The shapes of the nested results of the fields of a telescope, the first one first, at the

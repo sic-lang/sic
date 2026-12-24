@@ -137,13 +137,80 @@ theorem rename_argVar {m c : Nat} (πs : Fin c → Multiplicity) :
 
 end MultiplicityVector
 
+/-! ## Resumptions of the Results
+
+The resumption of a result builds a closure of the lifting at the top as often as the factor of its
+shape counts, which is `ω` when the result holds a position `self`. -/
+
 mutual
 
-theorem TargetCorecBranches.Usage.branches {ρ ϱ : Multiplicity} :
+theorem Shape.cases_factor : (σ : Shape) → {π : Multiplicity} →
+    ResumptionCases.factor 0 σ.cases = some π → π = .zero ∨ σ.factor = .omega
+  | .nil, _, h => nomatch h
+  | .cons _ _ ρᵢ _ _ _ _ _ _ _ _ next rest, π, h => by
+    have hn := Shape.Next.resumption_factor next
+    have hr := @Shape.cases_factor rest
+    have hf : ρᵢ * (if ρᵢ = .zero then Resumption.none else next.resumption).factor = .zero ∨
+        ρᵢ * next.factor = .omega := by
+      split
+      · exact .inl ((by decide : ∀ a : Multiplicity, a * .zero = .zero) _)
+      · rename_i hρᵢ
+        rcases hn with hn | hn
+        · rw [hn]
+          exact .inl ((by decide : ∀ a : Multiplicity, a * .zero = .zero) _)
+        · rw [hn]
+          exact .inr ((by decide : ∀ a : Multiplicity, a ≠ .zero → a * .omega = .omega) _ hρᵢ)
+    simp only [Shape.cases, ResumptionCases.factor, ↓reduceIte, Option.some.injEq] at h
+    subst h
+    cases rest with
+    | nil => exact hf
+    | cons =>
+      generalize hk : ResumptionCases.factor 0 _ = o at hr ⊢
+      cases o with
+      | none => nomatch hk
+      | some π =>
+        exact (by decide : ∀ a b c d : Multiplicity, (a = .zero ∨ c = .omega) →
+          (b = .zero ∨ d = .omega) → a ⊓ b = .zero ∨ c ⊓ d = .omega) _ _ _ _ hf (hr rfl)
+
+theorem Shape.Next.resumption_factor : (next : Shape.Next) →
+    next.resumption.factor = .zero ∨ next.factor = .omega
+  | .recursor _ | .lifting true _ => .inl rfl
+  | .lifting false σ => by
+    show (ResumptionCases.factor 0 σ.cases).getD .zero = .zero ∨ σ.factor = .omega
+    have h := @Shape.cases_factor σ
+    cases hk : ResumptionCases.factor 0 σ.cases with
+    | none => exact .inl rfl
+    | some π => exact h hk
+  | .self => .inr rfl
+
+end
+
+mutual
+
+theorem Shape.cases_wf : (σ : Shape) → {i j : Nat} → {ρ : Multiplicity} → {ϰ : Resumption} →
+    σ.cases.get i = some (j, ρ, ϰ) → (ρ = .zero → ϰ = .none) ∧ ϰ.Wf
+  | .nil, _, _, _, _, h => nomatch h
+  | .cons _ _ ρᵢ _ _ _ _ _ _ _ _ next _, 0, _, _, _, h => by
+    cases h
+    split
+    · exact ⟨fun _ => rfl, .leaf nofun nofun⟩
+    · rename_i hρᵢ
+      exact ⟨fun h => absurd h hρᵢ, next.resumption_wf⟩
+  | .cons _ _ _ _ _ _ _ _ _ _ _ _ rest, _ + 1, _, _, _, h => rest.cases_wf h
+
+theorem Shape.Next.resumption_wf : (next : Shape.Next) → next.resumption.Wf
+  | .recursor _ | .lifting true _ | .self => .leaf nofun nofun
+  | .lifting false σ => .codata (fun _ _ _ _ h => (σ.cases_wf h).1) fun _ _ _ _ h => (σ.cases_wf h).2
+
+end
+
+mutual
+
+theorem TargetCorecBranches.Usage.branches {top : Bool} {ρ ϱ : Multiplicity} :
     {m : Nat} → {ν χ : MultiplicityVector m} → {M : Target m} → {Ns : TargetBranches m} →
       (σ : Shape) → {π : Multiplicity} → Target.Usage ν M → TargetBranches.Usage ρ χ Ns →
         σ.Fits ρ → (σ ≠ .nil → π ≤ σ.factor) →
-          TargetCorecBranches.Usage (π ·ᶜ ((ρ ·ᶜ ν) +ᶜ χ)) (σ.branches ρ ϱ M Ns)
+          TargetCorecBranches.Usage (π ·ᶜ ((ρ ·ᶜ ν) +ᶜ χ)) (σ.branches top ρ ϱ M Ns)
   | _, _, _, _, _, .nil, _, _, _, _, _ => .nil
   | m, ν, χ, M, Ns, .cons i c ρᵢ πs ϱs πs' ϱs' ψ ς ψ₀ ς₀ next rest, π, hM, hNs,
       ⟨hfit, hnext, hrest⟩, hπ => by
@@ -153,7 +220,7 @@ theorem TargetCorecBranches.Usage.branches {ρ ϱ : Multiplicity} :
       · exact hπ
       · exact Multiplicity.le_trans' _ _ _ hπ
           ((by decide : ∀ a b : Multiplicity, a ⊓ b ≤ a) _ _)
-    have hrest' := TargetCorecBranches.Usage.branches (ϱ := ϱ) rest hM hNs hrest fun hn => by
+    have hrest' := TargetCorecBranches.Usage.branches (top := top) (ϱ := ϱ) rest hM hNs hrest fun hn => by
       cases rest
       · exact absurd rfl hn
       · exact Multiplicity.le_trans' _ _ _ hπ ((by decide : ∀ a b : Multiplicity, a ⊓ b ≤ b) _ _)
@@ -161,13 +228,22 @@ theorem TargetCorecBranches.Usage.branches {ρ ϱ : Multiplicity} :
       fun x => Multiplicity.mul_le_mul_right' _ _ _ hfactor
     refine .cons (δᵢ := (ρᵢ * next.factor) ·ᶜ ((ρ ·ᶜ ν) +ᶜ χ)) ?_ hle
       (fun x => by
-        cases next with
-        | self =>
-          exact (by decide : ∀ π r w b : Multiplicity, π ≤ r * .omega → π * w ≤ b →
-            π * w ≤ b + .omega * (π * w)) _ _ _ _ hfactor (hle x)
-        | recursor _ | lifting _ =>
-          exact (by decide : ∀ a b : Multiplicity, a ≤ b → a ≤ b + .zero * a) _ _ (hle x))
-      (.leaf (by cases next <;> nofun) (by cases next <;> nofun)) hrest'
+        have hf : (if top then next.resumption else .none).factor = .zero ∨
+            next.factor = .omega := by
+          cases top
+          · exact .inl rfl
+          · exact next.resumption_factor
+        rcases hf with hf | hf
+        · show _ ≤ _ + Resumption.factor _ * _
+          rw [hf]
+          exact (by decide : ∀ a b : Multiplicity, a ≤ b → a ≤ b + .zero * a) _ _ (hle x)
+        · rw [hf] at hfactor
+          exact (by decide : ∀ π r w b g : Multiplicity, π ≤ r * .omega → π * w ≤ b →
+            π * w ≤ b + g * (π * w)) _ _ _ _ _ hfactor (hle x))
+      (by
+        cases top
+        · exact .leaf nofun nofun
+        · exact next.resumption_wf) hrest'
     by_cases hz : ρᵢ = .zero
     · subst hz
       simp only [↓reduceIte]
@@ -214,9 +290,10 @@ theorem Target.Usage.body {ρ ϱ : Multiplicity} {m : Nat}
         ← (MultiplicityVector.module Multiplicity.modality).zero_smul ν] at h
     · simp only [hρ, ↓reduceIte, Shape.Next.body]
       exact .recursor hO (fun h => absurd h hρ) hNs
-  | .lifting σ, hO, hNs, hσ => by
+  | .lifting top σ, hO, hNs, hσ => by
     have h := Target.Usage.corec .nil
-      (TargetCorecBranches.Usage.branches (ϱ := ϱ) σ hO hNs hσ fun _ => Multiplicity.le_refl' _)
+      (TargetCorecBranches.Usage.branches (top := top) (ϱ := ϱ) σ hO hNs hσ
+        fun _ => Multiplicity.le_refl' _)
     rwa [MultiplicityVector.zero_add] at h
   | .self, hO, _, _ => by
     by_cases hρ : ρ = .zero
@@ -245,7 +322,7 @@ theorem Target.Usage.nested {ρ ϱ : Multiplicity} {n : Nat}
         MultiplicityVector.rename (TargetRen.shift n 1) χ))
       (Target.nested ρ ϱ σ Ns) := by
   have h := Target.Usage.corec .nil
-    (TargetCorecBranches.Usage.branches (ϱ := ϱ) σ (.var 0)
+    (TargetCorecBranches.Usage.branches (top := true) (ϱ := ϱ) σ (.var 0)
       (hNs.rename (TargetRen.shift n 1)) hσ fun _ => Multiplicity.le_refl' _)
   rwa [MultiplicityVector.zero_add] at h
 
