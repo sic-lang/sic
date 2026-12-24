@@ -709,6 +709,16 @@ theorem Telescope.substLevels_var {Γ : Scope} {ps : List Parameter} :
   | .cons q p A Θ => by
     rw [Telescope.substLevels, Term.substLevels_var A, Telescope.substLevels_var Θ]
 
+/-- Replacing the level variables of a context by themselves keeps the context. -/
+theorem Context.substLevels_var : {Γ : Scope} → (ctx : Context k Γ) →
+    ctx.substLevels Level.var = ctx
+  | _, .empty => rfl
+  | _, .var ctx A => by
+    rw [Context.substLevels, Context.substLevels_var ctx, Term.substLevels_var A]
+  | _, .secondOrder ctx Θ B ψ => by
+    rw [Context.substLevels, Context.substLevels_var ctx, Telescope.substLevels_var Θ,
+      Term.substLevels_var B]
+
 theorem States.substLevels_var {Γ : Scope} : (Ss : States k Γ) → Ss.substLevels Level.var = Ss
   | .nil => rfl
   | .cons n S κs Ss => by
