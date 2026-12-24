@@ -87,7 +87,8 @@ inductive Heap.ValueDemand (H : Heap) : Nat → Demand → Prop where
       (hE : Heap.EnvDemand H E ν D₁) (hs : Heap.PositionsDemand H πs as D₂) :
       Heap.ValueDemand H ℓ (D₁ +ᶜ D₂)
   /-- A value whose positions are resumed reads the cells as the value that it wraps allows, and
-  as the branches of its closure allow, as many times as the factor of its resumption. -/
+  as the branches of its closure allow, as many times as the factor of its resumption.
+  RFC: `\mathsf{demand}_\ell.\varkappa` -/
   | resumed {ℓ n j a : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {ks : ResumptionCases}
       {ν : MultiplicityVector n} {D₁ D₂ : Demand}
       (h : H[ℓ]? = some (.resumed n E Ps ks j a)) (hPs : TargetCorecBranches.ResumedUsage ν Ps ks j)

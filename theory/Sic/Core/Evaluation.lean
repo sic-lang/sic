@@ -228,13 +228,15 @@ inductive EvalResume : Heap → (n : Nat) → List Nat → TargetCorecBranches n
       (ho : o.IsLeaf) (h : H[w]? = some (.ctor 1 [π] [ϱ] [ℓ₁]))
       (hπ : π ≠ .zero) (hϱ : ψ.constant.getD .omega ≤ ϱ) : EvalResume H n E Ps o ψ w ℓ₁ H
   /-- The value at the address `ℓ₁` of an instance of a codata type that has a map, whose positions
-  a new value resumes when it is observed, by wrapping it with the closure. -/
+  a new value resumes when it is observed, by wrapping it with the closure.
+  RFC: `\mathsf{resume}_\Downarrow.\mathsf{nest}` -/
   | codata {H : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
       {ψ : ResultOwnership Multiplicity c} {ks : ResumptionCases} {j ℓ₁ : Nat} :
       EvalResume H n E Ps (.codata ks j) ψ ℓ₁ H.length (H ++ [.resumed n E Ps ks j ℓ₁])
   /-- The value at the address `w` of an instance of the type `j` of a block of data types that has
   a map, a constructor whose fields the evaluation resumes, into a new constructor of the same
-  multiplicities and requirements. -/
+  multiplicities and requirements.
+  RFC: `\mathsf{resume}_\Downarrow.\mu` -/
   | data {H H' : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
       {ψ : ResultOwnership Multiplicity c} {ks : ResumptionCtors} {fs : ResumptionFields}
       {i j w : Nat} {πs ϱs : List Multiplicity} {as as' : List Nat}
@@ -242,13 +244,15 @@ inductive EvalResume : Heap → (n : Nat) → List Nat → TargetCorecBranches n
       (hs : EvalResumeFields H n E Ps ks fs as as' H') :
       EvalResume H n E Ps (.data ks j) ψ w H'.length (H' ++ [.ctor i πs ϱs as'])
   /-- The value `↯` at the address `w` of an instance of a block of data types that has a map,
-  which the run never reads, so that it stays as it is. -/
+  which the run never reads, so that it stays as it is.
+  RFC: `\mathsf{resume}_\Downarrow.\mu\text{↯}` -/
   | dataErased {H : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
       {ψ : ResultOwnership Multiplicity c} {ks : ResumptionCtors} {j w : Nat}
       (h : H[w]? = some .erased) : EvalResume H n E Ps (.data ks j) ψ w w H
   /-- `next(ℓ₁)`, at the multiplicity `ω`, in the branch of a nested result whose field is the
   variable `0`: a new cell of the multiplicity `ω` that binds `ℓ₁`, and a new closure of the same
-  branches whose field is this cell. -/
+  branches whose field is this cell.
+  RFC: `\mathsf{resume}_\Downarrow.\mathsf{rebind}` -/
   | rebind {H : Heap} {n : Nat} {E E' : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
       {ψ : ResultOwnership Multiplicity c} {ϱ : Multiplicity} {c₀ w ℓ₁ : Nat}
       (hE : E = c₀ :: E') (h : H[w]? = some (.ctor 0 [.omega] [ϱ] [ℓ₁])) :
@@ -260,11 +264,12 @@ of a block of data types whose map has the resumptions `ks`, resumed into the va
 addresses `ℓ̄'`, each at the ownership `1` that a field of a constructor gives its value. -/
 inductive EvalResumeFields : Heap → (n : Nat) → List Nat → TargetCorecBranches n →
     ResumptionCtors → ResumptionFields → List Nat → List Nat → Heap → Prop where
-  /-- No field. -/
+  /-- No field.
+  RFC: `\mathsf{fields}_\Downarrow.\varepsilon` -/
   | nil {H : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
       {ks : ResumptionCtors} : EvalResumeFields H n E Ps ks .nil [] [] H
   /-- The first field, resumed by its resumption unfolded by the map of the block, and the others.
-  -/
+  RFC: `\mathsf{fields}_\Downarrow.{,}` -/
   | cons {H H₁ H₂ : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
       {ks : ResumptionCtors} {ρ : Multiplicity} {ϰ : Resumption} {fs : ResumptionFields}
       {a a' : Nat} {as as' : List Nat}
@@ -473,7 +478,8 @@ inductive EvalObs (𝒫 : Program) : Multiplicity → Heap → Nat → Nat → {
   /-- The observation of a value whose positions are resumed: the observation of the value that it
   wraps by the same destructor, resumed by the resumption of the result of this destructor, unfolded
   by the maps of the types of its block.
-  A position below a map is owned `11ᵖ`, so that a term already built there must be owned `1`. -/
+  A position below a map is owned `11ᵖ`, so that a term already built there must be owned `1`.
+  RFC: `\beta_\Downarrow.\varkappa` -/
   | resumed {ϖ : Multiplicity} {H₁ H₂ H₃ : Heap} {a i c₀ : Nat}
       {ψ₀ : ResultOwnership Multiplicity c₀} {ς₀ : Multiplicity} {πs₂ ϱs₂ : List Multiplicity}
       {bs : List Nat} {v w : Nat} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n}

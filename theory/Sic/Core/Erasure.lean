@@ -149,7 +149,8 @@ that has a map, read out of this map: each type of the block in `ϰ`, at every d
 its map in `maps`, and the types of the blocks of the maps around are one map nearer, where `d`
 counts the maps of `ϰ` itself that have been crossed.
 The maps `maps` are placed at every depth as they are, so that they must hold no type of the block
-of a map around them. -/
+of a map around them.
+RFC: `\mathsf{unfold}_\varkappa` -/
 def Resumption.unfold (maps : Nat → Resumption) (ϰ : Resumption) (d : Nat := 0) : Resumption :=
   match ϰ with
   | .none => .none
@@ -214,7 +215,8 @@ Through a map of a data type, it is the meet over the constructors of the type o
 their fields of their multiplicities times their factors, `0` without constructor.
 It is `ω` at a type of the block of a map around it.
 A rebound corecursor of a nested result, which each recursive observation resumes again, has the
-factor `ω`. -/
+factor `ω`.
+RFC: `\mathsf{factor}_\varkappa` -/
 def Resumption.factor : Resumption → Multiplicity
   | .none => .zero
   | .unpack _ | .erased _ => .one
@@ -253,17 +255,20 @@ end
 well-formed, and a destructor of the multiplicity `0` at run time, which the run never observes, or
 a field of this multiplicity, which the run never reads, resumes no position. -/
 inductive Resumption.Wf : Resumption → Prop where
-  /-- A resumption that does not go through a map. -/
+  /-- A resumption that does not go through a map.
+  RFC: `\mathsf{wf}_\varkappa.\mathsf{leaf}` -/
   | leaf {ϰ : Resumption} (h : ∀ ks j, ϰ ≠ .codata ks j) (hd : ∀ ks j, ϰ ≠ .data ks j) :
       Resumption.Wf ϰ
   /-- Through a map of a codata type, the result of each destructor of which has a well-formed
-  resumption, none when its multiplicity is `0`. -/
+  resumption, none when its multiplicity is `0`.
+  RFC: `\mathsf{wf}_\varkappa.\nu` -/
   | codata {ks : ResumptionCases} {j : Nat}
       (hz : ∀ i j' ρ ϰ, ks.get i = some (j', ρ, ϰ) → ρ = .zero → ϰ = .none)
       (h : ∀ i j' ρ ϰ, ks.get i = some (j', ρ, ϰ) → Resumption.Wf ϰ) :
       Resumption.Wf (.codata ks j)
   /-- Through a map of a data type, each field of which has a well-formed resumption, none when its
-  multiplicity is `0`. -/
+  multiplicity is `0`.
+  RFC: `\mathsf{wf}_\varkappa.\mu` -/
   | data {ks : ResumptionCtors} {j : Nat}
       (hz : ∀ i j' fs, ks.get i = some (j', fs) → ∀ l ρ ϰ, fs.get l = some (ρ, ϰ) →
         ρ = .zero → ϰ = .none)
@@ -550,7 +555,8 @@ mutual
 /-- The resumption of a result of the resumed nesting `ϰ`, where `leaf` gives the resumption of a
 position that holds the type of the block at each index.
 A destructor of a map whose multiplicity at run time is `0` resumes no position, since the run
-never observes it. -/
+never observes it.
+RFC: `\mathsf{resumed}_\lambda` -/
 def ResumedNest.erase (leaf : Nat → Resumption) : ResumedNest → Resumption
   | .plain => .none
   | .direct j => leaf j
