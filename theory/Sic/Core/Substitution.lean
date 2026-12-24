@@ -760,6 +760,13 @@ def Constructor.fieldsAt {j g k' : Nat} {Γ Δ : Scope} (c : Constructor j g k' 
     (ls : Fin k' → Level k) (as : InstanceArgs k Γ Δ) : Telescope k Γ (c.params I) :=
   ((c.fields I).substLevels ls).subst as.toSubst
 
+/-- `κ̄_c[T]`: the sorts of the fields of the constructor `c` at the instance `I` of the sort and
+grade variables and the levels `ls`.
+RFC: `\mathsf{inst}_T` -/
+def Constructor.sortsAt {j g k' : Nat} {Δ : Scope} (c : Constructor j g k' Δ) (I : Instance j g)
+    (ls : Fin k' → Level k) : List (Universe k) :=
+  (c.fieldSorts I).map (Universe.substLevels ls)
+
 /-- `Δ_nu[ā_u]`: the parameters that vary of the type declaration `decl` at the instance `I` of the
 sort and grade variables, the levels `ls` and the uniform arguments of `ā`, the telescope over which
 the motives, the states and the branches bind the parameters that vary. -/
