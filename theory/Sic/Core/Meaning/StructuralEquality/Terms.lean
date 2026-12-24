@@ -152,7 +152,8 @@ theorem NestRel.sameTruth (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel s
   have hA := StructType.inGraph ⟨_, _, hc₁, hc₂, .inr h⟩
   obtain ⟨m, m', b, b', hm, hm', hb, hb', hbb⟩ := h
   have ht := (GraphEq.iff hd hP hc₁
-    ((FieldRel.prop (s := .type) (levelRel_prop_iff.1 hb)).levelLe hm) _ _).1 (h₁.graphEq hd hP hν₁ hA ht)
+    ((FieldRel.prop (s := .type) (levelRel_prop_iff.1 hb)).levelLe hm) _ _).1
+    (h₁.graphEq hd hP hν₁ hA ht)
   have hb' := levelRel_prop_iff.1 hb'
   obtain ⟨h₂, hF⟩ := h₂.sort_quality hd rfl hb'.isTypeOfSort
   exact hF _ _ _ _ (NestRel.provable hd hP h₂ rfl (.plain hν₂) .type _
