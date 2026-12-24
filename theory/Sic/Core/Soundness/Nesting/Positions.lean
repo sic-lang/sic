@@ -445,27 +445,6 @@ theorem Term.nest_inner_eq_plain {k : Nat} {Γ : Scope} {ν : Nesting α Γ} {A 
     (fun _ _ => rfl) (fun _ _ hx =>
       Nest.isPlain_iff.2 (Nest.map_eq_plain.1 (Nest.isPlain_iff.1 hx))) A (Nest.isPlain_iff.2 h))⟩
 
-/-- The results of the first destructor of a block hold related types at the positions of the
-nestings of the variables when they hold no type of the block, and are related by the relation of
-the block when they are instances of one of its types. -/
-theorem NestDesPos.head_inner {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {d : Name}
-    {ns : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope 0 Γ ps}
-    {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length} {κ : Universe 0}
-    {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ₁ θ₂ : Subst 0 [] Γ}
-    (h : NestDesPos sig ι tie (Sum.elim E P) use (Nest.marks names .inr) (Nest.marks names .inr)
-      (Nesting.map .inl @ν₁) (Nesting.map .inl @ν₂) (.cons (d := d) p q ς Θ B κ ψ ds) @θ₁ @θ₂)
-    {τ₁ τ₂ : Subst 0 [] (Scope.extend [] ps.length)}
-    (hτ : EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂) :
-    (B.blockNest names = .plain →
-      NestPos sig ι tie E use (B.nest (fun _ => none) (Nesting.liftN ps.length @ν₁))
-        (B.nest (fun _ => none) (Nesting.liftN ps.length @ν₂)) (B.subst (Subst.append θ₁ τ₁))
-        (B.subst (Subst.append θ₂ τ₂))) ∧
-      ∀ y, B.blockNest names = .direct y →
-        P y (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂)) := by
-  have h := h.head hτ
-  rw [← Nesting.map_liftN, ← Nesting.map_liftN] at h
-  exact ⟨fun hB => h.of_blockNest_plain hB, fun _ hB => h.of_blockNest_direct hB⟩
-
 /-- The destructors of a block after the first one hold related types at their positions, as
 `NestDesPos.tail` gives them. -/
 theorem NestDesPos.tail_inner {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {d : Name}
@@ -490,38 +469,6 @@ theorem NestDesPos.tail_inner {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {d : Na
   exact hf (Term.nest_inner_eq_plain hB).1 (Term.nest_inner_eq_plain hB).2
 
 end
-
-/-- Destructors none of which is recursive or nested hold related types at their positions at no
-marks as at the marks of their block. -/
-theorem NestDesPos.none_of_plain {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop}
-    {names : List Name} {m : Name → α} :
-    {use : NestUse} → {Γ : Scope} → {ν₁ ν₂ : Nesting α Γ} → {ns : List Name} →
-      {ds : Destructors 0 Γ ns} → {θ₁ θ₂ : Subst 0 [] Γ} →
-      NestDesPos sig ι tie E use (Nest.marks names m) (Nest.marks names m) @ν₁ @ν₂ ds @θ₁ @θ₂ →
-      ds.Plain names →
-      NestDesPos sig ι tie E use (fun _ => none) (fun _ => none) @ν₁ @ν₂ ds @θ₁ @θ₂
-  | _, _, _, _, _, _, _, _, .nil, _ => .nil
-  | _, _, _, _, _, _, _, _, .cons (B := B) hν₁ hν₂ hG, h =>
-    have e := fun Λ => Term.nest_marks_of_blockNest names m (fun _ _ => rfl) Λ B h.cons_inv.1
-    .cons ((e _).symm.trans hν₁) ((e _).symm.trans hν₂)
-      fun f₁ f₂ hf => NestDesPos.none_of_plain (hG f₁ f₂ hf) h.cons_inv.2
-  | _, _, _, _, _, _, _, _, .nested (B := B) hB hG, h =>
-    have e := fun Λ => Term.nest_marks_of_blockNest names m (fun _ _ => rfl) Λ B h.cons_inv.1
-    .nested (fun τ₁ τ₂ hτ => by rw [← e, ← e]; exact hB τ₁ τ₂ hτ)
-      fun f₁ f₂ => NestDesPos.none_of_plain (hG f₁ f₂) h.cons_inv.2
-
-/-- Destructors none of which is recursive or nested hold related types at the positions of the
-nestings of their variables. -/
-theorem NestDesPos.of_plain {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop}
-    {P : Name → Term 0 [] → Term 0 [] → Prop} {names : List Name} {use : NestUse} {Γ : Scope}
-    {ν₁ ν₂ : Nesting α Γ} {ns : List Name} {ds : Destructors 0 Γ ns} {θ₁ θ₂ : Subst 0 [] Γ}
-    (h : NestDesPos sig ι tie (Sum.elim E P) use (Nest.marks names .inr) (Nest.marks names .inr)
-      (Nesting.map .inl @ν₁) (Nesting.map .inl @ν₂) ds @θ₁ @θ₂) (hds : ds.Plain names) :
-    NestDesPos sig ι tie E use (fun _ => none) (fun _ => none) @ν₁ @ν₂ ds @θ₁ @θ₂ :=
-  NestDesPos.transport (r := fun a b => a = .inl b)
-    (fun _ _ _ h h' => Sum.inl.inj (h.symm.trans h')) (fun _ _ _ _ e h => by rw [e] at h; exact h)
-    Nest.none_marksRel₃ Nest.none_marksRel₃ (fun _ _ => Nest.map_rel _ _)
-    (fun _ _ => Nest.map_rel _ _) (h.none_of_plain hds)
 
 /-! ## The Uses
 

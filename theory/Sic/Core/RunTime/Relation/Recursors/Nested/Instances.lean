@@ -296,7 +296,7 @@ theorem NestedRunsAt.inst_coind (he : LiftingPremises sig ι)
     rw [← Term.blockNest_substLevels declL.names hIL.levelSubst B,
       ← (hpos.substLevels hIL.levelSubst).nestAt_index, Destructors.nestAt, Destructors.nestAt,
       Destructors.nest_substLevels]
-  refine RunDesRel.of_positions' hd _ (hSr X hXr TL hTLmem _ hIL _ (hTL.2.2 ▸ hAcc)) ?_ ?_
+  refine RunDesRel.of_positions hd _ (hSr X hXr TL hTLmem _ hIL _ (hTL.2.2 ▸ hAcc)) ?_ ?_
   · intro d' p' q' ς' ps₁'
     refine Destructors.Pos.substLevels_rec hIL.levelSubst (TL.body hIL.inst)
       (fun Ξ' Θ' B' ψ' hpos' hn ts' us' hts' => ((hDS d' p' q' ς' ps₁' _ _ _ _

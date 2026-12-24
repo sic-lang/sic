@@ -113,10 +113,6 @@ theorem Destructors.Direct.liftable (sig : Signature) {names : List Name} {D : N
   | _, _, .nil, _ => trivial
   | _, _, .cons .., h => ⟨h.cons_inv.1.elim .plain .direct, h.cons_inv.2.liftable sig⟩
 
-theorem TypeDeclaration.DirectCodata.liftableCodata (sig : Signature) {decl : TypeDeclaration}
-    {D : Name} (h : decl.DirectCodata D) : decl.LiftableCodata sig D :=
-  fun T hT hn I => (h T hT hn I).liftable sig
-
 theorem Term.Liftable.mono {sig sig' : Signature} (hs : sig ⊆ sig') {names : List Name} {D : Name}
     {Γ : Scope} {A : Term k Γ} (h : A.Liftable sig names D) : A.Liftable sig' names D := by
   induction h with

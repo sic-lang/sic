@@ -40,15 +40,6 @@ variable {k : Nat} {sig : Signature} {v : Lifting.Variables}
 The nestings of the parameters of an instance are those of its arguments, the last one first, and no
 position for the parameters after them. -/
 
-theorem Nesting.ofArgs_weakenN {α : Type} (n : Nat) {Δ : Scope} (νs : List (Nest α))
-    {a : Scope.Entry} (x : Var Δ a) :
-    Nesting.ofArgs (Δ := Δ.extend n) νs (x.weakenN n) = Nesting.ofArgs (νs.drop n) x := by
-  induction n generalizing Δ with
-  | zero => rfl
-  | succ n ih =>
-    show Nesting.ofArgs (Δ := Scope.extend (.var :: Δ) n) νs (x.succ.weakenN n) = _
-    rw [ih (Δ := .var :: Δ) x.succ, Nesting.ofArgs_succ, List.tail_drop]
-
 theorem Nesting.liftN_congr {α : Type} : (n : Nat) → {Γ : Scope} → {ν ν' : Nesting α Γ} →
     (∀ {e : Scope.Entry} (x : Var Γ e), ν x = ν' x) →
       ∀ {e : Scope.Entry} (x : Var (Γ.extend n) e), Nesting.liftN n @ν x = Nesting.liftN n @ν' x

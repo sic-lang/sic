@@ -1240,13 +1240,6 @@ theorem InstanceArgs.toSubst_withVarying_weakenN {Γ : Scope} :
   | Δ, n + 1, as, .cons B bs, _, x =>
     InstanceArgs.toSubst_withVarying_weakenN (Δ := .var :: Δ) (.snoc (e := .var) as B) bs x.succ
 
-theorem InstanceArgs.toSubst_uniform (n : Nat) {Γ Δ : Scope}
-    (as : InstanceArgs k Γ (Δ.extend n))
-    {a : Scope.Entry} (x : Var Δ a) : (as.uniform n).toSubst x = as.toSubst (x.weakenN n) := by
-  have h := InstanceArgs.toSubst_withVarying_weakenN (as.uniform n) (as.varying n) x
-  rw [InstanceArgs.withVarying_split] at h
-  exact h.symm
-
 /-- Arguments that agree with the uniform arguments `ā` through the renaming `β` of their scopes,
 followed by the arguments `b̄` that vary renamed by `α`, agree with `ā` followed by `b̄` through `β`
 under the variables that vary. -/

@@ -440,14 +440,6 @@ theorem Term.nest_rel₃ {r : α → β → γ → Prop} {Γ : Scope} {ν₁ : N
       (B.nest (fun _ => none) @ν₃) :=
   Term.nest_marks_rel₃ Nest.none_marksRel₃ h B
 
-/-- The nestings of a term at marks that give it the nesting it has at no mark relate as at no
-mark. -/
-theorem Term.nest_rel_of_nest_eq {r : α → β → β → Prop} {m : Name → Option β} {Γ : Scope}
-    {ν₁ : Nesting α Γ} {ν₂ : Nesting β Γ} (h : Nesting.Rel₃ r @ν₁ @ν₂ @ν₂) (B : Term k Γ)
-    (hm : B.nest m @ν₂ = B.nest (fun _ => none) @ν₂) :
-    Nest.Rel₃ r (B.nest (fun _ => none) @ν₁) (B.nest m @ν₂) (B.nest m @ν₂) :=
-  hm ▸ Term.nest_rel₃ h B
-
 /-- A type that holds no type of the block has no position at the marks of the block when its
 nesting at no mark, whose positions relate to its own, has none. -/
 theorem Term.nest_marks_eq_plain_of_rel {r : α → β → β → Prop} {names : List Name} {f : Name → β}

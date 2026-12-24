@@ -80,44 +80,6 @@ def NestedRunsAt (ν : Nest Name) (A t : Term 0 []) (Q : RunRel) : Prop :=
 
 end
 
-/-! ## Levels of the Types
-
-The shapes of two types equal up to their levels are the same, and the recursive results run at a
-type as they run at any type equal to it up to its levels. -/
-
-mutual
-
-theorem Term.LevelEquiv.shape {k : Nat} (v : Lifting.Variables) (lookup : Shape.Lookup)
-    (block : Name → Option Shape.Motive) :
-    {Γ : Scope} → (Λ : Nesting Shape.Motive Γ) → (n : Nest Name) → {A A' : Term k Γ} →
-      Term.LevelEquiv A A' → A.shape v lookup block Λ n = A'.shape v lookup block Λ n
-  | _, _, _, _, _, .var _ _ => by simp only [Term.shape]
-  | _, Λ, n, _, _, .inst _ _ _ _ has => by
-    simp only [Term.shape, InstanceArgs.LevelEquiv.shapes v lookup block Λ n.args has]
-  | _, _, _, _, _, .sort .. => rfl
-  | _, _, _, _, _, .const .. => rfl
-  | _, _, _, _, _, .ctor .. => rfl
-  | _, _, _, _, _, .recursor .. => rfl
-  | _, _, _, _, _, .obs .. => rfl
-  | _, _, _, _, _, .corec .. => rfl
-  | _, _, _, _, _, .equality .. => rfl
-  | _, _, _, _, _, .reflProof .. => rfl
-  | _, _, _, _, _, .transp .. => rfl
-  | _, _, _, _, _, .propExt .. => rfl
-  | _, _, _, _, _, .coind .. => rfl
-
-theorem InstanceArgs.LevelEquiv.shapes {k : Nat} (v : Lifting.Variables) (lookup : Shape.Lookup)
-    (block : Name → Option Shape.Motive) :
-    {Γ : Scope} → (Λ : Nesting Shape.Motive Γ) → (ns : List (Nest Name)) → {Δ : Scope} →
-      {as as' : InstanceArgs k Γ Δ} → InstanceArgs.LevelEquiv as as' →
-      as.shapes v lookup block Λ ns = as'.shapes v lookup block Λ ns
-  | _, _, _, _, _, _, .nil => rfl
-  | _, Λ, ns, _, _, _, .snoc has h => by
-    simp only [InstanceArgs.shapes, InstanceArgs.LevelEquiv.shapes v lookup block Λ ns.tail has,
-      Term.LevelEquiv.shape v lookup block (Nesting.liftN _ Λ) (ns.headD .plain) h]
-
-end
-
 /-! ## Relations That Do Not Read the Computation
 
 A relation of run time that the computation builds, or that the graph of the nestings gives, relates
