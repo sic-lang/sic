@@ -147,6 +147,38 @@ end
 
 mutual
 
+theorem Nest.Rel₃.first {r : α → β → γ → Prop} {p : α → Prop} (hr : ∀ a b c, r a b c → p a)
+    {n : Nest α} {m : Nest β} {o : Nest γ} : Nest.Rel₃ r n m o → Nest.All p n
+  | .plain => .plain
+  | .direct h => .direct (hr _ _ _ h)
+  | .inst h => .inst (Nest.ListRel₃.first hr h)
+
+theorem Nest.ListRel₃.first {r : α → β → γ → Prop} {p : α → Prop}
+    (hr : ∀ a b c, r a b c → p a) {ns : List (Nest α)} {ms : List (Nest β)}
+    {os : List (Nest γ)} : Nest.ListRel₃ r ns ms os → Nest.ListRel₃ (fun a _ _ => p a) ns ns ns
+  | .nil => .nil
+  | .cons h hs => .cons (Nest.Rel₃.first hr h) (Nest.ListRel₃.first hr hs)
+
+end
+
+mutual
+
+theorem Nest.Rel₃.second {r : α → β → γ → Prop} {p : β → Prop} (hr : ∀ a b c, r a b c → p b)
+    {n : Nest α} {m : Nest β} {o : Nest γ} : Nest.Rel₃ r n m o → Nest.All p m
+  | .plain => .plain
+  | .direct h => .direct (hr _ _ _ h)
+  | .inst h => .inst (Nest.ListRel₃.second hr h)
+
+theorem Nest.ListRel₃.second {r : α → β → γ → Prop} {p : β → Prop}
+    (hr : ∀ a b c, r a b c → p b) {ns : List (Nest α)} {ms : List (Nest β)}
+    {os : List (Nest γ)} : Nest.ListRel₃ r ns ms os → Nest.ListRel₃ (fun a _ _ => p a) ms ms ms
+  | .nil => .nil
+  | .cons h hs => .cons (Nest.Rel₃.second hr h) (Nest.ListRel₃.second hr hs)
+
+end
+
+mutual
+
 theorem Nest.rel₃_refl {r : α → α → α → Prop} (hr : ∀ a, r a a a) :
     (n : Nest α) → Nest.Rel₃ r n n n
   | .plain => .plain
@@ -465,6 +497,17 @@ theorem Telescope.nestInAt_rel₃ {r : α → β → γ → Prop} {m₁ : Name �
   | _, _, _, _, h, _ :: _, .cons _ _ A _, 0 => Term.nest_marks_rel₃ hm h A
   | _, _, _, _, h, _ :: _, .cons _ _ _ Θ, i + 1 =>
     Telescope.nestInAt_rel₃ hm (Nesting.lift_rel₃ h) Θ i
+
+theorem Destructors.nestInAt_rel₃ {r : α → β → γ → Prop} {m₁ : Name → Option α}
+    {m₂ : Name → Option β} {m₃ : Name → Option γ} (hm : Nest.MarksRel₃ r m₁ m₂ m₃) :
+    {Γ : Scope} → {ν₁ : Nesting α Γ} → {ν₂ : Nesting β Γ} → {ν₃ : Nesting γ Γ} →
+      Nesting.Rel₃ r @ν₁ @ν₂ @ν₃ → {ns : List Name} → (ds : Destructors k Γ ns) → (i : Nat) →
+      Nest.Rel₃ r (ds.nestInAt m₁ @ν₁ i) (ds.nestInAt m₂ @ν₂ i) (ds.nestInAt m₃ @ν₃ i)
+  | _, _, _, _, _, _, .nil, _ => .plain
+  | _, _, _, _, h, _, .cons (ps := ps) _ _ _ _ _ B _ _ _, 0 =>
+    Term.nest_marks_rel₃ hm (Nesting.liftN_rel₃ ps.length h) B
+  | _, _, _, _, h, _, .cons _ _ _ _ _ _ _ _ ds, i + 1 =>
+    Destructors.nestInAt_rel₃ hm (Nesting.lift_rel₃ h) ds i
 
 /-! ## Objects of the Nesting of a Type
 
