@@ -12,6 +12,7 @@ import Sic.Core.Resumption.Extension
 import Sic.Core.Resumption.Substitution
 import Sic.Core.Soundness.Coinduction
 import Sic.Core.Soundness.Corecursors.Nested
+import Sic.Core.Soundness.Packing
 import Sic.Core.Soundness.Recursors
 import Sic.Core.Soundness.Resumption
 import Sic.Core.Soundness.Rules

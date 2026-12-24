@@ -1,7 +1,6 @@
 module
 
 public import Sic.Core.Coinduction
-public import Sic.Core.Soundness.Packing
 public import Sic.Core.Soundness.Signature
 import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Judgments
@@ -9,6 +8,7 @@ import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.Levels
+import Sic.Core.Soundness.Packing
 import Sic.Core.Soundness.Rules
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Soundness.Transport
