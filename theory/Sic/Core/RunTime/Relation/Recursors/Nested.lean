@@ -1560,7 +1560,10 @@ theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     cases hτm with
     | inst hτms =>
     obtain ⟨hdecl, hT, rfl⟩ := id h
-    obtain ⟨_, _, _, ⟨⟩, -, -, hD, hpre, P', hP', hu, hS⟩ := hP.codata_inv hd h hI nofun
+    obtain ⟨_, _, _, ⟨⟩, -, -, -, hpre, P', hP', hu, hS⟩ := hP.codata_inv hd h hI nofun
+    obtain ⟨_, _, _, _, _, _, _, _, -, -, -, hLm, -⟩ := hres.inst_inv hd h
+    have hD := hord.directCodata hdecl (TypeDeclaration.codata_name_mem_names hT) hLm T hT
+      rfl hI.inst
     have hnd := TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)
     let Xr : RunBlockFamily :=
       (Family.gfp Eb (CodataType.runBlockStep decl.codataTypes Sb)).restrict Eb

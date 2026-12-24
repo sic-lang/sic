@@ -357,8 +357,8 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
   arguments and at equal arguments of the parameters that vary, with the instances of the types
   that it reaches read, in the results of these destructors, by any relations that a reading of the
   positions gives them.
-  Its destructors are neither nested nor recursive to another type of its block, except at the use
-  `map`, and at the use `below` none of them is recursive.
+  Its destructors hold no other type of its block than itself, and hold it below plain codata types
+  only, except at the use `map`, and at the use `below` they hold no type of its block.
   The arguments give the parameters two pairs of substitutions read at their nestings.
   When a destructor has a position of the block, the signature has the prelude, and the instances of
   the types that the type reaches at the uniform arguments of each pair of arguments, at arguments
@@ -370,7 +370,7 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
     {νs₁ νs₂ : List (Nest α)} (_ : sig.HasCodataType D decl T)
     (hI : decl.AsMany qs ls ps),
     (use = .below → (T.body hI.inst).Plain decl.names) →
-    (use ≠ .map → (T.body hI.inst).Direct decl.names D) →
+    (use ≠ .map → (T.body hI.inst).Liftable sig decl.names D) →
     (¬ (T.body hI.inst).Plain decl.names → sig.HasPrelude ∧
       CodataType.SupportClosed sig ι D T hI.toAsMany hI.sort.level.closedValue
         (fun m _ => levelRel sig ι m)
@@ -2460,7 +2460,7 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
         (νs₂ := (as.rename β).nest (fun _ => none) @ν₂)
         (as₁' := ((as.rename β).atLevels ρ).subst σ₁')
         (as₂' := ((as.rename β).atLevels ρ).subst σ₂') hTm hI'
-        (fun h => hTplain h _) (fun hu => hTdir hu T hT.2.1 hT.2.2 _)
+        (fun h => hTplain h _) (fun hu => (hTdir hu T hT.2.1 hT.2.2 _).liftable _)
         (fun _ =>
           have hcl := fun {a a' : InstanceArgs 0 [] declF.scope} =>
             WfDestructors.supportClosed hS hd (n := hI'.sort.level.closedValue) (a := a)

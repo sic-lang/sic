@@ -341,9 +341,8 @@ theorem NestResultsSound.codata (he : LiftingPremises sig ι) {n : Nat}
   have hh' := hh.atLevels h₁ h₂
   obtain ⟨ls₁, as₁, rfl, hls₁, -⟩ := h₁.symm.inst_inv_right
   have hI₁ := hI.levelEquiv hls₁.symm
-  obtain ⟨ls₂, as₂, hI₂, rfl, hls, hpl, hdir, hpre, P, hP', hu, hSP⟩ :=
+  obtain ⟨ls₂, as₂, hI₂, rfl, hls, hpl, hD, hpre, P, hP', hu, hSP⟩ :=
     (NestPos.levelEquiv hE hP h₁ h₂).codata_inv hd h hI₁ huse
-  have hD := hdir.liftable sig
   obtain ⟨_, _, _, _, _, _, _, _, e, e', -, hha⟩ := hh'
   cases e
   cases e'
@@ -372,7 +371,8 @@ theorem NestResultsSound.codata (he : LiftingPremises sig ι) {n : Nat}
     exact ⟨this.1, fun h => this.2 h rfl hvq⟩
   replace hνs := ResultResumedLeaf.unresumed_args hfp hνs
   intro x₁ x₂ Ax mx r₁ r₂ hLx hAx
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, hvn, -⟩ := r₁.inst_inv hd h
+  obtain ⟨_, _, _, _, _, _, _, _, -, -, hvn, hLm, -⟩ := r₁.inst_inv hd h
+  have hdir := hord.directCodata h.1 hDn hLm T h.2.1 h.2.2 hI₁.inst
   -- The terms that the equality relates at instances at the uniform arguments of the two types.
   let C : Args 0 [] decl.varyingParams → Term 0 [] → Args 0 [] decl.varyingParams → Term 0 [] →
       Prop := fun b₁ t₁ b₂ t₂ => ∃ B₁ B₂, P D B₁ B₂ ∧

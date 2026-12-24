@@ -1089,9 +1089,10 @@ theorem Nest.Rel₃.eq_plain_of_plain {α β γ : Type} {r : α → β → γ �
   rfl
 
 /-- Two types whose positions are related at a use that no map resumes, the first an instance of a
-codata type, are instances of this type at levels of the same values, whose destructors are direct,
-and plain at the use `below`, related by a family of the instances of its block whose destructors
-hold related types at their positions, among which those of the block, which the family relates. -/
+codata type, are instances of this type at levels of the same values, whose destructors meet the
+condition of the liftings, and are plain at the use `below`, related by a family of the instances of
+its block whose destructors hold related types at their positions, among which those of the block,
+which the family relates. -/
 theorem NestPos.codata_inv (hd : sig.Distinct) {tie : Bool} {α : Type}
     {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
     {decl : TypeDeclaration} {D : Name}
@@ -1104,7 +1105,7 @@ theorem NestPos.codata_inv (hd : sig.Distinct) {tie : Bool} {α : Type}
     ∃ (ls₂ : List (Level 0)) (as₂ : InstanceArgs 0 [] decl.scope) (_ : decl.AsMany qs ls₂ ps),
       A₂ = .inst D qs ls₂ ps as₂ ∧ Level.ListEquiv ls ls₂ ∧
       (use = .below → (T.body hI.inst).Plain decl.names) ∧
-      (T.body hI.inst).Direct decl.names D ∧
+      (T.body hI.inst).Liftable sig decl.names D ∧
       (¬ (T.body hI.inst).Plain decl.names → sig.HasPrelude) ∧
       ∃ P : Name → Term 0 [] → Term 0 [] → Prop, P D (.inst D qs ls ps as) A₂ ∧
         (¬ (T.body hI.inst).Plain decl.names → ∀ y B₁ B₂, P y B₁ B₂ →
@@ -1119,7 +1120,7 @@ theorem NestPos.codata_inv (hd : sig.Distinct) {tie : Bool} {α : Type}
             ((T'.body hI.inst).substLevels hI'.levelSubst) as₁'.toSubst as₂'.toSubst := by
   generalize hA : Term.inst D qs ls ps as = A at hP
   cases hP with
-  | codata h₂ hI₂ _ hls hrec hdir hpre P _ _ _ ha hP hu hS =>
+  | codata h₂ hI₂ _ hls hrec hlift hpre P _ _ _ ha hP hu hS =>
     injection hA with _ _ hD hqs hls' hps has
     subst hD hqs hls' hps
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h₂
@@ -1127,7 +1128,7 @@ theorem NestPos.codata_inv (hd : sig.Distinct) {tie : Bool} {α : Type}
     cases eq_of_heq has
     have hP := hP _ .refl _ _ ha
     rw [InstanceArgs.withVarying_split, InstanceArgs.withVarying_split] at hP
-    exact ⟨_, _, hI₂.levelEquiv hls, rfl, hls, hrec, hdir huse, hpre, P, hP, hu, hS⟩
+    exact ⟨_, _, hI₂.levelEquiv hls, rfl, hls, hrec, hlift huse, hpre, P, hP, hu, hS⟩
   | data h₂ => exact (hd.inst_data_codata h₂ h hA.symm).elim
 
 /-- Two types of a nested field whose positions are related, the first an instance of a data type,
@@ -1161,12 +1162,12 @@ theorem NestPos.below_of_plain (hd : sig.Distinct) {tie : Bool} {α : Type}
   cases hP with
   | plain => exact .plain
   | direct h' => exact .direct h'
-  | codata h₂ hI₂ hadm hls _ hdir hpre P a₁ a₂ hctx ha hP hu hS htie hvar hso =>
+  | codata h₂ hI₂ hadm hls _ hlift hpre P a₁ a₂ hctx ha hP hu hS htie hvar hso =>
     injection hA with _ _ hD hqs hls' hps
     subst hD hqs hls' hps
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h₂
     cases eq_of_heq hT
-    exact .codata h₂ hI₂ hadm hls (fun _ => hpl) (fun _ => hdir nofun) hpre P a₁ a₂ hctx ha hP hu
+    exact .codata h₂ hI₂ hadm hls (fun _ => hpl) (fun _ => hlift nofun) hpre P a₁ a₂ hctx ha hP hu
       hS htie hvar hso
   | data h₂ => exact (hd.inst_data_codata h₂ h hA.symm).elim
 

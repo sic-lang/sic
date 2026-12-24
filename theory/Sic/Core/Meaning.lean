@@ -1,5 +1,6 @@
 module
 
+public import Sic.Core.Lifting.Condition
 public import Sic.Core.Meaning.RunTime
 
 /-!
@@ -372,8 +373,9 @@ inductive NestPos (sig : Signature) (ι : Interpretation) (tie : Bool) :
   by a family `P` of the instances of its block, whose destructors, at each pair of instances that
   `P` relates, hold related types at their positions, those of the nestings of the arguments and
   those of the block, which `P` relates.
-  A map resumes the results of any destructor, while no destructor is nested or recursive to
-  another type of its block at the other uses, and none is recursive at the use `below`.
+  A map resumes the results of any destructor, while at the other uses the destructors hold no other
+  type of the block than `D`, and hold it below plain codata types only, and none of them holds a
+  type of the block at the use `below`.
   The family is a greatest one: the positions of a recursive codata type lie at every depth of its
   observations, which a derivation of an inductive relation does not reach.
   When the result of a destructor holds a type of the block, the signature has the prelude, which
@@ -393,7 +395,7 @@ inductive NestPos (sig : Signature) (ι : Interpretation) (tie : Bool) :
       (hadm : decl.constraint hI.inst)
       (hls : Level.ListEquiv ls₁ ls₂)
       (hrec : use = .below → (T.body hI.inst).Plain decl.names)
-      (hdir : use ≠ .map → (T.body hI.inst).Direct decl.names D)
+      (hlift : use ≠ .map → (T.body hI.inst).Liftable sig decl.names D)
       (hpre : ¬ (T.body hI.inst).Plain decl.names → sig.HasPrelude)
       (P : Name → Term 0 [] → Term 0 [] → Prop)
       (a₁ a₂ : InstanceArgs 0 [] decl.scope)

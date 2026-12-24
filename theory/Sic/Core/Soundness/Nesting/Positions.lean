@@ -76,7 +76,7 @@ theorem NestPos.levelEquiv :
   | _, _, _, _, _, _, _, _, _, _, _, .plain, _, _ => .plain
   | _, _, _, hE, _, _, _, _, _, _, _, .direct h, h₁, h₂ => .direct (hE _ _ _ _ _ h h₁ h₂)
   | _, _, _, hE, _, _, _, _, _, _, _, .codata (decl := decl) (D := D) (qs := qs) (ps := ps) h hI
-      hadm hls hrec hdir hpre P a₁ a₂ hctx ha hP hu hS htie hvar hso, h₁, h₂ => by
+      hadm hls hrec hlift hpre P a₁ a₂ hctx ha hP hu hS htie hvar hso, h₁, h₂ => by
     cases h₁ with
     | inst _ _ _ hls₁ has₁ =>
       cases h₂ with
@@ -111,7 +111,7 @@ theorem NestPos.levelEquiv :
             ((has₁.toSubst X).subst (Subst.LevelEquiv.refl _))
             ((has₂.toSubst X).subst (Subst.LevelEquiv.refl _))
         rw [hρ] at hctx ha' hP' hso'
-        refine .codata h hI' hadm (hls₁.symm.trans (hls.trans hls₂)) hrec hdir hpre
+        refine .codata h hI' hadm (hls₁.symm.trans (hls.trans hls₂)) hrec hlift hpre
           (fun y B₁ B₂ => ∃ C₁ C₂, P y C₁ C₂ ∧ Term.LevelEquiv C₁ B₁ ∧ Term.LevelEquiv C₂ B₂)
           a₁ a₂ hctx ha' hP'
           (fun hnp y B₁ B₂ ⟨C₁, C₂, hp, e₁, e₂⟩ =>
@@ -252,8 +252,8 @@ theorem NestPos.transport :
   | _, _, _, hr, _, _, hE, _, _, _, _, _, _, _, .direct h₁, .direct h₂, .direct h =>
     hr _ _ _ h₁ h₂ ▸ .direct (hE _ _ _ _ h₁ h)
   | _, _, _, hr, _, _, hE, _, _, _, _, _, _, _, .inst h₁, .inst h₂,
-      .codata h hI hadm hls hrec hdir hpre P a₁ a₂ hctx ha hP hu hS htie hvar hso =>
-    .codata h hI hadm hls hrec hdir hpre P a₁ a₂ hctx ha hP hu
+      .codata h hI hadm hls hrec hlift hpre P a₁ a₂ hctx ha hP hu hS htie hvar hso =>
+    .codata h hI hadm hls hrec hlift hpre P a₁ a₂ hctx ha hP hu
       (fun T' hT' ls₁' ls₂' hI' as₁' as₂' hp =>
         NestDesPos.transport (liftRel_eq_unique hr) (elim_of_liftRel hE)
           (Nest.marks_rel₃ _ fun _ => .inr rfl) (Nest.marks_rel₃ _ fun _ => .inr rfl)
@@ -535,8 +535,8 @@ theorem NestPos.ofBelow {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop
     NestPos sig ι tie E .below τ₁ τ₂ A₁ A₂ → NestPos sig ι tie E .field τ₁ τ₂ A₁ A₂
   | .plain => .plain
   | .direct h => .direct h
-  | .codata h hI hadm hls _ hdir hpre P a₁ a₂ hctx ha hP hu hS htie hvar hso =>
-    .codata h hI hadm hls nofun (fun _ => hdir nofun) hpre P a₁ a₂ hctx ha hP hu hS htie hvar hso
+  | .codata h hI hadm hls _ hlift hpre P a₁ a₂ hctx ha hP hu hS htie hvar hso =>
+    .codata h hI hadm hls nofun (fun _ => hlift nofun) hpre P a₁ a₂ hctx ha hP hu hS htie hvar hso
   | .data h hI hls hdir a₁ a₂ hctx ha hS => .data h hI hls hdir a₁ a₂ hctx ha hS
 
 end
