@@ -180,7 +180,6 @@ mutual
 A term over `k` level variables in the scope `Γ`.
 The core names no type but the sorts and the equality: the declared types come from the type
 declarations of the signature.
-RFC: `\mathsf{syntax}_t`
 
 ADE: [`Term`][ADE], in `Definition/Untyped.agda`.
 -/
@@ -699,8 +698,7 @@ inductive Destructors.Pos {k : Nat} (d : Name) (p q ς : Grade) {ps : List Param
       Destructors.Pos d p q ς (.cons (d := d') p' q' ς' Θ' B' κ' ψ' ds) Ξ Θ B ψ
 
 /-- The types of the block whose names are `names` that the results of the destructors are instances
-of, in order: `some D` for a recursive destructor of the type `D`, `none` for the others.
-RFC: `\mathsf{recursive}_{\bar d}` -/
+of, in order: `some D` for a recursive destructor of the type `D`, `none` for the others. -/
 def Destructors.recursion {k : Nat} (names : List Name) :
     {Γ : Scope} → {ns : List Name} → Destructors k Γ ns → List (Option Name)
   | _, _, .nil => []
@@ -726,8 +724,7 @@ structure CodataType (j g k : Nat) (Δ : Scope) where
   body : Instance j g → Destructors k Δ destructors
 
 /-- The types of a type declaration: a block of data types, or a block of codata types, so that a
-block is homogeneous.
-RFC: `\mathsf{syntax}_{\mathcal{D}}` -/
+block is homogeneous. -/
 inductive TypeDeclaration.Body (j g k : Nat) (Δ : Scope) where
   /-- The data types `D₁ ≔ …; …; Dₙ ≔ …` of a block of data types. -/
   | data (types : List (DataType j g k Δ))
@@ -811,7 +808,6 @@ position `j` of the block.
 RFC: `\mathsf{rec}`
 RFC: `\mathsf{rec}_\equiv`
 RFC: `\iota`
-RFC: `\eta_c`
 RFC: `\mathsf{rec}_{▶}`
 RFC: `\mathsf{rec}_{◀}` -/
 structure TypeDeclaration.DataCase (decl : TypeDeclaration) where
@@ -841,9 +837,7 @@ substitution of the terms.
 RFC: `\mathsf{coind}`
 RFC: `\mathsf{corec}`
 RFC: `\mathsf{corec}_\equiv`
-RFC: `\beta`
-RFC: `\mathsf{corec}_{▶}`
-RFC: `\mathsf{corec}_{◀}` -/
+RFC: `\beta` -/
 structure TypeDeclaration.CodataCase (decl : TypeDeclaration) (I : Instance decl.sorts decl.grades)
     where
   /-- The position `i` of the case among the cases of the block. -/
@@ -1169,8 +1163,7 @@ def Entry.fieldParams (D c : Name) (qs : List Quality) (ps : List Grade) :
 
 /-- The parameters, grade `p` and requirement `r`, of the fields of the constructor `c` of the
 declared type `D` at the instance of the qualities `qs` and of the grades `ps`, in the last entry of
-the signature that declares them, which the erasure of a constructor reads.
-RFC: `\mathsf{parameters}_c` -/
+the signature that declares them, which the erasure of a constructor reads. -/
 def Signature.fieldParams (sig : Signature) (D c : Name) (qs : List Quality) (ps : List Grade) :
     Option (List Parameter) :=
   sig.findSome? (Entry.fieldParams D c qs ps)
@@ -1198,8 +1191,7 @@ def Entry.argumentParams (D d : Name) (qs : List Quality) (ps : List Grade) :
 /-- The parameters, grade `p` and requirement `r`, of the arguments of the destructor `d` of the
 declared type `D` at the instance of the qualities `qs` and of the grades `ps`, the ownership `ψ` of
 its result and the ownership `ς` that it requires of the value that it observes, in the last entry
-of the signature that declares them, which the erasure of an observation reads.
-RFC: `\mathsf{parameters}_d` -/
+of the signature that declares them, which the erasure of an observation reads. -/
 def Signature.argumentParams (sig : Signature) (D d : Name) (qs : List Quality) (ps : List Grade) :
     Option (Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade) :=
   sig.findSome? (Entry.argumentParams D d qs ps)
@@ -1237,8 +1229,7 @@ def Entry.destructorGrades (D : Name) (qs : List Quality) (ps : List Grade) :
 
 /-- The grades `p` of the destructors of the cases of the block of the declared type `D`, in the
 order of the declaration, at the instance of the qualities `qs` and of the grades `ps`, in the last
-entry of the signature that declares them, which the erasure of a corecursor reads.
-RFC: `\mathsf{grades}_{\bar g}` -/
+entry of the signature that declares them, which the erasure of a corecursor reads. -/
 def Signature.destructorGrades (sig : Signature) (D : Name) (qs : List Quality) (ps : List Grade) :
     Option (List Grade) :=
   sig.findSome? (Entry.destructorGrades D qs ps)
@@ -1264,8 +1255,7 @@ def Entry.constructorCase (D c : Name) : Entry → Option Nat :=
 /-- The case `i` of the constructor `c` of the data type `D` in its block, in the order of the
 declaration, which is that of the branches of a recursor, in the last entry of the signature that
 declares them, which the erasure of a constructor reads; the cases are counted from `0`, as the
-indices of the lists, while the RFC counts them from `1`.
-RFC: `\mathsf{case}_c` -/
+indices of the lists, while the RFC counts them from `1`. -/
 def Signature.constructorCase (sig : Signature) (D c : Name) : Option Nat :=
   sig.findSome? (Entry.constructorCase D c)
 
@@ -1297,8 +1287,7 @@ def Entry.caseFieldParams (D : Name) (qs : List Quality) (ps : List Grade) :
 data type `D`, at the instance of the qualities `qs` and of the grades `ps`, in the order of the
 declaration, which is that of the branches of a recursor, in the last entry of the signature that
 declares them, which the erasure of a recursor reads to give the variables of the fields their
-multiplicities and their coefficients of ownership.
-RFC: `\mathsf{parameters}_{\bar u}` -/
+multiplicities and their coefficients of ownership. -/
 def Signature.caseFieldParams (sig : Signature) (D : Name) (qs : List Quality) (ps : List Grade) :
     Option (List (List Parameter)) :=
   sig.findSome? (Entry.caseFieldParams D qs ps)
@@ -1323,8 +1312,7 @@ its result and the ownership that it requires of the value that it observes, at 
 qualities `qs` and of the grades `ps`, in the order of the declaration, which is that of the
 branches of a corecursor, in the last entry of the signature that declares them, which the erasure
 of a corecursor reads to give the variables of the branches their multiplicities and their
-ownerships.
-RFC: `\mathsf{arguments}_{\bar g}` -/
+ownerships. -/
 def Signature.destructorArguments (sig : Signature) (D : Name) (qs : List Quality)
     (ps : List Grade) :
     Option (List (Nat × Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade)) :=

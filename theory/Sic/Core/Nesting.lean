@@ -700,8 +700,7 @@ The RFC gives in one list the type of the block of a recursive destructor and th
 result of each other destructor.
 The Lean reads the first from `Destructors.recursion`, and keeps of the second whether it has a
 position, which is all that the rules read of it.
-RFC: `\mathsf{nest}_B`
-RFC: `\mathsf{nest}_{\bar d}` -/
+RFC: `\mathsf{nest}_B` -/
 def Destructors.nested : {Γ : Scope} → Nesting α Γ → {ns : List Name} → Destructors k Γ ns →
     List Bool
   | _, _, _, .nil => []

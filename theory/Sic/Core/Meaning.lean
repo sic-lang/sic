@@ -134,8 +134,7 @@ def ValidConstantDeclaration (sig : Signature) (ι : Interpretation) (c : Consta
     Prop :=
   sig.Distinct ∧ c.Clause sig ι
 
-/-- `(⊨_type≡)`: `Σ ⊨ A ≡ B`.
-RFC: `\vDash_{\mathsf{type}\equiv}` -/
+/-- `(⊨_type≡)`: `Σ ⊨ A ≡ B`. -/
 def ValidEqType₀ (sig : Signature) (ι : Interpretation) (A B : Term 0 []) : Prop :=
   sig.Distinct ∧ EqTypeClause sig ι A B
 
@@ -531,10 +530,7 @@ The destructors after a recursive or a nested destructor, or after one whose res
 do not depend on it.
 The Lean carries the closed substitutions of the scope of the destructors, as the equality of the
 abstractions for them does.
-RFC: `{\vDash}\bar d_{\kappa\varepsilon}`
-RFC: `{\vDash}\bar d_{\kappa|}`
-RFC: `{\vDash}\bar d_{\kappa\lambda}`
-RFC: `{\vDash}\bar d_{\kappa\mathsf{rec}}` -/
+RFC: `{\vDash}\bar d_{\kappa\varepsilon}` -/
 def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0)
     (names : List Name) (E P : IndexRel (Term 0 [])) :
     {Γ : Scope} → {ns : List Name} → (Nat → Nest Name) → (Nat → Bool) →

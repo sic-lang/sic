@@ -690,8 +690,7 @@ instance of the qualities `qs` and of the grades `ps`, in the order of the decla
 that of the branches of a corecursor, in the last entry of the signature that declares it, whose
 declaration reads the entries before it.
 A corecursor reads the factor of the uses of its branches from it, and its erasure the resumption
-at run time.
-RFC: `\mathsf{resumed}_d` -/
+at run time. -/
 def Signature.resumedNests : Signature → Name → List Quality → List Grade →
     Option (List ResumedNest)
   | [], _, _, _ => none

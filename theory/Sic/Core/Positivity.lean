@@ -158,8 +158,7 @@ inductive Destructors.Positive (marks : Name → Nat → Prop) :
   RFC: `\oplus_{\bar d\varepsilon}` -/
   | nil {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} : Destructors.Positive marks x .nil
   /-- A destructor whose result is strictly positive in the variable, followed by the destructors
-  after it.
-  RFC: `\oplus_{\bar d|}` -/
+  after it. -/
   | cons {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ ps}
       {B : Term k (Γ.extend ps.length)} {κ : Universe k} {ψ : ResultOwnership Grade ps.length}

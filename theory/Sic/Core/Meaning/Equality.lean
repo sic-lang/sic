@@ -232,8 +232,7 @@ def Term.CorecObservations (D : Name) (v : Term 0 []) (o : Observations) : Prop 
 
 /-- `(eq_d)`: the equality of the canonical terms of an instance of the codata type named `D`, given
 the equality `G` of the abstractions for its destructors.
-The instance that a corecursor carries only determines the type of the term, as for `(eq_c)`.
-RFC: `\mathsf{eq}_d` -/
+The instance that a corecursor carries only determines the type of the term, as for `(eq_c)`. -/
 def corecRel (D : Name) (G : ObsRel) : TermRel :=
   fun v w => ∃ o₁ o₂, v.CorecObservations D o₁ ∧ w.CorecObservations D o₂ ∧ G o₁ o₂
 
@@ -350,8 +349,7 @@ Pujet: [`_⊩LR_▸_▸_▸_`][Pujet], in `Definition/LogicalRelation.agda`.
 inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :
     Term 0 [] → TermRel → Prop where
   /-- `(ty_U)`: the universe `U_k` of the level below `n`, whose terms are its types, equal when
-  they have the same equality of their terms and the same relations of run time.
-  RFC: `\mathsf{ty}_U` -/
+  they have the same equality of their terms and the same relations of run time. -/
   | univ {l : Level 0} {k : Nat} (hl : l.closedValue = k) (hk : k + 1 = n) :
       UnivRel sig ι n below (.sort ⟨.type, l⟩) fun A B =>
         (∃ R, (below k (hk ▸ Nat.lt_succ_self k)).univ A R ∧
@@ -560,7 +558,6 @@ destructors `d̄[θ]` of the RFC, as the closed judgments of the contexts do, so
 of the destructors and their instance `d̄ⱼ[T]` at the arguments of the parameters need no definition
 of their own.
 RFC: `\mathsf{subst}_\theta.\bar d`
-RFC: `\mathsf{inst}_{\bar d}`
 -/
 inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :
     Quality → (Nat → Nest NestLeaf) → {Γ : Scope} → {ns : List Name} → Destructors 0 Γ ns →
@@ -573,8 +570,7 @@ inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
   are a telescope in `U_n` and whose result type `B[θ, t̄]` computes, at equal arguments `t̄`, to
   types of sorts of exactly the quality of `κ_B`, which the sort of this quality at the level `n`
   bounds, a quality that `s` bounds, followed by destructors in the sort for each abstraction for
-  `d`.
-  RFC: `\mathsf{ty}_{\bar d|}` -/
+  `d`. -/
   | cons {s : Quality} {rs : Nat → Nest NestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
@@ -600,8 +596,7 @@ inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
   /-- `(ty_d̄rec)`: a recursive destructor `d : (Θ ⊢ B : κ_B ◀ ψ)`, whose arguments `Θ[θ]` are a
   telescope in `U_n` and whose results are equal, at equal arguments `t̄`, by the relation that
   `rs` gives it at the instance `B[θ, t̄]`, followed by destructors in the sort that do not depend
-  on `d`.
-  RFC: `\mathsf{ty}_{\bar d\mathsf{rec}}` -/
+  on `d`. -/
   | recursive {s : Quality} {rs : Nat → Nest NestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
@@ -824,8 +819,7 @@ inductive NestDesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : 
   `Θ[θ]` are a telescope in `U_n` and whose result type `B[θ, t̄]` computes, at equal arguments
   `t̄`, to types of sorts of exactly the quality of `κ_B`, which the sort of this quality at the
   level `n` bounds, a quality that `s` bounds, followed by destructors in the sort for each
-  abstraction for `d`.
-  RFC: `\mathsf{ty}_{\lambda|}` -/
+  abstraction for `d`. -/
   | cons {s : Quality} {mark : Name → Option NestLeaf} {Γ : Scope} {ν : Nesting NestLeaf Γ}
       {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
@@ -854,8 +848,7 @@ inductive NestDesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : 
   quality that `s` bounds, followed by destructors in the sort that do not depend on `d`.
   A recursive destructor, whose result is an instance of a type of the block, is one of them: the
   nesting of its result is the position that `mark` gives the type, and its results are equal by
-  the relation of this position at the instance `B[θ, t̄]`, by `(ty_λT)`.
-  RFC: `\mathsf{ty}_{\lambda|\lambda}` -/
+  the relation of this position at the instance `B[θ, t̄]`, by `(ty_λT)`. -/
   | nested {s : Quality} {mark : Name → Option NestLeaf} {Γ : Scope} {ν : Nesting NestLeaf Γ}
       {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}

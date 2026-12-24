@@ -631,8 +631,7 @@ inductive Destructors.Factor (sig : Signature) :
   | nil {k : Nat} {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} :
       Destructors.Factor sig ρ (.nil : Destructors k Γ' []) none
   /-- A destructor, of the grade `p`, whose result has the factor `π`, followed by destructors of
-  the meet `π'`.
-  RFC: `\mathsf{factor}_{\bar d,}` -/
+  the meet `π'`. -/
   | cons {k : Nat} {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ' ps}
       {B : Term k (Γ'.extend ps.length)} {κ : Universe k} {ψ : ResultOwnership Grade ps.length}
@@ -815,8 +814,7 @@ inductive Destructors.Lifts {Γ₀ : Scope} (sig : Signature) (v : Lifting.Varia
   /-- A destructor whose result is lifted at the observation of `y` by it, at the nesting of this
   result in the block, which the lifting has, at its arguments used `r` times the factor `π` of the
   result lifted more, with this result lifted, whose sort is that of the motives at the level of the
-  result lifted.
-  RFC: `\uparrow_{\bar d|}` -/
+  result lifted. -/
   | lifted {Γ' : Scope} {ρ : Lifting k Γ' Γ₀} {Ξ : Scope} {θ : Subst k Γ₀ Ξ} {d : Name}
       {ns ns' : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Ξ ps}
       {B : Term k (Ξ.extend ps.length)} {κ_B : Universe k} {ψ : ResultOwnership Grade ps.length}
@@ -837,8 +835,7 @@ inductive Destructors.Lifts {Γ₀ : Scope} (sig : Signature) (v : Lifting.Varia
           ((List.length_map (Parameter.scale (v.recursion * m.factor))).symm ▸ B')
           ⟨v.quality, m.level⟩ (Lifting.resultOwnership m.ownership _) ds')
   /-- A destructor in whose result no variable lifted occurs, nor a type of the block, which the
-  lifting does not have.
-  RFC: `\uparrow_{\bar d\notin}` -/
+  lifting does not have. -/
   | absent {Γ' : Scope} {ρ : Lifting k Γ' Γ₀} {Ξ : Scope} {θ : Subst k Γ₀ Ξ} {d : Name}
       {ns ns' : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Ξ ps}
       {B : Term k (Ξ.extend ps.length)} {κ_B : Universe k} {ψ : ResultOwnership Grade ps.length}

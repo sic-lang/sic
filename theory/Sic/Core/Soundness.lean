@@ -1481,8 +1481,7 @@ structure Soundness : Prop where
         ValidEqTelescope sig ι ctx Θ₁ Θ₂ κ
   /-- The fields of a constructor of a block of a well-formed signature, typed in the signature
   before the block at the sort of the block at its instance and at arguments `ā` of the parameters
-  typed in that signature, are meaningful in the signature.
-  RFC: `\mathsf{sound}.\mathsf{fields}` -/
+  typed in that signature, are meaningful in the signature. -/
   wfFields : ∀ {ι : Interpretation} {sig sig₀ : Signature} {decl : TypeDeclaration}
     {I : Instance decl.sorts decl.grades} {Γ : Scope} {ν : Nesting Nat Γ}
     {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}

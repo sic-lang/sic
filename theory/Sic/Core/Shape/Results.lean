@@ -174,8 +174,7 @@ shapes of the variables lifted, and the meet of the grades of its destructors ti
 their results, absent without destructor, as `Destructors.Lifts` and `Destructors.Factor` give them.
 The axis `β` of the grades is the function `ax : Grade → Multiplicity`, `Grade.run` or
 `Grade.total`: an axis reads each grade on one of its multiplicities, which is what a projection of
-a grade does, so the walk applies the projection itself, with no name of the axis to decode.
-RFC: `\mathsf{shape}_{\bar d}` -/
+a grade does, so the walk applies the projection itself, with no name of the axis to decode. -/
 def Destructors.shape (sig : Signature) (v : Lifting.Variables) (m : Mode)
     (ax : Grade → Multiplicity) (lookup : Shape.Lookup) (names : List Name) (D : Name) :
     {Γ : Scope} → Nesting Shape.Motive Γ → {ns : List Name} → Destructors k Γ ns →

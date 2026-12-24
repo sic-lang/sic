@@ -13,8 +13,8 @@ import Sic.Core.Soundness.Substitution
 
 This module states that the rules `(transp)`, `(transp_≡)` and `(transp_same)` of annex 15 of RFC 36
 keep the meaning of annex 21, as `Sic/Core/Soundness/Rules.lean` states it of the other rules.
-A transport whose motive is in a universe, by the sort that it carries, reduces to its term by
-`(transp_⟶)`, whatever its proof, so that the meaning sees only the term.
+A transport whose motive is in a universe, by the sort that it carries, reduces to its term,
+whatever its proof, so that the meaning sees only the term.
 A transport whose motive is a proposition takes no step, and the exactness of the meaning for the
 proofs makes it equal to any proof of its motive, such as its term.
 At two equal closed substitutions, the equality of the two terms of the transport is true, which

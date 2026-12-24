@@ -42,7 +42,6 @@ def Prelude.unitType : DataType 0 0 1 [] :=
   { name := "Unit", positive := fun _ => false, constructors := [Prelude.unitMk] }
 
 /-- `data.{; l; | ⊤} ε : U_l where Unit ⊕ ∅ ≔ mk : ε`: the unit, at each level.
-RFC: `\mathsf{prelude}.\mathsf{Unit}`
 
 ADE: [`Unitʷ`][ADE], in `Definition/Untyped.agda`.
 
@@ -89,7 +88,6 @@ X : (x : A ▶ ωωᵖ; ωωᵖ ◀ ωωᵖ ⊢ U_{l₂} ◀ ωωᵖ))
 the pair of a term of `A`, of any sort, used with the grade `p` and of the requirement `r`, and of a
 term of `X[x]`, used once, in a universe; the constraint admits the instances where a proposition
 `A` has a grade without use at run time, which the formation requires.
-RFC: `\mathsf{prelude}.\mathsf{Pair}`
 
 ADE: [`Σʷ_,_▷_▹_`][ADE], in `Definition/Untyped.agda`.
 
@@ -136,8 +134,7 @@ where Step ⊕ {A, B} ≔ next : (x : A ▶ p; 00ᵖ ◀ 11ᵖ) | done : (x : B 
 of the positions of a corecursor, either a new state of `A`, used with the grade `p`, of the
 ownership of a new value, or a term of `B`, of any sort, already built, used with the grade `q`, of
 the ownership `r`, in a universe; the constraint admits the instances where a proposition `B` has a
-grade without use at run time.
-RFC: `\mathsf{prelude}.\mathsf{Step}` -/
+grade without use at run time. -/
 def Prelude.step : TypeDeclaration where
   sorts := 1
   levels := 2

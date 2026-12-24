@@ -103,8 +103,7 @@ structure Presuppositions : Prop where
   eqTelescope : ∀ {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
     {ctx : Context k Γ} {Θ₁ Θ₂ : Telescope k Γ ps} {κ : Universe k},
     EqTelescope sig ctx Θ₁ Θ₂ κ → WfSig sig
-  /-- The fields of a constructor in a sort are in a well-formed signature.
-  RFC: `\mathsf{presup}_\Sigma.\mathsf{fields}` -/
+  /-- The fields of a constructor in a sort are in a well-formed signature. -/
   wfFields : ∀ {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
     {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
     {ctx : Context decl.levels Γ} {ps : List Parameter} {Θ : Telescope decl.levels Γ ps}
@@ -346,7 +345,6 @@ RFC: `\mathsf{presup}_\Sigma.\bar a_\equiv`
 RFC: `\mathsf{presup}_\Sigma.\Theta`
 RFC: `\mathsf{presup}_\Sigma.\Theta_{\bar\kappa}`
 RFC: `\mathsf{presup}_\Sigma.\Theta_\equiv`
-RFC: `\mathsf{presup}_\Sigma.\mathsf{fields}`
 RFC: `\mathsf{presup}_\Sigma.\bar d`
 RFC: `\mathsf{presup}_\Sigma.\mathsf{data}`
 RFC: `\mathsf{presup}_\Sigma.\mathsf{codata}`
