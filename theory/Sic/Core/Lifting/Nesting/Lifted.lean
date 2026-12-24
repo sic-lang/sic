@@ -201,6 +201,36 @@ end
 
 mutual
 
+/-- A nesting that has a position once lifted holds a type that `f` keeps. -/
+theorem Nest.exists_of_lifted (f : Name → Option β) : (n : Nest Name) → n.lifted f ≠ .plain →
+    ∃ E, n.Holds E ∧ f E ≠ none
+  | .plain, h => absurd rfl h
+  | .direct D, h => ⟨D, .direct, fun hD => h (by rw [Nest.lifted, hD]; rfl)⟩
+  | .inst ns, h => by
+    rw [Nest.lifted] at h
+    obtain ⟨n, hn, E, hE, hf⟩ := Nest.exists_of_liftedArgs f ns fun h' => h
+      (ite_eq_left (by rw [List.all_cons, h']; rfl))
+    exact ⟨E, .inst hn hE, hf⟩
+
+theorem Nest.exists_of_liftedArgs (f : Name → Option β) : (ns : List (Nest Name)) →
+    (Nest.liftedArgs f ns).all Nest.isPlain ≠ true → ∃ n ∈ ns, ∃ E, n.Holds E ∧ f E ≠ none
+  | [], h => absurd rfl h
+  | n :: ns, h => by
+    rw [Nest.liftedArgs] at h
+    split at h
+    · obtain ⟨m, hm, hE⟩ := Nest.exists_of_liftedArgs f ns fun h' => h
+        (by rw [List.all_cons, h']; rfl)
+      exact ⟨m, .tail _ hm, hE⟩
+    · by_cases hn : (n.lifted f).isPlain = true
+      · obtain ⟨m, hm, hE⟩ := Nest.exists_of_liftedArgs f ns fun h' => h
+          (by rw [List.all_cons, List.all_cons, h', hn]; rfl)
+        exact ⟨m, .tail _ hm, hE⟩
+      · exact ⟨n, .head _, Nest.exists_of_lifted f n fun h => hn (Nest.isPlain_iff.2 h)⟩
+
+end
+
+mutual
+
 theorem Nest.lifted_none : (n : Nest Name) → n.lifted (fun _ => (none : Option Empty)) = .plain
   | .plain => rfl
   | .direct _ => rfl
