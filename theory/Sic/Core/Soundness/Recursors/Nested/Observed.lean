@@ -1,14 +1,10 @@
 module
 
-public import Sic.Core.Soundness.Corecursors.NestedMaps.Resumed
-public import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Soundness.Closed
-import Sic.Core.Soundness.Nesting.Positions
-import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Uniqueness.Per
-import Sic.Core.Nesting.Relation
-import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
+public import Sic.Core.Soundness.Corecursors.NestedMaps
+import Sic.Core.Soundness.Recursors.Nested
 
 /-!
 # Resumptions of Observations Equal Where No Destructor Has a Position

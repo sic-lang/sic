@@ -3,11 +3,9 @@ module
 public import Sic.Core.Lifting.Shape
 public import Sic.Core.Nesting.Relation
 import Sic.Core.Lifting.Functionality
-import Sic.Core.Lifting.Nesting
 import Sic.Core.Lifting.Observations
 import Sic.Core.Nesting.Binding
 import Sic.Core.Nesting.Marks
-import Sic.Core.Positivity.Nesting
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Substitution.Reflection
 import Sic.Core.Syntax.Signature
