@@ -1,13 +1,13 @@
 module
 
 public import Sic.Core.Soundness.Nesting.Common
+public import Sic.Core.Soundness.Nesting.Equality
 import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.DeclaredTypes
-public import Sic.Core.Soundness.Nesting.Equality
 import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
