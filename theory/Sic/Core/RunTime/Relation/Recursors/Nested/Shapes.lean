@@ -102,7 +102,8 @@ theorem TypeDeclaration.Lifts.shape_marked {decl : TypeDeclaration} {D : Name}
   have h₀ : ∀ (a : Scope.Entry) (x : Var [] a), (Nesting.plain : Nesting Shape.Motive []) x =
       .plain := fun _ _ => rfl
   obtain ⟨_, _, ρ₁, e₀, A₀, A₀', -, hL₁, hIs, hBl, hplain, hnest, ⟨β, hA₀, hNe⟩, h₂, h₃, h₄⟩ :=
-    hL.result_marked hd hT hI has hN bs t hpos hpos' (fun _ _ => .sort ⟨.prop, .zero⟩)
+    hL.result_marked (Γ := []) hd hT (fun x => nomatch x) (fun x => nomatch x) hI has hN bs t
+      hpos hpos' (fun _ _ => .sort ⟨.prop, .zero⟩)
   have hLo := (hL₁.instantiate hplain (hIs.liftN ps₁.length) (hBl.liftN ps₁.length)).congr
     (hnest _ _) h₂ h₃ h₄
   have hms₂ : as.shapes v lookup (Shape.setSelf block N) Nesting.plain nsA = some (S.zip ms') :=

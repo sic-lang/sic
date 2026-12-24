@@ -28,31 +28,32 @@ namespace Sic.Core
 
 open Sic.Grading
 
-variable {sig : Signature} {ι : Interpretation} {v : Lifting.Variables}
+variable {k : Nat} {Γ : Scope} {sig : Signature} {ι : Interpretation} {v : Lifting.Variables}
 
-/-- The motive of `D` in its lifting, at closed uniform arguments lifted. -/
+/-- The motive of `D` in its lifting, at uniform arguments lifted. -/
 def TypeDeclaration.AsMany.blockLifted {decl : TypeDeclaration} {qs : List Quality}
-    {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps) (D : Name) (S : List Nat)
+    {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps) (D : Name) (S : List Nat)
     (nms : List Name) (body : decl.LiftingBody S nms) (v : Lifting.Variables)
-    {ms : List (Lifting.Result 0)} (hm : ms.length = S.length) (as : InstanceArgs 0 [] decl.scope)
-    (as' : InstanceArgs 0 [] (decl.uniformScope.lifted S)) : Lifting.BlockMotive 0 [] [] :=
+    {ms : List (Lifting.Result k)} (hm : ms.length = S.length) (as : InstanceArgs k Γ decl.scope)
+    (as' : InstanceArgs k Γ (decl.uniformScope.lifted S)) : Lifting.BlockMotive k Γ Γ :=
   hI.liftedMotive D (hI.lifted D nms body v hm).sort.level as
     (decl.liftedInstanceAt (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level))
       (v.grades ps ms) as')
 
 /-- The type of the result of a destructor of a codata type, as the scope of its lifting lifts it,
-and its instantiation at a closed instance, while the lifted type is the motive of the codata type.
+and its instantiation at an instance, while the lifted type is the motive of the codata type.
 -/
 theorem TypeDeclaration.Lifts.result_marked {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {S : List Nat} {nms : List Name}
     {body : decl.LiftingBody S nms} (hd : sig.Distinct) (hT : sig.HasCodataType D decl T)
-    (hL : decl.Lifts sig D S body) {ρ : Lifting 0 [] []}
-    {qs : List Quality} {ls : List (Level 0)} {ms : List (Lifting.Result 0)} {ps : List Grade}
-    (hI : decl.AsMany qs ls ps) {nsA : List (Nest Name)} {as : InstanceArgs 0 [] decl.uniformScope}
-    {as' : InstanceArgs 0 [] (decl.uniformScope.lifted S)}
+    (hL : decl.Lifts sig D S body) {ρ : Lifting k Γ Γ}
+    (hid : ∀ {a} (x : Var Γ a), ρ.ren x = x) (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none)
+    {qs : List Quality} {ls : List (Level k)} {ms : List (Lifting.Result k)} {ps : List Grade}
+    (hI : decl.AsMany qs ls ps) {nsA : List (Nest Name)} {as : InstanceArgs k Γ decl.uniformScope}
+    {as' : InstanceArgs k Γ (decl.uniformScope.lifted S)}
     (has : InstanceArgs.Lifts sig v ρ nsA as S ms as')
     (hN : ∀ μ ∈ nsA, ¬ μ.Holds (Lifting.name D S))
-    (bs : Args 0 [] (List.replicate decl.varying ⟨.zero, .zero⟩)) (t : Term 0 []) {d : Name}
+    (bs : Args k Γ (List.replicate decl.varying ⟨.zero, .zero⟩)) (t : Term k Γ) {d : Name}
     {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
     {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
     (hpos : Destructors.Pos d p q ς (T.body hI.inst) Ξ Θ B ψ)
@@ -61,16 +62,16 @@ theorem TypeDeclaration.Lifts.result_marked {decl : TypeDeclaration} {D : Name}
     {B' : Term (decl.levels + S.length) (Ξ'.extend ps₁'.length)}
     {ψ' : ResultOwnership Grade ps₁'.length}
     (hpos' : Destructors.Pos d p' q' ς' (body (hI.lifting v has.length_eq).inst) Ξ' Θ' B' ψ')
-    (o' : Observations) :
-    ∃ (m : Lifting.Result 0) (hps : ps₁' = ps₁.map (Parameter.scale (v.recursion * m.factor)))
-      (ρ₁ : Lifting 0 Ξ' (decl.uniformScope.extend (decl.varying + 1)))
-      (e₀ : Term 0 (Ξ'.extend ps₁.length))
-      (A₀ : Term 0 ((decl.uniformScope.extend (decl.varying + 1)).extend ps₁.length))
-      (A₀' : Term 0 (Ξ'.extend ps₁.length)),
+    (o' : Name → (ps' : List Parameter) → Term k (Γ.extend ps'.length)) :
+    ∃ (m : Lifting.Result k) (hps : ps₁' = ps₁.map (Parameter.scale (v.recursion * m.factor)))
+      (ρ₁ : Lifting k Ξ' (decl.uniformScope.extend (decl.varying + 1)))
+      (e₀ : Term k (Ξ'.extend ps₁.length))
+      (A₀ : Term k ((decl.uniformScope.extend (decl.varying + 1)).extend ps₁.length))
+      (A₀' : Term k (Ξ'.extend ps₁.length)),
       (hps ▸ (Θ'.substLevels ((ls ++ ms.map (·.level)).getFin
         (hI.length_lifted has.length_eq))).subst
           (hpos'.obsSubst o' (as'.withVarying (bs.snocVarying t)).toSubst) :
-        Telescope 0 [] (ps₁.map (Parameter.scale (v.recursion * m.factor)))) =
+        Telescope k Γ (ps₁.map (Parameter.scale (v.recursion * m.factor)))) =
         ((Θ.substLevels hI.levelSubst).subst
           (hpos.obsSubstOf D qs ls ps (as.withVarying bs) t)).scale (v.recursion * m.factor) ∧
       Term.Lifts sig v (ρ₁.liftN ps₁.length) (B.blockNest decl.names) e₀ A₀ A₀' m ∧
@@ -106,10 +107,9 @@ theorem TypeDeclaration.Lifts.result_marked {decl : TypeDeclaration} {D : Name}
           (B'.substLevels ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq))).subst
             (Subst.liftN ps₁'.length
               (hpos'.obsSubst o' (as'.withVarying (bs.snocVarying t)).toSubst))) := by
-  have hid : ∀ {a} (x : Var [] a), ρ.ren x = x := fun x => nomatch x
   have hDn : D ∈ decl.names := hT.2.2 ▸ TypeDeclaration.codata_name_mem_names hT.2.1
   obtain ⟨m, hps, ρ₁, e₀, A₀, A₀', hL₁, ⟨β, hβ, hbl⟩, hIs, hΘ, -, ⟨β', hA₀, hNests⟩, h₂, h₃, h₄⟩ :=
-    hL.result hd hT (ρ := ρ) (fun x => nomatch x) hI has bs t hpos hpos' o'
+    hL.result hd hT hρ hI has bs t hpos hpos' o'
   have ht : t.rename ρ.ren = t := Term.rename_id_of hid t
   have hb : bs.rename ρ.ren = bs := Args.rename_id_of hid _
   rw (transparency := .default) [ht, hb] at hβ hIs hΘ h₂ h₄
@@ -163,6 +163,56 @@ theorem TypeDeclaration.Lifts.result_marked {decl : TypeDeclaration} {D : Name}
     exact h.symm
   exact ⟨m, hps, ρ₁, e₀, A₀, A₀', hΘ, hL₁, hIs', hBl, hplain, hnest, ⟨β', hA₀, hNests⟩, h₂, h₃, h₄⟩
 
+/-- The result of a destructor of a codata type at an instance, lifted at the observation of a term
+while the lifted type is the motive of the codata type, is the result of the same destructor of the
+lifting, whatever the nesting of the result is: no position, the type itself or an instance that
+holds it.
+The lifting `ρ` of the arguments lifts no variable, and its block, the block `ℬ` of the formula, is
+extended by this motive.
+RFC: `\mathsf{inst}_{\uparrow}` -/
+theorem TypeDeclaration.Lifts.observation_nested {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {S : List Nat} {nms : List Name}
+    {body : decl.LiftingBody S nms} (hd : sig.Distinct) (hT : sig.HasCodataType D decl T)
+    (hL : decl.Lifts sig D S body) {ρ : Lifting k Γ Γ}
+    (hid : ∀ {a} (x : Var Γ a), ρ.ren x = x) (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none)
+    {qs : List Quality} {ls : List (Level k)} {ms : List (Lifting.Result k)} {ps : List Grade}
+    (hI : decl.AsMany qs ls ps) {nsA : List (Nest Name)} {as : InstanceArgs k Γ decl.uniformScope}
+    {as' : InstanceArgs k Γ (decl.uniformScope.lifted S)}
+    (has : InstanceArgs.Lifts sig v ρ nsA as S ms as')
+    (hN : ∀ μ ∈ nsA, ¬ μ.Holds (Lifting.name D S))
+    (bs : Args k Γ (List.replicate decl.varying ⟨.zero, .zero⟩)) (t : Term k Γ) {d : Name}
+    {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
+    {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
+    (hpos : Destructors.Pos d p q ς (T.body hI.inst) Ξ Θ B ψ)
+    {p' q' ς' : Grade} {ps₁' : List Parameter}
+    {Ξ' : Scope} {Θ' : Telescope (decl.levels + S.length) Ξ' ps₁'}
+    {B' : Term (decl.levels + S.length) (Ξ'.extend ps₁'.length)}
+    {ψ' : ResultOwnership Grade ps₁'.length}
+    (hpos' : Destructors.Pos d p' q' ς' (body (hI.lifting v has.length_eq).inst) Ξ' Θ' B' ψ')
+    (o' : Name → (ps' : List Parameter) → Term k (Γ.extend ps'.length)) :
+    ∃ (m : Lifting.Result k) (hps : ps₁' = ps₁.map (Parameter.scale (v.recursion * m.factor))),
+      (hps ▸ (Θ'.substLevels ((ls ++ ms.map (·.level)).getFin
+        (hI.length_lifted has.length_eq))).subst
+          (hpos'.obsSubst o' (as'.withVarying (bs.snocVarying t)).toSubst) :
+        Telescope k Γ (ps₁.map (Parameter.scale (v.recursion * m.factor)))) =
+        ((Θ.substLevels hI.levelSubst).subst
+          (hpos.obsSubstOf D qs ls ps (as.withVarying bs) t)).scale (v.recursion * m.factor) ∧
+      Term.Lifts sig v ((ρ.set (Lifting.name D S)
+          (hI.blockLifted D S nms body v has.length_eq (as.withVarying bs) as')).liftN ps₁.length)
+        (B.nest (Nest.marks [D] fun _ => Lifting.name D S) (Nesting.liftN ps₁.length
+          (hpos.nesting (Nesting.liftN decl.varying (Nesting.ofArgs nsA)))))
+        (t.observation D qs ls ps (as.withVarying bs) d ps₁)
+        ((B.substLevels hI.levelSubst).subst
+          (Subst.liftN ps₁.length (hpos.obsSubstOf D qs ls ps (as.withVarying bs) t)))
+        (((congrArg List.length hps).trans (List.length_map _)) ▸
+          (B'.substLevels ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq))).subst
+            (Subst.liftN ps₁'.length
+              (hpos'.obsSubst o' (as'.withVarying (bs.snocVarying t)).toSubst))) m := by
+  obtain ⟨m, hps, ρ₁, e₀, A₀, A₀', hΘ, hL₁, hIs, hBl, hplain, hnest, -, h₂, h₃, h₄⟩ :=
+    hL.result_marked hd hT hid hρ hI has hN bs t hpos hpos' o'
+  exact ⟨m, hps, hΘ, (hL₁.instantiate hplain (hIs.liftN ps₁.length) (hBl.liftN ps₁.length)).congr
+    (hnest _ _) h₂ h₃ h₄⟩
+
 /-- The result of a destructor at closed arguments, lifted while the lifted type is the motive of
 the codata type, is that of the destructor of the lifting. -/
 theorem TypeDeclaration.Lifts.observation_marked {decl : TypeDeclaration} {D : Name}
@@ -202,12 +252,10 @@ theorem TypeDeclaration.Lifts.observation_marked {decl : TypeDeclaration} {D : N
         ((B'.substLevels ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq))).subst
           (Subst.append (hpos'.obsSubst o' (as'.withVarying (bs.snocVarying t)).toSubst)
             ts'.toSubst)) m := by
-  obtain ⟨m, hps, ρ₁, e₀, A₀, A₀', hΘ, hL₁, hIs, hBl, hplain, hnest, -, h₂, h₃, h₄⟩ :=
-    hL.result_marked hd hT hI has hN bs t hpos hpos' o'
+  obtain ⟨m, hps, hΘ, hL₁⟩ := hL.observation_nested (Γ := []) hd hT (fun x => nomatch x)
+    (fun x => nomatch x) hI has hN bs t hpos hpos' o'
   refine ⟨m, hps, hΘ, fun ts ts' hts => ?_⟩
-  have h := (hL₁.instantiate hplain (hIs.liftN ps₁.length) (hBl.liftN ps₁.length)).congr
-    (hnest _ _) h₂ h₃ h₄
-  have h := h.subst (Lifting.Substitutes.closedArgs _ ts)
+  have h := hL₁.subst (Lifting.Substitutes.closedArgs _ ts)
   rw [Term.subst_append,
     Term.subst_toSubst_cast _ _ ts ts' hts, Term.subst_append] at h
   exact h
