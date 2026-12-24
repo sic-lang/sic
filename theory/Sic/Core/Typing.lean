@@ -260,7 +260,6 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
       {t₁ t₂ t : Term k Γ} {As : Terms k ((Γ.extend decl.varyingParams.length).extend 2)}
         {gs : DestructorBranches k Γ} {h' : Nat}
       {A : Term k ((Γ.extend decl.varyingParams.length).extend 2)} {κs : Nat → Universe k}
-        {κΘs : Nat → List (Universe k)}
       (h : sig.HasCodataType D decl T)
       (hI : decl.AsMany qs ls ps) (hadm : decl.constraint hI.inst)
       (hpre : (∃ c : decl.CodataCase hI.inst,
@@ -276,26 +275,26 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
       (hΘt : ∀ c : decl.CodataCase hI.inst,
         hI.coindTelescope c as (.succ .zero) ≠ hI.coindTelescope c as .zero →
         WfTelescopeSorts sig (hI.coindContext ctx as c.T'.name)
-          (hI.coindTelescope c as (.succ .zero)) (κΘs c.i)
-          (Telescope.packLevel (κΘs c.i) .zero))
+          (hI.coindTelescope c as (.succ .zero)) (hI.coindSorts c)
+          (Telescope.packLevel (hI.coindSorts c) .zero))
       (hgl : gs.length = decl.codataCases.length)
-      (hgs : ∀ b : CoindBranchAt ctx hI as As κΘs,
+      (hgs : ∀ b : CoindBranchAt ctx hI as As,
         (hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁ =
           (hI.coindResult b.c as .zero).rename b.cb.emb₂ →
         ∃ g, gs.get b.c.i = some ⟨decl.varyingParams.length, 3, b.cb.arity, g⟩)
-      (hgsB : ∀ b : CoindBranchAt ctx hI as As κΘs,
+      (hgsB : ∀ b : CoindBranchAt ctx hI as As,
         (hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁ ≠
           (hI.coindResult b.c as .zero).rename b.cb.emb₂ →
         ∃ g, gs.get b.c.i = some ⟨decl.varyingParams.length, 3, 1 + b.cb.arity, g⟩)
-      (hBt : ∀ b : CoindBranchAt ctx hI as As κΘs, b.c.B.blockName decl.names = none →
+      (hBt : ∀ b : CoindBranchAt ctx hI as As, b.c.B.blockName decl.names = none →
         HasType sig b.cb.ctx ((hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁)
           (.sort (κs b.c.i)))
-      (hBt₂ : ∀ b : CoindBranchAt ctx hI as As κΘs, b.c.B.blockName decl.names = none →
+      (hBt₂ : ∀ b : CoindBranchAt ctx hI as As, b.c.B.blockName decl.names = none →
         (hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁ ≠
           (hI.coindResult b.c as .zero).rename b.cb.emb₂ →
         HasType sig b.cb.ctx ((hI.coindResult b.c as .zero).rename b.cb.emb₂)
           (.sort (κs b.c.i)))
-      (hgt : ∀ (b : CoindBranchAt ctx hI as As κΘs)
+      (hgt : ∀ (b : CoindBranchAt ctx hI as As)
           (g : Term k (((Γ.extend decl.varyingParams.length).extend 3).extend b.cb.arity)),
         b.c.B.blockName decl.names = none →
         (hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁ =
@@ -304,7 +303,7 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
         HasType sig b.cb.ctx (g.rename b.cb.ren)
           (b.cb.obsEq (κs b.c.i) (hI.coindResult b.c as (.succ .zero))
             (hI.coindObservation b.c as (.succ .zero)) (hI.coindObservation b.c as .zero)))
-      (hgtB : ∀ (b : CoindBranchAt ctx hI as As κΘs)
+      (hgtB : ∀ (b : CoindBranchAt ctx hI as As)
           (g : Term k (((Γ.extend decl.varyingParams.length).extend 3).extend (1 + b.cb.arity))),
         b.c.B.blockName decl.names = none →
         (hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁ ≠
@@ -316,7 +315,7 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
           (b.cb.castEq (κs b.c.i) (hI.coindResult b.c as (.succ .zero))
             (hI.coindResult b.c as .zero) (hI.coindObservation b.c as (.succ .zero))
             (hI.coindObservation b.c as .zero)))
-      (hgr : ∀ (b : CoindBranchAt ctx hI as As κΘs) (D' : Name) (j' : Nat)
+      (hgr : ∀ (b : CoindBranchAt ctx hI as As) (D' : Name) (j' : Nat)
           (A'' : Term k ((Γ.extend decl.varyingParams.length).extend 2))
           (qsR : List Quality) (lsR : List (Level k)) (psR : List Grade)
           (asR : InstanceArgs k
@@ -330,7 +329,7 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
         HasType sig b.cb.ctx (g.rename b.cb.ren)
           (b.cb.relAt (Ren.weakenN _) A'' (asR.varying decl.varying)
             (hI.coindObservation b.c as (.succ .zero)) (hI.coindObservation b.c as .zero)))
-      (hgrB : ∀ (b : CoindBranchAt ctx hI as As κΘs) (D' : Name) (j' : Nat)
+      (hgrB : ∀ (b : CoindBranchAt ctx hI as As) (D' : Name) (j' : Nat)
           (A'' : Term k ((Γ.extend decl.varyingParams.length).extend 2))
           (qsR : List Quality) (lsR : List (Level k)) (psR : List Grade)
           (asR : InstanceArgs k

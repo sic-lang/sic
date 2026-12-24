@@ -230,7 +230,7 @@ theorem stableUnderLevels : StableUnderLevels := by
     rw [Term.substLevels_rename] at ht' hu'
     exact .propExt (hA_ih ls') (hB_ih ls') ht' hu'
   case hasType_coind =>
-    intro sig k Γ ctx decl D T qs ls ps as l' t₁ t₂ t As gs h' A κs κΘs h hI hadm hpre has hh
+    intro sig k Γ ctx decl D T qs ls ps as l' t₁ t₂ t As gs h' A κs h hI hadm hpre has hh
       hA hAl hAt ht₁ ht₂ ht hΘt hgl hgs hgsB hBt hBt₂ hgt hgtB hgr hgrB has_ih hAt_ih ht₁_ih
       ht₂_ih ht_ih hΘt_ih hBt_ih hBt₂_ih hgt_ih hgtB_ih hgr_ih hgrB_ih k' ls'
     have has' := (has_ih ls').params_substLevels hI
@@ -242,9 +242,9 @@ theorem stableUnderLevels : StableUnderLevels := by
         HasType sig c t B → c = c' → t = t' → B = B' → HasType sig c' t' B' :=
       fun h e₀ e₁ e₂ => e₀ ▸ e₁ ▸ e₂ ▸ h
     rw [Term.substLevels, show hI.sort.level.subst ls' = _ from hsort]
-    refine .coind (l' := l'.subst ls') (κs := fun i => (κs i).substLevels ls')
-      (κΘs := fun i => (κΘs i).map (Universe.substLevels ls')) h (hI.substLevels ls') hadm ?_ has'
-      hh (Terms.get_substLevels_of ls' hA) ((Terms.length_substLevels ls' As).trans hAl) ?_
+    refine .coind (l' := l'.subst ls') (κs := fun i => (κs i).substLevels ls') h
+      (hI.substLevels ls') hadm ?_ has' hh (Terms.get_substLevels_of ls' hA)
+      ((Terms.length_substLevels ls' As).trans hAl) ?_
       (ht₁_ih ls') (ht₂_ih ls') ?_ ?_
       ((DestructorBranches.length_substLevels ls' gs).trans hgl) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · rintro ⟨c, hne⟩
@@ -260,7 +260,7 @@ theorem stableUnderLevels : StableUnderLevels := by
     · intro c hne
       have ih := hΘt_ih c
         (fun e => hne ((eΘ c _).symm.trans ((congrArg _ e).trans (eΘ c _)))) ls'
-      rw [Telescope.packLevel_subst, hI.coindContext_substLevels] at ih
+      rw [Telescope.packLevel_subst, hI.coindContext_substLevels, hI.coindSorts_substLevels] at ih
       exact (eΘ c _) ▸ ih
     all_goals intro b'; induction b' using CoindBranchAt.substLevels_cases with | h b => ?_
     · intro he

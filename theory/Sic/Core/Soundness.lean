@@ -426,7 +426,7 @@ theorem soundnessIn : SoundnessIn := by
       simp only [Term.atLevels, Term.substLevels_rename] at ht' hu'
       exact ValidTermΓ.propExt (hA_ih hwf hι η) (hB_ih hwf hι η) ht' hu'
   case hasType_coind =>
-    intro sig k Γ ctx decl D T qs ls ps as l' t₁ t₂ t As gs h' A κs κΘs h hI hadm hpre has hh
+    intro sig k Γ ctx decl D T qs ls ps as l' t₁ t₂ t As gs h' A κs h hI hadm hpre has hh
       hA hAl hAt ht₁ ht₂ ht hΘt hgl hgs hgsB hBt hBt₂ hgt hgtB hgr hgrB has_ih hAt_ih ht₁_ih
       ht₂_ih ht_ih hΘt_ih hBt_ih hBt₂_ih hgt_ih hgtB_ih hgr_ih hgrB_ih ι sigM hwf hι
     exact fun η => by
@@ -445,8 +445,8 @@ theorem soundnessIn : SoundnessIn := by
       simp only [Term.atLevels]
       rw [Term.substLevels, show hI.sort.level.subst L = _ from hsort]
       refine ValidTermΓ.coind (l' := l'.atLevels η) (κs := fun i => (κs i).atLevels η)
-        (κΘs := fun i => (κΘs i).map (Universe.substLevels L)) hι h hI' hadm ?_ has'
-        hh (Terms.get_substLevels_of L hA) ((Terms.length_substLevels L As).trans hAl) ?_
+        hι h hI' hadm ?_ has' hh (Terms.get_substLevels_of L hA)
+        ((Terms.length_substLevels L As).trans hAl) ?_
         (ht₁_ih hwf hι η) (ht₂_ih hwf hι η) ?_ ?_
         ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
       · rintro ⟨c, hne⟩
@@ -463,7 +463,7 @@ theorem soundnessIn : SoundnessIn := by
       · intro c hne
         have ih := hΘt_ih c
           (fun e => hne ((eΘ c _).symm.trans ((congrArg _ e).trans (eΘ c _)))) hwf hι η
-        simp only [hI.coindContext_substLevels] at ih
+        simp only [hI.coindContext_substLevels, hI.coindSorts_substLevels] at ih
         exact (eΘ c _) ▸ ih
       all_goals intro b'; induction b' using CoindBranchAt.substLevels_cases with | h b => ?_
       · intro he

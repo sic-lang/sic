@@ -260,17 +260,22 @@ abbrev coindObservation (hI : decl.AsMany qs ls ps) (c : decl.CodataCase hI.inst
   (Term.var₀ x : Term k ((Γ.extend decl.varyingParams.length).extend 2)).observation c.T'.name qs
     ls ps ((as.boundVarying decl.varying).rename (Ren.weakenN 2)) c.d c.ps₁
 
+/-- `κ̄_ji`: the sorts of the arguments of the destructor of the case `c`, those that its
+declaration records, at the instance. -/
+def coindSorts (hI : decl.AsMany qs ls ps) (c : decl.CodataCase hI.inst) : List (Universe k) :=
+  c.hd.argumentSorts.map (Universe.substLevels hI.levelSubst)
+
 end TypeDeclaration.AsMany
 
 /-- `∀ j, i. Γ_ji = …`: a case `c` of the block at the instance `hI` and the arguments `as`, the
 relation `A'` of its type among the relations `As`, and the context `cb` of its branch, whose
-entries live in the sorts `κΘs i` when the telescopes of the case at the two terms differ.
+entries live in the sorts that the destructor of the case records when its telescopes at the two
+terms differ.
 RFC: `\mathsf{coind}` -/
 structure CoindBranchAt {Γ : Scope} (ctx : Context k Γ) {decl : TypeDeclaration}
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
     (as : InstanceArgs k Γ decl.scope)
-    (As : Terms k ((Γ.extend decl.varyingParams.length).extend 2))
-    (κΘs : Nat → List (Universe k)) where
+    (As : Terms k ((Γ.extend decl.varyingParams.length).extend 2)) where
   /-- The case. -/
   c : decl.CodataCase hI.inst
   /-- The relation `A_j` of the type of the case. -/
@@ -282,6 +287,6 @@ structure CoindBranchAt {Γ : Scope} (ctx : Context k Γ) {decl : TypeDeclaratio
   /-- The context extends `Γ, Θ_{Δ'_nu}, x₁ : T_j, x₂ : T_j, y : A_j` as the telescopes of the case
   at the two terms require. -/
   hcb : CoindBranch.Of ((hI.coindContext ctx as c.T'.name).var A')
-    (hI.coindTelescope c as (.succ .zero)) (hI.coindTelescope c as .zero) (κΘs c.i) cb
+    (hI.coindTelescope c as (.succ .zero)) (hI.coindTelescope c as .zero) (hI.coindSorts c) cb
 
 end Sic.Core
