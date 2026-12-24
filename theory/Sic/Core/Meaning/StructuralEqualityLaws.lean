@@ -19,7 +19,10 @@ which `Sic/Core/Meaning/StructuralEquality.lean` explains.
 Two types that it relates have the same terms, equal by the same equality, which
 `Sic/Core/Meaning/StructuralEquality/Terms.lean` proves on the graph of a level, and it is
 transitive, which `Sic/Core/Meaning/StructuralEquality/Transitivity.lean` proves from it.
-Two types of a universe that it relates have the same head, which this module defines.
+Two types of a universe that it relates have the same head, which this module defines, and two sorts
+are equal only at the same quality and the same value of their levels.
+Two instances that are not propositions are equal only when they are of the same declared type, at
+the same qualities and grades, whether it has constructors or not.
 -/
 
 @[expose] public section
@@ -141,5 +144,51 @@ theorem levelRel_struct_head (hd : sig.Distinct) {n : Nat} {l : Level 0} (hl : l
     have hD := hT.2.2 ▸ TypeDeclaration.codata_name_mem_names hT.2.1
     exact .codata hT hI₁ hI₂ (UnivRel.sort_equiv hd hl hT.1 hD hI₁ h₁)
       (UnivRel.sort_equiv hd hl hT.1 hD hI₂ h₂) hκ
+
+/-! ## Types That Are Not Equal
+
+These statements read no equality of terms and no property of the declarations: they say what the
+structural equality tells apart. -/
+
+/-- Two sorts are structurally equal exactly when they have the same quality and levels of the same
+value. -/
+theorem hasStruct_sort_iff {κ₁ κ₂ : Universe 0} :
+    HasStruct sig ι (.sort κ₁) (.sort κ₂) ↔
+      κ₁.quality = κ₂.quality ∧ κ₁.level.closedValue = κ₂.level.closedValue := by
+  constructor
+  · rintro (⟨n, h⟩ | ⟨n, _, _, h, _⟩)
+    · cases (levelRel_struct_iff.1 h).unfold with
+      | sort hl _ => exact ⟨rfl, hl⟩
+    · cases levelRel_prop_iff.1 h with
+      | data _ _ hv | codata _ _ hv => cases hv
+  · obtain ⟨s, l₁⟩ := κ₁
+    obtain ⟨s', l₂⟩ := κ₂
+    rintro ⟨rfl, hl⟩
+    exact .univ _ (levelRel_struct_iff.2
+      (StructRel.iff_unfold.2 ⟨.sort hl rfl, .sort hl.symm (hl ▸ rfl)⟩))
+
+/-- Two structurally equal instances that are not propositions are of the same declared type, at the
+same qualities and grades: two instances of two declared types are never equal, even when neither
+has a constructor, nor are two instances at different grades.
+Two propositions are equal as soon as they have the same truth, whatever their declarations. -/
+theorem HasStruct.inst_inv {D₁ D₂ : Name} {Δ₁ Δ₂ : Scope} {qs₁ qs₂ : List Quality}
+    {ls₁ ls₂ : List (Level 0)} {ps₁ ps₂ : List Grade} {as₁ : InstanceArgs 0 [] Δ₁}
+    {as₂ : InstanceArgs 0 [] Δ₂} (hp : ¬ IsProp sig ι (.inst D₁ qs₁ ls₁ ps₁ as₁))
+    (h : HasStruct sig ι (.inst D₁ qs₁ ls₁ ps₁ as₁) (.inst D₂ qs₂ ls₂ ps₂ as₂)) :
+    D₁ = D₂ ∧ qs₁ = qs₂ ∧ ps₁ = ps₂ := by
+  cases h with
+  | univ n h =>
+    cases (levelRel_struct_iff.1 h).unfold with
+    | data | codata => exact ⟨rfl, rfl, rfl⟩
+  | prop n h => obtain ⟨b, _, h, _⟩ := h; exact absurd ⟨n, b, h⟩ hp
+
+/-- A sort and an instance are never structurally equal. -/
+theorem not_hasStruct_sort_inst {κ : Universe 0} {D : Name} {Δ : Scope} {qs : List Quality}
+    {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] Δ} :
+    ¬ HasStruct sig ι (.sort κ) (.inst D qs ls ps as) := by
+  rintro (⟨n, h⟩ | ⟨n, _, _, h, _⟩)
+  · exact nomatch (levelRel_struct_iff.1 h).unfold
+  · cases levelRel_prop_iff.1 h with
+    | data _ _ hv | codata _ _ hv => cases hv
 
 end Sic.Core
