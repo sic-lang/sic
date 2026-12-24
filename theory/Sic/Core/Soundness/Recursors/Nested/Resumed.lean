@@ -1,22 +1,22 @@
 module
 
 public import Sic.Core.Lifting.Agreement
+public import Sic.Core.Lifting.Extension
 public import Sic.Core.Lifting.Nesting.Lifted
 public import Sic.Core.Meaning.Levels.Liftings
+public import Sic.Core.Soundness.Corecursors.NestedMaps.Resumed
 public import Sic.Core.Soundness.Nesting.Positions.Same
+public import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Observations
 import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors.CodataMaps
 import Sic.Core.Soundness.Levels
+import Sic.Core.Soundness.Recursors.Nested.Observed
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
-public import Sic.Core.Lifting.Extension
-public import Sic.Core.Soundness.Corecursors.NestedMaps.Resumed
-public import Sic.Core.Soundness.Recursors.Nested
-import Sic.Core.Soundness.Recursors.Nested.Observed
 
 /-!
 # Resumptions of the Recursive Results of a Nested Field

@@ -566,8 +566,8 @@ theorem NestDesRel.sound (he : LiftingPremises sig ι)
           unfold Nest.marks at hx
           split at hx <;> cases hx
           exact hlf D) (Nesting.liftN_rel₃ ps'.length hAll) B'
-      have hFo := (NestRel.congr_computes (hF ts htt) hAllB (hf₁.at hf₂ hκ _ _)).2 (hSo.1 ts us hts)
-      refine ⟨hmark ▸ NestRel.sound he (hF ts htt) hAllB _ _ hFo, fun y hy => ?_,
+      have hF₀ := (NestRel.congr_computes (hF ts htt) hAllB (hf₁.at hf₂ hκ _ _)).2 (hSo.1 ts us hts)
+      refine ⟨hmark ▸ NestRel.sound he (hF ts htt) hAllB _ _ hF₀, fun y hy => ?_,
         hP.head ((TelRel.eqSubst_iff_plain he.distinct hΘ ts us).1 hts)⟩
       have hmk : B'.nest mark (Nesting.liftN ps'.length ν') = .direct (lf y) := by
         rw [hmark]
@@ -580,7 +580,7 @@ theorem NestDesRel.sound (he : LiftingPremises sig ι)
         cases h with
         | direct => cases e; rfl
         | _ => cases e
-      exact key hFt rfl ▸ hFo
+      exact key hFt rfl ▸ hF₀
     | there hp =>
       exact (NestDesRel.sound he hlf hmark (hG (f₁ d' ps')) (Nesting.lift_rel₃ hAll)
         hSo.2 hf₁.tail hf₂.tail).apply (Nesting.lift_rel₃ hRel)
