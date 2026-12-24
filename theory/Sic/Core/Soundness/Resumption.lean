@@ -83,7 +83,8 @@ theorem Signature.HasCodataType.hasNested_type (hsig : WfSig sig) {D : Name}
 
 /-- The result of each destructor of a codata type of a well-formed signature, at an admissible
 instance, is resumable at its nesting, at any values of its levels and any substitution of its
-variables. -/
+variables.
+RFC: `\mathsf{exists}_{\mathsf{resume}}` -/
 theorem Signature.HasCodataType.resumable (hsig : WfSig sig) {D : Name} {decl : TypeDeclaration}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasCodataType D decl T)
     {qs' : List Quality} {ps' : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs' ps')

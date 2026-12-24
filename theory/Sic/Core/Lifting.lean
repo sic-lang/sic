@@ -525,7 +525,8 @@ the variables of `decl` and those that the lifting adds, whose uniform parameter
 `decl`, each parameter of `S` followed by its motive, and whose parameters that vary are those of
 `decl` followed by a term `y` of `D` at the parameters.
 Its motives are types when `D` has a nested destructor.
-RFC: `\mathsf{lifting}_{\mathcal{D}}` -/
+RFC: `\mathsf{lifting}_{\mathcal{D}}`
+RFC: `\Phi_{\uparrow}` -/
 def TypeDeclaration.lifting (decl : TypeDeclaration) (D : Name) (S : List Nat) (ns : List Name)
     (body : decl.LiftingBody S ns) : TypeDeclaration where
   sorts := decl.sorts + 1
@@ -614,7 +615,8 @@ inductive Term.Factor (sig : Signature) :
         (body hqp.inst) π) :
       Term.Factor sig ρ (.inst (Lifting.name D S) qs ls ps as) (π.getD .noneNone)
   /-- An instance of the lifting of the type `D` whose motive is the lifting itself, the result of a
-  recursive destructor of `D` lifted: the factor of this motive. -/
+  recursive destructor of `D` lifted: the factor of this motive.
+  RFC: `\mathsf{factor}_T` -/
   | self {k : Nat} {Γ' Γ Δ : Scope} {ρ : Lifting k Γ' Γ} {D : Name} {S : List Nat}
       {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ' Δ}
       {b : Lifting.BlockMotive k Γ' Γ} (hb : ρ.block D = some b) :

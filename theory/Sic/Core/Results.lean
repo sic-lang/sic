@@ -428,7 +428,8 @@ def Lifting.inBranches {Γ : Scope} {decl : TypeDeclaration} {qs : List Quality}
 
 /-- The results `ℱ` in the branches of the corecursor, of the grade `r`, of the lifting `N` of a
 type of `decl`: a term of this type has the position of the empty state of this corecursor, in the
-sort `κ`, at the lifting `T`. -/
+sort `κ`, at the lifting `T`.
+RFC: `\mathcal{F}_{\uparrow}` -/
 def BlockResults.inBranches {Γ : Scope} (ℱ : BlockResults k Γ) (decl : TypeDeclaration) (N : Name)
     (κ : Universe k) (r : Grade)
     (T : Term k (((Γ.extend (decl.varyingParams.length + 1)).extend
