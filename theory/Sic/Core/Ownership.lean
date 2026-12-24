@@ -154,7 +154,8 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
       Ownership sig φ m .unrestrictedUnrestricted (.inst D qs ls ps as)
   /-- A constructor builds a new value, which has the ownership `11ᵖ`, whatever its fields.
   The arguments of its fields satisfy the requirements of their entries, as the arguments of a
-  telescope do. -/
+  telescope do.
+  RFC: `c_{◀}` -/
   | ctor {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {decl : TypeDeclaration}
       {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
       {con : Constructor decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -250,7 +251,8 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   uses of these arguments.
   The ownership of the term satisfies the requirement `ς` of the destructor on the value that it
   observes, in every mode, since the branch of the destructor gives the entries of the state and the
-  variables of its scope the ownerships that a value of the ownership `ς` holds. -/
+  variables of its scope the ownerships that a value of the ownership `ς` holds.
+  RFC: `d_{◀}` -/
   | obs {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {decl : TypeDeclaration}
       {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {t : Term k Γ}
@@ -280,7 +282,7 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   instead, since its positions are resumed: a position by a recursor, which gives the term already
   built of a position the ownership `χ` that the position requires of it only when the position is
   owned alone, and an instance of a codata type that has a map by a new value that holds it alone.
-  -/
+  RFC: `\mathsf{corec}_{◀}` -/
   | corec {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {decl : TypeDeclaration}
       {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {r : Grade}
@@ -407,7 +409,8 @@ inductive OwnershipSig : Signature → Prop where
   /-- A block of codata types, the ownership of the result of each recursive destructor a constant
   `χ`, which the ownerships of its arguments do not change, at each instance, and below the
   ownership `11ᵖ` of a new value, which an observation that resumes the corecursor gives, at each
-  instance that its constraint admits. -/
+  instance that its constraint admits.
+  RFC: `\mathsf{sig}_{\mathsf{codata}◀}` -/
   | codata {sig : Signature} {decl : TypeDeclaration}
       {Ts : List (CodataType decl.sorts decl.grades decl.levels decl.scope)} (h : OwnershipSig sig)
       (hb : decl.body = .codata Ts)

@@ -356,7 +356,8 @@ inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
   each abstraction that the equality gives to `d`, with the same relation at two abstractions that
   it relates.
   The observation of a term by `d` is one that the equality gives to `d`, related by `(®_x̄)` when
-  `p` is used at run time. -/
+  `p` is used at run time.
+  RFC: `\mathsf{rt}_{\bar d|}` -/
   | cons {D : Name} {rs : Nat → Nest RunNestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q ς : Grade} {κ : Universe 0}
       {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)}
@@ -389,7 +390,8 @@ inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
   are a telescope of run time in `U_n` and whose results are related, at the arguments `t̄` that the
   telescope relates, by the relation that `rs` gives it at the instance `B[θ, t̄]`, followed by
   destructors of run time that do not depend on `d`.
-  The observation of a term by `d` is related by `(®_x̄)` when `p` is used at run time. -/
+  The observation of a term by `d` is related by `(®_x̄)` when `p` is used at run time.
+  RFC: `\mathsf{rt}_{\bar d\mathsf{rec}}` -/
   | recursive {D : Name} {rs : Nat → Nest RunNestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q ς : Grade} {κ : Universe 0}
       {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)}
@@ -407,7 +409,8 @@ inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
   of run time in `U_n` and whose results are related, at the arguments `t̄` that the telescope
   relates, by the relation of run time of `B[θ, t̄]` at the nesting that `rs` gives it, followed by
   destructors of run time that do not depend on `d`.
-  The observation of a term by `d` is related by `(®_x̄)` when `p` is used at run time. -/
+  The observation of a term by `d` is related by `(®_x̄)` when `p` is used at run time.
+  RFC: `\mathsf{rt}_{\bar d\lambda}` -/
   | nested {D : Name} {rs : Nat → Nest RunNestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q ς : Grade} {κ : Universe 0}
       {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)}
@@ -579,7 +582,8 @@ inductive RunNestDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n
   which the sort of this quality at the level `n` bounds, followed by destructors of run time for
   each abstraction that the equality gives to `d`.
   The observation of a term by `d` is one that the equality gives to `d`, related by `(®_x̄)` when
-  `p` is used at run time. -/
+  `p` is used at run time.
+  RFC: `\mathsf{rt}_{\lambda|}` -/
   | cons {D : Name} {mark : Name → Option RunNestLeaf} {Γ : Scope}
       {ν : Nesting RunNestLeaf Γ} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q ς : Grade} {κ : Universe 0}
@@ -614,7 +618,8 @@ inductive RunNestDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n
   The observation of a term by `d` is related by `(®_x̄)` when `p` is used at run time.
   A recursive destructor, whose result is an instance of a type of the block, is one of them: the
   nesting of its result is the position that `mark` gives the type, and its results are related by
-  the relation of this position at the instance `B[θ, t̄]`, by `(rt_λT)`. -/
+  the relation of this position at the instance `B[θ, t̄]`, by `(rt_λT)`.
+  RFC: `\mathsf{rt}_{\lambda|\lambda}` -/
   | nested {D : Name} {mark : Name → Option RunNestLeaf} {Γ : Scope}
       {ν : Nesting RunNestLeaf Γ} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q ς : Grade} {κ : Universe 0}

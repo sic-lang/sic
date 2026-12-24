@@ -558,9 +558,10 @@ equal by the relation that this nesting gives their result type, with the relati
 positions given rather than computed.
 The Lean carries the closed substitution of the scope of the destructors, rather than the closed
 destructors `d̄[θ]` of the RFC, as the closed judgments of the contexts do, so that the substitution
-of the destructors and their instance `d̄ⱼ[T]` at the arguments of the parameters need no definition
-of their own.
+of the destructors, their instance `d̄ⱼ[T]` at the arguments of the parameters and the sorts that
+this instance records need no definition of their own.
 RFC: `\mathsf{subst}_\theta.\bar d`
+RFC: `\mathsf{inst}_{\bar d}`
 -/
 inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :
     Quality → (Nat → Nest NestLeaf) → {Γ : Scope} → {ns : List Name} → Destructors 0 Γ ns →
@@ -573,7 +574,8 @@ inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
   `Θ[θ]` are a telescope in `U_n` and whose result type `B[θ, t̄]` computes, at equal arguments
   `t̄`, to types of sorts of exactly the quality of `κ_B`, which the sort of this quality at the
   level `n` bounds, a quality that `s` bounds, followed by destructors in the sort for each
-  abstraction for `d`. -/
+  abstraction for `d`.
+  RFC: `\mathsf{ty}_{\bar d|}` -/
   | cons {s : Quality} {rs : Nat → Nest NestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
       {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)}
@@ -600,7 +602,8 @@ inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
   /-- `(ty_d̄rec)`: a recursive destructor `d : (Θ : κ̄ ⊢ B : κ_B ◀ ψ)`, whose arguments `Θ[θ]` are
   a telescope in `U_n` and whose results are equal, at equal arguments `t̄`, by the relation that
   `rs` gives it at the instance `B[θ, t̄]`, followed by destructors in the sort that do not depend
-  on `d`. -/
+  on `d`.
+  RFC: `\mathsf{ty}_{\bar d\mathsf{rec}}` -/
   | recursive {s : Quality} {rs : Nat → Nest NestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
       {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)}
@@ -619,7 +622,8 @@ inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
   types of the block below declared types, whose arguments `Θ[θ]` are a telescope in `U_n` and whose
   results are equal, at equal arguments `t̄`, by the relation of `B[θ, t̄]` at the nesting that `rs`
   gives it, a type of a sort that `s_n` bounds, followed by destructors in the sort that do not
-  depend on `d`. -/
+  depend on `d`.
+  RFC: `\mathsf{ty}_{\bar d\lambda}` -/
   | nested {s : Quality} {rs : Nat → Nest NestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
       {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)}
@@ -823,7 +827,8 @@ inductive NestDesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : 
   arguments `Θ[θ]` are a telescope in `U_n` and whose result type `B[θ, t̄]` computes, at equal
   arguments `t̄`, to types of sorts of exactly the quality of `κ_B`, which the sort of this quality
   at the level `n` bounds, a quality that `s` bounds, followed by destructors in the sort for each
-  abstraction for `d`. -/
+  abstraction for `d`.
+  RFC: `\mathsf{ty}_{\lambda|}` -/
   | cons {s : Quality} {mark : Name → Option NestLeaf} {Γ : Scope} {ν : Nesting NestLeaf Γ}
       {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
@@ -853,7 +858,8 @@ inductive NestDesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : 
   bounds, a quality that `s` bounds, followed by destructors in the sort that do not depend on `d`.
   A recursive destructor, whose result is an instance of a type of the block, is one of them: the
   nesting of its result is the position that `mark` gives the type, and its results are equal by
-  the relation of this position at the instance `B[θ, t̄]`, by `(ty_λT)`. -/
+  the relation of this position at the instance `B[θ, t̄]`, by `(ty_λT)`.
+  RFC: `\mathsf{ty}_{\lambda|\lambda}` -/
   | nested {s : Quality} {mark : Name → Option NestLeaf} {Γ : Scope} {ν : Nesting NestLeaf Γ}
       {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}

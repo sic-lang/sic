@@ -454,7 +454,8 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) :
   | nil {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {θ₁ θ₂ : Subst 0 [] Γ} :
       NestDesPos sig ι E use m₁ m₂ @ν₁ @ν₂ .nil @θ₁ @θ₂
-  /-- A destructor whose result has no position. -/
+  /-- A destructor whose result has no position.
+  RFC: `\mathsf{held}_|` -/
   | cons {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
@@ -470,7 +471,8 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) :
           (Nesting.lift (e := .secondOrder ps ψ) @ν₂) ds
           (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)) :
       NestDesPos sig ι E use m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ₁ @θ₂
-  /-- A destructor whose result has a position. -/
+  /-- A destructor whose result has a position.
+  RFC: `\mathsf{held}_\lambda` -/
   | nested {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
@@ -541,7 +543,11 @@ The destructors after a recursive or a nested destructor, or after one whose res
 do not depend on it.
 The Lean carries the closed substitutions of the scope of the destructors, as the equality of the
 abstractions for them does.
-RFC: `{\vDash}\bar d_{\kappa\varepsilon}` -/
+RFC: `{\vDash}\bar d_{\kappa\varepsilon}`
+RFC: `{\vDash}\bar d_{\kappa|}`
+RFC: `{\vDash}\bar d_{\kappa\lambda}`
+RFC: `{\vDash}\bar d_{\kappa\lambda\mathcal{D}}`
+RFC: `{\vDash}\bar d_{\kappa\mathsf{rec}}` -/
 def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0)
     (names : List Name) (E P : IndexRel (Term 0 [])) :
     {Γ : Scope} → {ns : List Name} → (Nat → Nest Name) → (Nat → Bool) →

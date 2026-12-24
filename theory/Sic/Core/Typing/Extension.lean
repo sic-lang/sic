@@ -136,6 +136,7 @@ RFC: `\mathsf{ext}_\vdash.\bar a_\equiv`
 RFC: `\mathsf{ext}_\vdash.\Theta`
 RFC: `\mathsf{ext}_\vdash.\Theta_{\bar\kappa}`
 RFC: `\mathsf{ext}_\vdash.\Theta_\equiv`
+RFC: `\mathsf{ext}_\vdash.\mathsf{fields}`
 RFC: `\mathsf{ext}_\vdash.\bar d`
 
 ADE: [`defn-wk′`][ADE], in `Definition/Typed/Weakening/Definition.agda`.

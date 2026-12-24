@@ -470,7 +470,8 @@ inductive Term.NestedResult (sig : Signature) (v : Lifting.Variables) :
   The name `N` of the lifting marks the type itself, and no outer position holds it.
   The arguments that vary have no position, so that their binders have none either.
   The nestings of the uniform arguments and the uniform arguments are named apart, so that the
-  premise on their lifting is a structural subterm. -/
+  premise on their lifting is a structural subterm.
+  RFC: `\mathsf{res}_D` -/
   | inst {Γ : Scope} {ρ : Lifting k Γ Γ} {ℱ : BlockResults k Γ} {ν : Nest Name} {t : Term k Γ}
       {decl : TypeDeclaration}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {Δ' : Scope} {D : Name}

@@ -352,7 +352,8 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
           hI.sort.level
           (.inst D qs ls ps as) t₁ t₂)
   /-- A constructor of a data type, applied to arguments of its fields, is a term of the instance
-  that it carries. -/
+  that it carries.
+  RFC: `c` -/
   | ctor {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
       {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
       {con : Constructor decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -415,6 +416,7 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
   /-- An observation of a term of a codata type by one of its destructors, applied to arguments of
   its telescope, has the result of the destructor at the observations of the term by the destructors
   before it and at the arguments.
+  RFC: `d`
 
   ADE: [`_∘ⱼ_`][ADE], in `Definition/Typed.agda`.
 
@@ -604,7 +606,8 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       (hu : HasType sig ctx u (C.subst₀ (Subst₀.single t₁)))
       (hCC : EqTerm sig ctx (C.subst₀ (Subst₀.single t₁)) (C.subst₀ (Subst₀.single t₂)) (.sort κ)) :
       EqTerm sig ctx (.transp A t₁ t₂ C κ t u) u (C.subst₀ (Subst₀.single t₂))
-  /-- Two applications of the same constructor at equal arguments of its fields are equal. -/
+  /-- Two applications of the same constructor at equal arguments of its fields are equal.
+  RFC: `c_\equiv` -/
   | ctor {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
       {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
       {con : Constructor decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -689,6 +692,7 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
         (.recursor r ς χ D qs ls₂ ps as₂ t₂ κ Cs₂ us₂) (C₁.motiveAt (as₁.varying decl.varying) t₁)
   /-- Two observations by the same destructor of equal terms, at equal arguments of its telescope,
   are equal.
+  RFC: `d_\equiv`
 
   ADE: [`app-cong`][ADE], in `Definition/Typed.agda`.
 
@@ -838,6 +842,7 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
   result is equal to the recursor on this term whose branch is the term at the constructor applied
   to its fields.
   Its counterpart in ADE is for the unit type with η-equality.
+  RFC: `\eta_c`
 
   ADE: [`unitrec-β-η`][ADE], in `Definition/Typed.agda`. -/
   | etaCtor {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
@@ -1143,14 +1148,16 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
     {Γ : Scope} → Nesting Nat Γ → InstanceArgs decl.levels Γ decl.scope → Context decl.levels Γ →
     {ps : List Parameter} →
     Telescope decl.levels Γ ps → List (Universe decl.levels) → Universe decl.levels → Prop where
-  /-- No field. -/
+  /-- No field.
+  RFC: `\mathsf{fields}_\varepsilon` -/
   | nil {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
       {ctx : Context decl.levels Γ}
       {κ : Universe decl.levels}
       (hctx : WfCtx sig ctx) : WfFields sig decl ι @ν as ctx .nil [] κ
   /-- A first field whose type has no position, of the sort `κ₁`, and the others, in the context
-  extended by it. -/
+  extended by it.
+  RFC: `\mathsf{fields}_{,}` -/
   | cons {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
       {ctx : Context decl.levels Γ}
@@ -1163,7 +1170,8 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
       (hp : κ₁.quality = .prop → p.usage.mode ≠ .oneOne) :
       WfFields sig decl ι @ν as ctx (.cons q p A Θ) (κ₁ :: κs) κ
   /-- A first field whose type has a position, of the sort `κ₁`, and the others, which do not depend
-  on it, in the same context. -/
+  on it, in the same context.
+  RFC: `\mathsf{fields}_\Pi` -/
   | positioned {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
       {ctx : Context decl.levels Γ} {ps : List Parameter} {q : Grade} {p : Parameter}
@@ -1176,7 +1184,8 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
       WfFields sig decl ι @ν as ctx (.cons q p A (Θ.rename Ren.weaken)) (κ₁ :: κs) κ
   /-- A first field that is recursive, a type `D` of the block at the instance of the block, at the
   uniform parameters and at arguments `b̄` of the parameters that vary, typed in the context, of the
-  sort `κ` of the block, and the others, which do not depend on it, in the same context. -/
+  sort `κ` of the block, and the others, which do not depend on it, in the same context.
+  RFC: `\mathsf{fields}_{\mathsf{rec}}` -/
   | recursive {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
       {ctx : Context decl.levels Γ}
@@ -1194,7 +1203,8 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
   variables over the parameters that vary at the uniform arguments, in each of which `A₀` is
   strictly positive as the type of a nested field, whose head may be an instance of a codata type
   that has a lifting, of the sort `κ₁`, and the others, which do not depend on it, in the same
-  context. -/
+  context.
+  RFC: `\mathsf{fields}_\lambda` -/
   | nested {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
       {ctx : Context decl.levels Γ}
@@ -1242,7 +1252,8 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
       {ctx : Context decl.levels Γ} {κ : Universe decl.levels} (hctx : WfCtx sig ctx) :
       WfDestructors sig decl ι @ν as ctx .nil κ
   /-- A first destructor that is neither recursive nor nested and whose result has no position, of
-  the sort `κ₁` that it records, and the others, in the context extended by it. -/
+  the sort `κ₁` that it records, and the others, in the context extended by it.
+  RFC: `\bar d_{\kappa|}` -/
   | cons {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
       {ns : List Name} {ps : List Parameter} {ctx : Context decl.levels Γ} {p q ς : Grade}
@@ -1259,7 +1270,8 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
         (ctx.secondOrder Θ B ψ) ds κ) :
       WfDestructors sig decl ι @ν as ctx (.cons (d := d) p q ς Θ κs B κ₁ ψ ds) κ
   /-- A first destructor that is neither recursive nor nested and whose result has a position, of
-  the sort `κ₁` that it records, and the others, which do not depend on it, in the same context. -/
+  the sort `κ₁` that it records, and the others, which do not depend on it, in the same context.
+  RFC: `\bar d_{\kappa\lambda}` -/
   | nested {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
       {ns : List Name} {ps : List Parameter} {ctx : Context decl.levels Γ} {p q ς : Grade}
@@ -1276,7 +1288,8 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
   /-- A first destructor that is recursive, whose result is a type `D` of the block at the instance
   of the block, at the uniform parameters and at arguments `b̄` of the parameters that vary, typed
   in the context extended by its telescope, of the sort `κ` of the block that it records, and the
-  others, which do not depend on it, in the same context. -/
+  others, which do not depend on it, in the same context.
+  RFC: `\bar d_{\kappa\mathsf{rec}}` -/
   | recursive {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
       {ns : List Name} {ps : List Parameter} {ctx : Context decl.levels Γ} {p q ς : Grade}
@@ -1298,7 +1311,8 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
   of the block, second-order variables over the parameters that vary at the uniform arguments, after
   the arguments of the destructor, in each of which `A₀` is strictly positive below declared types
   that have a map, of the sort `κ₁` that it records, and the others, which do not depend on it, in
-  the same context, as for a nested field. -/
+  the same context, as for a nested field.
+  RFC: `\bar d_{\kappa\lambda\mathcal{D}}` -/
   | nestedBlock {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
       {ns : List Name} {ps : List Parameter} {ctx : Context decl.levels Γ} {p q ς : Grade}
@@ -1336,7 +1350,8 @@ The parameters in which a type is strictly positive are uniform, since a lifting
 parameter at the instance of the type, which a parameter that varies does not have.
 -/
 inductive WfTypeDeclaration : Signature → TypeDeclaration → Prop where
-  /-- A block of data types. -/
+  /-- A block of data types.
+  RFC: `\mathsf{data}` -/
   | data {sig : Signature} {decl : TypeDeclaration} {Ts : List (DataType decl.sorts decl.grades
       decl.levels decl.scope)} (hb : decl.body = .data Ts)
       (hadm : ∃ ι, decl.constraint ι) (hΔ : ∀ ι, decl.constraint ι → WfCtx sig (decl.params ι))

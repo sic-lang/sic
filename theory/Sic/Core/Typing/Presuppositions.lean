@@ -347,6 +347,7 @@ RFC: `\mathsf{presup}_\Sigma.\bar a_\equiv`
 RFC: `\mathsf{presup}_\Sigma.\Theta`
 RFC: `\mathsf{presup}_\Sigma.\Theta_{\bar\kappa}`
 RFC: `\mathsf{presup}_\Sigma.\Theta_\equiv`
+RFC: `\mathsf{presup}_\Sigma.\mathsf{fields}`
 RFC: `\mathsf{presup}_\Sigma.\bar d`
 RFC: `\mathsf{presup}_\Sigma.\mathsf{data}`
 RFC: `\mathsf{presup}_\Sigma.\mathsf{codata}`
