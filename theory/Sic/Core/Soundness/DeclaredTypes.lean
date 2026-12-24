@@ -1199,7 +1199,7 @@ theorem ValidEqFields₀.nestHeads {κ : Universe 0} {names : List Name}
     · rename_i νs hr
       obtain ⟨-, -, -, -, hS, hΘ⟩ := h
       refine ⟨fun _ => ?_, fun a _ => ValidEqFields₀.nestHeads (hΘ a a) hI⟩
-      obtain ⟨⟨κ₁, hκ, hA⟩, -⟩ := hS hI
+      obtain ⟨κ₁, hκ, hA⟩ := hS hI
       exact ⟨κ₁, hκ.1, hκ.2 Fin.elim0, hA.trans hA.symm⟩
 
 theorem FieldRel.of_validEqTerm {n : Nat} {s : Quality} {A v t u : Term 0 []} {F : TermRel}

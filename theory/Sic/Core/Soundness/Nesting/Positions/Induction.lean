@@ -139,7 +139,7 @@ structure PosInduction (e : Bool) (M : PosMotive) (MF : PosFieldsMotive) : Prop 
         (Subst.snoc (e := .var) θ₂ a₂)) →
     MF E m @ν (.cons q p A Θ) @θ₁ @θ₂
 
-variable {M : PosMotive} {MF : PosFieldsMotive} {tie : Bool}
+variable {M : PosMotive} {MF : PosFieldsMotive}
 
 mutual
 
@@ -150,16 +150,14 @@ theorem PosInduction.levelEquiv (hM : PosInduction sig ι false M MF) (hd : sig.
       (∀ a A₁ A₂ A₁' A₂', o a → E a A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
         E' a A₁' A₂') →
       {use : NestUse} → {τ₁ τ₂ : Nest α} → {A₁ A₂ A₁' A₂' : Term 0 []} → Nest.All o τ₁ →
-      NestPos sig ι tie E use τ₁ τ₂ A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
+      NestPos sig ι E use τ₁ τ₂ A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
       M E' τ₁ A₁' A₂'
   | _, _, _, _, _, _, _, _, _, _, _, _, _, .plain, _, _ => hM.plain
   | _, _, _, _, hE, _, _, _, _, _, _, _, ho, .direct h, h₁, h₂ => by
     cases ho with
     | direct ho => exact hM.direct (hE _ _ _ _ _ ho h h₁ h₂)
   | α, _, _, o, hE, _, _, _, _, _, _, _, ho, .codata (decl := decl) (D := D) (T := T) (qs := qs)
-      (ps := ps) h hI hadm hls _ _ _ P _ _ _ ha hP hu hS _ _ _, h₁, h₂ => by
-    have hP := hP _ .refl _ _ ha
-    rw [InstanceArgs.withVarying_split, InstanceArgs.withVarying_split] at hP
+      (ps := ps) h hI hadm hls _ _ _ P hP hu hS, h₁, h₂ => by
     cases ho with
     | inst ho =>
     cases h₁ with
@@ -252,7 +250,7 @@ theorem PosInduction.destructors (hM : PosInduction sig ι false M MF) (hd : sig
         E' a A₁' A₂') →
       {use : NestUse} → {m₁ m₂ : Name → Option α} → {Γ : Scope} → {ν₁ ν₂ : Nesting α Γ} →
       {ns : List Name} → {ds ds' : Destructors 0 Γ ns} → {θ₁ θ₂ θ₁' θ₂' : Subst 0 [] Γ} →
-      NestDesPos sig ι tie E use m₁ m₂ @ν₁ @ν₂ ds @θ₁ @θ₂ →
+      NestDesPos sig ι E use m₁ m₂ @ν₁ @ν₂ ds @θ₁ @θ₂ →
       Destructors.LevelEquiv ds ds' → Subst.LevelEquiv θ₁ θ₁' → Subst.LevelEquiv θ₂ θ₂' →
       (∀ {d : Name} {p q ς : Grade} {ps : List Parameter} {Ξ : Scope} {Θ : Telescope 0 Ξ ps}
         {B : Term 0 (Ξ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
@@ -321,7 +319,7 @@ theorem PosInduction.fields (hM : PosInduction sig ι false M MF) (hd : sig.Dist
         E' a A₁' A₂') →
       {use : NestUse} → {m₁ m₂ : Name → Option α} → {Γ : Scope} → {ν₁ ν₂ : Nesting α Γ} →
       {ps : List Parameter} → {Θ : Telescope 0 Γ ps} → {θ₁ θ₂ θ₁' θ₂' : Subst 0 [] Γ} →
-      NestTelPos sig ι tie E use m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂ →
+      NestTelPos sig ι E use m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂ →
       Subst.LevelEquiv θ₁ θ₁' → Subst.LevelEquiv θ₂ θ₂' →
       (∀ D a, m₁ D = some a → o a) → Nesting.All o @ν₁ → MF E' m₁ @ν₁ Θ @θ₁' @θ₂'
   | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .nil, _, _, _, _ => hM.nil
@@ -346,7 +344,7 @@ theorem NestPos.induction (hd : sig.Distinct) (hM : PosInduction sig ι false M 
     {E : α → Term 0 [] → Term 0 [] → Prop}
     (hE : ∀ a A₁ A₂ A₁' A₂', E a A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
       E a A₁' A₂')
-    {use : NestUse} {τ₁ τ₂ : Nest α} {A₁ A₂ : Term 0 []} (h : NestPos sig ι tie E use τ₁ τ₂ A₁ A₂) :
+    {use : NestUse} {τ₁ τ₂ : Nest α} {A₁ A₂ : Term 0 []} (h : NestPos sig ι E use τ₁ τ₂ A₁ A₂) :
     M E τ₁ A₁ A₂ :=
   hM.levelEquiv hd (o := fun _ => True) (fun a A₁ A₂ A₁' A₂' _ => hE a A₁ A₂ A₁' A₂')
     (Nest.rel₃_refl (fun _ => trivial) _) h (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)

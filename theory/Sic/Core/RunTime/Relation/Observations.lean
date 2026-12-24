@@ -174,7 +174,7 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
         (∀ D', rs hpos.index = .direct D' →
           Pos D' ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ) ts.toSubst))
             ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ') ts.toSubst))) →
-        (∀ νs, rs hpos.index = .inst νs → NestPos sig ι false Pos .map (.inst νs) (.inst νs)
+        (∀ νs, rs hpos.index = .inst νs → NestPos sig ι Pos .map (.inst νs) (.inst νs)
           ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ) ts.toSubst))
           ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ') ts.toSubst))) →
         (∀ νs, rs hpos.index = .inst νs → hpos.sort.quality = .type →
@@ -219,7 +219,7 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
               (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ (o d ps))) ts.toSubst))
             ((B'.substLevels L).subst (Subst.append
               (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ' (o d ps))) ts.toSubst))) →
-        (∀ νs, rs (hpos.index + 1) = .inst νs → NestPos sig ι false Pos .map (.inst νs) (.inst νs)
+        (∀ νs, rs (hpos.index + 1) = .inst νs → NestPos sig ι Pos .map (.inst νs) (.inst νs)
           ((B'.substLevels L).subst (Subst.append
             (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ (o d ps))) ts.toSubst))
           ((B'.substLevels L).subst (Subst.append
@@ -327,7 +327,7 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
         have hbs := RunsAsArgs.of_runTelRel_plain hRΘ _ hgr ts hτ bs hts
         -- The result type is of the sort of the destructor, as the meaning of the destructors
         -- gives it when the positions are types of the sort of the block.
-        obtain ⟨w₀, hw₀, k, hk⟩ := ((hBn _ _ hτ).2.2.2 hPos).1.isTypeOfSort
+        obtain ⟨w₀, hw₀, k, hk⟩ := ((hBn _ _ hτ).2.2.2 hPos).isTypeOfSort
         have hR0 := hR ts H' bs hts
         simp only [hr0] at hR0
         obtain ⟨w, H'', tr, hev, -, hw, -⟩ :=
@@ -565,7 +565,7 @@ theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p 
         have htt := RunTelRel.fieldsRel hd (levelRel_isPer_lt hd _) hRΘ (fun _ => rfl) _ _ hΘ₁
           (fun _ => rfl) H' ts.terms bs hts
         have hτ := (TelRel.eqSubst_iff_plain hd hΘ₁ ts ts).1 htt
-        have hA := ((hBn _ _ hτ).2.2.2 hI').1
+        have hA := (hBn _ _ hτ).2.2.2 hI'
         have hR0 := hR ts H' bs hts
         simp only [hr] at hR0
         exact ⟨w, H'', tr, hev, (RunNestRel.runsAs_of_agree hd hνs hE hQ hQI ((hBn _ _ hτ).2.1 hκ P)

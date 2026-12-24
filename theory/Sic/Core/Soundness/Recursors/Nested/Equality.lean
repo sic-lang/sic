@@ -54,7 +54,7 @@ structure NestResultsSound (sig : Signature) (ι : Interpretation) (τ : Nest Ne
     ∀ {a₁ a₂ : ResumeAction β}, a₁.Closed sig ι → a₂.Closed sig ι →
     ∀ {R : β → NestLeaf} {X₁ X₂ : β → Term 0 [] → Term 0 [] → Prop} {ν : Nest Name},
       Nest.Rel (ResultResumedLeaf sig ι v ρ₁ ρ₂ τ₁ τ₂ φ₁ φ₂ E f a₁ a₂ R X₁ X₂) ν τ →
-    ∀ {A₂ : Term 0 []} {use : NestUse}, NestPos sig ι false E use ν ν A₁ A₂ → use ≠ .map →
+    ∀ {A₂ : Term 0 []} {use : NestUse}, NestPos sig ι E use ν ν A₁ A₂ → use ≠ .map →
       A₁.SameHeads Level.ListEquiv ν A₂ →
     ∀ A₁' A₂', Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
       (ν.lifted f = .plain → ResultSoundAt sig ι v ρ₁ ρ₂ φ₁ φ₂ ν A₁' A₂' t₁ t₂) ∧
@@ -68,7 +68,7 @@ theorem NestResultsSound.equal {τ : Nest NestLeaf} {A₁ t₁ t₂ : Term 0 []}
       E D A₁' A₂')
     {ρ₁ ρ₂ : Lifting 0 [] []} {φ₁ φ₂ : BlockResults 0 []} (hρ : ρ₁.SameBlockResults ρ₂)
     {ν : Nest Name} (hν : Nest.Rel (ResultLeaf sig ι v ρ₁ ρ₂ φ₁ φ₂ E) ν τ) {A₂ : Term 0 []}
-    {use : NestUse} (hP : NestPos sig ι false E use ν ν A₁ A₂) (huse : use ≠ .map)
+    {use : NestUse} (hP : NestPos sig ι E use ν ν A₁ A₂) (huse : use ≠ .map)
     (hh : A₁.SameHeads Level.ListEquiv ν A₂) {A₁' A₂' : Term 0 []}
     (h₁ : Term.LevelEquiv A₁ A₁') (h₂ : Term.LevelEquiv A₂ A₂') :
     ResultSoundAt sig ι v ρ₁ ρ₂ φ₁ φ₂ ν A₁' A₂' t₁ t₂ :=
@@ -118,7 +118,7 @@ structure DestructorResults (sig : Signature) (ι : Interpretation)
   /-- What the observations give at each destructor, whatever the names of the other positions. -/
   apply : ∀ {E : IndexRel (Term 0 [])} {P : Name → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
     {ν : Nesting Name Γ} {θ₂ : Subst 0 [] Γ}, Nesting.Rel (fun _ _ => True) @ν @ν' →
-    NestDesPos sig ι false (Sum.elim E P) use (Nest.marks names .inr) (Nest.marks names .inr)
+    NestDesPos sig ι (Sum.elim E P) use (Nest.marks names .inr) (Nest.marks names .inr)
       (Nesting.map .inl @ν) (Nesting.map .inl @ν) ds @θ₁ @θ₂ →
   ∀ {d : Name} {p q ς : Grade} {ps : List Parameter} {Ξ : Scope} {Θ : Telescope 0 Ξ ps}
     {B : Term 0 (Ξ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
@@ -137,7 +137,7 @@ structure DestructorResults (sig : Signature) (ι : Interpretation)
       (∀ y, B.blockNest names = .direct y →
         lf y (B.subst (Subst.append (fun {e} x => σ₁ e x) ts.toSubst))
           ((f₁ d ps).subst ts.toSubst) ((f₂ d ps).subst us.toSubst)) ∧
-      NestPos sig ι false (Sum.elim E P) use
+      NestPos sig ι (Sum.elim E P) use
         (B.nest (Nest.marks names .inr) (Nesting.liftN ps.length
           (Nesting.map .inl (hpos.nesting @ν))))
         (B.nest (Nest.marks names .inr) (Nesting.liftN ps.length
@@ -178,7 +178,7 @@ theorem DestructorResults.pos {K : Nest NestLeaf → Term 0 [] → Term 0 [] →
     (hS : DestructorResults sig ι K n names lf (ds.substLevels L) @θ₁ @ν' f₁ f₂)
     {E : IndexRel (Term 0 [])} {P : Name → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
     {ν : Nesting Name Γ} {θ₂ : Subst 0 [] Γ} (hRel : Nesting.Rel (fun _ _ => True) @ν @ν')
-    (hP : NestDesPos sig ι false (Sum.elim E P) use (Nest.marks names .inr) (Nest.marks names .inr)
+    (hP : NestDesPos sig ι (Sum.elim E P) use (Nest.marks names .inr) (Nest.marks names .inr)
       (Nesting.map .inl @ν) (Nesting.map .inl @ν) (ds.substLevels L) @θ₁ @θ₂)
     (hh : ∀ (e : Scope.Entry) (x : Var Γ e), (θ₁ x).SameHeads Level.ListEquiv (ν x) (θ₂ x))
     {d : Name} {p q ς : Grade} {ps : List Parameter} {Ξ : Scope} {Θ : Telescope l Ξ ps}
@@ -194,7 +194,7 @@ theorem DestructorResults.pos {K : Nest NestLeaf → Term 0 [] → Term 0 [] →
       (B.nest (Nest.marks names lf) (Nesting.liftN ps.length (hpos.nesting @ν')) = .plain →
         ValidEqTerm₀ sig ι o₁ ((f₁ d ps).subst us.toSubst) T₁) ∧
       (∀ y, B.blockNest names = .direct y → lf y T₁ o₁ o₂) ∧
-      NestPos sig ι false (Sum.elim E P) use
+      NestPos sig ι (Sum.elim E P) use
         (B.nest (Nest.marks names .inr) (Nesting.liftN ps.length
           (Nesting.map .inl (hpos.nesting @ν))))
         (B.nest (Nest.marks names .inr) (Nesting.liftN ps.length
@@ -444,12 +444,12 @@ have related positions when a name that the other ones do not hold stands for th
 theorem NestPos.mark {E : IndexRel (Term 0 [])} {P : Name → Term 0 [] → Term 0 [] → Prop}
     (hD : D ∈ names) (hpos : ds.Pos d p q ς Ξ Θ B ψ) (hB : (B.blockNest names).HoldsOnly D)
     {νs : List (Nest Name)} (hN : ∀ μ ∈ νs, ¬ μ.Holds N) {T₁ T₂ : Term 0 []}
-    (hP : NestPos sig ι false (Sum.elim E P) .below
+    (hP : NestPos sig ι (Sum.elim E P) .below
         (B.nest (Nest.marks names .inr) (Nesting.liftN ps.length
           (Nesting.map .inl (hpos.nesting (Nesting.ofArgs νs)))))
         (B.nest (Nest.marks names .inr) (Nesting.liftN ps.length
           (Nesting.map .inl (hpos.nesting (Nesting.ofArgs νs))))) T₁ T₂) :
-    NestPos sig ι false (E.mark P D N) .below (B.nest (Nest.marks [D] fun _ => N)
+    NestPos sig ι (E.mark P D N) .below (B.nest (Nest.marks [D] fun _ => N)
         (Nesting.liftN ps.length (hpos.nesting (Nesting.ofArgs νs))))
       (B.nest (Nest.marks [D] fun _ => N)
         (Nesting.liftN ps.length (hpos.nesting (Nesting.ofArgs νs)))) T₁ T₂ := by
@@ -519,7 +519,7 @@ theorem NestedResultOracle.of_sound {ρ₁ ρ₂ : Lifting 0 [] []} {φ₁ φ₂
     {T₁ T₂ o₁ o₂ : Term 0 []}
     (hs : NestResultsSound sig ι (B.nest (Nest.marks names lf)
       (Nesting.liftN ps.length (hpos.nesting (Nesting.ofArgs τs)))) T₁ o₁ o₂)
-    (hP : NestPos sig ι false (Sum.elim E P) .below
+    (hP : NestPos sig ι (Sum.elim E P) .below
         (B.nest (Nest.marks names .inr) (Nesting.liftN ps.length
           (Nesting.map .inl (hpos.nesting (Nesting.ofArgs νs)))))
         (B.nest (Nest.marks names .inr) (Nesting.liftN ps.length

@@ -41,7 +41,7 @@ relates, as the meaning of the fields tells of two equal arguments of the parame
 holds at its positions instances that `E` relates. -/
 def Terms.Positions (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 []))
     (use : NestUse) : List (Nest Name) → Terms 0 [] → Terms 0 [] → Prop
-  | ν :: ns, .cons A₁ As₁, .cons A₂ As₂ => NestPos sig ι false E use ν ν A₁ A₂ ∧
+  | ν :: ns, .cons A₁ As₁, .cons A₂ As₂ => NestPos sig ι E use ν ν A₁ A₂ ∧
     Terms.Positions sig ι E use ns As₁ As₂
   | _, _, _ => True
 
@@ -63,7 +63,7 @@ theorem Terms.Positions.levelEquiv {E : IndexRel (Term 0 [])} {use : NestUse}
 theorem Terms.Positions.get {E : IndexRel (Term 0 [])} {use : NestUse} :
     {ns : List (Nest Name)} → {As₁ As₂ : Terms 0 []} → Terms.Positions sig ι E use ns As₁ As₂ →
       ∀ {i : Nat} {ν : Nest Name} {A₁ A₂ : Term 0 []}, ns[i]? = some ν → As₁.get i = some A₁ →
-        As₂.get i = some A₂ → NestPos sig ι false E use ν ν A₁ A₂
+        As₂.get i = some A₂ → NestPos sig ι E use ν ν A₁ A₂
   | _ :: _, .cons _ _, .cons _ _, h, 0, _, _, _, hν, h₁, h₂ => by
     cases hν
     cases h₁
@@ -215,7 +215,7 @@ theorem EqSubst.resultTerms (hlifts : LiftingPremises sig ι)
       ∀ {A₂ t₂ e₁ e₂ : Term 0 []}, ν ≠ .plain →
       (∃ F, NestRel sig ι n (fun m _ => levelRel sig ι m) s (ν.map L) (A.subst θ) F ∧
         F (x.subst θ) t₂) →
-      NestPos sig ι false E .field ν ν (A.subst θ) A₂ →
+      NestPos sig ι E .field ν ν (A.subst θ) A₂ →
       (A.subst θ).SameHeads Level.ListEquiv ν A₂ →
       Term.NestedResult sig v ρ₁ (.ofBlock φ₁) ν (A.subst θ) (x.subst θ) e₁ →
       Term.NestedResult sig v ρ₂ (.ofBlock φ₂) ν A₂ t₂ e₂ →

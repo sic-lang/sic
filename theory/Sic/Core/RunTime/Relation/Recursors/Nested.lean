@@ -84,7 +84,7 @@ structure NestRuns (sig : Signature) (ι : Interpretation) (P : Program) (τ : N
       {Ps : TargetCorecBranches m₁} {ν : Nest Name} {τr : Nest RunNestLeaf},
       Nest.Rel₃ (ResultRunsLeaf sig ι P v ρ₁ τ₁ φ block ρ ϱ Ns₀ E₀ Hb E f a Rs Y E₁ Ps) ν τ τr →
       Shape.OpenAt f block ν →
-    ∀ {use : NestUse}, NestPos sig ι false E use ν ν A A → use ≠ .map →
+    ∀ {use : NestUse}, NestPos sig ι E use ν ν A A → use ≠ .map →
     ∀ {n : Nat} {Q : RunRel},
       (ρ ≠ .zero → RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τr A Q) →
     ∀ A', Term.LevelEquiv A A' →
@@ -183,7 +183,7 @@ theorem NestedRunOracle.of_runs
     {T₁ T₂ o : Term 0 []} {Q : RunRel}
     (hs : NestRuns sig ι P (B.nest (Nest.marks names lf)
       (Nesting.liftN ps.length (hpos.nesting (Nesting.ofArgs τs)))) T₁ o)
-    (hP : NestPos sig ι false (Sum.elim E K) .below
+    (hP : NestPos sig ι (Sum.elim E K) .below
         (B.nest (Nest.marks names .inr) (Nesting.liftN ps.length
           (Nesting.map .inl (hpos.nesting (Nesting.ofArgs νs)))))
         (B.nest (Nest.marks names .inr) (Nesting.liftN ps.length
@@ -338,7 +338,7 @@ theorem NestRuns.codata (he : LiftingPremises sig ι) (hprop : sig.ErasesPropDes
             (Nesting.liftN ps₁.length (hpos.nesting (Nesting.ofArgs τs)))) (T₁ ts) o₁ o₂ ∧
           (o₁ = o₂ → NestRuns sig ι P (B.nest (Nest.marks decl.names lf)
             (Nesting.liftN ps₁.length (hpos.nesting (Nesting.ofArgs τs)))) (T₁ ts) o₁) ∧
-          NestPos sig ι false (Sum.elim E P') use.inner
+          NestPos sig ι (Sum.elim E P') use.inner
             (B.nest (Nest.marks decl.names .inr) (Nesting.liftN ps₁.length
               (Nesting.map .inl (hpos.nesting (Nesting.ofArgs νs)))))
             (B.nest (Nest.marks decl.names .inr) (Nesting.liftN ps₁.length
@@ -434,7 +434,7 @@ theorem NestRuns.codata (he : LiftingPremises sig ι) (hprop : sig.ErasesPropDes
               (Nesting.liftN ps₁.length (hpos.nesting (Nesting.ofArgs τs)))) T₁ o o ∧
             NestRuns sig ι P (B.nest (Nest.marks decl.names lf)
               (Nesting.liftN ps₁.length (hpos.nesting (Nesting.ofArgs τs)))) T₁ o ∧
-            NestPos sig ι false (Sum.elim E P') .below
+            NestPos sig ι (Sum.elim E P') .below
               (B.nest (Nest.marks decl.names .inr) (Nesting.liftN ps₁.length
                 (Nesting.map .inl (hpos.nesting (Nesting.ofArgs νs)))))
               (B.nest (Nest.marks decl.names .inr) (Nesting.liftN ps₁.length
@@ -675,7 +675,7 @@ theorem RunsAs.nested (he : LiftingPremises sig ι) (hprop : sig.ErasesPropDestr
     (hQ : ρ ≠ .zero → RunNestRel sig ι P n' (fun m _ => levelRel sig ι m) τr A Q)
     (hν : Nest.Rel₃ (ResultRunsLeaf sig ι P v ρ₁ ρ₁ φ block ρ ϱ Ns₀ E₀ Hb E
       (fun _ => (none : Option Empty)) nofun nofun nofun (m₁ := 0) [] .nil) ν τ τr)
-    (hP : NestPos sig ι false E .field ν ν A A) (hfit : A.Fits ν)
+    (hP : NestPos sig ι E .field ν ν A A) (hfit : A.Fits ν)
     {e A' : Term 0 []} {mr : Lifting.Result 0} (hres : Term.NestedResult sig v ρ₁ φ ν A t e)
     (hL : Term.Lifts sig v ρ₁ ν t A A' mr) {σ : Shape} {top : Bool} {π χ : Grade}
     (hsh : A.shape v (Signature.shapes v .oneOne Grade.run sig) block Nesting.plain ν =

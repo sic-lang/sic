@@ -956,7 +956,6 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
   rd _ := NestReads sig ι n
   dr _ := NestDesReads sig ι n
   ok := NestReadsOk n
-  tied := false
   plain := fun ⟨hn, hs⟩ hκ h _ _ => by
     subst hs
     obtain ⟨w₁, w₂, F, hc₁, hc₂, hF₁, hF₂, -⟩ :=
@@ -969,7 +968,7 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
   direct := fun ⟨_, hs⟩ ⟨_, hs'⟩ h => hs'.trans hs.symm ▸ h
   ok_of_plain := fun ⟨hn, _⟩ hq hA h => ⟨hn, (h.quality_of_univ hq hA).trans hq.symm⟩
   inst := by
-    intro s _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI _ _ _ hadm hctx hargs _ hr
+    intro s _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI _ _ _ hadm hctx hargs hr
     obtain ⟨FE, hrE, -⟩ := hr .plain .plain
     cases hrE with
     | plain hc hF =>

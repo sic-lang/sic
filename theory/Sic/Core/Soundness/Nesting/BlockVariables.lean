@@ -184,43 +184,47 @@ theorem Term.Instanced.nest_blockFamilies {α : Type} {sig : Signature} {decl : 
   rw [Term.nest_subst_marked h]
   exact hA₀.nest_of_fresh _ (Nest.marks_of_fresh fresh)
 
-/-- The pairs of substitutions of a reading extend to the type variables of a block, given
-abstractions at the first pair, and, at the second pair, the same abstractions for the type
-variables without position, and for the others abstractions whose instances at equal arguments of
-the parameters that vary are read at their nestings. -/
-theorem NestSubst.blockVariables {α J : Type} {tie : Bool}
+/-- The pairs of substitutions of a reading extend to the type variables of a block, given equal
+closed types at the first pair, and, at the second pair, the same types for the type variables
+without position, and for the others abstractions whose instances at equal arguments of the
+parameters that vary are read at their nestings. -/
+theorem NestSubst.blockVariables {α J : Type}
     {rd : J → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop} {Γ : Scope} {ps : List Parameter}
     {ctx : Context 0 Γ} {Θ : Telescope 0 Γ ps} {κ : Universe 0} {ν₁ ν₂ : Nesting α Γ}
     {σ₁ σ₂ σ₁' σ₂' : Subst 0 [] Γ}
-    (h : NestSubst sig ι tie rd ctx (fun x => x) @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
-    {f₁ f₂ : Name → Nest α} (hf : ∀ D, (f₁ D).isPlain = (f₂ D).isPlain)
-    {u₁ u₂ g₁ g₂ : Name → Term 0 (Scope.extend [] ps.length)} :
-    (hg : ∀ D, (f₁ D).isPlain = true → g₁ D = u₁ D ∧ g₂ D = u₂ D) →
-    (ht : tie = true → ∀ D, g₁ D = u₁ D ∧ g₂ D = u₂ D) →
+    (h : NestSubst sig ι rd ctx (fun x => x) @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
+    {f₁ f₂ : Name → Nest α} (hf : ∀ D, (f₁ D).isPlain = (f₂ D).isPlain) {U₁ U₂ : Term 0 []}
+    {g₁ g₂ : Name → Term 0 (Scope.extend [] ps.length)} :
+    (hg : ∀ D, (f₁ D).isPlain = true → g₁ D = U₁.weakenClosed ∧ g₂ D = U₂.weakenClosed) →
     (names : List Name) →
     (∀ D ∈ names, (f₁ D).isPlain = false →
       ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst σ₁)) τ₁ τ₂ →
-      (∀ s, rd s .plain .plain ((u₁ D).subst τ₁) ((u₂ D).subst τ₂) →
+      (∀ s, rd s .plain .plain U₁ U₂ →
         rd s (f₁ D) (f₂ D) ((g₁ D).subst τ₁) ((g₂ D).subst τ₂)) ∧
-      ∀ q v k, Computesι sig ι ((u₁ D).subst τ₁) v → v.IsTypeOfSort sig q k →
+      ∀ q v k, Computesι sig ι U₁ v → v.IsTypeOfSort sig q k →
         (∃ k, ((g₁ D).subst τ₁).IsTypeOfSort sig q k) ∧
           ∃ k, ((g₂ D).subst τ₂).IsTypeOfSort sig q k) →
-    NestSubst sig ι tie rd (ctx.blockVariables Θ κ names.length) (fun x => x)
+    NestSubst sig ι rd (ctx.blockVariables Θ κ names.length) (fun x => x)
       (Nesting.snocNames (.family ps) @ν₁ f₁ names) (Nesting.snocNames (.family ps) @ν₂ f₂ names)
-      (Subst.snocNames (e := .family ps) σ₁ u₁ names)
-      (Subst.snocNames (e := .family ps) σ₂ u₂ names)
+      (Subst.snocNames (e := .family ps) σ₁ (fun _ => U₁.weakenClosed) names)
+      (Subst.snocNames (e := .family ps) σ₂ (fun _ => U₂.weakenClosed) names)
       (Subst.snocNames (e := .family ps) σ₁' g₁ names)
       (Subst.snocNames (e := .family ps) σ₂' g₂ names)
-  | _, _, [], _ => h
-  | hpl, ht, D :: names, hg => by
-    have e := Telescope.subst_snocNames_weakenBy (e := .family ps) σ₁ u₁ names Θ
-    exact (NestSubst.blockVariables h hf hpl ht names fun D' hD' =>
+  | _, [], _ => h
+  | hpl, D :: names, hg => by
+    have e := Telescope.subst_snocNames_weakenBy (e := .family ps) σ₁
+      (fun _ => U₁.weakenClosed) names Θ
+    exact (NestSubst.blockVariables h hf hpl names fun D' hD' =>
         hg D' (List.mem_cons_of_mem _ hD')).snocSecondOrder _ _ _ rfl (fun _ => rfl)
       (Λ₁ := Nesting.snocNames (.family ps) @ν₁ f₁ (D :: names))
       (Λ₂ := Nesting.snocNames (.family ps) @ν₂ f₂ (D :: names)) (fun _ => rfl) (fun _ => rfl)
-      (hf D) (fun h => (hpl D h).1) (fun h => (hpl D h).2) (fun t => ht t D)
-      (fun h s τ₁ τ₂ hτ hr => (hg D List.mem_cons_self h τ₁ τ₂ (e ▸ hτ)).1 s hr)
-      (fun h τ₁ τ₂ hτ q v k hv => (hg D List.mem_cons_self h τ₁ τ₂ (e ▸ hτ)).2 q v k hv)
+      (hf D) (fun h => (hpl D h).1) (fun h => (hpl D h).2)
+      (fun h s τ₁ τ₂ hτ hr => by
+        rw [Term.subst_weakenClosed, Term.subst_weakenClosed] at hr
+        exact (hg D List.mem_cons_self h τ₁ τ₂ (e ▸ hτ)).1 s hr)
+      (fun h τ₁ τ₂ hτ q v k hv => by
+        rw [Term.subst_weakenClosed] at hv
+        exact (hg D List.mem_cons_self h τ₁ τ₂ (e ▸ hτ)).2 q v k hv)
 
 end
 

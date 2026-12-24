@@ -357,18 +357,16 @@ the instances of this block is read.
 The head of the types may be an instance of a codata type whose destructors are recursive, except at
 the use `below`; the types in the results of the destructors and in the fields are read at the inner
 use.
-The condition `tie` holds when the types at the positions are equal types, and the arguments of an
-instance of a codata type are then equal.
 -/
-inductive NestPos (sig : Signature) (ι : Interpretation) (tie : Bool) :
+inductive NestPos (sig : Signature) (ι : Interpretation) :
     {α : Type} → (α → Term 0 [] → Term 0 [] → Prop) → NestUse → Nest α → Nest α → Term 0 [] →
       Term 0 [] → Prop where
   /-- No position. -/
   | plain {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {A₁ A₂ : Term 0 []} :
-      NestPos sig ι tie E use .plain .plain A₁ A₂
+      NestPos sig ι E use .plain .plain A₁ A₂
   /-- A position, which holds types that `E` relates. -/
   | direct {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {a : α}
-      {A₁ A₂ : Term 0 []} (h : E a A₁ A₂) : NestPos sig ι tie E use (.direct a) (.direct a) A₁ A₂
+      {A₁ A₂ : Term 0 []} (h : E a A₁ A₂) : NestPos sig ι E use (.direct a) (.direct a) A₁ A₂
   /-- Admissible instances of a codata type of the signature at levels of the same values, related
   by a family `P` of the instances of its block, whose destructors, at each pair of instances that
   `P` relates, hold related types at their positions, those of the nestings of the arguments and
@@ -380,12 +378,7 @@ inductive NestPos (sig : Signature) (ι : Interpretation) (tie : Bool) :
   observations, which a derivation of an inductive relation does not reach.
   When the result of a destructor holds a type of the block, the signature has the prelude, which
   the observations of a recursive codata type read, and `P` relates only instances at the uniform
-  arguments of the two instances, those of the types of the block that these results hold.
-  It relates, for each type that `D` reaches, those at all the arguments of the parameters that vary
-  that are equal beside the uniform arguments `a₁` and `a₂`, among which the two instances.
-  Under the condition `tie`, `a₁` and `a₂` are the arguments of the two instances up to the values
-  of their levels, so that these arguments are equal, and each of these arguments holds related
-  types at its positions, a second-order one at equal arguments of its telescope. -/
+  arguments of the two instances, those of the types of the block that these results hold. -/
   | codata {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -398,18 +391,7 @@ inductive NestPos (sig : Signature) (ι : Interpretation) (tie : Bool) :
       (hlift : use ≠ .map → (T.body hI.inst).Liftable sig decl.names D)
       (hpre : ¬ (T.body hI.inst).Plain decl.names → sig.HasPrelude)
       (P : Name → Term 0 [] → Term 0 [] → Prop)
-      (a₁ a₂ : InstanceArgs 0 [] decl.scope)
-      (hctx : ValidCtx₀ sig ι
-        ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue))
-      (ha : EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
-        ((a₁.uniform decl.varying).withVarying (as₁.varying decl.varying)).toSubst
-        ((a₂.uniform decl.varying).withVarying (as₂.varying decl.varying)).toSubst)
-      (hP : ∀ y, decl.Reaches hI.inst D y → ∀ bs₁ bs₂ : Args 0 [] decl.varyingParams,
-        EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
-          ((a₁.uniform decl.varying).withVarying bs₁).toSubst
-          ((a₂.uniform decl.varying).withVarying bs₂).toSubst →
-        P y (.inst y qs ls₁ ps ((as₁.uniform decl.varying).withVarying bs₁))
-          (.inst y qs ls₂ ps ((as₂.uniform decl.varying).withVarying bs₂)))
+      (hP : P D (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂))
       (hu : ¬ (T.body hI.inst).Plain decl.names → ∀ y B₁ B₂, P y B₁ B₂ →
         ∃ bs₁ bs₂ : Args 0 [] decl.varyingParams,
           Term.LevelEquiv B₁ (.inst y qs ls₁ ps ((as₁.uniform decl.varying).withVarying bs₁)) ∧
@@ -417,22 +399,10 @@ inductive NestPos (sig : Signature) (ι : Interpretation) (tie : Bool) :
       (hS : ∀ T' ∈ decl.codataTypes, ∀ (ls₁' ls₂' : List (Level 0)) (hI' : decl.AsMany qs ls₁' ps)
         (as₁' as₂' : InstanceArgs 0 [] decl.scope),
         P T'.name (.inst T'.name qs ls₁' ps as₁') (.inst T'.name qs ls₂' ps as₂') →
-        NestDesPos sig ι tie (Sum.elim E P) use.inner (Nest.marks decl.names .inr)
+        NestDesPos sig ι (Sum.elim E P) use.inner (Nest.marks decl.names .inr)
           (Nest.marks decl.names .inr) (innerNesting νs₁) (innerNesting νs₂)
-          ((T'.body hI.inst).substLevels hI'.levelSubst) as₁'.toSubst as₂'.toSubst)
-      (htie : tie = true → InstanceArgs.LevelEquiv a₁ as₁ ∧ InstanceArgs.LevelEquiv a₂ as₂)
-      (hvar : tie = true → ∀ x : Var decl.scope .var, NestPos sig ι tie E use.inner
-        (Nesting.ofArgs νs₁ x) (Nesting.ofArgs νs₂ x) (as₁.toSubst x) (as₂.toSubst x))
-      (hso : tie = true → ∀ {ps' : List Parameter} {ψ : ResultOwnership Grade ps'.length}
-        (X : Var decl.scope (.secondOrder ps' ψ)) {Θ : Telescope 0 decl.scope ps'}
-        {A : Term 0 (decl.scope.extend ps'.length)},
-        ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue).SecondOrderIn
-          X Θ A →
-        ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst as₁.toSubst)) τ₁ τ₂ →
-          NestPos sig ι tie E use.inner (Nesting.ofArgs νs₁ X) (Nesting.ofArgs νs₂ X)
-            ((as₁.toSubst X).subst τ₁) ((as₂.toSubst X).subst τ₂)) :
-      NestPos sig ι tie E use (.inst νs₁) (.inst νs₂) (.inst D qs ls₁ ps as₁)
-        (.inst D qs ls₂ ps as₂)
+          ((T'.body hI.inst).substLevels hI'.levelSubst) as₁'.toSubst as₂'.toSubst) :
+      NestPos sig ι E use (.inst νs₁) (.inst νs₂) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
   /-- Instances of a data type of the signature at levels of the same values, no constructor of
   whose block has a nested field, whose fields hold related types at their positions, those of the
   nestings of the arguments and those of the block, at the arguments of the parameters that vary
@@ -456,7 +426,7 @@ inductive NestPos (sig : Signature) (ι : Interpretation) (tie : Bool) :
         EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
           ((a₁.uniform decl.varying).withVarying bs₁).toSubst
           ((a₂.uniform decl.varying).withVarying bs₂).toSubst →
-        NestTelPos sig ι tie
+        NestTelPos sig ι
           (Sum.elim E (decl.EqualInstances sig ι hI.toAsMany
             (fun x => (hI.levelSubst x).closedValue) as₁ as₂ a₁ a₂))
           use.inner (Nest.marks decl.names .inr) (Nest.marks decl.names .inr)
@@ -464,8 +434,7 @@ inductive NestPos (sig : Signature) (ι : Interpretation) (tie : Bool) :
           ((c.fields hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
           ((as₁.uniform decl.varying).withVarying bs₁).toSubst
           ((as₂.uniform decl.varying).withVarying bs₂).toSubst) :
-      NestPos sig ι tie E use (.inst νs₁) (.inst νs₂) (.inst D qs ls₁ ps as₁)
-        (.inst D qs ls₂ ps as₂)
+      NestPos sig ι E use (.inst νs₁) (.inst νs₂) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
 
 /-- `pos(E)[m₁, m₂; Λ₁, Λ₂]` for the destructors `d̄` at the closed substitutions `θ₁` and `θ₂` of
 their scope, whose variables have the nestings `Λ₁` and `Λ₂` and whose types of the block are marked
@@ -473,14 +442,14 @@ by `m₁` and `m₂`: the result of each destructor holds related types at its p
 arguments, and the destructors after it do at the abstractions for it that are equal, or at any
 abstractions after a result with a position.
 The results with a position are read at the use of the destructors. -/
-inductive NestDesPos (sig : Signature) (ι : Interpretation) (tie : Bool) :
+inductive NestDesPos (sig : Signature) (ι : Interpretation) :
     {α : Type} → (α → Term 0 [] → Term 0 [] → Prop) → NestUse → (Name → Option α) →
       (Name → Option α) → {Γ : Scope} → Nesting α Γ → Nesting α Γ → {ns : List Name} →
       Destructors 0 Γ ns → Subst 0 [] Γ → Subst 0 [] Γ → Prop where
   /-- No destructor. -/
   | nil {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {θ₁ θ₂ : Subst 0 [] Γ} :
-      NestDesPos sig ι tie E use m₁ m₂ @ν₁ @ν₂ .nil @θ₁ @θ₂
+      NestDesPos sig ι E use m₁ m₂ @ν₁ @ν₂ .nil @θ₁ @θ₂
   /-- A destructor whose result has no position. -/
   | cons {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {d : Name} {ns : List Name}
@@ -492,10 +461,10 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) (tie : Bool) :
       (hν₂ : B.nest m₂ (Nesting.liftN ps.length @ν₂) = .plain)
       (hG : ∀ f₁ f₂, (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
           ValidEqTerm₀ sig ι (f₁.subst τ₁) (f₂.subst τ₂) (B.subst (Subst.append θ₁ τ₁))) →
-        NestDesPos sig ι tie E use m₁ m₂ (Nesting.lift (e := .secondOrder ps ψ) @ν₁)
+        NestDesPos sig ι E use m₁ m₂ (Nesting.lift (e := .secondOrder ps ψ) @ν₁)
           (Nesting.lift (e := .secondOrder ps ψ) @ν₂) ds
           (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)) :
-      NestDesPos sig ι tie E use m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ B κ ψ ds) @θ₁ @θ₂
+      NestDesPos sig ι E use m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ B κ ψ ds) @θ₁ @θ₂
   /-- A destructor whose result has a position. -/
   | nested {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {d : Name} {ns : List Name}
@@ -504,27 +473,27 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) (tie : Bool) :
       {κ : Universe 0} {ς : Grade}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ₁ θ₂ : Subst 0 [] Γ}
       (hB : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
-        NestPos sig ι tie E use (B.nest m₁ (Nesting.liftN ps.length @ν₁))
+        NestPos sig ι E use (B.nest m₁ (Nesting.liftN ps.length @ν₁))
           (B.nest m₂ (Nesting.liftN ps.length @ν₂))
           (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂)))
-      (hG : ∀ f₁ f₂, NestDesPos sig ι tie E use m₁ m₂ (Nesting.lift (e := .secondOrder ps ψ) @ν₁)
+      (hG : ∀ f₁ f₂, NestDesPos sig ι E use m₁ m₂ (Nesting.lift (e := .secondOrder ps ψ) @ν₁)
         (Nesting.lift (e := .secondOrder ps ψ) @ν₂) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)) :
-      NestDesPos sig ι tie E use m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ B κ ψ ds) @θ₁ @θ₂
+      NestDesPos sig ι E use m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ B κ ψ ds) @θ₁ @θ₂
 
 /-- `pos(E)[m₁, m₂; Λ₁, Λ₂]` for the fields `Θ` of a constructor at the closed substitutions `θ₁`
 and `θ₂` of their scope, whose variables have the nestings `Λ₁` and `Λ₂` and whose types of the
 block are marked by `m₁` and `m₂`: the type of each field holds related types at its positions,
 and the fields after it do at equal terms of it, or at any terms after a field with a position.
 The types with a position are read at the use of the fields. -/
-inductive NestTelPos (sig : Signature) (ι : Interpretation) (tie : Bool) :
+inductive NestTelPos (sig : Signature) (ι : Interpretation) :
     {α : Type} → (α → Term 0 [] → Term 0 [] → Prop) → NestUse → (Name → Option α) →
       (Name → Option α) → {Γ : Scope} → Nesting α Γ → Nesting α Γ → {ps : List Parameter} →
       Telescope 0 Γ ps → Subst 0 [] Γ → Subst 0 [] Γ → Prop where
   /-- No field. -/
   | nil {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {θ₁ θ₂ : Subst 0 [] Γ} :
-      NestTelPos sig ι tie E use m₁ m₂ @ν₁ @ν₂ .nil @θ₁ @θ₂
+      NestTelPos sig ι E use m₁ m₂ @ν₁ @ν₂ .nil @θ₁ @θ₂
   /-- A field whose type has no position. -/
   | cons {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ}
@@ -532,21 +501,21 @@ inductive NestTelPos (sig : Signature) (ι : Interpretation) (tie : Bool) :
       {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {θ₁ θ₂ : Subst 0 [] Γ}
       (hν₁ : A.nest m₁ @ν₁ = .plain) (hν₂ : A.nest m₂ @ν₂ = .plain)
       (hΘ : ∀ a₁ a₂, ValidEqTerm₀ sig ι a₁ a₂ (A.subst θ₁) →
-        NestTelPos sig ι tie E use m₁ m₂ (Nesting.lift (e := .var) @ν₁)
+        NestTelPos sig ι E use m₁ m₂ (Nesting.lift (e := .var) @ν₁)
           (Nesting.lift (e := .var) @ν₂) Θ (Subst.snoc (e := .var) θ₁ a₁)
           (Subst.snoc (e := .var) θ₂ a₂)) :
-      NestTelPos sig ι tie E use m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) @θ₁ @θ₂
+      NestTelPos sig ι E use m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) @θ₁ @θ₂
   /-- A field whose type has a position. -/
   | nested {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ}
       {ps : List Parameter} {q : Grade} {p : Parameter}
       {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {θ₁ θ₂ : Subst 0 [] Γ}
-      (hA : NestPos sig ι tie E use (A.nest m₁ @ν₁) (A.nest m₂ @ν₂) (A.subst θ₁) (A.subst θ₂))
+      (hA : NestPos sig ι E use (A.nest m₁ @ν₁) (A.nest m₂ @ν₂) (A.subst θ₁) (A.subst θ₂))
       (hΘ : ∀ a₁ a₂,
-        NestTelPos sig ι tie E use m₁ m₂ (Nesting.lift (e := .var) @ν₁)
+        NestTelPos sig ι E use m₁ m₂ (Nesting.lift (e := .var) @ν₁)
           (Nesting.lift (e := .var) @ν₂) Θ (Subst.snoc (e := .var) θ₁ a₁)
           (Subst.snoc (e := .var) θ₂ a₂)) :
-      NestTelPos sig ι tie E use m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) @θ₁ @θ₂
+      NestTelPos sig ι E use m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) @θ₁ @θ₂
 
 end
 
@@ -617,13 +586,11 @@ def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe
             (Nest.map Q₁ (.inst νs)) (B.subst (Subst.append θ₁ τ₁)) R ∧
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             (Nest.map Q₂ (.inst νs)) (B.subst (Subst.append θ₂ τ₂)) R) ∧
-        NestPos sig ι false P .map (.inst νs) (.inst νs) (B.subst (Subst.append θ₁ τ₁))
+        NestPos sig ι P .map (.inst νs) (.inst νs) (B.subst (Subst.append θ₁ τ₁))
           (B.subst (Subst.append θ₂ τ₂)) ∧
         ((∀ D ∈ names, ∀ B₁ B₂, P D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
           ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))
-            (.sort κ₁) ∧
-          NestPos sig ι true P .map (.inst νs) (.inst νs) (B.subst (Subst.append θ₁ τ₁))
-            (B.subst (Subst.append θ₂ τ₂)))) ∧
+            (.sort κ₁))) ∧
       ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ names E P (fun i => rs (i + 1))
         (fun i => nested (i + 1)) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
@@ -637,9 +604,8 @@ each side, provided that they are the same at two instances that the relation `E
 instances of the block relates and at two instances equal up to the values of their levels, and
 holds at its positions, at each side, instances that `P` relates to those of the other side, read
 at the use `field`, since the head of its type may be an instance of a recursive codata type, and is
-equal at both sides, with the arguments of the instances along its nesting, when the instances of
-the types of the block that `P` relates are equal, since it reads the types of the block at its
-positions only.
+equal at both sides when the instances of the types of the block that `P` relates are equal, since
+it reads the types of the block at its positions only.
 The relations need not be the same at both sides, so that one of them may be empty off the support
 of `E`.
 The fields after a recursive or a nested field do not depend on it.
@@ -683,11 +649,10 @@ def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) (
           (Nest.map Q₁ (.inst νs)) A₁ R ∧
         RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
           (Nest.map Q₂ (.inst νs)) A₂ R) ∧
-      NestPos sig ι false P .field (.inst νs) (.inst νs) A₁ A₂ ∧
+      NestPos sig ι P .field (.inst νs) (.inst νs) A₁ A₂ ∧
       (p.usage ∉ Mode.oneOne.erased → A₁.ComputesToType sig ι ∧ A₂.ComputesToType sig ι) ∧
       ((∀ D ∈ names, ∀ B₁ B₂, P D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
-        (∃ κ₁, κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) ∧
-        NestPos sig ι true P .field (.inst νs) (.inst νs) A₁ A₂) ∧
+        ∃ κ₁, κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) ∧
       ∀ v₁ v₂, ValidEqFields₀ sig ι κ names E P (fun i => rs (i + 1))
         (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))
 

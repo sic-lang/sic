@@ -956,14 +956,14 @@ codata type, are instances of this type at levels of the same values, whose dest
 condition of the liftings, and are plain at the use `below`, related by a family of the instances of
 its block whose destructors hold related types at their positions, among which those of the block,
 which the family relates. -/
-theorem NestPos.codata_inv (hd : sig.Distinct) {tie : Bool} {α : Type}
+theorem NestPos.codata_inv (hd : sig.Distinct) {α : Type}
     {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
     {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
     (hI : decl.AsMany qs ls ps)
     {as : InstanceArgs 0 [] decl.scope} {νs νs' : List (Nest α)} {A₂ : Term 0 []}
-    (hP : NestPos sig ι tie E use (.inst νs) (.inst νs') (.inst D qs ls ps as) A₂)
+    (hP : NestPos sig ι E use (.inst νs) (.inst νs') (.inst D qs ls ps as) A₂)
     (huse : use ≠ .map) :
     ∃ (ls₂ : List (Level 0)) (as₂ : InstanceArgs 0 [] decl.scope) (_ : decl.AsMany qs ls₂ ps),
       A₂ = .inst D qs ls₂ ps as₂ ∧ Level.ListEquiv ls ls₂ ∧
@@ -978,19 +978,17 @@ theorem NestPos.codata_inv (hd : sig.Distinct) {tie : Bool} {α : Type}
         ∀ T' ∈ decl.codataTypes, ∀ (ls₁' ls₂' : List (Level 0)) (hI' : decl.AsMany qs ls₁' ps)
           (as₁' as₂' : InstanceArgs 0 [] decl.scope),
           P T'.name (.inst T'.name qs ls₁' ps as₁') (.inst T'.name qs ls₂' ps as₂') →
-          NestDesPos sig ι tie (Sum.elim E P) use.inner (Nest.marks decl.names .inr)
+          NestDesPos sig ι (Sum.elim E P) use.inner (Nest.marks decl.names .inr)
             (Nest.marks decl.names .inr) (innerNesting νs) (innerNesting νs')
             ((T'.body hI.inst).substLevels hI'.levelSubst) as₁'.toSubst as₂'.toSubst := by
   generalize hA : Term.inst D qs ls ps as = A at hP
   cases hP with
-  | codata h₂ hI₂ _ hls hrec hlift hpre P _ _ _ ha hP hu hS =>
+  | codata h₂ hI₂ _ hls hrec hlift hpre P hP hu hS =>
     injection hA with _ _ hD hqs hls' hps has
     subst hD hqs hls' hps
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h₂
     cases eq_of_heq hT
     cases eq_of_heq has
-    have hP := hP _ .refl _ _ ha
-    rw [InstanceArgs.withVarying_split, InstanceArgs.withVarying_split] at hP
     exact ⟨_, _, hI₂.levelEquiv hls, rfl, hls, hrec, hlift huse, hpre, P, hP, hu, hS⟩
   | data h₂ => exact (hd.inst_data_codata h₂ h hA.symm).elim
 
