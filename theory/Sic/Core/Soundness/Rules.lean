@@ -121,7 +121,7 @@ ADE: [`⊩ᵛU≡U∷U`][ADE], in `Definition/LogicalRelation/Substitution/Intro
 theorem ValidEqTermΓ.sort {Γ : Scope} {ctx : Context 0 Γ} (hctx : ValidCtx₀ sig ι ctx)
     {q : Quality} {l₁ l₂ : Level 0} (hl : l₁ ≈ l₂) :
     ValidEqTermΓ sig ι ctx (.sort ⟨q, l₁⟩) (.sort ⟨q, l₂⟩) (.sort ⟨.type, .succ l₁⟩) :=
-  ⟨⟨hctx, fun _ _ _ => (ValidEqTerm₀.sort hctx.distinct (q := q) (Level.equivalence.refl l₁)).1⟩,
+  ⟨⟨hctx, fun _ _ _ => ValidType₀.sort ι hctx.distinct _⟩,
     fun _ _ _ => ValidEqTerm₀.sort hctx.distinct hl⟩
 
 /-- `(U_type≡)` keeps the meaning, and `(U_type)` with it.
@@ -305,6 +305,15 @@ theorem ValidTerm₀.computesToProp_substLevels {k : Nat} {A : Term k []} {κ : 
   ((h fun i => (ls i).closedValue).levelEquiv (Term.substLevels_levelEquiv_atLevels _ _).symm
     (Term.substLevels_levelEquiv_atLevels _ _).symm (Term.LevelEquiv.refl _)).computesToProp hκ
 
+/-- The type of a constant is a closed type at each closed instance. -/
+theorem Signature.HasConstant.validType {sigT : Signature} (hent : sig.ValidEntries ι sigT)
+    {f : Name} {j k' g : Nat} {m : Mode} {p : Grade} {A : Instance j g → Term k' []}
+    {κ : Instance j g → Universe k'} (h : sigT.HasConstant f j k' g m p A κ) (inst : Instance j g)
+    (ls : Fin k' → Level 0) : ValidType₀ sig ι ((A inst).substLevels ls) := by
+  obtain ⟨-, -, -, hs⟩ := hent.hasConstant h
+  exact (hs inst fun i => (ls i).closedValue).sortType.levelEquiv
+    (Term.substLevels_levelEquiv_atLevels _ _).symm (Term.substLevels_levelEquiv_atLevels _ _).symm
+
 /-- The closed case of `(f)`. -/
 theorem ValidTerm₀.const {sigT : Signature} (hd : sig.Distinct) (hent : sig.ValidEntries ι sigT)
     {f : Name} {j k' g : Nat} {m : Mode} {p : Grade}
@@ -337,7 +346,7 @@ theorem ValidTermΓ.const {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
   have hc := ValidTerm₀.const hctx.distinct hent h hqp hl
   refine ⟨⟨hctx, fun _ _ _ => ?_⟩, fun _ _ _ => ?_⟩
   · simp only [Signature.instanceType, Term.subst_weakenClosed]
-    exact hc.1
+    exact h.validType hent _ _
   · simp only [Signature.instanceType, Term.subst_weakenClosed]
     exact hc
 
@@ -357,7 +366,7 @@ theorem ValidEqTermΓ.delta {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
   have hc := ValidTerm₀.const hctx.distinct hent (.constantDefinition h) hqp hl
   refine ⟨⟨hctx, fun _ _ _ => ?_⟩, fun _ _ _ => ?_⟩
   · simp only [Signature.instanceType, Term.subst_weakenClosed]
-    exact hc.1
+    exact Signature.HasConstant.validType hent (.constantDefinition h) _ _
   simp only [Signature.instanceType, Term.subst_weakenClosed]
   cases hq : (d.sort hqp.inst).quality
   case prop =>
@@ -874,7 +883,7 @@ theorem ValidEqTermΓ.inst {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
       | ⟨hm, .inr ⟨_, hT, hn⟩⟩ =>
         have ⟨h', hv⟩ := hent.hasCodataType ⟨hm, hT, hn⟩
         ValidEqTerm₀.instCodata hd h' hv hI₁ hadm (has.2 σ₁ σ₂ hσ)
-  refine ⟨⟨has.1, fun σ₁ σ₂ hσ => (hc σ₁ σ₂ hσ).1⟩, fun σ₁ σ₂ hσ => ?_⟩
+  refine ⟨⟨has.1, fun _ _ _ => ValidType₀.sort ι hd _⟩, fun σ₁ σ₂ hσ => ?_⟩
   exact (hc σ₁ σ₂ hσ).levelEquiv (Term.LevelEquiv.refl _)
     (.inst D qs ps (Level.ListEquiv.of_getFin hI₁.levels hI₂.levels hls)
       (InstanceArgs.LevelEquiv.refl _))
@@ -964,7 +973,7 @@ theorem ValidEqTerm₀.equality {s : Quality} {l₁ l₂ : Level 0} {A₁ A₂ t
   obtain ⟨b₁, b₂, hb₁, hb₂⟩ := equalities_props
   have hU := HasEq.univ (sig := sig) (ι := ι) (l₁.closedValue + 1)
     (levelRel_univ_iff.2 (.prop (l := l₁) rfl rfl))
-  refine ⟨(ValidEqTerm₀.sort hd (q := .prop) (Level.equivalence.refl l₁)).univType,
+  refine ⟨(ValidType₀.sort ι hd _).isType,
     fun _ => ⟨_, _, _, _, (Whnf.sort _).computes, (Whnf.equality ..).computes,
       (Whnf.equality ..).computes, hU, b₁, b₂, hb₁, hb₂, ?_⟩,
     fun hP => absurd hP not_computesToProp_sort⟩
@@ -979,8 +988,7 @@ theorem ValidEqTermΓ.equality {Γ : Scope} {ctx : Context 0 Γ} {s : Quality} {
     (ht : ValidEqTermΓ sig ι ctx t₁ t₂ A₁) (hu : ValidEqTermΓ sig ι ctx u₁ u₂ A₁) (hl : l₁ ≈ l₂) :
     ValidEqTermΓ sig ι ctx (.equality s l₁ A₁ t₁ u₁) (.equality s l₂ A₂ t₂ u₂)
       (.sort ⟨.prop, l₁⟩) :=
-  ⟨⟨hA.1.1, fun _ _ _ =>
-      (ValidEqTerm₀.sort hA.1.1.distinct (q := .prop) (Level.equivalence.refl l₁)).univType⟩,
+  ⟨⟨hA.1.1, fun _ _ _ => ValidType₀.sort ι hA.1.1.distinct _⟩,
     fun σ₁ σ₂ hσ => ValidEqTerm₀.equality (hA.2 σ₁ σ₂ hσ) (ht.2 σ₁ σ₂ hσ) (hu.2 σ₁ σ₂ hσ) hl⟩
 
 theorem ValidTermΓ.of_equality_eq {Γ : Scope} {ctx : Context 0 Γ} {s : Quality} {l : Level 0}
@@ -993,7 +1001,7 @@ theorem ValidTermΓ.of_equality_eq {Γ : Scope} {ctx : Context 0 Γ} {s : Qualit
   refine ⟨hE.propType, fun σ₁ _ hσ => ?_⟩
   have hσ₁ := hσ.left hE.1.1
   have hE₁ := hE.2 σ₁ σ₁ hσ₁
-  refine ⟨hE₁.propType, ?_⟩
+  refine ⟨hE₁.propType.isType, ?_⟩
   obtain ⟨-, hcl⟩ := hE₁
   obtain ⟨v, w, R, hv, -, hR, hvw⟩ := hcl.sort_inv
   obtain ⟨n, b, hb⟩ := hR.prop_isProp hvw
@@ -1039,7 +1047,7 @@ theorem ValidTermΓ.propExt {Γ : Scope} {ctx : Context 0 Γ} {l : Level 0} {A B
       Computesι sig ι (Y.subst σ₁) wY → (levelRel sig ι l.closedValue).prop wY bY → bX → bY :=
     fun {X Y s wX wY bX bY} hX hs hwX hbX hwY hbY hx => by
       have hp : ValidEqTerm₀ sig ι (X.subst σ₁) (X.subst σ₁) (X.subst σ₁) :=
-        ⟨(hX.2 σ₁ σ₁ hσ₁).propType, fun hn => absurd ⟨_, hwX, _, _, hbX⟩ hn,
+        ⟨(hX.2 σ₁ σ₁ hσ₁).propType.isType, fun hn => absurd ⟨_, hwX, _, _, hbX⟩ hn,
           fun _ => ⟨wX, fun _ _ => bX, hwX, .prop _ bX hbX fun _ _ => .rfl, hx⟩⟩
       have hs' := (congrArg (ValidEqTerm₀ sig ι _ _) (Term.subst_weaken _ Y)).mp
         (hs.2 _ _ ((EqSubst.var_iff ctx X
@@ -1061,13 +1069,17 @@ theorem ValidEqTermΓ.empty {t u A : Term 0 []} (h : ValidEqTermΓ sig ι .empty
   have h' := h.2 (fun x => nomatch x) (fun x => nomatch x) ((EqSubst.empty_iff _ _).2 trivial)
   rwa [Term.subst_empty, Term.subst_empty, Term.subst_empty] at h'
 
+theorem ValidTypeΓ.empty {A : Term 0 []} (h : ValidTypeΓ sig ι .empty A) : ValidType₀ sig ι A := by
+  have h' := h.2 (fun x => nomatch x) (fun x => nomatch x) ((EqSubst.empty_iff _ _).2 trivial)
+  rwa [Term.subst_empty] at h'
+
 /-- `(def)` keeps the meaning.
 
 ADE: [`defn-valid`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
 theorem ValidConstantDefinition.intro {d : ConstantDefinition}
     (ht : ∀ inst, ValidTerm sig ι .empty (d.body inst) (d.type inst)) :
     ValidConstantDefinition sig ι d :=
-  ValidConstantDefinition.iff.2 fun inst ρ => (ht inst ρ).empty
+  ValidConstantDefinition.iff.2 fun inst ρ => ⟨ValidTypeΓ.empty (ht inst ρ).1, (ht inst ρ).empty⟩
 
 end
 

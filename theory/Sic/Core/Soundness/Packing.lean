@@ -37,7 +37,7 @@ theorem ValidEqTerm₀.of_equality_eq {s : Quality} {l : Level 0} {A t₁ t₂ p
     (hE : ValidEqTerm₀ sig ι (.equality s l A t₁ t₂) (.equality s l A t₁ t₂) (.sort ⟨.prop, l⟩))
     (htrue : EqTermClause sig ι t₁ t₂ A) : ValidEqTerm₀ sig ι p p' (.equality s l A t₁ t₂) := by
   have hd := hE.1.1
-  refine ⟨hE.propType, ?_⟩
+  refine ⟨hE.propType.isType, ?_⟩
   obtain ⟨-, hcl⟩ := hE
   obtain ⟨v, w, R, hv, -, hR, hvw⟩ := hcl.sort_inv
   obtain ⟨n, b, hb⟩ := hR.prop_isProp hvw

@@ -580,20 +580,14 @@ theorem Term.Lifts.inst_lifted (hd : sig.Distinct) {decl : TypeDeclaration} {D :
   refine ⟨hΔ, ?_⟩
   rw [Args.rename_id_of (fun x => by cases x)]
 
-theorem FieldRel.validType {n : Nat} {s : Quality} {A v : Term 0 []} {F : TermRel}
+theorem FieldRel.isType {n : Nat} {s : Quality} {A v : Term 0 []} {F : TermRel}
     (hd : sig.Distinct) (hF : FieldRel sig ι n (fun m _ => levelRel sig ι m) s v F)
-    (hA : Computesι sig ι A v) : ValidType₀ sig ι A := by
+    (hA : Computesι sig ι A v) : IsType₀ sig ι A := by
   cases hF with
-  | univ _ hu =>
-    exact ⟨hd, v, v, _, hA, hA, .univ n (levelRel_univ_iff.2 hu), .univ n (levelRel_univ_iff.2 hu),
-      fun _ _ => .rfl⟩
-  | univBelow _ m _ hu => exact ⟨hd, v, v, _, hA, hA, .univ m hu, .univ m hu, fun _ _ => .rfl⟩
-  | prop hu =>
-    exact ⟨hd, v, v, fun _ _ => _, hA, hA, .prop n _ (levelRel_prop_iff.2 hu) fun _ _ => .rfl,
-      .prop n _ (levelRel_prop_iff.2 hu) fun _ _ => .rfl, fun _ _ => .rfl⟩
-  | propBelow m _ hu =>
-    exact ⟨hd, v, v, fun _ _ => _, hA, hA, .prop m _ hu fun _ _ => .rfl,
-      .prop m _ hu fun _ _ => .rfl, fun _ _ => .rfl⟩
+  | univ _ hu => exact ⟨hd, v, _, hA, .univ n (levelRel_univ_iff.2 hu)⟩
+  | univBelow _ m _ hu => exact ⟨hd, v, _, hA, .univ m hu⟩
+  | prop hu => exact ⟨hd, v, fun _ _ => _, hA, .prop n _ (levelRel_prop_iff.2 hu) fun _ _ => .rfl⟩
+  | propBelow m _ hu => exact ⟨hd, v, fun _ _ => _, hA, .prop m _ hu fun _ _ => .rfl⟩
 
 /-! ## Soundness of the Recursive Results
 
@@ -610,7 +604,7 @@ def ResultSoundAt (sig : Signature) (ι : Interpretation) (v : Lifting.Variables
     (A₁ A₂ t₁ t₂ : Term 0 []) : Prop :=
   ∀ (e₁ e₂ A' : Term 0 []) (m : Lifting.Result 0),
     Term.NestedResult sig v ρ₁ φ₁ ν A₁ t₁ e₁ → Term.NestedResult sig v ρ₂ φ₂ ν A₂ t₂ e₂ →
-    Term.Lifts sig v ρ₁ ν t₁ A₁ A' m → ValidType₀ sig ι A' → ValidEqTerm₀ sig ι e₁ e₂ A'
+    Term.Lifts sig v ρ₁ ν t₁ A₁ A' m → IsType₀ sig ι A' → ValidEqTerm₀ sig ι e₁ e₂ A'
 
 /-- The relation `x` given at a position that holds the type `D` of the block relates, at two
 instances of `D` that `E` relates, terms whose recursive results are equal terms of the motive of
@@ -679,7 +673,7 @@ theorem BlockResults.weakenN_subst_closed {ps : List Parameter} (ts : Args 0 [] 
 theorem HasEq.validEqTerm_whnf (hd : sig.Distinct) {A v t u : Term 0 []} {R : TermRel}
     (hA : Computesι sig ι A v) (hR : HasEq sig ι v R) (ht : Whnf (sig.interpret ι) t)
     (hu : Whnf (sig.interpret ι) u) (h : R t u) : ValidEqTerm₀ sig ι t u A :=
-  ⟨⟨hd, v, v, R, hA, hA, hR, hR, fun _ _ => .rfl⟩,
+  ⟨⟨hd, v, R, hA, hR⟩,
     fun _ => ⟨v, t, u, R, hA, ht.computes, hu.computes, hR, h⟩,
     fun ⟨v', hv', _⟩ => by
       cases Computesι.det hd hA hv'

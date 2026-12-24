@@ -19,30 +19,42 @@ open Sic.Grading
 
 /-! ## Closed Judgments
 
+A closed type equal to itself computes to a type of a sort, which the closed judgments of the terms
+ask of their type.
 The meaning of the constants reads, as the RFC states it, the closed judgments of their bodies and
 of their interpretations, rather than their clauses. -/
 
-/-- `(⊨def)`, as the RFC states it.
+/-- The first of two equal closed types computes to a type of a sort. -/
+theorem EqTypeClause.computesToTypeOfSort {sig : Signature} {ι : Interpretation} {A B : Term 0 []} :
+    EqTypeClause sig ι A B → ComputesToTypeOfSort sig ι A
+  | ⟨v, _, R, hv, _, hR, _⟩ => ⟨v, R, hv, hR⟩
+
+/-- `(⊨def)`, with the judgment `Σ ⊨ A` of the type, which the RFC reads from that of the body.
 RFC: `{\vDash}\mathsf{def}` -/
 theorem ValidConstantDefinition.iff {sig : Signature} {ι : Interpretation}
     {d : ConstantDefinition} :
     ValidConstantDefinition sig ι d ↔
       ∀ inst (ρ : Fin d.levels → Nat),
-        ValidTerm₀ sig ι ((d.body inst).atLevels ρ) ((d.type inst).atLevels ρ) :=
-  ⟨fun ⟨hd, hc⟩ inst ρ => ⟨⟨hd, (hc inst ρ).1⟩, (hc inst ρ).2⟩,
+        ValidType₀ sig ι ((d.type inst).atLevels ρ) ∧
+          ValidTerm₀ sig ι ((d.body inst).atLevels ρ) ((d.type inst).atLevels ρ) :=
+  ⟨fun ⟨hd, hc⟩ inst ρ => ⟨⟨hd, (hc inst ρ).1⟩, ⟨hd, (hc inst ρ).1.computesToTypeOfSort⟩,
+      (hc inst ρ).2⟩,
     fun h => ⟨(h ⟨fun _ => .type, fun _ => .zero⟩ fun _ => 0).1.1,
-      fun inst ρ => ⟨(h inst ρ).1.2, (h inst ρ).2⟩⟩⟩
+      fun inst ρ => ⟨(h inst ρ).1.2, (h inst ρ).2.2⟩⟩⟩
 
-/-- `(⊨decl)`, as the RFC states it.
+/-- `(⊨decl)`, with the judgment `Σ ⊨ A` of the type, which the RFC reads from that of the
+interpretation.
 RFC: `{\vDash}\mathsf{decl}` -/
 theorem ValidConstantDeclaration.iff {sig : Signature} {ι : Interpretation}
     {c : ConstantDeclaration} :
     ValidConstantDeclaration sig ι c ↔
       ∀ inst (ρ : Fin c.levels → Nat),
-        ValidTerm₀ sig ι ((ι c inst).atLevels ρ) ((c.type inst).atLevels ρ) :=
-  ⟨fun ⟨hd, hc⟩ inst ρ => ⟨⟨hd, (hc inst ρ).1⟩, (hc inst ρ).2⟩,
+        ValidType₀ sig ι ((c.type inst).atLevels ρ) ∧
+          ValidTerm₀ sig ι ((ι c inst).atLevels ρ) ((c.type inst).atLevels ρ) :=
+  ⟨fun ⟨hd, hc⟩ inst ρ => ⟨⟨hd, (hc inst ρ).1⟩, ⟨hd, (hc inst ρ).1.computesToTypeOfSort⟩,
+      (hc inst ρ).2⟩,
     fun h => ⟨(h ⟨fun _ => .type, fun _ => .zero⟩ fun _ => 0).1.1,
-      fun inst ρ => ⟨(h inst ρ).1.2, (h inst ρ).2⟩⟩⟩
+      fun inst ρ => ⟨(h inst ρ).1.2, (h inst ρ).2.2⟩⟩⟩
 
 /-! ## Hypothetical Judgments
 

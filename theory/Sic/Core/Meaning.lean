@@ -94,6 +94,11 @@ def ComputesToProp (sig : Signature) (ι : Interpretation) (A : Term 0 []) : Pro
 The closed judgments and their clauses are stated without the meaning `⊨ Σ` of their signature,
 which they require, so that the meaning of the signatures is defined from them. -/
 
+/-- The closed type `A` computes to a type of a sort, one that the graph of a level relates to the
+equality of its terms. -/
+def ComputesToTypeOfSort (sig : Signature) (ι : Interpretation) (A : Term 0 []) : Prop :=
+  ∃ v R, Computesι sig ι A v ∧ HasEq sig ι v R
+
 /-- The clause of the equality of two closed types: `A` and `B` compute to types with the same
 equality of their terms and the same relations of run time. -/
 def EqTypeClause (sig : Signature) (ι : Interpretation) (A B : Term 0 []) : Prop :=
@@ -125,12 +130,16 @@ def ConstantDeclaration.Clause (sig : Signature) (ι : Interpretation) (c : Cons
       EqTermClause sig ι ((ι c inst).atLevels ρ) ((ι c inst).atLevels ρ)
         ((c.type inst).atLevels ρ)
 
-/-- `(⊨def)`: `Σ ⊨ f.{s̄; l̄; p̄} : A : κ ▶ m ◀ p ≔ t`. -/
+/-- `(⊨def)`: `Σ ⊨ f.{s̄; l̄; p̄} : A : κ ▶ m ◀ p ≔ t`.
+The clause asks that the type of the constant be a closed type, which the RFC reads from the
+judgment of its body. -/
 def ValidConstantDefinition (sig : Signature) (ι : Interpretation)
     (d : ConstantDefinition) : Prop :=
   sig.Distinct ∧ d.Clause sig ι
 
-/-- `(⊨decl)`: `Σ ⊨ f.{s̄; l̄; p̄} : A : κ ▶ m ◀ p`. -/
+/-- `(⊨decl)`: `Σ ⊨ f.{s̄; l̄; p̄} : A : κ ▶ m ◀ p`.
+The clause asks that the type of the constant be a closed type, which the RFC reads from the
+judgment of its interpretation. -/
 def ValidConstantDeclaration (sig : Signature) (ι : Interpretation) (c : ConstantDeclaration) :
     Prop :=
   sig.Distinct ∧ c.Clause sig ι
@@ -144,11 +153,18 @@ RFC: `\vDash_{\mathsf{type}}` -/
 def ValidType₀ (sig : Signature) (ι : Interpretation) (A : Term 0 []) : Prop :=
   ValidEqType₀ sig ι A A
 
+/-- The first premise of `(⊨_≡)` and `(⊨_≡Ω)`: the names of the signature `Σ` are distinct, and the
+closed type `A` computes to a type of a sort. -/
+def IsType₀ (sig : Signature) (ι : Interpretation) (A : Term 0 []) : Prop :=
+  sig.Distinct ∧ ComputesToTypeOfSort sig ι A
+
 /-- `(⊨_≡)` and `(⊨_≡Ω)`: `Σ ⊨ t ≡ u : A`.
+The Lean asks that the names of the signature be distinct and that `A` compute to a type of a sort,
+where the RFC asks `Σ ⊨ A`, the equality of `A` with itself.
 RFC: `\vDash_\equiv`
 RFC: `\vDash_{\equiv\Omega}` -/
 def ValidEqTerm₀ (sig : Signature) (ι : Interpretation) (t u A : Term 0 []) : Prop :=
-  ValidType₀ sig ι A ∧ EqTermClause sig ι t u A
+  IsType₀ sig ι A ∧ EqTermClause sig ι t u A
 
 /-- `(⊨)`: `Σ ⊨ t : A`.
 RFC: `\vDash` -/

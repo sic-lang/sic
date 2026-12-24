@@ -1859,6 +1859,13 @@ theorem ComputesToProp.levelEquiv {sig : Signature} {ι : Interpretation} {A A' 
   let ⟨_, hc', h₀⟩ := hc.levelEquiv hd.interpret h
   ⟨_, hc', hp.levelEquiv hd h₀⟩
 
+theorem ComputesToTypeOfSort.levelEquiv {sig : Signature} {ι : Interpretation} {A A' : Term 0 []}
+    (hd : sig.Distinct) (hA : ComputesToTypeOfSort sig ι A) (h : Term.LevelEquiv A A') :
+    ComputesToTypeOfSort sig ι A' :=
+  let ⟨_, R, hc, hR⟩ := hA
+  let ⟨_, hc', h₀⟩ := hc.levelEquiv hd.interpret h
+  ⟨_, R, hc', hR.levelEquiv hd h₀⟩
+
 theorem EqTypeClause.levelEquiv {sig : Signature} {ι : Interpretation} {A B A' B' : Term 0 []}
     (hd : sig.Distinct) (hAB : EqTypeClause sig ι A B) (hA : Term.LevelEquiv A A')
     (hB : Term.LevelEquiv B B') : EqTypeClause sig ι A' B' :=
@@ -1891,7 +1898,7 @@ theorem ValidEqType₀.levelEquiv {sig : Signature} {ι : Interpretation} {A B A
 theorem ValidEqTerm₀.levelEquiv {sig : Signature} {ι : Interpretation} {t u A t' u' A' : Term 0 []}
     (htu : ValidEqTerm₀ sig ι t u A) (ht : Term.LevelEquiv t t') (hu : Term.LevelEquiv u u')
     (hA : Term.LevelEquiv A A') : ValidEqTerm₀ sig ι t' u' A' :=
-  ⟨htu.1.levelEquiv hA hA, htu.2.levelEquiv htu.1.1 ht hu hA⟩
+  ⟨⟨htu.1.1, htu.1.2.levelEquiv htu.1.1 hA⟩, htu.2.levelEquiv htu.1.1 ht hu hA⟩
 
 /-! ## Contexts and Telescopes
 

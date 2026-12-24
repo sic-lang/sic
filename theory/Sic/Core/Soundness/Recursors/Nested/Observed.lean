@@ -26,11 +26,11 @@ open Sic.Grading
 
 variable {sig : Signature} {ι : Interpretation}
 
-theorem NestRel.validType_plain (hd : sig.Distinct) {n : Nat} {s : Quality} {A : Term 0 []}
+theorem NestRel.plain_isType (hd : sig.Distinct) {n : Nat} {s : Quality} {A : Term 0 []}
     {F : TermRel} (h : NestRel sig ι n (fun m _ => levelRel sig ι m) s .plain A F) :
-    ValidType₀ sig ι A := by
+    IsType₀ sig ι A := by
   cases h with
-  | plain hA hF => exact hF.validType hd hA
+  | plain hA hF => exact hF.isType hd hA
 
 /-- The observations `o₁` and `o₂` are equal at each destructor whose result has no position. -/
 def ObservedEq (sig : Signature) (ι : Interpretation) {β : Type} (m : Name → Option β) {Γ : Scope}
@@ -41,7 +41,7 @@ def ObservedEq (sig : Signature) (ι : Interpretation) {β : Type} (m : Name →
     (hpos : ds.Pos d p q ς Ξ Θ B ψ),
     B.nest m (Nesting.liftN ps.length (hpos.nesting @ν)) = .plain → ∀ ts us : Args 0 [] ps,
     EqSubst sig ι (Context.empty.append (Θ.subst (hpos.obsSubst o₁ θ))) ts.toSubst us.toSubst →
-    ValidType₀ sig ι (B.subst (Subst.append (hpos.obsSubst o₁ θ) ts.toSubst)) →
+    IsType₀ sig ι (B.subst (Subst.append (hpos.obsSubst o₁ θ) ts.toSubst)) →
     ValidEqTerm₀ sig ι ((o₁ d ps).subst ts.toSubst) ((o₂ d ps).subst us.toSubst)
       (B.subst (Subst.append (hpos.obsSubst o₁ θ) ts.toSubst))
 
@@ -73,10 +73,10 @@ theorem NestDesRel.observed (hd : sig.Distinct) {n : Nat} {s : Quality}
       have huu := hSp.right hts
       have h₁ := (NestRel.plain_validEqTerm_iff hd (hF ts htt) _ _).2
         (ho _ _ _ _ _ _ _ _ _ .here hB' ts us ((hΘ.eqSubst_iff_plain hd ts us).1 hts)
-          ((hF ts htt).validType_plain hd))
+          ((hF ts htt).plain_isType hd))
       have h₂ := (NestRel.plain_validEqTerm_iff hd (hF us huu) _ _).2
         (ho _ _ _ _ _ _ _ _ _ .here hB' us us ((hΘ.eqSubst_iff_plain hd us us).1 huu)
-          ((hF us huu).validType_plain hd))
+          ((hF us huu).plain_isType hd))
       have hP := NestRel.isPer hd ihp .plain (hF ts htt)
       exact ⟨hP.trans h₁ (hP.symm ((hBresp _ _ hts _ _).2 h₂)), h₁⟩
     have ih := NestDesRel.observed hd (hG _ fun ts us hts => (key ts us hts).1) hmR

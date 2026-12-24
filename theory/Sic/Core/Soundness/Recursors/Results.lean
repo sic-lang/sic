@@ -155,7 +155,7 @@ theorem ResultSoundAt.ofMotives_direct {names : List Name} {qs : List Quality}
       ∀ (Δ : Scope) (F : Name) (qs₁ : List Quality) (ls₁ : List (Level 0)) (ps₁ : List Grade)
         (as₁ : InstanceArgs 0 [] (Δ.extend nv)), A₁ = .inst F qs₁ ls₁ ps₁ as₁ →
       ∀ e₂, Term.NestedResult sig v ρ₂ (.ofBlock φ₂) (.direct D) A₂ t₂ e₂ →
-      ValidType₀ sig ι (C.motiveAt (as₁.varying nv) t₁) →
+      IsType₀ sig ι (C.motiveAt (as₁.varying nv) t₁) →
       ValidEqTerm₀ sig ι ((φ₁ D).motiveAt (as₁.varying nv) t₁) e₂
         (C.motiveAt (as₁.varying nv) t₁)) :
     ResultSoundAt sig ι v (Lifting.ofMotives names qs ls ps Θ asR l χ Cs) ρ₂ (.ofBlock φ₁)
@@ -224,8 +224,8 @@ theorem EqSubst.resultTerms (hlifts : LiftingPremises sig ι)
     obtain ⟨F, hF, hFt⟩ := hN
     have hL' := hA.subst hs
     rw [hs.subst_rename₀ x, Term.rename_id_of hid] at hL'
-    have hty : ValidType₀ sig ι (A'.subst θ') :=
-      ((validCtx₀_var ctx A').1 hctx).2 θ' θ' hθ'
+    have hty : IsType₀ sig ι (A'.subst θ') :=
+      (((validCtx₀_var ctx A').1 hctx).2 θ' θ' hθ').isType
     have hS := NestRel.sound hlifts hF
       (Nest.map_rel₃ (r := fun a _ _ => LeafCongr sig ι a) (f := L) (g := L) (h := L) hLc ν) _ _ hFt
     exact hS.equal hE hρ

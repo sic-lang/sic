@@ -65,13 +65,13 @@ theorem Signature.ValidEntries.hasConstant {ι : Interpretation} {sig sigT : Sig
     have ⟨hmem, hv, hs⟩ := h _ hd
     ⟨d.body, fun _ _ _ hqp hl =>
       .delta (List.mem_map_of_mem (f := Entry.interpret ι) hmem) hqp hl,
-      ValidConstantDefinition.iff.1 hv, hs⟩
+      fun inst ρ => (ValidConstantDefinition.iff.1 hv inst ρ).2, hs⟩
   | .constantDeclaration (c := c) hc =>
     have ⟨hmem, hv, hs⟩ := h _ hc
     ⟨ι c, fun _ _ _ hqp hl =>
       .delta (d := ⟨c.name, c.sorts, c.levels, c.grades, c.mode, c.ownership, c.type, c.sort, ι c⟩)
         (List.mem_map_of_mem (f := Entry.interpret ι) hmem) hqp hl,
-      ValidConstantDeclaration.iff.1 hv, hs⟩
+      fun inst ρ => (ValidConstantDeclaration.iff.1 hv inst ρ).2, hs⟩
 
 theorem Signature.ValidEntries.hasDataType {ι : Interpretation} {sig sigT : Signature}
     (h : sig.ValidEntries ι sigT) {D : Name} {decl : TypeDeclaration}

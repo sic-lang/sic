@@ -465,7 +465,7 @@ theorem ResultSoundAt.inst (he : LiftingPremises sig ι)
         Term.subst_toSubst_cast _ _ ts ts' hts, Term.subst_append,
         ← Nesting.ofArgs_eq_liftN_drop decl.varying ns hvn₁] at hL'
       have hE := (hsound ts us hSΘ _ _ _ _ rfl rfl rfl rfl).1 hBp _ _ _ mr hN₁ hN₂ hL'
-        (hF'.validType hd hvB)
+        (hF'.isType hd hvB)
       let w₁ := (g₁.subst (Subst.liftN ps₁.length (b₁.snocVarying t₁').toSubst)).subst ts.toSubst
       let w₂ := (g₂.subst (Subst.liftN ps₁.length (b₂.snocVarying t₂').toSubst)).subst us.toSubst
       have hFg : F' w₁ w₂ := hF'.of_validEqTerm hvB hE
@@ -747,7 +747,7 @@ theorem ResultSoundAt.inst (he : LiftingPremises sig ι)
           (by rw [Destructors.Pos.sort_substLevels]; exact hq₁) us'.toSubst w).trans ?_).symm
         rw [Term.observation_subst_args, ← hus, ← hus₂]
         exact Computesι.red_iff hd hr₂
-  obtain ⟨-, vA, -, R, hcA, -, hR, -, -⟩ := id hA'
+  obtain ⟨-, vA, R, hcA, hR⟩ := id hA'
   have hIA : Computesι sig ι (instL bs₁ t₁) (instL bs₁ t₁) := (Whnf.inst ..).computes
   cases Computesι.det hd hIA hcA
   have hcor₁ : ∀ b t, (cor₁ b t).CorecObservations (Lifting.name D S) (obs₁ b t) :=

@@ -53,7 +53,7 @@ theorem NestEq.plain_iff (hd : sig.Distinct) {A t u : Term 0 []} :
     · exact nomatch h
     · exact (NestRel.plain_validEqTerm_iff hd hF t u).1 h
   · intro h
-    obtain ⟨-, v, -, R, hv, -, hR, -⟩ := h.1
+    obtain ⟨-, v, R, hv, hR⟩ := h.1
     obtain ⟨n, s, F, hF⟩ : ∃ n s F, FieldRel sig ι n (fun m _ => levelRel sig ι m) s v F := by
       cases hR with
       | univ n h => exact ⟨_, _, _, .univBelow rfl n (Nat.lt_succ_self n) h⟩

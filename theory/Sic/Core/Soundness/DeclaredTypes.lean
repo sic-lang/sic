@@ -777,7 +777,7 @@ theorem ValidEqTerm₀.fieldRel {A₁ A₂ : Term 0 []} {κ₁ : Universe 0} {n 
         · exact .univBelow hs _ hlt hw
         · exact .univ hs (heq ▸ levelRel_univ_iff.1 hw)
       refine ⟨w₁, w₂, R'.computed sig ι, hw₁, hw₂, hF w₁ h₁, hF w₂ h₂,
-        fun a₁ a₂ ⟨v, w, ha₁, ha₂, hR'⟩ => ⟨(ValidEqTerm₀.univType h).left, fun _ =>
+        fun a₁ a₂ ⟨v, w, ha₁, ha₂, hR'⟩ => ⟨(ValidEqTerm₀.univType h).isType, fun _ =>
           ⟨w₁, v, w, R', hw₁, ha₁, ha₂, .univ _ h₁, hR'⟩,
           fun hp => (Computesι.not_computesToProp hd hw₁ h₁ hp).elim⟩⟩
     | prop hl _ =>
@@ -791,7 +791,8 @@ theorem ValidEqTerm₀.fieldRel {A₁ A₂ : Term 0 []} {κ₁ : Universe 0} {n 
         · exact .propBelow _ hlt hw
         · exact .prop (heq ▸ levelRel_prop_iff.1 hw)
       refine ⟨w₁, w₂, fun _ _ => b₁, hw₁, hw₂, hF w₁ h₁, hF w₂ h₂,
-        fun a₁ a₂ hb₁ => ⟨(ValidEqTerm₀.propType h).left, fun hn => absurd ⟨w₁, hw₁, _, _, h₁⟩ hn,
+        fun a₁ a₂ hb₁ => ⟨(ValidEqTerm₀.propType h).isType,
+          fun hn => absurd ⟨w₁, hw₁, _, _, h₁⟩ hn,
           fun _ => ⟨w₁, fun _ _ => b₁, hw₁, .prop _ b₁ h₁ fun _ _ => .rfl, hb₁⟩⟩⟩
 
 /-- A type of the sort `κ₁` computes to a type of a sort of the quality of `κ₁`. -/
@@ -1226,13 +1227,13 @@ theorem FieldRel.validEqTerm (hd : sig.Distinct) {n : Nat} {s : Quality} {A v t 
     (hA : Computesι sig ι A v) (htu : F t u) : ValidEqTerm₀ sig ι t u A := by
   have huniv : ∀ m R, (levelRel sig ι m).univ v R → R.computed sig ι t u →
       ValidEqTerm₀ sig ι t u A := fun m R hR ⟨w₁, w₂, h₁, h₂, hw⟩ =>
-    ⟨⟨hd, v, v, R, hA, hA, .univ m hR, .univ m hR, fun _ _ => .rfl⟩,
+    ⟨⟨hd, v, R, hA, .univ m hR⟩,
       fun _ => ⟨v, w₁, w₂, R, hA, h₁, h₂, .univ m hR, hw⟩,
       fun hp => (Computesι.not_computesToProp hd hA hR hp).elim⟩
   have hprop : ∀ m b, (levelRel sig ι m).prop v b → b → ValidEqTerm₀ sig ι t u A :=
     fun m b hP hb =>
-      ⟨⟨hd, v, v, fun _ _ => b, hA, hA, .prop m b hP fun _ _ => .rfl,
-        .prop m b hP fun _ _ => .rfl, fun _ _ => .rfl⟩, fun hn => absurd ⟨v, hA, m, b, hP⟩ hn,
+      ⟨⟨hd, v, fun _ _ => b, hA, .prop m b hP fun _ _ => .rfl⟩,
+        fun hn => absurd ⟨v, hA, m, b, hP⟩ hn,
         fun _ => ⟨v, fun _ _ => b, hA, .prop m b hP fun _ _ => .rfl, hb⟩⟩
   cases hF with
   | univ _ hU => exact huniv n _ (levelRel_univ_iff.2 hU) htu
@@ -1675,7 +1676,7 @@ theorem ValidEqTerm₀.ofUniv (hd : sig.Distinct) {t u v w : Term 0 []} {l : Lev
     ValidEqTerm₀ sig ι t u (.sort ⟨.type, l⟩) := by
   have hU := HasEq.univ (sig := sig) (ι := ι) (l.closedValue + 1)
     (levelRel_univ_iff.2 (.univ (l := l) rfl rfl))
-  exact ⟨⟨hd, _, _, _, (Whnf.sort _).computes, (Whnf.sort _).computes, hU, hU, fun _ _ => .rfl⟩,
+  exact ⟨⟨hd, _, _, (Whnf.sort _).computes, hU⟩,
     fun _ => ⟨_, _, _, _, (Whnf.sort _).computes, ht, hu, hU, ⟨R, hv, hw⟩, hr⟩,
     fun hP => absurd hP not_computesToProp_sort⟩
 
@@ -1687,7 +1688,7 @@ theorem ValidEqTerm₀.ofProp (hd : sig.Distinct) {t u v w : Term 0 []} {l : Lev
       (fun P Q => ∃ b₁ b₂, (levelRel sig ι l.closedValue).prop P b₁ ∧
         (levelRel sig ι l.closedValue).prop Q b₂ ∧ (b₁ ↔ b₂)) :=
     .univ (l.closedValue + 1) (levelRel_univ_iff.2 (.prop rfl rfl))
-  exact ⟨⟨hd, _, _, _, (Whnf.sort _).computes, (Whnf.sort _).computes, hU, hU, fun _ _ => .rfl⟩,
+  exact ⟨⟨hd, _, _, (Whnf.sort _).computes, hU⟩,
     fun _ => ⟨_, _, _, _, (Whnf.sort _).computes, ht, hu, hU, b, b, hv, hw, .rfl⟩,
     fun hP => absurd hP not_computesToProp_sort⟩
 
@@ -3568,7 +3569,7 @@ theorem ValidEqTerm₀.ctor (hd : sig.Distinct) {decl : TypeDeclaration} {D : Na
     have hrel := DataType.blockRel_closed (hv.blockMono hd hdecl hI hadm) hT hA
       ⟨con, hc, ts.terms, us.terms, ⟨qs, ls, ps, _, as₁, rfl⟩, ⟨qs, ls, ps, _, as₂, rfl⟩,
         (hv.fieldsRelAt_eqSubst_univ hd hdecl hI hadm hs hT hc hA ts us).2 hts⟩
-    refine ⟨(ValidEqTerm₀.univType hinst).left,
+    refine ⟨(ValidEqTerm₀.univType hinst).isType,
       fun _ => ⟨_, _, _, _, hw, hct _ _, hct _ _, .univ _ hU', hrel⟩,
       fun hp => (Computesι.not_computesToProp hd hw hU' hp).elim⟩
   · rw [hs] at hinst
@@ -3589,7 +3590,7 @@ theorem ValidEqTerm₀.ctor (hd : sig.Distinct) {decl : TypeDeclaration} {D : Na
     have htrue := DataType.blockTruth_closed (hv.blockTruthMono hd hdecl hI hadm) hT hA
       ⟨con, hc, ts.terms, hper.left
         ((hv.fieldsRelAt_eqSubst_prop hd hdecl hI hadm hs hT hc hA ts us).2 hts)⟩
-    refine ⟨(ValidEqTerm₀.propType hinst).left, fun hn => absurd ⟨_, hw, _, _, hP'⟩ hn,
+    refine ⟨(ValidEqTerm₀.propType hinst).isType, fun hn => absurd ⟨_, hw, _, _, hP'⟩ hn,
       fun _ => ⟨_, fun _ _ => _, hw, .prop _ _ hP' fun _ _ => .rfl, htrue⟩⟩
 
 theorem HasEq.dataInst (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
@@ -3661,7 +3662,7 @@ theorem ValidEqTerm₀.ctor_inv {decl : TypeDeclaration} {D : Name}
         EqSubst sig ι
           (Context.empty.append (con.fieldsAt hI.inst hI.levelSubst as))
           ts₁.toSubst ts₂.toSubst := by
-  obtain ⟨⟨hd, v, -, R, hv, -, hR, -⟩, hne, -⟩ := ht
+  obtain ⟨⟨hd, v, R, hv, hR⟩, hne, -⟩ := ht
   have hw : Computesι sig ι (.inst D qs ls ps as) (.inst D qs ls ps as) :=
     (Whnf.inst ..).computes
   cases Computesι.det hd hw hv

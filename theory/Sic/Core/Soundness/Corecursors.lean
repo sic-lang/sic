@@ -1800,7 +1800,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
         Computesι sig ι (.corec r T.name qs ls ps a ss Ss gs)
           (.corec r T.name qs ls ps a ss Ss gs) :=
       fun _ _ _ _ _ => (Whnf.corec ..).computes
-    refine ⟨(ValidEqTerm₀.univType hinst).left,
+    refine ⟨(ValidEqTerm₀.univType hinst).isType,
       fun _ => ⟨_, _, _, _, hw a, hct _ _ _ _ _, hct _ _ _ _ _, .univ _ hU', hrel⟩,
       fun hp => (Computesι.not_computesToProp hd (hw a) hU' hp).elim⟩
   · rw [TypeDeclaration.AsMany.sort, TypeDeclaration.sortAt, Universe.substLevels, hs] at hinst
@@ -1937,7 +1937,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
     have hP' := levelRel_prop_iff.2
       (hv.codataPropRel_at hd hdecl hI hadm hs hT (Level.ListEquiv.refl _)
         (hA T.name has))
-    refine ⟨(ValidEqTerm₀.propType hinst).left, fun hn => absurd ⟨_, hw a, _, _, hP'⟩ hn,
+    refine ⟨(ValidEqTerm₀.propType hinst).isType, fun hn => absurd ⟨_, hw a, _, _, hP'⟩ hn,
       fun _ => ⟨_, fun _ _ => CodataType.blockTruth decl.codataTypes (decl.instanceRel sig ι I ρ)
           (fun B => decl.desRelAt sig ι hI B.leaf) T.name (.inst T.name qs ls ps a), hw a,
         .prop _ _ hP' fun _ _ => .rfl, htrue⟩⟩
