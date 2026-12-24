@@ -710,11 +710,10 @@ theorem ResultResumedLeaf.sum {D : Name} {x : NestLeaf}
 theorem ResultResumedAt.of_source (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hvq : v.quality = .type) {n : Nat} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasCodataType D decl T) {qs : List Quality} {ls ls' ls₁ ls₂ : List (Level 0)}
-    {ps : List Grade} (hI : decl.AsMany qs ls ps) (hpl : (T.body hI.inst).Plain decl.names)
-    (hadm : decl.constraint hI.inst) {as as' as₁ as₂ : InstanceArgs 0 [] decl.scope}
-    (hls : Level.ListEquiv ls ls') (hls₁ : Level.ListEquiv ls ls₁) (hls₂ : Level.ListEquiv ls' ls₂)
-    (has₁ : InstanceArgs.LevelEquiv as as₁) (has₂ : InstanceArgs.LevelEquiv as' as₂)
+    (h : sig.HasCodataType D decl T) {qs : List Quality} {ls₁ ls₂ : List (Level 0)}
+    {ps : List Grade} (hI : decl.AsMany qs ls₁ ps) (hpl : (T.body hI.inst).Plain decl.names)
+    (hadm : decl.constraint hI.inst) {as₁ as₂ : InstanceArgs 0 [] decl.scope}
+    (hls : Level.ListEquiv ls₁ ls₂)
     {ns : List (Nest Name)} {t₁ t₂ : Term 0 []} (ha₁ : a₁.Closed sig ι) (ha₂ : a₂.Closed sig ι)
     (hf : (Nest.inst ns).lifted f ≠ .plain) (hτ : Lifting.TypesOf f ρ₁ ρ₂ τ₁ τ₂)
     (hh : as₁.SameHeads Level.ListEquiv ns as₂) {X₁ X₂ : β → Term 0 [] → Term 0 [] → Prop}
@@ -725,15 +724,14 @@ theorem ResultResumedAt.of_source (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         (ψ : ResultOwnership Grade ps₁.length) (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ),
       ∃ SΘ, TelRel sig ι n (fun m _ => levelRel sig ι m) .type (fun _ => .plain)
           ((Θ.substLevels hI.levelSubst).subst
-            (hpos.obsSubst (t₁.observation D qs ls₁ ps as₁) as.toSubst)) SΘ ∧
+            (hpos.obsSubstOf D qs ls₁ ps as₁ t₁)) SΘ ∧
         ∀ ts us : Args 0 [] ps₁, SΘ ts.terms us.terms →
-          (B.substLevels hI.levelSubst).blockNest decl.names = .plain → ∀ A₁ A₂,
-          Term.LevelEquiv ((B.substLevels hI.levelSubst).subst (Subst.append
-            (hpos.obsSubst (t₁.observation D qs ls₁ ps as₁) as.toSubst) ts.toSubst)) A₁ →
-          Term.LevelEquiv ((B.substLevels hI.levelSubst).subst (Subst.append
-            (hpos.obsSubst (t₂.observation D qs ls₂ ps as₂) as'.toSubst) us.toSubst)) A₂ →
           let νB := B.nest (fun _ => none)
             (Nesting.liftN ps₁.length (hpos.nesting (Nesting.ofArgs ns)))
+          let A₁ := (B.substLevels hI.levelSubst).subst
+            (Subst.append (hpos.obsSubstOf D qs ls₁ ps as₁ t₁) ts.toSubst)
+          let A₂ := (B.substLevels (hI.levelEquiv hls).levelSubst).subst
+            (Subst.append (hpos.obsSubstOf D qs ls₂ ps as₂ t₂) us.toSubst)
           (νB.lifted (fun D => (f D).map (Sum.inl (β := Name))) = .plain →
             ResultSoundAt sig ι v ρ₁ ρ₂ φ₁ φ₂ νB A₁ A₂
               ((t₁.observation D qs ls₁ ps as₁ d ps₁).subst ts.toSubst)
@@ -751,16 +749,13 @@ theorem ResultResumedAt.of_source (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       (.inst D qs ls₂ ps ((as₂.uniform decl.varying).withVarying (as₂.varying decl.varying)))
       t₁ t₂ := by
     refine ResultResumedAt.inst (n := n) hd hord hvq h
-      (hI.levelEquiv hls₁) (hI.levelEquiv (hls.trans hls₂))
-      (hls₁.symm.trans (hls.trans hls₂)) hpl hadm (hh.uniform _) hτ ha₁ ha₂ hf ?_
+      hI (hI.levelEquiv hls) hls hpl hadm (hh.uniform _) hτ ha₁ ha₂ hf ?_
     rw [InstanceArgs.withVarying_split, InstanceArgs.withVarying_split]
     intro Z₁ Z₂ hZ₁ hZ₂ X Y₁ Y₂ d p q ς ps₁ Ξ Θ B ψ hpos
     obtain ⟨SΘ, hΘ, hs⟩ := H Z₁ Z₂ hZ₁ hZ₂ X Y₁ Y₂ d p q ς ps₁ Ξ Θ B ψ hpos
-    refine ⟨SΘ, Destructors.Pos.telRel_atLevels hd hI hls₁ has₁ hpos hΘ, ?_⟩
+    refine ⟨SΘ, hΘ, ?_⟩
     rintro ts us hts _ rfl
-    obtain ⟨h₁, h₂⟩ := hs ts us hts ((Term.blockNest_substLevels _ _ B).trans (hpl.pos hpos)) _ _
-      (Destructors.Pos.result_atLevels hI hls₁ has₁ hpos ts)
-      (Destructors.Pos.result_atLevels hI (hls.trans hls₂) has₂ hpos us)
+    obtain ⟨h₁, h₂⟩ := hs ts us hts
     rw [Nest.lifted_map] at h₁ h₂
     exact ⟨fun h => h₁ (h ▸ rfl), fun h => h₂ (fun h' => h (Nest.map_eq_plain.1 h'))⟩
   rwa [InstanceArgs.withVarying_split, InstanceArgs.withVarying_split] at key

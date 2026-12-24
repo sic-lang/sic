@@ -352,14 +352,13 @@ theorem NestResultsSound.codata (he : LiftingPremises sig ι) {n : Nat}
     Nesting.ofArgs_rel₃ (hνs.imp fun _ _ _ _ => trivial)
   refine ⟨fun hfp => ?_, fun hf hu hvq => ?_⟩
   rotate_left
-  · refine ResultResumedAt.of_source (n := n) hd hord hvq h hI₁ (hpl hu) hadm hls (.refl _)
-      (.refl _) (.refl _) (.refl _) ha₁ ha₂ hf hτ hha
+  · refine ResultResumedAt.of_source (n := n) hd hord hvq h hI₁ (hpl hu) hadm hls ha₁ ha₂ hf hτ hha
       fun Z₁ Z₂ hZ₁ hZ₂ X' Y₁ Y₂ d p q ς ps₁ Ξ Θ B ψ hpos => ?_
     have hSP' := hSP T hT ls₁ ls₂ hI₁ as₁ as₂ (hTn ▸ hP')
     obtain ⟨SΘ, hΘ, hs⟩ := (hS hI₁ as₁ t₁ t₂ ht ls₁ as₁ ls₂ as₂).pos hTrue hSP' hha.toSubst hpos
-    refine ⟨SΘ, hΘ, fun ts us hts hB A₁ A₂ e₁ e₂ => ?_⟩
+    refine ⟨SΘ, hΘ, fun ts us hts => ?_⟩
     obtain ⟨hs₁, -, hs₃, hs₄⟩ := hs ts us hts _ _ _ _ rfl rfl rfl rfl
-    replace hB := (Term.blockNest_substLevels _ _ B).symm.trans hB
+    have hB := (hpl hu).pos hpos
     rw [Term.nest_marks_of_blockNest decl.names lf (fun _ _ => rfl) _ B hB] at hs₁
     rw [← Nesting.map_liftN] at hs₃
     subst hu
@@ -367,7 +366,8 @@ theorem NestResultsSound.codata (he : LiftingPremises sig ι) {n : Nat}
       (ResumeAction.closed_sum ha₂ hZ₂)
       (Term.nest_rel₃ (Nesting.liftN_rel₃ _ (hpos.nesting_rel₃ (Nesting.ofArgs_rel₃
         (hνs.imp fun _ _ _ h => h.sum Z₁ Z₂ X' Y₁ Y₂)))) B)
-      (hs₃.of_blockNest_plain hB) nofun (hs₄ _) A₁ A₂ e₁ e₂
+      (hs₃.of_blockNest_plain hB) nofun (hs₄ _) _ _ (.refl _)
+      (Destructors.Pos.result_atLevels hI₁ hls (.refl _) hpos us)
     exact ⟨this.1, fun h => this.2 h rfl hvq⟩
   replace hνs := ResultResumedLeaf.unresumed_args hfp hνs
   intro x₁ x₂ Ax mx r₁ r₂ hLx hAx
