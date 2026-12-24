@@ -3,7 +3,6 @@ module
 public import Sic.Core.Meaning.RunTime.Properties
 public import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Meaning.Equality.Nesting
-import Sic.Core.Meaning.Equality.Properties
 import Sic.Core.Meaning.RunTime.Nesting
 import Sic.Math.Nat
 

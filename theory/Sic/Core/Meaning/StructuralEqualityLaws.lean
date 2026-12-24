@@ -4,7 +4,6 @@ public import Sic.Core.Meaning
 import Sic.Core.Meaning.StructuralEquality.Terms
 import Sic.Core.Meaning.StructuralEquality.Unfolding
 import Sic.Core.Meaning.Uniqueness
-import Sic.Core.Meaning.Uniqueness.Per
 
 /-!
 # Laws of the Structural Equality

@@ -1,10 +1,7 @@
 module
 
-public import Sic.Core.Meaning
 public import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Equality.Nesting
-import Sic.Core.Meaning.Equality.Properties
-import Sic.Core.Meaning.Levels.Substitution
 
 /-!
 # Unfolding of the Structural Equality
