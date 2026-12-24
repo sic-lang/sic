@@ -113,11 +113,6 @@ theorem Destructors.Plain.rename {Γ Δ : Scope} {names : List Name} {ns : List 
     {ds : Destructors k Δ ns} (h : ds.Plain names) : (ds.rename ρ).Plain names :=
   fun ν hν => h ν (Destructors.nest_rename names ρ ds ▸ hν)
 
-theorem Destructors.Direct.of_rename {Γ Δ : Scope} {names : List Name} {D : Name}
-    {ns : List Name} (ρ : Ren Γ Δ) {ds : Destructors k Δ ns} (h : (ds.rename ρ).Direct names D) :
-    ds.Direct names D :=
-  fun ν hν => h ν ((Destructors.nest_rename names ρ ds).symm ▸ hν)
-
 mutual
 
 theorem Term.nest_substLevels {k' : Nat} (mark : Name → Option α) (ls' : Fin k → Level k') :
@@ -169,11 +164,6 @@ theorem Destructors.nestInAt_substLevels {k' : Nat} (mark : Name → Option α)
 theorem Destructors.Plain.substLevels {k' : Nat} {names : List Name} (ls' : Fin k → Level k')
     {Γ : Scope} {ns : List Name} {ds : Destructors k Γ ns} (h : ds.Plain names) :
     (ds.substLevels ls').Plain names :=
-  fun ν hν => h ν (Destructors.nest_substLevels names ls' ds ▸ hν)
-
-theorem Destructors.Direct.substLevels {k' : Nat} {names : List Name} {D : Name}
-    (ls' : Fin k → Level k') {Γ : Scope} {ns : List Name} {ds : Destructors k Γ ns}
-    (h : ds.Direct names D) : (ds.substLevels ls').Direct names D :=
   fun ν hν => h ν (Destructors.nest_substLevels names ls' ds ▸ hν)
 
 theorem Telescope.nestIn_substLevels {k' : Nat} (mark : Name → Option α)

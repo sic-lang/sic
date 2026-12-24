@@ -1184,14 +1184,6 @@ theorem Destructors.Plain.resultNest {names : List Name} (e : Name) :
     · simp only [Destructors.resultNest, he, ↓reduceIte]
       exact Destructors.Plain.resultNest e h.cons_inv.2
 
-theorem Destructors.Direct.cons_inv {Γ : Scope} {ns : List Name} {names : List Name} {D d : Name}
-    {ps : List Parameter} {p q ς : Grading.Grade} {Θ : Telescope k Γ ps}
-    {B : Term k (Γ.extend ps.length)} {κ : Universe k}
-    {ψ : ResultOwnership Grading.Grade ps.length} {ds : Destructors k (.secondOrder ps ψ :: Γ) ns}
-    (h : (Destructors.cons (d := d) p q ς Θ B κ ψ ds).Direct names D) :
-    (B.blockNest names = .plain ∨ B.blockNest names = .direct D) ∧ ds.Direct names D :=
-  ⟨h _ (List.mem_cons_self ..), fun ν hν => h ν (List.mem_cons_of_mem _ hν)⟩
-
 /-- The nestings of destructors contain that of the result of each destructor. -/
 theorem Destructors.Pos.mem_nest (names : List Name) {d : Name} {p q ς : Grading.Grade}
     {ps : List Parameter} :
@@ -1210,29 +1202,5 @@ theorem Destructors.Direct.pos {names : List Name} {D d : Name} {p q ς : Gradin
     (hpos : Destructors.Pos d p q ς ds Ξ Θ B ψ) :
     B.blockNest names = .plain ∨ B.blockNest names = .direct D :=
   h _ (hpos.mem_nest names)
-
-/-- Destructors whose result of each destructor is plain or the type `D` are direct to `D`. -/
-theorem Destructors.Direct.of_pos {names : List Name} {D : Name} :
-    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} →
-      (∀ (d : Name) (p q ς : Grading.Grade) (ps : List Parameter) (Ξ : Scope)
-        (Θ : Telescope k Ξ ps) (B : Term k (Ξ.extend ps.length))
-        (ψ : ResultOwnership Grading.Grade ps.length), Destructors.Pos d p q ς ds Ξ Θ B ψ →
-          B.blockNest names = .plain ∨ B.blockNest names = .direct D) →
-        ds.Direct names D
-  | _, _, .nil, _ => fun _ h => nomatch h
-  | _, _, .cons p q ς Θ B _ ψ _, h => fun _ hν => by
-    rcases List.mem_cons.1 hν with rfl | hν
-    · exact h _ p q ς _ _ Θ B ψ .here
-    · exact Destructors.Direct.of_pos
-        (fun d p q ς ps Ξ Θ B ψ hpos => h d p q ς ps Ξ Θ B ψ (.there hpos)) _ hν
-
-/-- The nesting at each position of direct destructors is plain or the type `D`. -/
-theorem Destructors.Direct.nestAt {Γ : Scope} {ns : List Name} {names : List Name} {D : Name}
-    {ds : Destructors k Γ ns} (h : ds.Direct names D) (i : Nat) :
-    ds.nestAt names i = .plain ∨ ds.nestAt names i = .direct D := by
-  unfold Destructors.nestAt
-  cases hi : (ds.nest names)[i]? with
-  | none => exact .inl rfl
-  | some ν => exact h ν (List.mem_of_getElem? hi)
 
 end Sic.Core
