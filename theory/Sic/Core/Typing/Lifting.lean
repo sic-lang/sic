@@ -1,10 +1,13 @@
 module
 
 public import Sic.Core.Lifting.Extension
+public import Sic.Core.Lifting.Positivity
 public import Sic.Core.Typing.Lifting.Context
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Strengthening
 import Sic.Core.Lifting.Substitution
+import Sic.Core.Positivity.Substitution
+import Sic.Core.Typing.Block
 import Sic.Core.Typing.Freshness
 import Sic.Core.Typing.Identity
 import Sic.Core.Typing.Lifting.Destructors
@@ -24,8 +27,8 @@ each parameter at which the type is lifted is a type.
 The parameters of the lifting form a context, since the lifting of the parameters of the type in
 them is typed, and its destructors, those of the type lifted at the parameter `y`, are destructors
 of its sort, in the context of this typed lifting.
-The lifting declares no parameter in which it is strictly positive, and its destructors, which are
-among those of the type, have distinct names.
+The lifting is strictly positive in the motives of the parameters in which the type is, at the marks
+of its block, and its destructors, which are among those of the type, have distinct names.
 
 A well-formed signature holds the liftings that it declares: the rule of the liftings is the only
 one that introduces the name of a lifting, and it asks for the destructors of the type lifted, in
@@ -40,109 +43,6 @@ ADE have no declared types, and no liftings.
 namespace Sic.Core
 
 open Sic.Grading
-
-/-- The well-formedness of the lifting of a codata type.
-RFC: `\mathsf{lift}_\vdash` -/
-theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : TypeDeclaration}
-    (hd : .typeDeclaration decl ∈ sig) {F : Name} {S : List Nat} {ns : List Name}
-    {body : decl.LiftingBody S ns}
-    (hl : decl.Lifts sig F S body)
-    (hF : decl.DirectCodata F)
-    (hS : ∀ ι, decl.constraint ι → (decl.params ι).LiftsTypes sig S)
-    (fresh : ∀ e ∈ sig, ∀ D ∈ (decl.lifting F S ns body).names, D ∉ e.names) :
-    WfTypeDeclaration sig (decl.lifting F S ns body) := by
-  have hFN : ∀ ι, decl.constraint ι → ∀ T ∈ decl.codataTypes, T.name = F →
-      (T.body ι).Plain [Lifting.name F S] := fun ι hι T hT hn => by
-    obtain ⟨sig', hs, hdecl'⟩ := hsig.wfTypeDeclaration hd
-    cases hdecl' with
-    | data hb' => simp [TypeDeclaration.codataTypes, hb'] at hT
-    | codata _ _ _ hds =>
-      exact (hds ι hι T hT).plain_of_fresh
-        (fun e he => fresh e (hs.subset (List.mem_cons_of_mem _ he)) _ List.mem_cons_self)
-        (fresh _ hd _ List.mem_cons_self) (InstanceArgs.identity_nest_plain _ _)
-  obtain ⟨T, hT, hn, hb⟩ := hl
-  have hT' : sig.HasCodataType F decl T := ⟨hd, hT, hn⟩
-  obtain ⟨_, _, hdecl⟩ := hsig.wfTypeDeclaration hd
-  have hdecl' : (∃ ι, decl.constraint ι) ∧ T.destructors.Nodup := by
-    cases hdecl with
-    | data hb' => simp [TypeDeclaration.codataTypes, hb'] at hT
-    | codata _ hadm _ _ _ hc _ => exact ⟨hadm, hc T hT⟩
-  obtain ⟨⟨ι, hι⟩, hc⟩ := hdecl'
-  refine .codata rfl ?_
-    (fun I hI => (TypeDeclaration.lifting_typed hsig hT' S body I hI.1 (hS _ hI.1)).ren.wfCtx)
-    (fun I hI T' hT'' => ?_) (fun _ _ _ hT'' _ _ hx => ?_)
-    (fun T' hT'' => ?_) fresh
-    (fun _ hT'' _ _ hp => by
-      cases List.mem_singleton.1 hT''
-      exact nomatch hp)
-  · have hqp : Instance.AsMany decl.sorts decl.grades (List.ofFn ι.sorts) (List.ofFn ι.grades) :=
-      ⟨List.length_ofFn, List.length_ofFn⟩
-    have hqp' : Instance.AsMany (decl.sorts + 1) (decl.liftingGrades S)
-        (List.ofFn ι.sorts ++ [Quality.type])
-        (List.ofFn ι.grades ++ List.replicate (2 + 2 * S.length) Grade.unrestrictedUnrestricted) :=
-      ⟨by simp, by simp⟩
-    refine ⟨hqp'.inst, ?_, .inr (Instance.AsMany.sorts_last_inst hqp')⟩
-    rw [hqp.lifted_inst hqp', Instance.AsMany.inst_ofFn]
-    exact hι
-  · replace hI := hI.1
-    cases List.mem_singleton.1 hT''
-    have hJ : decl.AsMany (List.ofFn I.lifted.sorts)
-        (List.ofFn (Level.lifted (k := decl.levels) S.length)) (List.ofFn I.lifted.grades) :=
-      ⟨⟨List.length_ofFn, List.length_ofFn⟩, List.length_ofFn⟩
-    have hI' : decl.constraint hJ.inst := by
-      rw [TypeDeclaration.AsMany.inst, Instance.AsMany.inst_ofFn]
-      exact hI
-    have hA := decl.liftedInstance_wfType hsig hT' S.length hI
-    have hα : TypedRen sig
-        ((((decl.params I.lifted).substLevels (Level.lifted S.length)).split
-          decl.varying).1.snocVarying
-          (((decl.params I.lifted).substLevels (Level.lifted S.length)).split decl.varying).2
-          (decl.liftedInstance F S.length I.lifted (.identity decl.scope)))
-        (Ren.weakenTop decl.varying) hJ.params := by
-      simp only [TypeDeclaration.AsMany.params, TypeDeclaration.AsMany.inst,
-        TypeDeclaration.AsMany.levelSubst, List.getFin_ofFn, Instance.AsMany.inst_ofFn]
-      exact TypedRen.weakenTop_split decl.varying hA
-    have hds : Destructors.Lifts sig I.liftingVariables (decl.liftingSort S I) decl.names
-        (decl.liftedObservation F S.length I.lifted) (decl.liftingScope F S I)
-        ((InstanceArgs.identity decl.scope).rename (Ren.weakenTop decl.varying)).toSubst
-        ((T.body hJ.inst).substLevels hJ.levelSubst) (body I) := by
-      simp only [TypeDeclaration.AsMany.inst,
-        TypeDeclaration.AsMany.levelSubst, List.getFin_ofFn, Instance.AsMany.inst_ofFn]
-      exact hb I
-    have hκ : hJ.sort.level ≤ (decl.liftingSort S I).level := by
-      simp only [TypeDeclaration.AsMany.sort, TypeDeclaration.sortAt, TypeDeclaration.AsMany.inst,
-        TypeDeclaration.AsMany.levelSubst, List.getFin_ofFn, Instance.AsMany.inst_ofFn]
-      exact Level.le_joins _ _ (Level.preorder.refl _)
-    have hρ := TypeDeclaration.lifting_typed hsig hT' S body I hI (hS _ hI)
-    have hU : ∀ {a} (x : Var decl.uniformScope a),
-        ((InstanceArgs.identity _).uniform (decl.varying + 1)).toSubst
-            ((decl.liftingUniform S I).ren x) =
-          ((((InstanceArgs.identity decl.scope).rename (Ren.weakenTop decl.varying)).uniform
-            decl.varying).toSubst x).rename (Ren.liftN _ (decl.liftingScope F S I).ren) :=
-        fun x => by
-      rw [InstanceArgs.uniform_toSubst, InstanceArgs.uniform_toSubst,
-        InstanceArgs.identity_rename_toSubst, Ren.weakenTop_weakenN, Var.eta_rename,
-        ← InstanceArgs.rename_id_of (α := fun x => x) (fun _ => rfl) (InstanceArgs.identity _),
-        InstanceArgs.identity_rename_toSubst]
-      show _ = Var.eta (k := decl.levels + S.length)
-        (((decl.liftingUniform S I).liftN (decl.varying + 1)).ren _)
-      rw [Lifting.liftN_ren]
-      exact congrArg (Var.eta (k := decl.levels + S.length)) (Ren.liftN_weakenN _ _ x).symm
-    exact Destructors.Lifts.wfDestructors (hI := hJ) hT' hI' hρ.ren.wfCtx hα
-      (HasType.var_top hα.wfCtx) hκ rfl _ _ _ _ _ _ _ _ (fun x => x) _ (fun _ _ => rfl) hds hρ
-      (TypedRen.weakenN (Θ := .nil) hρ.ren.wfCtx)
-      (fun E => by
-        rw [show Lifting.BlockMotive.rename (fun x => x) = id from
-          funext Lifting.BlockMotive.rename_id, Option.map_id]
-        rfl)
-      (InstanceArgs.rename_id_of (fun _ => rfl) _).symm hU
-      (InstanceArgs.identity_rename_neutral _) (hF T hT hn _) (hFN _ hI' T hT hn)
-      (fun h => ⟨h, fun _ => rfl⟩)
-  · cases List.mem_singleton.1 hT''
-    exact nomatch hx
-  · cases List.mem_singleton.1 hT''
-    exact (Destructors.Lifts.sublist
-      (hb ⟨fun _ => .type, fun _ => .unrestrictedUnrestricted⟩)).nodup hc
 
 theorem WfSig.lifting_inv {E : TypeDeclaration} {F : Name} {S : List Nat} :
     {sig : Signature} → WfSig sig → .typeDeclaration E ∈ sig → Lifting.name F S ∈ E.names →
@@ -225,5 +125,161 @@ theorem WfSig.liftsInOrder {sig : Signature} (h : WfSig sig) : sig.LiftsInOrder 
       (fun e he => hL.fresh e (hs.subset (List.mem_cons_of_mem _ he)) _ List.mem_cons_self)
       (hL.fresh _ (hs.subset List.mem_cons_self) _ List.mem_cons_self)
       (InstanceArgs.identity_nest_plain _ _)
+
+/-- The marks of the block of a lifting give each lifting of the signature the motives of the
+parameters in which the marks of the block of the type lifted give the type that it lifts. -/
+theorem WfSig.lifting_marks {sig : Signature} (h : WfSig sig) {decl : TypeDeclaration}
+    (hd : .typeDeclaration decl ∈ sig) (decl' : TypeDeclaration) :
+    Lifting.Marks sig (sig.MapsIn decl) (sig.MapsIn decl') := by
+  intro declE E S ns body hdE hE hL i hi hm
+  obtain ⟨T, hT, hn, -⟩ := h.lifts hdE hE hL
+  have hTE : sig.HasCodataType E declE T := ⟨hdE, hT, hn⟩
+  have hp : T.positive i := by
+    rcases hm with (⟨T', hT', hn', -⟩ | ⟨T', hT', hn', hp⟩) | hm
+    · exact (h.distinct.not_hasDataType_hasCodataType ⟨hd, hT', hn'⟩ hTE).elim
+    · obtain ⟨rfl, hTT⟩ := h.distinct.hasCodataType_unique ⟨hd, hT', hn'⟩ hTE
+      cases hTT
+      exact hp
+    · exact hm.codataMapAt h.distinct hTE ⟨fun _ => .type, fun _ => .unrestrictedUnrestricted⟩ T
+        hT (hn ▸ .refl)
+  refine .inr (.inl ⟨_, _, Signature.hasCodataType_lifting hL, fun _ T' hT' _ => ?_⟩)
+  cases List.mem_singleton.1 hT'
+  exact TypeDeclaration.liftingType_positive_iff.2 ⟨i, hi, rfl, T, hT, hn, hp⟩
+
+/-- The well-formedness of the lifting of a codata type.
+RFC: `\mathsf{lift}_\vdash` -/
+theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : TypeDeclaration}
+    (hd : .typeDeclaration decl ∈ sig) {F : Name} {S : List Nat} {ns : List Name}
+    {body : decl.LiftingBody S ns}
+    (hl : decl.Lifts sig F S body)
+    (hF : decl.DirectCodata F)
+    (hS : ∀ ι, decl.constraint ι → (decl.params ι).LiftsTypes sig S)
+    (fresh : ∀ e ∈ sig, ∀ D ∈ (decl.lifting F S ns body).names, D ∉ e.names) :
+    WfTypeDeclaration sig (decl.lifting F S ns body) := by
+  have hFN : ∀ ι, decl.constraint ι → ∀ T ∈ decl.codataTypes, T.name = F →
+      (T.body ι).Plain [Lifting.name F S] := fun ι hι T hT hn => by
+    obtain ⟨sig', hs, hdecl'⟩ := hsig.wfTypeDeclaration hd
+    cases hdecl' with
+    | data hb' => simp [TypeDeclaration.codataTypes, hb'] at hT
+    | codata _ _ _ hds =>
+      exact (hds ι hι T hT).plain_of_fresh
+        (fun e he => fresh e (hs.subset (List.mem_cons_of_mem _ he)) _ List.mem_cons_self)
+        (fresh _ hd _ List.mem_cons_self) (InstanceArgs.identity_nest_plain _ _)
+  obtain ⟨T, hT, hn, hb⟩ := hl
+  have hT' : sig.HasCodataType F decl T := ⟨hd, hT, hn⟩
+  obtain ⟨_, hs, hdecl⟩ := hsig.wfTypeDeclaration hd
+  have hdecl' : (∃ ι, decl.constraint ι) ∧ T.destructors.Nodup ∧
+      (∀ ι, decl.constraint ι → (T.body ι).BlockPositive (sig.MapsIn decl) decl.names) ∧
+      (∀ ι, decl.constraint ι → ∀ {e : Scope.Entry} (x : Var decl.scope e), T.positive x.level →
+        (T.body ι).Positive (sig.MapsIn decl) x) ∧
+      ∀ i < decl.scope.length, T.positive i → i + decl.varying < decl.scope.length := by
+    have hs := Signature.subset_of_cons_suffix hs
+    cases hdecl with
+    | data hb' => simp [TypeDeclaration.codataTypes, hb'] at hT
+    | codata _ hadm _ hds hp hc fresh hu =>
+      exact ⟨hadm, hc T hT, fun ι hι => ((hds ι hι T hT).blockPositive fresh).mono fun _ _ =>
+        Signature.MapsIn.mono hs, fun ι hι _ x hx => (hp ι hι T hT x hx).mono fun _ _ =>
+        Signature.MapsIn.mono hs, hu T hT⟩
+  obtain ⟨⟨ι, hι⟩, hc, hblock, hpos, hu⟩ := hdecl'
+  have hlen := Scope.length_extend decl.uniformScope decl.varying
+  have hlenL := (Scope.length_extend (decl.uniformScope.lifted S) (decl.varying + 1)).trans
+    (congrArg (· + (decl.varying + 1)) (Scope.length_lifted S decl.uniformScope))
+  -- The type lifted is strictly positive in uniform parameters only.
+  have huniform : ∀ i j, Lifting.motivePosition S i = j →
+      j < ((decl.uniformScope.lifted S).extend (decl.varying + 1)).length → T.positive i →
+        i < decl.uniformScope.length := fun i j hj hjl hp => by
+    refine Decidable.byContradiction fun hi => ?_
+    have := Lifting.motivesBefore_mono S (Nat.not_lt.1 hi)
+    have hj : i + Lifting.motivesBefore S i + 1 = j := hj
+    have := hu i (show i < (decl.uniformScope.extend decl.varying).length by omega) hp
+    have : i + decl.varying < (decl.uniformScope.extend decl.varying).length := this
+    omega
+  have hTT : ∀ T' ∈ decl.codataTypes, T'.name = F → T' = T := fun T' h h' =>
+    eq_of_heq (hsig.distinct.hasCodataType_unique ⟨hd, h, h'⟩ hT').2
+  refine .codata rfl ?_
+    (fun I hI => (TypeDeclaration.lifting_typed hsig hT' S body I hI.1 (hS _ hI.1)).ren.wfCtx)
+    (fun I hI T' hT'' => ?_) (fun I hI T' hT'' _ y hy => ?_)
+    (fun T' hT'' => ?_) fresh (fun T' hT'' j _ hj => ?_)
+  · have hqp : Instance.AsMany decl.sorts decl.grades (List.ofFn ι.sorts) (List.ofFn ι.grades) :=
+      ⟨List.length_ofFn, List.length_ofFn⟩
+    have hqp' : Instance.AsMany (decl.sorts + 1) (decl.liftingGrades S)
+        (List.ofFn ι.sorts ++ [Quality.type])
+        (List.ofFn ι.grades ++ List.replicate (2 + 2 * S.length) Grade.unrestrictedUnrestricted) :=
+      ⟨by simp, by simp⟩
+    refine ⟨hqp'.inst, ?_, .inr (Instance.AsMany.sorts_last_inst hqp')⟩
+    rw [hqp.lifted_inst hqp', Instance.AsMany.inst_ofFn]
+    exact hι
+  · replace hI := hI.1
+    cases List.mem_singleton.1 hT''
+    have hJ : decl.AsMany (List.ofFn I.lifted.sorts)
+        (List.ofFn (Level.lifted (k := decl.levels) S.length)) (List.ofFn I.lifted.grades) :=
+      ⟨⟨List.length_ofFn, List.length_ofFn⟩, List.length_ofFn⟩
+    have hI' : decl.constraint hJ.inst := by
+      rw [TypeDeclaration.AsMany.inst, Instance.AsMany.inst_ofFn]
+      exact hI
+    have hA := decl.liftedInstance_wfType hsig hT' S.length hI
+    have hα : TypedRen sig
+        ((((decl.params I.lifted).substLevels (Level.lifted S.length)).split
+          decl.varying).1.snocVarying
+          (((decl.params I.lifted).substLevels (Level.lifted S.length)).split decl.varying).2
+          (decl.liftedInstance F S.length I.lifted (.identity decl.scope)))
+        (Ren.weakenTop decl.varying) hJ.params := by
+      simp only [TypeDeclaration.AsMany.params, TypeDeclaration.AsMany.inst,
+        TypeDeclaration.AsMany.levelSubst, List.getFin_ofFn, Instance.AsMany.inst_ofFn]
+      exact TypedRen.weakenTop_split decl.varying hA
+    have hds : Destructors.Lifts sig I.liftingVariables (decl.liftingSort S I) decl.names
+        (decl.liftedObservation F S.length I.lifted) (decl.liftingScope F S I)
+        ((InstanceArgs.identity decl.scope).rename (Ren.weakenTop decl.varying)).toSubst
+        ((T.body hJ.inst).substLevels hJ.levelSubst) (body I) := by
+      simp only [TypeDeclaration.AsMany.inst,
+        TypeDeclaration.AsMany.levelSubst, List.getFin_ofFn, Instance.AsMany.inst_ofFn]
+      exact hb I
+    have hκ : hJ.sort.level ≤ (decl.liftingSort S I).level := by
+      simp only [TypeDeclaration.AsMany.sort, TypeDeclaration.sortAt, TypeDeclaration.AsMany.inst,
+        TypeDeclaration.AsMany.levelSubst, List.getFin_ofFn, Instance.AsMany.inst_ofFn]
+      exact Level.le_joins _ _ (Level.preorder.refl _)
+    have hρ := TypeDeclaration.lifting_typed hsig hT' S body I hI (hS _ hI)
+    have hU : ∀ {a} (x : Var decl.uniformScope a),
+        ((InstanceArgs.identity _).uniform (decl.varying + 1)).toSubst
+            ((decl.liftingUniform S I).ren x) =
+          ((((InstanceArgs.identity decl.scope).rename (Ren.weakenTop decl.varying)).uniform
+            decl.varying).toSubst x).rename (Ren.liftN _ (decl.liftingScope F S I).ren) :=
+        fun x => by
+      rw [InstanceArgs.uniform_toSubst, InstanceArgs.uniform_toSubst,
+        InstanceArgs.identity_rename_toSubst, Ren.weakenTop_weakenN, Var.eta_rename,
+        ← InstanceArgs.rename_id_of (α := fun x => x) (fun _ => rfl) (InstanceArgs.identity _),
+        InstanceArgs.identity_rename_toSubst]
+      show _ = Var.eta (k := decl.levels + S.length)
+        (((decl.liftingUniform S I).liftN (decl.varying + 1)).ren _)
+      rw [Lifting.liftN_ren]
+      exact congrArg (Var.eta (k := decl.levels + S.length)) (Ren.liftN_weakenN _ _ x).symm
+    exact Destructors.Lifts.wfDestructors (hI := hJ) hT' hI' hρ.ren.wfCtx hα
+      (HasType.var_top hα.wfCtx) hκ rfl _ _ _ _ _ _ _ _ (fun x => x) _ hds hρ
+      (TypedRen.weakenN (Θ := .nil) hρ.ren.wfCtx)
+      (fun E => by
+        rw [show Lifting.BlockMotive.rename (fun x => x) = id from
+          funext Lifting.BlockMotive.rename_id, Option.map_id]
+        rfl)
+      (InstanceArgs.rename_id_of (fun _ => rfl) _).symm hU
+      (InstanceArgs.identity_rename_neutral _) (hF T hT hn _) (hFN _ hI' T hT hn)
+      (fun h => ⟨h, fun _ => rfl⟩)
+  · cases List.mem_singleton.1 hT''
+    obtain ⟨i, hi, hy, T', hT'', hn', hp⟩ := TypeDeclaration.liftingType_positive_iff.1 hy
+    cases hTT T' hT'' hn'
+    obtain ⟨e, x, rfl⟩ := Var.exists_level decl.uniformScope i (huniform i _ hy y.level_lt hp)
+    exact TypeDeclaration.Lifts.positive (hsig.lifting_marks hd _) ⟨T, hT, hn, hb⟩ I hi
+      (fun T' h h' => hTT T' h h' ▸ hblock _ hI.1)
+      (fun T' h h' => hTT T' h h' ▸ hpos _ hI.1 _ ((Var.level_weakenN _ x).symm ▸ hp))
+      (.inl (.inr ⟨_, List.mem_cons_self, rfl,
+        TypeDeclaration.liftingType_positive_iff.2 ⟨_, hi, rfl, T, hT, hn, hp⟩⟩)) hy.symm
+  · cases List.mem_singleton.1 hT''
+    exact (Destructors.Lifts.sublist
+      (hb ⟨fun _ => .type, fun _ => .unrestrictedUnrestricted⟩)).nodup hc
+  · cases List.mem_singleton.1 hT''
+    obtain ⟨i, hi, hj', T', hT'', hn', hp⟩ := TypeDeclaration.liftingType_positive_iff.1 hj
+    cases hTT T' hT'' hn'
+    have := Lifting.motivePosition_lt hi (huniform i j hj' ‹_› hp)
+    show j + (decl.varying + 1) < ((decl.uniformScope.lifted S).extend (decl.varying + 1)).length
+    omega
 
 end Sic.Core

@@ -22,8 +22,8 @@ lifted.
 The motive of a type of the block, the lifting itself, holds the motives of all the parameters, and
 stands in the lifting of a nested destructor below the liftings of other types, at the motive of
 each parameter whose argument holds a type of the block: these parameters are marked too.
-The declaration of a lifting, `TypeDeclaration.liftingType`, marks none of its parameters, so that
-no type nests a position below a lifting at one of its motives.
+The declaration of a lifting, `TypeDeclaration.liftingType`, marks these motives, so that a nested
+destructor of a lifting holds the lifting itself below the liftings of other types.
 
 ADE have no declared types, and no liftings.
 -/
@@ -327,7 +327,7 @@ positive in the motive of this variable, when the motives of the types of the bl
 marks `marks` give the type lifted. -/
 def Lifting.Marks (sig : Signature) (marks marks' : Name → Nat → Prop) : Prop :=
   ∀ (decl : TypeDeclaration) (D : Name) (S : List Nat) (ns : List Name)
-    (body : decl.LiftingBody S ns), D ∈ decl.names →
+    (body : decl.LiftingBody S ns), .typeDeclaration decl ∈ sig → D ∈ decl.names →
       .typeDeclaration (decl.lifting D S ns body) ∈ sig →
         ∀ i ∈ S, marks D i → marks' (Lifting.name D S) (Lifting.motivePosition S i)
 
@@ -335,13 +335,16 @@ theorem InstanceArgs.Lifts.length_scope {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     {ns : List (Nest Name)} :
     {Δ : Scope} → {as : InstanceArgs k Γ Δ} → {S : List Nat} → {ms : List (Lifting.Result k)} →
       {Δ' : Scope} → {as' : InstanceArgs k Γ' Δ'} → InstanceArgs.Lifts sig v ρ ns as S ms as' →
-        Δ'.length = Δ.length + S.length
+        Δ'.length = Δ.length + Lifting.motivesBefore S Δ.length
   | _, _, _, _, _, _, .nil => rfl
-  | _, _, _, _, _, _, .lifted has _ => by
-    simp only [List.length_cons, List.length_append, List.length_nil, has.length_scope]
+  | _, _, _, _, _, _, .lifted (Δ := Δ) (S := S) has _ => by
+    rw [List.length_cons, List.length_cons, List.length_cons, has.length_scope,
+      Lifting.motivesBefore_succ, Lifting.motivesBefore_append _ (Nat.le_refl _),
+      ite_eq_left (List.mem_append_right _ (.head _))]
     omega
-  | _, _, _, _, _, _, .absent has _ _ => by
-    simp only [List.length_cons, has.length_scope]
+  | _, _, _, _, _, _, .absent (Δ := Δ) has _ _ => by
+    rw [List.length_cons, List.length_cons, has.length_scope, Lifting.motivesBefore_succ,
+      ite_eq_right fun h => Nat.lt_irrefl _ (has.lt _ h)]
     omega
 
 mutual
@@ -383,7 +386,7 @@ theorem Term.Lifts.positive {marks marks' : Name → Nat → Prop}
       have hDn : D ∉ names := fun h => nomatch (ite_eq_left h).symm.trans hmark
       have hvar := (Args.avoids_rename hρ.ren
         ((as₀.subst θ).varying decl.varying)).snocVarying hu
-      exact .inst ((has.positive hm (hm decl D S ns body hD hL) (as₀.uniform decl.varying)
+      exact .inst ((has.positive hm (hm decl D S ns body h hD hL) (as₀.uniform decl.varying)
         (Nesting.ofArgs_uniform hn hmark hνs rfl)
         (hasu.symm.trans (InstanceArgs.uniform_subst _ _ _)) hρ hb
         ((hB.inst_args hDn).uniform _) (hx.inst_args.uniform _)).withVarying hvar)
@@ -421,8 +424,8 @@ theorem InstanceArgs.Lifts.positive {marks marks' : Name → Nat → Prop}
       have hr := hρ.avoids a.params.length
       have hhead : head Δ.length → head' (Δ'.length + 1) := fun h => by
         have := hh Δ.length (List.mem_append_right _ (.head _)) h
-        rwa [Lifting.motivePosition_append (Nat.le_refl _),
-          Lifting.motivePosition_of_lt has.lt, ← has.length_scope] at this
+        rwa [Lifting.motivePosition_append (Nat.le_refl _), Lifting.motivePosition,
+          ← has.length_scope] at this
       have IHB := fun h => Scope.extend_snoc_transport
         (P := fun y t => Term.Positive marks' y t) Lifting.termParam a.params _
         (hB.positive hm B₁ hz hB₁ (hρ.liftN _).weaken (hb.liftN _).weaken hu hbB h)
@@ -497,23 +500,32 @@ theorem Destructors.Lifts.positive {marks marks' : Name → Nat → Prop}
 
 /-- In the lifting of parameters, the variable at the position of the motive of a parameter is the
 motive of this parameter alone. -/
-theorem Lifting.base_motiveOf {S : List Nat} (hS : S.Nodup) (mv : Nat → Lifting.Result k)
+theorem Lifting.base_motiveOf {S : List Nat} (mv : Nat → Lifting.Result k)
     {Δ : Scope} {e e' : Scope.Entry} {x : Var Δ e} (hx : x.level ∈ S) {y : Var (Δ.lifted S) e'}
     (hy : y.level = Lifting.motivePosition S x.level) :
     (Lifting.base S mv Δ).MotiveOf (fun z => Var.eta z) x y where
   ren := fun z => by
-    rw [Lifting.base_ren_level hS mv Δ z, hy]
-    exact Lifting.position_ne_motivePosition hS hx
+    rw [Lifting.base_ren_level S mv Δ z, hy]
+    exact Lifting.position_ne_motivePosition hx
   neutral := fun z => .var z _
   motive := fun z z' us w m hz hm hl => by
     obtain ⟨rfl, hv, -⟩ := Term.var.inj (show Term.var _ _ = _ from hz)
     cases Var.weakenN_inj _ (eq_of_heq hv)
     obtain ⟨w', hw', hwl⟩ :=
-      Lifting.base_motive_level hS mv Δ z (Lifting.base_motive_mem mv Δ z (hm ▸ rfl))
+      Lifting.base_motive_level (S := S) mv Δ z (Lifting.base_motive_mem mv Δ z (hm ▸ rfl))
     cases hm.symm.trans hw'
     exact Lifting.motivePosition_inj (hwl.symm.trans (hl.trans hy))
 
-/-! ## Liftings of Codata Types -/
+/-! ## Liftings of Codata Types
+
+The lifting of a codata type declares the motive of each parameter lifted in which the type declares
+that it is strictly positive. -/
+
+theorem TypeDeclaration.liftingType_positive_iff {decl : TypeDeclaration} {D : Name}
+    {S : List Nat} {ns : List Name} {body : decl.LiftingBody S ns} {j : Nat} :
+    (decl.liftingType D S body).positive j = true ↔ ∃ i ∈ S, Lifting.motivePosition S i = j ∧
+      ∃ T ∈ decl.codataTypes, T.name = D ∧ T.positive i = true := by
+  simp [TypeDeclaration.liftingType]
 
 /-- The motive that the lifting of a codata type gives this type, the lifting itself, is strictly
 positive in each parameter at which the marks mark the lifting. -/
@@ -535,7 +547,7 @@ types of their block, and when the marks give this motive to the lifting itself 
 that its destructors hold. -/
 theorem TypeDeclaration.Lifts.positive {marks marks' : Name → Nat → Prop}
     (hm : Lifting.Marks sig marks marks') {decl : TypeDeclaration} {D : Name} {S : List Nat}
-    (hS : S.Nodup) {ns : List Name} {body : decl.LiftingBody S ns} (h : decl.Lifts sig D S body)
+    {ns : List Name} {body : decl.LiftingBody S ns} (h : decl.Lifts sig D S body)
     (I : Instance (decl.sorts + 1) (decl.liftingGrades S)) {e : Scope.Entry}
     {x : Var decl.uniformScope e} (hx : x.level ∈ S)
     (hblock : ∀ T ∈ decl.codataTypes, T.name = D →
@@ -547,11 +559,11 @@ theorem TypeDeclaration.Lifts.positive {marks marks' : Name → Nat → Prop}
     (hy : y.level = Lifting.motivePosition S x.level) :
     Destructors.Positive marks' y (body I) := by
   obtain ⟨T, hT, hTn, hL⟩ := h
-  obtain ⟨w, -, hw⟩ := Lifting.base_motive_level hS (decl.liftingMotive S I) decl.uniformScope x hx
+  obtain ⟨w, -, hw⟩ := Lifting.base_motive_level (decl.liftingMotive S I) decl.uniformScope x hx
   have hyw : (w.weakenN (decl.varying + 1)).level = y.level :=
     (Var.level_weakenN _ w).trans (hw.trans hy.symm)
   cases Var.eq_of_level _ y hyw
-  have hb := (Lifting.base_motiveOf hS (decl.liftingMotive S I) hx hw).liftN (decl.varying + 1)
+  have hb := (Lifting.base_motiveOf (decl.liftingMotive S I) hx hw).liftN (decl.varying + 1)
   refine (hL I).positive hm (fun d ps => ⟨_, _, _, _, _, _, _, _, rfl⟩)
     ((hblock T hT hTn).substLevels _) (x := x.weakenN decl.varying)
     ⟨hb.ren, InstanceArgs.identity_rename_neutral _, ?_⟩ ?_ ((hpos T hT hTn).substLevels _)

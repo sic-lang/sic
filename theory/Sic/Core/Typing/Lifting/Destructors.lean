@@ -182,7 +182,7 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
         (as' : InstanceArgs (decl.levels + S.length) Γ'
           ((decl.uniformScope.lifted S).extend (decl.varying + 1)))
         (β' : Ren Γ' ((decl.uniformScope.lifted S).extend (decl.varying + 1)))
-        (ν' : Nesting Nat Γ'), (∀ (e : Scope.Entry) (x : Var Γ' e), ν' x = .plain) →
+        (ν' : Nesting Nat Γ'),
         Destructors.Lifts sig v κ decl.names
           (t.observation D (List.ofFn I.lifted.sorts) (List.ofFn (Level.lifted S.length))
             (List.ofFn I.lifted.grades) ((InstanceArgs.identity decl.scope).rename α)) ρ @θ
@@ -206,18 +206,18 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
                 (t.observation D (List.ofFn I.lifted.sorts) (List.ofFn (Level.lifted S.length))
                   (List.ofFn I.lifted.grades) ((InstanceArgs.identity decl.scope).rename α)) @θ x) →
         WfDestructors sig (decl.lifting D S ns₀ body) I @ν' as' ctx' ds' κ
-  | _, _, .nil => fun _ _ _ _ _ _ _ _ _ _ h hρ _ _ _ _ _ _ _ _ => by
+  | _, _, .nil => fun _ _ _ _ _ _ _ _ _ h hρ _ _ _ _ _ _ _ _ => by
     cases h
     exact .nil hρ.ren.wfCtx
   | _, _, .cons (d := d) (ps := ps') p q ς Θ B _ ψ ds =>
-    fun Γ' ρ θ ns' ds' ctx' as' β' ν' hν h hρ hβ' hblk has' hU hθ hrec hrecN link => by
+    fun Γ' ρ θ ns' ds' ctx' as' β' ν' h hρ hβ' hblk has' hU hθ hrec hrecN link => by
     have hrec' : ds.Direct decl.names D := hrec.cons_inv.2
     have hrecN' : ds.Plain [Lifting.name D S] := hrecN.cons_inv.2
     cases h with
     | absent _ _ hds =>
-      exact Destructors.Lifts.wfDestructors hT hadm hL hα ht hκ hvκ ds _ _ _ _ _ _ as' β' @ν' hν
+      exact Destructors.Lifts.wfDestructors hT hadm hL hα ht hκ hvκ ds _ _ _ _ _ _ as' β' @ν'
         hds hρ hβ' hblk has' hU (hθ.snoc (.obs ..)) hrec' hrecN' (fun h' => link (.there h'))
-    | @lifted _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ m _ hB hκ' hds =>
+    | @lifted _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ B' m _ hB hκ' hds =>
       obtain ⟨hd, hx⟩ := link .here
       have hx : ∀ {a} (x : Var _ a),
           hd.obsSubstOf D (List.ofFn I.lifted.sorts) (List.ofFn (Level.lifted S.length))
@@ -243,11 +243,14 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
             (Term.Lifts.of_withoutBlocks
               (Lifting.withoutBlocks_liftN (ρ := ρ) (ρ' := ρ.withoutBlocks) _ rfl) hB rfl) hBσ
             (by rw [Lifting.liftN_ren]; exact he))
-        refine .cons ?_ (Term.nest_plain (Nesting.liftN_plain _ hν) _)
-          (((stableUnderRenaming.wfTelescope hΘ₀ hρ.ren).mono hκ₀).scale
-            (v.recursion * m.factor))
-          hB' hκ' (fun hs => ?_) ?_
-        · have hp : ∀ {N : List Name}, B.blockNest N = .plain →
+        have hΘ' := ((stableUnderRenaming.wfTelescope hΘ₀ hρ.ren).mono hκ₀).scale
+          (v.recursion * m.factor)
+        have hp' : v.quality = .prop → (Lifting.resultGrade v.quality p).mode ≠ .oneOne :=
+          fun hs => hs ▸ Lifting.resultGrade_prop_mode p
+        have hn' : ((List.length_map (Parameter.scale (v.recursion * m.factor))).symm ▸ B' :
+            Term (decl.levels + S.length) (Γ'.extend _)).blockNest [Lifting.name D S] =
+              .plain := by
+          have hp : ∀ {N : List Name}, B.blockNest N = .plain →
               (((B.substLevels hI.levelSubst).subst (Subst.liftN _ θ)).nest
                 (Nest.marks N id) Nesting.plain) = .plain := fun h' =>
             (Term.nest_subst_neutral _ (hθ.liftN _) (fun _ _ => rfl) (fun _ _ => rfl) _).trans
@@ -256,15 +259,19 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
             (Term.Lifts.nest_eq_plain (hT.2.2 ▸ TypeDeclaration.codata_name_mem_names hT.2.1) S hB
               rfl (fun _ _ => rfl) (hp hn) (hp hrecN.cons_inv.1)
               (fun hν' => (Term.Neutral.rename (.obs ..) _).nest_eq_plain _ hν') fun _ _ => rfl)
-        · exact (show v.quality = .prop from hs) ▸ Lifting.resultGrade_prop_mode p
-        · have hw : WfCtx sig (ctx'.secondOrder
+        obtain ⟨ds₀, rfl, hds₀⟩ := Destructors.Lifts.of_rename (Lifting.renames_weaken ρ) hds
+        by_cases hν : Term.nest (fun _ => none) (Nesting.liftN _ @ν')
+            ((List.length_map (Parameter.scale (v.recursion * m.factor))).symm ▸ B' :
+              Term (decl.levels + S.length) (Γ'.extend _)) = .plain
+        · refine .cons hn' hν hΘ' hB' hκ' hp' ?_
+          have hw : WfCtx sig (ctx'.secondOrder
               (((Θ.substLevels hI.levelSubst).subst θ).rename ρ.ren |>.scale
                 (v.recursion * m.factor))
               ((List.length_map (Parameter.scale (v.recursion * m.factor))).symm ▸ _)
               (Lifting.resultOwnership m.ownership _)) := .secondOrder (.ofSort hB')
           exact Destructors.Lifts.wfDestructors hT hadm hL hα ht hκ hvκ ds _ _ _ _ _ _
             (as'.rename Ren.weaken) (fun x => Ren.weaken (β' x)) (Nesting.lift @ν')
-            (Nesting.lift_plain hν) hds (hρ.weakenSecondOrder hw)
+            hds (hρ.weakenSecondOrder hw)
             ((TypedRen.weakenSecondOrder hw).comp hβ')
             (fun E => by
               show (ρ.block E).map Lifting.BlockMotive.weaken = _
@@ -278,6 +285,10 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
               rfl)
             (hθ.snoc (.obs ..)) hrec' hrecN'
             (fun h' => link (.there h'))
+        · exact .nested hn' hν hΘ' hB' hκ' hp'
+            (Destructors.Lifts.wfDestructors hT hadm hL hα ht hκ hvκ ds _ _ _ _ _ _ as' β' @ν'
+              hds₀ hρ hβ' hblk has' hU (hθ.snoc (.obs ..)) hrec' hrecN'
+              (fun h' => link (.there h')))
       · obtain ⟨bs, hBσ, hbs⟩ := hB₁ D hn
         have hΘctx := contextPresuppositions.hasArgs hbs
         have hobs := HasType.observation hT hadm has₀ ht hd hΘctx
@@ -333,7 +344,7 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
         exact .recursive List.mem_cons_self
           (((stableUnderRenaming.wfTelescope hΘ₀ hρ.ren).mono hκ₀).scale _) (hcT ▸ hbs₂)
           (fun hs => (show v.quality = .prop from hs) ▸ Lifting.resultGrade_prop_mode p)
-          (Destructors.Lifts.wfDestructors hT hadm hL hα ht hκ rfl ds _ _ _ _ _ _ as' β' @ν' hν
+          (Destructors.Lifts.wfDestructors hT hadm hL hα ht hκ rfl ds _ _ _ _ _ _ as' β' @ν'
             hds₀ hρ hβ' hblk has' hU (hθ.snoc (.obs ..)) hrec' hrecN'
             (fun h' => link (.there h')))
 

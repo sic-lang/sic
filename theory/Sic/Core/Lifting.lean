@@ -481,14 +481,25 @@ abbrev TypeDeclaration.LiftingBody (decl : TypeDeclaration) (S : List Nat) (ns :
     Destructors (decl.levels + S.length) ((decl.uniformScope.lifted S).extend (decl.varying + 1))
       ns
 
+/-- The number of motives of a lifting at the parameters at the positions `S` that precede the
+parameter at the position `i`. -/
+def Lifting.motivesBefore (S : List Nat) (i : Nat) : Nat := (List.range i).countP (· ∈ S)
+
+/-- The position of the motive of the parameter at the position `i` in the parameters of a lifting
+at the parameters at the positions `S`, among which `i` is: the motive follows its parameter, which
+follows the motives of the parameters before it. -/
+def Lifting.motivePosition (S : List Nat) (i : Nat) : Nat := i + Lifting.motivesBefore S i + 1
+
 /-- `D^Π ≔ body`: the codata type of the lifting of the type `D` of `decl` at its parameters at the
-positions `S`, of destructors `body`, which is strictly positive in none of its parameters. -/
+positions `S`, of destructors `body`, which is strictly positive in the motive of each parameter
+lifted in which `D` is. -/
 def TypeDeclaration.liftingType (decl : TypeDeclaration) (D : Name) (S : List Nat)
     {ns : List Name} (body : decl.LiftingBody S ns) :
     CodataType (decl.sorts + 1) (decl.liftingGrades S) (decl.levels + S.length)
       ((decl.uniformScope.lifted S).extend (decl.varying + 1)) where
   name := Lifting.name D S
-  positive := fun _ => false
+  positive := fun j => S.any fun i => Lifting.motivePosition S i == j &&
+    decl.codataTypes.any fun T => T.name == D && T.positive i
   destructors := ns
   body := body
 
