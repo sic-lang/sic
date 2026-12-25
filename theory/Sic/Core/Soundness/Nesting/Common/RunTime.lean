@@ -113,7 +113,6 @@ theorem RunNestDesRel.of_dropped_head (hd : sig.Distinct) {n : Nat} {κ : Univer
   obtain ⟨hR₁, hR₂⟩ := RunNestRel.atArgs_head hd 𝒫 hT₁ .plain .plain hBR
   let f₀ : Term 0 (Scope.extend [] ps.length) := .sort ⟨.type, .zero⟩
   obtain ⟨G, h₀₁, h₀₂⟩ := hds f₀ f₀
-
   refine ⟨_, .cons hi hν₁ (hT₁.levelLe hn) (hRT₁.levelLe hn) _ _ hF₁ hR₁ (fun _ => G)
       (fun f _ => ?_) (fun _ _ _ _ _ _ => .rfl)
       fun ts hts v hv => ⟨_, (hq _ _ ((hT ts ts).1 hts)).1 v hv⟩,

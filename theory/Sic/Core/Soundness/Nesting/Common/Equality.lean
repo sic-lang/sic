@@ -109,7 +109,6 @@ theorem NestDesRel.of_dropped_head (hd : sig.Distinct) {n : Nat} {κ : Universe 
   obtain ⟨hF₁, hF₂, hBresp⟩ := NestRel.atArgs_head hd hT₁ .plain .plain hB
   let f₀ : Term 0 (Scope.extend [] ps.length) := .sort ⟨.type, .zero⟩
   obtain ⟨G, h₀₁, h₀₂⟩ := hds f₀ f₀
-
   refine ⟨_, .cons hν₁ (hT₁.levelLe hn) _ hF₁ hκ.1 hBresp (fun _ => G) (fun f _ => ?_)
       (fun _ _ _ _ _ => .rfl)
       fun ts hts v hv => ⟨_, (hq _ _ ((hT ts ts).1 hts)).1 v hv⟩,
@@ -446,7 +445,6 @@ theorem NestRel.data_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps} {D
         have hi₁ := hv.levelInvariant
         have hi₂ := hv.right.levelInvariant
         obtain ⟨p, r, hc, hν⟩ := hv
-
         obtain ⟨S, hS₁, hS₂⟩ := hS T' hT' c hct bs₁ bs₂ hbs _ _ (hc.block hQ hleaf h₁ h₂ h)
           (Nest.marks decl.names (leaf X₁)) (Nest.marks decl.names (leaf X₂))
           (Nesting.ofArgs v₁) (Nesting.ofArgs v₂)

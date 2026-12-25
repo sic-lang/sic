@@ -22,7 +22,6 @@ one declared as a codata type when each of its destructors has a result, and an 
 `t ∼.{s; l}_A u` when `A` is a type of the sort of the quality `s` at the level of `l` whose
 equality of terms relates `t` and `u`.
 
-
 The universes are defined one level after the other, and at each level by a least relation, which
 gives each type of the level together with the equality of its terms: this induction-recursion is
 encoded by its graph, an inductive relation between a type and the equality of its terms, as the
