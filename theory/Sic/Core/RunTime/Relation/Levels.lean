@@ -147,21 +147,17 @@ theorem RunUnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
     intro D A hA ⟨H, w', a⟩ ⟨w, hww, hw⟩
     obtain ⟨T, hT, rfl, hc⟩ := Family.gfp_consistent hm D A hA (H, w, a) hw
     obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
-    obtain ⟨o, ⟨r, qs, ls, ps, Δ, as, ss, Ss, gs, rfl, rfl⟩, ho⟩ := hc
-    cases hww with
-    | corec _ _ _ _ hl₁ has hss hSs hgs =>
-      refine ⟨T, hT, rfl, _, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
-        RunDesRel.rel_levelEquiv hd ih (hS _ Family.gfp_respects T hT ls' hI' as' hA) _ _
-          (hS Y hY T hT ls' hI' as' hA)
-          (fun _ => Nest.map_rel₃ (fun _ _ _ _ _ _ h ht B hB => RunRel.computed_levelEquiv hd
-            (fun _ _ _ h hv => ⟨_, hv, h⟩) (h B hB) ht) _)
-          (fun _ => Nest.map_rel₃
-            (r := fun (x y _ : RunNestLeaf) => ∀ B B', Term.LevelEquiv B B' → x B = y B')
-            (fun D _ _ hB => RunBlockFamily.leaf_levelEquiv _ D hB) _)
-          H _ _ a ho fun d _ => ?_⟩
-      exact .obs _ _ _ d hl₁ (has.rename _)
-        (Term.LevelEquiv.rename _ (.corec _ _ _ _ hl₁ has hss hSs hgs))
-        (Terms.LevelEquiv.refl _)
+    obtain ⟨_, hv, ho⟩ := hc
+    obtain ⟨_, hv, hoo⟩ := hv.levelEquiv hww
+    exact ⟨T, hT, rfl, _, hv,
+      RunDesRel.rel_levelEquiv hd ih (hS _ Family.gfp_respects T hT ls' hI' as' hA) _ _
+        (hS Y hY T hT ls' hI' as' hA)
+        (fun _ => Nest.map_rel₃ (fun _ _ _ _ _ _ h ht B hB => RunRel.computed_levelEquiv hd
+          (fun _ _ _ h hv => ⟨_, hv, h⟩) (h B hB) ht) _)
+        (fun _ => Nest.map_rel₃
+          (r := fun (x y _ : RunNestLeaf) => ∀ B B', Term.LevelEquiv B B' → x B = y B')
+          (fun D _ _ hB => RunBlockFamily.leaf_levelEquiv _ D hB) _)
+        H _ _ a ho hoo⟩
 
 theorem RunTelRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → RunLevelRel.LevelInvariant ((levelRel sig ι m).run P))
@@ -247,21 +243,15 @@ theorem RunNestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
             obtain ⟨rfl, rfl⟩ : H₂ = H₁ ∧ a₂ = a₁ := ⟨hH, ha'⟩
             subst hD
             obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
-            obtain ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩ := hw
-            cases hww with
-            | corec _ _ _ _ hl₁ has hss hSs hgs =>
-              refine ⟨T, hT, rfl, _, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
-                RunNestDesRel.rel_levelEquiv hd ih (hS X hX T hT ls' hI' as' hA₁) _ _ _
-                  (hS' Y hY T hT ls' hI' as' hA₂)
-                  (Nest.marks_rel₃ _ fun D B H t t' a hx ht A' hA' =>
-                    RunRel.computed_levelEquiv hd (fun v v' a hv hvv =>
-                      hXY D A' (H, v, a) (H, v', a) hv ⟨rfl, hvv, rfl⟩) (hx A' hA') ht)
-                  (Nest.marks_rel₃ _ fun D _ _ hB => RunBlockFamily.leaf_levelEquiv Y D hB)
-                  (Nesting.ofArgs_rel₃ hνs) (Nesting.ofArgs_rel₃ hνs₂) _ _ _ _ ho
-                  fun d _ => ?_⟩
-              exact .obs _ _ _ d hl₁ (has.rename _)
-                (Term.LevelEquiv.rename _ (.corec _ _ _ _ hl₁ has hss hSs hgs))
-                (Terms.LevelEquiv.refl _))
+            obtain ⟨_, hw, hoo⟩ := hw.levelEquiv hww
+            exact ⟨T, hT, rfl, _, hw,
+              RunNestDesRel.rel_levelEquiv hd ih (hS X hX T hT ls' hI' as' hA₁) _ _ _
+                (hS' Y hY T hT ls' hI' as' hA₂)
+                (Nest.marks_rel₃ _ fun D B H t t' a hx ht A' hA' =>
+                  RunRel.computed_levelEquiv hd (fun v v' a hv hvv =>
+                    hXY D A' (H, v, a) (H, v', a) hv ⟨rfl, hvv, rfl⟩) (hx A' hA') ht)
+                (Nest.marks_rel₃ _ fun D _ _ hB => RunBlockFamily.leaf_levelEquiv Y D hB)
+                (Nesting.ofArgs_rel₃ hνs) (Nesting.ofArgs_rel₃ hνs₂) _ _ _ _ ho hoo⟩)
           hA₀ hv ⟨rfl, hvv, rfl⟩
   | .codataProp hD hI hA _ hκ _, _, _, h', hτ, _ => by
     cases hτ with

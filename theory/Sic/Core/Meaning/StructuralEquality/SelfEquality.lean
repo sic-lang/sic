@@ -278,9 +278,7 @@ theorem GraphEq.selfDes (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig
     (hs : StructUpTo sig ι n (.inst D qs ls ps as) w) {v : Term 0 []} {o : Observations}
     (hv : GraphEq sig ι n (.inst D qs ls ps as) v v) (ho : v.CorecObservations D o) :
     SelfDes sig ι n ((T.body hI.inst).substLevels hI.levelSubst) as.toSubst o := by
-  have hc : Computesι sig ι v v := by
-    obtain ⟨_, _, _, _, _, _, _, _, _, rfl, -⟩ := ho
-    exact (Whnf.corec _ _ _ _ _ _ _ _ _).computes
+  have hc : Computesι sig ι v v := ho.whnf.computes
   obtain ⟨v₁, v₂, o₁, o₂, h₁, h₂, ho₁, ho₂, h⟩ := hv.graphEqDes hd hP hT hI hκ hs
   cases Computesι.det hd h₁ hc
   cases Computesι.det hd h₂ hc
@@ -350,8 +348,7 @@ theorem UnivRel.graphEq_inst {D : Name} {Δ : Scope} {qs : List Quality} {ls : L
       DataType.blockRel_inv hE.isPer hm hb hv₀ ht
     exact (Whnf.ctor _ _ _ _ _ _ _).computes
   | codata _ _ _ _ _ _ E hE hv₀ S _ _ hb hm =>
-    obtain ⟨_, _, _, _, _, ⟨_, _, _, _, _, _, _, _, _, rfl, _⟩, _⟩ :=
-      Family.gfp_consistent hm _ _ hv₀ _ ht
-    exact (Whnf.corec _ _ _ _ _ _ _ _ _).computes
+    obtain ⟨_, _, _, _, _, ho, _⟩ := Family.gfp_consistent hm _ _ hv₀ _ ht
+    exact ho.whnf.computes
 
 end Sic.Core

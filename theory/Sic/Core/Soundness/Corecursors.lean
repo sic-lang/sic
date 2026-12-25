@@ -79,7 +79,7 @@ theorem RedStar.obs {sig' : Signature} {k : Nat} {Γ Δ : Scope} {D : Name} {qs 
   | refl => exact .refl _
   | step h _ ih => exact .step (.obs h hT hqp hB hκ) ih
 
-theorem Computesι.obs_corec_iff {Δ₁ Δ₂ Δ : Scope} {D₁ D₂ D : Name} {qs₁ qs₂ qs : List Quality}
+theorem Computesι.obs_corec {Δ₁ Δ₂ Δ : Scope} {D₁ D₂ D : Name} {qs₁ qs₂ qs : List Quality}
     {ls₁ ls₂ ls : List (Level 0)} {ps₁ ps₂ ps : List Grade} {as₁ : InstanceArgs 0 [] Δ₁}
     {as₂ : InstanceArgs 0 [] Δ₂} {as : InstanceArgs 0 [] Δ} {r : Grade} {ss : Terms 0 []}
     {Ss : States 0 []} {gs : DestructorBranches 0 []} {d : Name} {bs : Terms 0 []} {v : Term 0 []} :
@@ -593,6 +593,18 @@ theorem Term.observation_subst_args {Δ : Scope} (D : Name) (qs : List Quality)
     (t.observation D qs ls ps as d ps').subst ts.toSubst = .obs D qs ls ps as t d ts.terms := by
   rw [← Term.instantiate_eq_subst, Term.observation_instantiate]
 
+/-- The observation of a canonical corecursor computes as its own observations at any instance that
+the observation carries, which it does not read. -/
+theorem Term.CorecObservations.computes_obs_iff {D' D : Name} {v : Term 0 []} {o : Observations}
+    (h : v.CorecObservations D' o) {Δ : Scope} {qs : List Quality} {ls : List (Level 0)}
+    {ps : List Grade} {as : InstanceArgs 0 [] Δ} {d : Name} {ps' : List Parameter}
+    {ts : Args 0 [] ps'} {w : Term 0 []} :
+    Computesι sig ι (.obs D qs ls ps as v d ts.terms) w ↔
+      Computesι sig ι ((o d ps').subst ts.toSubst) w := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩ := h
+  rw [Term.observation_subst_args]
+  exact ⟨Computesι.obs_corec, Computesι.obs_corec⟩
+
 /-- The observations of a term that computes to a corecursor compute as those of the corecursor by
 each destructor whose result the block of the type of the observation records in a universe, at the
 instance that the observation carries, since the observation then reduces the term. -/
@@ -603,16 +615,15 @@ theorem ObsEquiv.of_computes (hd : sig.Distinct) {s : Quality} {decl : TypeDecla
     {as : InstanceArgs 0 [] Δ} {t w : Term 0 []} {o : Observations} (ht : Computesι sig ι t w)
     (hw : w.CorecObservations D' o) :
     ObsEquiv sig ι s ((T.body hqp.inst).substLevels L) (t.observation D qs ls ps as) o := by
-  obtain ⟨r, qs', ls', ps', Δ', as', ss, Ss, gs, rfl, rfl⟩ := hw
   refine .inr fun {d} _ _ _ {xs} _ _ _ _ hpos hq τ v => ?_
   have hB := (hpos.resultSort (hd.destructors_nodup hT)).symm.trans
     (Destructors.resultSort_substLevels L (T.body hqp.inst) d)
   obtain ⟨κ_B, hB, hκ⟩ := Option.map_eq_some_iff.1 hB.symm
   obtain ⟨ts, rfl⟩ := Subst.exists_args xs @τ
-  rw [Term.observation_subst_args, Term.observation_subst_args,
+  rw [Term.observation_subst_args,
     Computesι.redStar_iff hd
       (RedStar.obs hT.interpret hqp hB ((congrArg Universe.quality hκ).trans hq) ht.1)]
-  exact ⟨Computesι.obs_corec_iff, Computesι.obs_corec_iff⟩
+  exact hw.computes_obs_iff
 
 /-- The observations of two equal terms of an instance of a codata type of a meaningful
 declaration are related by the equality of the destructors of the type at the values of its levels,

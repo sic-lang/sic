@@ -844,6 +844,17 @@ theorem Level.closedValue_subst_equiv {k : Nat} {ls₁ ls₂ : Fin k → Level 0
     (l.subst ls₁).closedValue = (l.subst ls₂).closedValue :=
   Level.equal_closed_iff.1 (Level.subst_equiv h l)
 
+/-- A term equal to a canonical corecursor up to the values of the levels is one, whose observations
+are equal to those of the first up to these values. -/
+theorem Term.CorecObservations.levelEquiv {D : Name} {v v' : Term 0 []} {o : Observations}
+    (h : v.CorecObservations D o) (hv : Term.LevelEquiv v v') :
+    ∃ o', v'.CorecObservations D o' ∧ ∀ d ps, Term.LevelEquiv (o d ps) (o' d ps) := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩ := h
+  cases hv with
+  | corec _ _ _ _ hls has hss hSs hgs =>
+    exact ⟨_, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩, fun d _ => .obs _ _ _ d hls (has.rename _)
+      (Term.LevelEquiv.rename _ (.corec _ _ _ _ hls has hss hSs hgs)) (Terms.LevelEquiv.refl _)⟩
+
 /-- `corecRel` relates the terms equal up to the values of their levels to two terms that it
 relates, for an equality of the observations that does so. -/
 theorem corecRel_levelEquiv {D : Name} {S S' : ObsRel}
@@ -851,18 +862,10 @@ theorem corecRel_levelEquiv {D : Name} {S S' : ObsRel}
       (∀ d ps, Term.LevelEquiv (o₂ d ps) (o₂' d ps)) → S' o₁' o₂')
     {v w v' w' : Term 0 []} (hc : corecRel D S v w) (hv : Term.LevelEquiv v v')
     (hw : Term.LevelEquiv w w') : corecRel D S' v' w' := by
-  obtain ⟨o₁, o₂, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
-    hoo⟩ := hc
-  cases hv with
-  | corec _ _ _ _ hl₁ has₁ _ _ _ =>
-    cases hw with
-    | corec _ _ _ _ hl₂ has₂ _ _ _ =>
-      refine ⟨_, _, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
-        h _ _ _ _ hoo (fun d xs => ?_) (fun d xs => ?_)⟩
-      · exact .obs _ _ _ d hl₁ (has₁.rename _) (Term.LevelEquiv.rename _
-          (.corec _ _ _ _ hl₁ has₁ ‹_› ‹_› ‹_›)) (Terms.LevelEquiv.refl _)
-      · exact .obs _ _ _ d hl₂ (has₂.rename _) (Term.LevelEquiv.rename _
-          (.corec _ _ _ _ hl₂ has₂ ‹_› ‹_› ‹_›)) (Terms.LevelEquiv.refl _)
+  obtain ⟨_, _, h₁, h₂, hoo⟩ := hc
+  obtain ⟨_, h₁, ho₁⟩ := h₁.levelEquiv hv
+  obtain ⟨_, h₂, ho₂⟩ := h₂.levelEquiv hw
+  exact ⟨_, _, h₁, h₂, h _ _ _ _ hoo ho₁ ho₂⟩
 
 /-- `(eq_ν)` given by a datum relates terms equal up to the values of their levels to those that it
 relates, in `(eq_ν)` given by a second datum, at an instance of both supports, when the equalities
@@ -945,26 +948,18 @@ theorem UnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     intro D A hA ⟨v, w⟩ ⟨a₁, a₂, hg, ha₁, ha₂⟩
     obtain ⟨T, hT, rfl, hc⟩ := Family.gfp_consistent hm D A hA (a₁, a₂) hg
     obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
-    obtain ⟨o₁, o₂, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
-      hS'⟩ := hc
-    cases ha₁ with
-    | corec _ _ _ _ hl₁ has₁ _ _ _ =>
-      cases ha₂ with
-      | corec _ _ _ _ hl₂ has₂ _ _ _ =>
-        refine ⟨T, hT, rfl, _, _, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
-          ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
-          DesRel.rel_levelEquiv hd ih (hS _ Family.gfp_respects T hT ls' hI' as' hA) _ _ _
-            (hS Y hY T hT ls' hI' as' hA)
-            (fun _ => Nest.map_rel₃ (fun D A _ _ _ _ h ht hu A' hA => by
-              obtain ⟨v₁, w₁, hc₁, hc₂, hX⟩ := h A' hA
-              obtain ⟨v₂, hc₁', hv₂⟩ := Computes.levelEquiv hd.interpret hc₁ ht
-              obtain ⟨w₂, hc₂', hw₂⟩ := Computes.levelEquiv hd.interpret hc₂ hu
-              exact ⟨v₂, w₂, hc₁', hc₂', v₁, w₁, hX, hv₂, hw₂⟩) _)
-            hS' (fun d xs => ?_) (fun d xs => ?_)⟩
-        · exact .obs _ _ _ d hl₁ (has₁.rename _) (Term.LevelEquiv.rename _ (.corec _ _ _ _ hl₁ has₁
-            ‹_› ‹_› ‹_›)) (Terms.LevelEquiv.refl _)
-        · exact .obs _ _ _ d hl₂ (has₂.rename _) (Term.LevelEquiv.rename _ (.corec _ _ _ _ hl₂ has₂
-            ‹_› ‹_› ‹_›)) (Terms.LevelEquiv.refl _)
+    obtain ⟨_, _, h₁, h₂, hS'⟩ := hc
+    obtain ⟨_, h₁, ho₁⟩ := h₁.levelEquiv ha₁
+    obtain ⟨_, h₂, ho₂⟩ := h₂.levelEquiv ha₂
+    exact ⟨T, hT, rfl, _, _, h₁, h₂,
+      DesRel.rel_levelEquiv hd ih (hS _ Family.gfp_respects T hT ls' hI' as' hA) _ _ _
+        (hS Y hY T hT ls' hI' as' hA)
+        (fun _ => Nest.map_rel₃ (fun D A _ _ _ _ h ht hu A' hA => by
+          obtain ⟨v₁, w₁, hc₁, hc₂, hX⟩ := h A' hA
+          obtain ⟨v₂, hc₁', hv₂⟩ := Computes.levelEquiv hd.interpret hc₁ ht
+          obtain ⟨w₂, hc₂', hw₂⟩ := Computes.levelEquiv hd.interpret hc₂ hu
+          exact ⟨v₂, w₂, hc₁', hc₂', v₁, w₁, hX, hv₂, hw₂⟩) _)
+        hS' ho₁ ho₂⟩
 
 theorem TelRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {s₁ : Quality}

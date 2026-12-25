@@ -68,9 +68,9 @@ theorem DataType.blockRel_whnf {sig' : Signature} {j g k : Nat} {Δ : Scope}
     (fun _ _ _ _ ⟨_, _, _, hc⟩ => DataType.ctorRel_whnf hc) h
 
 theorem corecRel_whnf {sig' : Signature} {D : Name} {S : ObsRel} {v w : Term 0 []}
-    (h : corecRel D S v w) : Whnf sig' v ∧ Whnf sig' w := by
-  obtain ⟨_, _, ⟨_, _, _, _, _, _, _, _, _, rfl, -⟩, ⟨_, _, _, _, _, _, _, _, _, rfl, -⟩, _⟩ := h
-  exact ⟨.corec _ _ _ _ _ _ _ _ _, .corec _ _ _ _ _ _ _ _ _⟩
+    (h : corecRel D S v w) : Whnf sig' v ∧ Whnf sig' w :=
+  have ⟨_, _, h₁, h₂, _⟩ := h
+  ⟨h₁.whnf, h₂.whnf⟩
 
 theorem CodataType.blockRel_whnf {sig' : Signature} {j g k : Nat} {Δ : Scope}
     {Ts : List (CodataType j g k Δ)} {E : IndexRel (Term 0 [])}

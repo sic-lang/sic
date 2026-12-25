@@ -705,14 +705,8 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   obtain ⟨w₁, w₂, hw₁, hc₁, hw₂, hc₂⟩ := hcor hs
   cases Computesι.det hd hv' hw₁
   cases Computesι.det hd hv' hw₂
-  have hoo : ∀ {o o'' : Observations}, v'.CorecObservations T.name o →
-      v'.CorecObservations T.name o'' → o = o'' := fun {o o''} h₁ h₂ => by
-    obtain ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩ := h₁
-    obtain ⟨_, _, _, _, _, _, _, _, _, he, rfl⟩ := h₂
-    cases he
-    rfl
-  cases hoo hc₁ hco'
-  cases hoo hc₂ hco'
+  cases hc₁.unique hco'
+  cases hc₂.unique hco'
   have hf₂ : ObsEquiv sig ι ((decl.sort I).atLevels ρ).quality ((T.body I).atLevels ρ) o' o' :=
     .inr fun _ _ _ _ => .rfl
   have hEp : ∀ D' B₁ B₂, decl.instanceRel sig ι I ρ D' B₁ B₂ →

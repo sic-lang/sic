@@ -671,7 +671,7 @@ end LeastFixedPoints
 
 /-! ### Observations
 
-A closed term has the observations of one corecursor at most.
+A closed term has the observations of one corecursor at most, and is then a head normal form.
 The relations of the observations and of the abstractions for the destructors, the equality
 `corecRel` of the corecursors and the truth of the observations grow with the relations that they
 read.
@@ -684,6 +684,11 @@ theorem Term.CorecObservations.unique {D D' : Name} {v : Term 0 []} {o o' : Obse
   obtain ⟨_, _, _, _, _, _, _, _, _, h', rfl⟩ := h'
   cases h'
   rfl
+
+theorem Term.CorecObservations.whnf {sig : Signature} {D : Name} {v : Term 0 []} {o : Observations}
+    (h : v.CorecObservations D o) : Whnf sig v := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, rfl, -⟩ := h
+  exact .corec _ _ _ _ _ _ _ _ _
 
 theorem AbstractionRel.isPer {ps : List Parameter} {SΘ : FieldsRel} {F : Terms 0 [] → TermRel}
     (hS : IsPer SΘ) (hF : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → IsPer (F ts.terms))
