@@ -94,14 +94,6 @@ theorem Computesι.obs_corec_iff {Δ₁ Δ₂ Δ : Scope} {D₁ D₂ D : Name} {
       exact ⟨.step (.beta h hi hD hI hg hv' hd hT hB hκ hw) hs, hv⟩
     | obs h => exact nomatch h
 
-theorem ObsEquiv.tail {s : Quality} {k : Nat} {Γ : Scope} {d : Name} {ns : List Name}
-    {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ ps} {κs : List (Universe k)}
-    {B : Term k (Γ.extend ps.length)}
-    {κ : Universe k} {ψ : ResultOwnership Grade ps.length}
-    {ds : Destructors k (.secondOrder ps ψ :: Γ) ns} {f o : Observations}
-    (h : ObsEquiv sig ι s (.cons (d := d) p q ς Θ κs B κ ψ ds) f o) : ObsEquiv sig ι s ds f o :=
-  h.imp_right fun h _ _ _ _ _ _ _ _ _ hpos hq => h (.there hpos) hq
-
 /-- The observations compute alike by the first destructor, when its result is not a proposition,
 or when the quality `s` is not that of the propositions and its result is a recursive one, which
 the destructor records in the sort of its block. -/
