@@ -128,6 +128,15 @@ theorem EqTypeClauseAt.sort_equiv {κ κ' : Universe 0} (h : Universe.LevelEquiv
   unfold EqTypeClauseAt at hA ⊢
   rwa [hs, hl] at hA
 
+/-! ## Terms of the Graph -/
+
+/-- Two terms equal in a closed canonical type of `U_n` are so in the graph of the level `n`. -/
+theorem ValidEqTerm₀.graphEq {A w u₁ u₂ : Term 0 []} (hA : Computesι sig ι A A)
+    (hs : (levelRel sig ι n).struct A w) (hu : ValidEqTerm₀ sig ι u₁ u₂ A) :
+    GraphEq sig ι n A u₁ u₂ :=
+  have ⟨_, hR⟩ := (levelRel_struct_iff.1 hs).left
+  ⟨.type, _, .plain hA (.univ rfl hR), (FieldRel.univ rfl hR).of_validEqTerm hA hu⟩
+
 /-! ## Projections -/
 
 section
@@ -223,13 +232,6 @@ variable {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {d : Nam
   {ps' : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps'}
   {B : Term decl.levels (Ξ.extend ps'.length)} {ψ : ResultOwnership Grade ps'.length}
   {u₁ u₂ : Term 0 []}
-
-/-- Two terms equal in an instance of a declared type are so in the graph of its level. -/
-theorem ValidEqTerm₀.graphEq {A w : Term 0 []} (hA : Computesι sig ι A A)
-    (hs : (levelRel sig ι n).struct A w) (hu : ValidEqTerm₀ sig ι u₁ u₂ A) :
-    GraphEq sig ι n A u₁ u₂ :=
-  have ⟨_, hR⟩ := (levelRel_struct_iff.1 hs).left
-  ⟨.type, _, .plain hA (.univ rfl hR), (FieldRel.univ rfl hR).of_validEqTerm hA hu⟩
 
 /-- The types of the argument `i` of a destructor at two structurally equal instances of a codata
 type, and at equal terms that the destructors before it observe, are structurally equal at equal
