@@ -21,10 +21,11 @@ Each entry is meaningful in the whole signature, and a closed judgment requires 
 signature to be distinct, rather than its meaning, so that the soundness proves each entry
 meaningful in the whole signature from its typing in the signature before it.
 
-The relations of each level, the equality of the terms of its types, the truth of its propositions
-and the relations of run time of its types, are defined together, after those of the levels below
-it, by `levelRel`, which ties the graphs of `Sic/Core/Meaning/Equality.lean` and of
-`Sic/Core/Meaning/RunTime.lean`.
+The relations of each level, the equality of the terms of its types, the truth of its propositions,
+the relations of run time of its types and their structural equality, are defined together, after
+those of the levels below it, by `levelRel`, which ties the graphs of
+`Sic/Core/Meaning/Equality.lean` and of `Sic/Core/Meaning/RunTime.lean`, and the greatest relation
+of `Sic/Core/Meaning/StructuralEquality.lean`.
 These relations read the levels of the closed terms by their values, so that they do not tell apart
 types whose levels have the same values, which `Sic/Core/Meaning/Levels.lean` proves.
 
@@ -46,7 +47,8 @@ open Sic.Math (IsPer)
 /-! ## Relations of the Levels
 
 The relations of all the levels, which `levelRel` ties, give the closed canonical types the equality
-of their terms and their relations of run time, and tell which of them are propositions. -/
+of their terms and their relations of run time, tell which of them are propositions, and relate
+those that are structurally equal. -/
 
 /-- The relations of the sorts of the level `n`, defined after those of the levels below it.
 
