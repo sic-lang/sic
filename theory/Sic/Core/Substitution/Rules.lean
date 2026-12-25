@@ -701,6 +701,16 @@ theorem Destructors.Pos.sort_substLevels {k' : Nat} (ls' : Fin k → Level k') {
   | _, _, _, _, _, _, _, .here => rfl
   | _, _, _, _, _, _, _, .there h => h.sort_substLevels ls'
 
+theorem Destructors.Pos.argumentSorts_substLevels {k' : Nat} (ls' : Fin k → Level k') {d : Name}
+    {p q ς : Grade} {ps : List Parameter} :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
+      {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
+      {ψ : ResultOwnership Grade ps.length} → (hpos : Destructors.Pos d p q ς ds Ξ Θ B ψ) →
+        (hpos.substLevels ls').argumentSorts =
+          hpos.argumentSorts.map (Universe.substLevels ls')
+  | _, _, _, _, _, _, _, .here => rfl
+  | _, _, _, _, _, _, _, .there h => h.argumentSorts_substLevels ls'
+
 theorem Destructors.Pos.obsSubst_posSubstLevels {k' k'' : Nat} {Γ' : Scope}
     (ls' : Fin k' → Level k'')
     (o : Name → (ps' : List Parameter) → Term k (Γ'.extend ps'.length)) {d : Name} {p q ς : Grade}

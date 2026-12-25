@@ -733,10 +733,10 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     (fun D hD B hB => hv.gfpRunLeaf_runsAs hd hdecl hT hI hadm hs hD hB)
     (fun D _ _ h => RunBlockFamily.leaf_levelEquiv _ D h) hIs hs (hDs T hT)
     (Destructors.nestAt_all decl.names _) hSρ hSo hpr
-    fun ts hτ => (hsound (hpos.substLevels Lρ) hf₂).2 ts ts hτ
+    fun ts hτ => (hsound (hpos.substLevels Lρ) hf₂).2.2 ts ts hτ
   have htel := (hpos.substLevels Lρ).validEqTelescope (hDs T hT)
-    fun _ _ _ _ _ _ _ _ _ hpos' => (hsound hpos' hf₁).2
-  obtain ⟨⟨κ₁, -, hBeq⟩, hres⟩ := hsound (hpos.substLevels Lρ) hf₁
+    fun _ _ _ _ _ _ _ _ _ hpos' => (hsound hpos' hf₁).2.2
+  obtain ⟨-, hBeq, hres⟩ := hsound (hpos.substLevels Lρ) hf₁
   have hcE : Subst.LevelEquiv
       ((hpos.substLevels Lρ).obsSubstOf T.name qs ls ps as t)
       (hpos.obsSubstOf T.name qs ls ps as t) := by

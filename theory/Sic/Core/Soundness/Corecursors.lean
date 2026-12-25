@@ -444,11 +444,13 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
         (fun i => (rs i).map R) ds @θ₁ S →
       {o₁ o₂ f₁ f₂ : Observations} → S o₁ o₂ → ObsEquiv sig ι κ.quality ds f₁ o₁ →
       ObsEquiv sig ι κ.quality ds f₂ o₂ →
-      (∃ κ₁, κ₁.quality = hpos.sort.quality ∧ ∀ ts us : Args 0 [] ps,
+      ValidEqTelescopeSorts₀ sig ι κ.level (Θ.subst (hpos.obsSubst f₁ θ₁))
+        (Θ.subst (hpos.obsSubst f₂ θ₂)) hpos.argumentSorts ∧
+      (∀ ts us : Args 0 [] ps,
         EqSubst sig ι (Context.empty.append (Θ.subst (hpos.obsSubst f₁ θ₁))) ts.toSubst
           us.toSubst →
         ValidEqTerm₀ sig ι (B.subst (Subst.append (hpos.obsSubst f₁ θ₁) ts.toSubst))
-          (B.subst (Subst.append (hpos.obsSubst f₂ θ₂) us.toSubst)) (.sort κ₁)) ∧
+          (B.subst (Subst.append (hpos.obsSubst f₂ θ₂) us.toSubst)) (.sort hpos.sort)) ∧
       ∀ ts us : Args 0 [] ps,
         EqSubst sig ι (Context.empty.append (Θ.subst (hpos.obsSubst f₁ θ₁))) ts.toSubst
           us.toSubst →
@@ -457,12 +459,13 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
   | _, _, _, _, _, B, _, .here, rs, _, θ₁, θ₂, hv, hrs, _, hS, _, _, _, _, ho, hf₁, hf₂ => by
     have hI' : ∀ D ∈ names, ∀ B₁ B₂, Pos D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ) :=
       fun D hD B₁ B₂ h => hI D hD B₁ B₂ (hPE D B₁ B₂ h)
+    refine ⟨by rw [ValidEqDestructors₀] at hv; exact hv.1, ?_⟩
     replace hv := hv.cons_inv
     obtain ⟨-, hv⟩ := hv
     split at hv
     · rename_i hr
       obtain ⟨⟨-, hB⟩, -⟩ := hv
-      exact ⟨⟨_, rfl, fun ts us hτ => hB _ _ hτ⟩,
+      exact ⟨fun ts us hτ => hB _ _ hτ,
         (DesRel.head hd hS (by rw [hr]; rfl) ho hf₁ hf₂).1⟩
     · rename_i D hr
       have hD : D ∈ names := by
@@ -473,8 +476,7 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
       have hhead := (DesRel.headRec hd hS (Y := R D) (by rw [hr]; rfl)
         (fun ts hτ => have ⟨v, _, hFv⟩ := hR D hD _ _ (hPE _ _ _ (hBP _ _ hτ)); ⟨v, hFv⟩)
         (by rw [hκ]; cases Universe.quality _ <;> simp) ho hf₁ hf₂).1
-      refine ⟨⟨κ, (congrArg Universe.quality hκ).symm, fun ts us hτ =>
-        hI' D hD _ _ (hBP _ _ hτ)⟩, fun ts us hτ => ?_⟩
+      refine ⟨fun ts us hτ => hκ ▸ hI' D hD _ _ (hBP _ _ hτ), fun ts us hτ => ?_⟩
       obtain ⟨v, hcv, hFv⟩ := hR D hD _ _ (hPE _ _ _ (hBP _ _ hτ))
       exact hFv.validEqTerm hd hcv (hhead ts us hτ)
     · rename_i νs hr
@@ -484,7 +486,7 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
         (hBn τ₁ τ₂ hτ).2.2.validEqTerm hd hνs hI'
       have hhead := (DesRel.headNested hd hS (νs := Nest.mapList R νs) (by rw [hr]; rfl)
         (fun ts hτ v hv => (hBeq _ _ hτ).computes_isTypeOfSort v hv) ho hf₁ hf₂).1
-      refine ⟨⟨_, rfl, fun ts us hτ => hBeq _ _ hτ⟩, fun ts us hτ => ?_⟩
+      refine ⟨fun ts us hτ => hBeq _ _ hτ, fun ts us hτ => ?_⟩
       obtain ⟨F, hF, -⟩ := (hBn _ _ hτ).1 R R hRI hRI hRE
       have hA := hBeq _ _ hτ
       exact (NestRel.validEqTerm_of_agree hd hνs hE (NestLeaf.agree_of_fieldRel hd hR hRE hI)
@@ -725,6 +727,83 @@ theorem ValidEqTerm₀.relatedObs (hd : sig.Distinct) {decl : TypeDeclaration} {
         hE.keepsSupport hE.isPer Family.gfp_respects hB t u,
       fun D' _ _ hB => BlockTruths.leaf_levelEquiv _ D' hB, nofun⟩
 
+/-- The arguments of a destructor at two equal terms of an instance of a codata type are equal
+telescopes at the sorts that it records for them, and at equal arguments the observations are equal
+terms of the result of the destructor, whose types are equal at the sort that it records for it. -/
+theorem ValidEqTerm₀.destructor (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
+    {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    (hadm : decl.constraint hI.inst) {d : Name} {p q ς : Grade}
+    {ps' : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps'}
+    {B : Term decl.levels (Ξ.extend ps'.length)} {ψ : ResultOwnership Grade ps'.length}
+    (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ)
+    {a₁ a₂ : InstanceArgs 0 [] decl.scope}
+    (has : EqSubst sig ι hI.params
+      a₁.toSubst a₂.toSubst)
+    {t₁ t₂ : Term 0 []} (ht : ValidEqTerm₀ sig ι t₁ t₂ (.inst D qs ls ps a₁)) :
+    ValidEqTelescopeSorts₀ sig ι hI.sort.level
+        ((Θ.substLevels hI.levelSubst).subst (hpos.obsSubstOf D qs ls ps a₁ t₁))
+        ((Θ.substLevels hI.levelSubst).subst (hpos.obsSubstOf D qs ls ps a₂ t₂))
+        (hpos.argumentSorts.map (Universe.substLevels hI.levelSubst)) ∧
+      ∀ {bs₁ bs₂ : Args 0 [] ps'},
+        EqSubst sig ι (Context.empty.append ((Θ.substLevels hI.levelSubst).subst
+          (hpos.obsSubstOf D qs ls ps a₁ t₁))) bs₁.toSubst bs₂.toSubst →
+        ValidEqTerm₀ sig ι (.obs D qs ls ps a₁ t₁ d bs₁.terms) (.obs D qs ls ps a₂ t₂ d bs₂.terms)
+            (((B.substLevels hI.levelSubst).subst
+              (Subst.liftN _ (hpos.obsSubstOf D qs ls ps a₁ t₁))).instantiate bs₁) ∧
+          ValidEqTerm₀ sig ι
+            (((B.substLevels hI.levelSubst).subst
+              (Subst.liftN _ (hpos.obsSubstOf D qs ls ps a₁ t₁))).instantiate bs₁)
+            (((B.substLevels hI.levelSubst).subst
+              (Subst.liftN _ (hpos.obsSubstOf D qs ls ps a₂ t₂))).instantiate bs₂)
+            (.sort (hpos.sort.substLevels hI.levelSubst)) := by
+  let L := hI.levelSubst
+  let ρ : Fin decl.levels → Nat := fun i => (L i).closedValue
+  let Lρ : Fin decl.levels → Level 0 := fun i => .ofNat (ρ i)
+  let I : Instance decl.sorts decl.grades := hI.inst
+  let blockInst : InstanceArgs 0 [] decl.scope → Name → Term 0 [] := fun a D' =>
+    ((decl.blockInstance I D' (.identity decl.scope)).atLevels ρ).subst a.toSubst
+  have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hI (hv.params I hadm _)
+  have hinst : Computesι sig ι (.inst D qs ls ps a₁) (.inst D qs ls ps a₁) :=
+    (Whnf.inst ..).computes
+  obtain ⟨R, S, o₁, o₂, hSρ, ho, hf₁, hf₂, hRr, hRE, hRI, -⟩ :=
+    ValidEqTerm₀.relatedObs hd h hv hI hadm has ht
+  obtain ⟨hΘeq, hBeq, hres⟩ := (hpos.substLevels Lρ).sound hd
+    (fun D _ _ hB => (hE.isPer D).left hB) (fun _ _ _ hB => hB.1) hRr hRE hRI
+    (hv.instanceRel_sort hd h.1 hI hadm)
+    (hv.destructorsAtClosedLevels hI hadm has T h.2.1)
+    (Destructors.nestAt_all decl.names _) hSρ ho hf₁ hf₂
+  have scope_levelEquiv : ∀ {f : Observations} {a : InstanceArgs 0 [] decl.scope},
+      Subst.LevelEquiv ((hpos.substLevels Lρ).obsSubst f a.toSubst) (hpos.obsSubst f a.toSubst) :=
+    fun {f a} {_} x => by
+      show Term.LevelEquiv ((hpos.substLevels Lρ).obsSubst f a.toSubst x)
+        (hpos.obsSubst f a.toSubst x)
+      rw [Destructors.Pos.obsSubst_posSubstLevels]
+      exact Term.LevelEquiv.refl _
+  have hBE : ∀ {f : Observations} {a : InstanceArgs 0 [] decl.scope}
+      {τ : Subst 0 [] (Scope.extend [] ps'.length)},
+      Term.LevelEquiv ((B.substLevels Lρ).subst
+          (Subst.append ((hpos.substLevels Lρ).obsSubst f a.toSubst) τ))
+        ((B.substLevels L).subst (Subst.append (hpos.obsSubst f a.toSubst) τ)) :=
+    (B.closedValues_levelEquiv L
+      (Subst.LevelEquiv.append scope_levelEquiv.symm (Subst.LevelEquiv.refl _))).symm
+  refine ⟨?_, fun {bs₁ bs₂} hbs => ?_⟩
+  · rw [Destructors.Pos.argumentSorts_substLevels] at hΘeq
+    exact hΘeq.levelEquiv (Level.equal_closed_iff.2 (decl.sort_atLevels_closedValue hI))
+      (Θ.closedValues_levelEquiv L scope_levelEquiv.symm).symm
+      (Θ.closedValues_levelEquiv L scope_levelEquiv.symm).symm
+      (Universe.ListEquiv.map_subst (fun _ => Level.ofNat_closedValue _) _)
+  have hbsρ := (EqSubst.substLevels_iff_atLevels L Θ scope_levelEquiv.symm).1 hbs
+  rw [Term.instantiate_eq_subst, Term.instantiate_eq_subst, Term.subst_append, Term.subst_append]
+  constructor
+  · have hr := hres bs₁ bs₂ hbsρ
+    rw [Term.observation_subst_args, Term.observation_subst_args] at hr
+    exact hr.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) hBE
+  · have hB := hBeq bs₁ bs₂ hbsρ
+    rw [Destructors.Pos.sort_substLevels] at hB
+    exact hB.levelEquiv hBE hBE (.sort _ (Level.subst_equiv (fun _ => Level.ofNat_closedValue _) _))
+
 /-- The closed case of `(d_≡)`, with the result type of the destructor, which computes to a
 proposition when the destructor records a sort of propositions. -/
 theorem ValidEqTerm₀.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
@@ -757,50 +836,13 @@ theorem ValidEqTerm₀.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Nam
         (((B.substLevels hI.levelSubst).subst
           (Subst.liftN _ (hpos.obsSubstOf D qs ls ps a₁ t₁))).instantiate
             bs₁)) := by
-  let L := hI.levelSubst
-  let ρ : Fin decl.levels → Nat := fun i => (L i).closedValue
-  let Lρ : Fin decl.levels → Level 0 := fun i => .ofNat (ρ i)
-  let I : Instance decl.sorts decl.grades := hI.inst
-  let blockInst : InstanceArgs 0 [] decl.scope → Name → Term 0 [] := fun a D' =>
-    ((decl.blockInstance I D' (.identity decl.scope)).atLevels ρ).subst a.toSubst
-  have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hI (hv.params I hadm _)
-  have hinst : Computesι sig ι (.inst D qs ls ps a₁) (.inst D qs ls ps a₁) :=
-    (Whnf.inst ..).computes
-  obtain ⟨R, S, o₁, o₂, hSρ, ho, hf₁, hf₂, hRr, hRE, hRI, -⟩ :=
-    ValidEqTerm₀.relatedObs hd h hv hI hadm has ht
-  obtain ⟨⟨κ₁, hq₁, hBeq⟩, hres⟩ := (hpos.substLevels Lρ).sound hd
-    (fun D _ _ hB => (hE.isPer D).left hB) (fun _ _ _ hB => hB.1) hRr hRE hRI
-    (hv.instanceRel_sort hd h.1 hI hadm)
-    (hv.destructorsAtClosedLevels hI hadm has T h.2.1)
-    (Destructors.nestAt_all decl.names _) hSρ ho hf₁ hf₂
-  have scope_levelEquiv : ∀ {f : Observations} {a : InstanceArgs 0 [] decl.scope},
-      Subst.LevelEquiv ((hpos.substLevels Lρ).obsSubst f a.toSubst) (hpos.obsSubst f a.toSubst) :=
-    fun {f a} {_} x => by
-      show Term.LevelEquiv ((hpos.substLevels Lρ).obsSubst f a.toSubst x)
-        (hpos.obsSubst f a.toSubst x)
-      rw [Destructors.Pos.obsSubst_posSubstLevels]
-      exact Term.LevelEquiv.refl _
-  have hbsρ := (EqSubst.substLevels_iff_atLevels L Θ scope_levelEquiv.symm).1 hbs
-  have hBE : ∀ {f : Observations} {a : InstanceArgs 0 [] decl.scope}
-      {τ : Subst 0 [] (Scope.extend [] ps'.length)},
-      Term.LevelEquiv ((B.substLevels Lρ).subst
-          (Subst.append ((hpos.substLevels Lρ).obsSubst f a.toSubst) τ))
-        ((B.substLevels L).subst (Subst.append (hpos.obsSubst f a.toSubst) τ)) :=
-    (B.closedValues_levelEquiv L
-      (Subst.LevelEquiv.append scope_levelEquiv.symm (Subst.LevelEquiv.refl _))).symm
-  rw [Term.instantiate_eq_subst, Term.instantiate_eq_subst, Term.subst_append, Term.subst_append]
-  refine ⟨?_, ?_⟩
-  · have hr := hres bs₁ bs₂ hbsρ
-    rw [Term.observation_subst_args, Term.observation_subst_args] at hr
-    exact hr.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) hBE
-  · have hB := hBeq bs₁ bs₂ hbsρ
-    refine ⟨?_, fun hq => (hB.computesToProp (hq₁.trans ?_)).levelEquiv hd hBE⟩
-    · obtain ⟨s, l⟩ := κ₁
-      cases s
-      · exact (ValidEqTerm₀.univType hB).levelEquiv hBE hBE
-      · exact (ValidEqTerm₀.propType hB).levelEquiv hBE hBE
-    · rw [Destructors.Pos.sort_substLevels]
-      exact hq
+  obtain ⟨hr, hB⟩ := (ValidEqTerm₀.destructor hd h hv hI hadm hpos has ht).2 hbs
+  refine ⟨hr, ?_, hB.computesToProp⟩
+  generalize hpos.sort.substLevels hI.levelSubst = κ at hB
+  obtain ⟨s, l⟩ := κ
+  cases s
+  · exact hB.univType
+  · exact hB.propType
 
 /-- `(d_≡)` keeps the meaning, and `(d)` with it.
 
