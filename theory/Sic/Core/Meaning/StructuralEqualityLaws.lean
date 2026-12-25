@@ -18,8 +18,8 @@ Two types that it relates have the same terms, equal by the same equality, and t
 run time, which `Sic/Core/Meaning/StructuralEquality/Terms.lean` and
 `Sic/Core/Meaning/StructuralEquality/RunTime.lean` prove on the graphs of a level, and it is
 transitive, which `Sic/Core/Meaning/StructuralEquality/Transitivity.lean` proves from it.
-Two types of a universe that it relates have the same head, which this module defines, and two sorts
-are equal only at the same quality and the same value of their levels.
+Two types of a universe that it relates have the same head, which `Sic/Core/Reduction.lean` defines,
+and two sorts are equal only at the same quality and the same value of their levels.
 Two instances that are not propositions are equal only when they are of the same declared type, at
 the same qualities and grades, whether it has constructors or not.
 -/
@@ -115,34 +115,6 @@ theorem HasStruct.run (hd : sig.Distinct) {P : Program} {Q₁ Q₂ : RunRel}
       fun _ => (HasRun.prop_iff hd hp₁ Q₁).1 h₁ H t a⟩
 
 /-! ## Heads -/
-
-/-- `(head_=)`: `w₁` and `w₂` have the same head at the sort `κ`: they are two sorts of the same
-quality at equal levels, or two instances of a declared type at the same qualities and grades, at
-which its declaration has the sort `κ` and records the same sorts, for the fields of all its
-constructors, or for the arguments and the results of all its destructors.
-RFC: `\mathsf{head}_=` -/
-inductive Term.SameHead (sig : Signature) (κ : Universe 0) : Term 0 [] → Term 0 [] → Prop where
-  /-- Two sorts of the same quality at equal levels. -/
-  | sort {s : Quality} {l₁ l₂ : Level 0} (hl : l₁ ≈ l₂) :
-      SameHead sig κ (.sort ⟨s, l₁⟩) (.sort ⟨s, l₂⟩)
-  /-- Two instances of a data type. -/
-  | data {decl : TypeDeclaration} {D : Name}
-      {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
-      {ls₁ ls₂ : List (Level 0)} {ps : List Grade} {as₁ as₂ : InstanceArgs 0 [] decl.scope}
-      (h : sig.HasDataType D decl T) (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
-      (hs₁ : Universe.ListEquiv [hI₁.sort] [κ]) (hs₂ : Universe.ListEquiv [hI₂.sort] [κ])
-      (hκ : ∀ c ∈ T.constructors, Universe.ListEquiv (c.sortsAt hI₁.inst hI₁.levelSubst)
-        (c.sortsAt hI₂.inst hI₂.levelSubst)) :
-      SameHead sig κ (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
-  /-- Two instances of a codata type. -/
-  | codata {decl : TypeDeclaration} {D : Name}
-      {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
-      {ls₁ ls₂ : List (Level 0)} {ps : List Grade} {as₁ as₂ : InstanceArgs 0 [] decl.scope}
-      (h : sig.HasCodataType D decl T) (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
-      (hs₁ : Universe.ListEquiv [hI₁.sort] [κ]) (hs₂ : Universe.ListEquiv [hI₂.sort] [κ])
-      (hκ : Universe.ListEquiv ((T.body hI₁.inst).substLevels hI₁.levelSubst).sorts
-        ((T.body hI₂.inst).substLevels hI₂.levelSubst).sorts) :
-      SameHead sig κ (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
 
 /-- The declaration of an instance of `U_n` has the sort `U_l` at it, for each level `l` of
 the value `n`. -/

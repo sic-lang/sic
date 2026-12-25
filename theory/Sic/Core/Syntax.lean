@@ -1225,6 +1225,13 @@ def Destructors.resultSort {k : Nat} : {Γ : Scope} → {ns : List Name} →
   | _, [], .nil, _ => none
   | _, d' :: _, .cons _ _ _ _ _ _ κ _ ds, d => if d' = d then some κ else ds.resultSort d
 
+/-- `κ̄_d̄`: the sorts that the destructors record, in order, those of the arguments of each
+destructor, then that of its result. -/
+def Destructors.sorts {k : Nat} : {Γ : Scope} → {ns : List Name} → Destructors k Γ ns →
+    List (Universe k)
+  | _, _, .nil => []
+  | _, _, .cons _ _ _ _ κs _ κ _ ds => κs ++ κ :: ds.sorts
+
 /-- The constant `χ₀` of the ownership of the result of the destructor `d`, when the destructors
 have `d` and the ownership has one. -/
 def Destructors.resultConstant {k : Nat} : {Γ : Scope} → {ns : List Name} →
