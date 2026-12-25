@@ -67,10 +67,6 @@ theorem Computesι.det {sig : Signature} {ι : Interpretation} {t v₁ v₂ : Te
     (hd : sig.Distinct) (h₁ : Computesι sig ι t v₁) (h₂ : Computesι sig ι t v₂) : v₁ = v₂ :=
   Computes.det hd.interpret h₁ h₂
 
-theorem LevelRel.IsPer.univ_eq {L : LevelRel} (hL : L.IsPer) {v : Term 0 []} {R R' : TermRel}
-    (h : L.univ v R) (h' : L.univ v R') : R = R' :=
-  Math.Rel₂.ext_of_iff (hL.univ_unique h h')
-
 theorem LevelRel.IsPer.run_eq {L : LevelRel} (hL : L.IsPer) {P : Program} {v : Term 0 []}
     {R R' : RunRel} (h : L.run P v R) (h' : L.run P v R') : R = R' :=
   Math.Rel₃.ext_of_iff (hL.run_unique h h')

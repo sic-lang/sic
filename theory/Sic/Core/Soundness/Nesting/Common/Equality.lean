@@ -57,13 +57,6 @@ theorem Term.QualityAtLeast.inst (hd : sig.Distinct) {decl : TypeDeclaration} {D
   obtain ⟨rfl, -⟩ := (Term.IsTypeOfSort.inst h hD hI' rfl).unique hd hB
   exact id
 
-theorem SameEquality.nestRel {B₁ B₂ : Term 0 []} (h : SameEquality sig ι B₁ B₂) {q : Quality}
-    {k n : Nat} (h₁ : B₁.IsTypeOfSort sig q k) (h₂ : B₂.IsTypeOfSort sig q k) (hn : k ≤ n) :
-    ∃ F, NestRel sig ι n (fun m _ => levelRel sig ι m) q .plain B₁ F ∧
-      NestRel sig ι n (fun m _ => levelRel sig ι m) q .plain B₂ F := by
-  obtain ⟨F, hF₁, hF₂⟩ := h q k h₁ h₂
-  exact ⟨F, .plain h₁.computes (hF₁.levelLe hn), .plain h₂.computes (hF₂.levelLe hn)⟩
-
 /-- Two types equal in a sort have the same equality of their terms. -/
 theorem ValidEqTerm₀.sameEquality {B₁ B₂ : Term 0 []} {κ : Universe 0}
     (h : ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) : SameEquality sig ι B₁ B₂ := by

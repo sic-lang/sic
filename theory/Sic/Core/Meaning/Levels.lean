@@ -49,11 +49,6 @@ theorem levelRel_levelInvariant_lt {sig : Signature} {ι : Interpretation} (hd :
     (n : Nat) : ∀ m, m < n → (levelRel sig ι m).LevelInvariant :=
   Nat.forall_lt (levelRel_levelInvariant hd) n
 
-theorem levelRel_struct_levelEquiv {sig : Signature} {ι : Interpretation} (hd : sig.Distinct)
-    (n : Nat) {v v' w w' : Term 0 []} (h : (levelRel sig ι n).struct v w)
-    (hv : Term.LevelEquiv v v') (hw : Term.LevelEquiv w w') : (levelRel sig ι n).struct v' w' :=
-  (levelRel_levelInvariant hd n).struct h hv hw
-
 /-- The destructors at their levels are related as at the values of their levels, when they have
 no recursive result. -/
 theorem DesRel.atClosedValues {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)

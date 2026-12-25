@@ -175,11 +175,6 @@ theorem HasRun.eq {sig : Signature} {ι : Interpretation} {P : Program} {v : Ter
     R = R' :=
   Math.Rel₃.ext_of_iff (h.unique hd h')
 
-theorem HasRun.iff_of_common {sig : Signature} {ι : Interpretation} {P : Program}
-    {v w : Term 0 []} {R : RunRel} (hd : sig.Distinct) (hv : HasRun sig ι P v R)
-    (hw : HasRun sig ι P w R) (R' : RunRel) : HasRun sig ι P v R' ↔ HasRun sig ι P w R' :=
-  ⟨fun h => h.eq hd hv ▸ hw, fun h => h.eq hd hw ▸ hv⟩
-
 theorem HasRun.prop_iff {sig : Signature} {ι : Interpretation} {P : Program} {v : Term 0 []}
     {k : Nat} {b : Prop} (hd : sig.Distinct) (hp : (levelRel sig ι k).prop v b) (R : RunRel) :
     HasRun sig ι P v R ↔ ∀ H t a, R H t a :=
