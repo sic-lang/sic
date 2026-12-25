@@ -76,6 +76,21 @@ theorem RunValidRen.proof {sig : Signature} {ι : Interpretation} {P : Program} 
   exact ⟨H.length, H ++ [.erased], [], he ▸ .erased, List.prefix_append _ _,
     ⟨v, hv, .inl (hR.prop_isProp hvw)⟩⟩
 
+/-- A proof of an equality, which the erasure erases, is valid at run time as soon as it has a
+meaning: its type is a proposition. -/
+theorem RunValidRen.equalityProof {sig : Signature} {ι : Interpretation} {P : Program} {Γ : Scope}
+    {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ} {γ : GradeVector Γ.length} {s : Quality} {l : Level 0}
+    {A t u e : Term 0 Γ} (h : ValidTermΓ sig ι ctx e (.equality s l A t u))
+    (he : e.erase sig Mode.oneOne.erased hΓ = .erased) :
+    RunValidRen sig ι P hΓ ctx γ e (.equality s l A t u) := by
+  intro _ σ H _ _ hσ _ _ _ _ _ _
+  obtain ⟨⟨-, v, R, hv, hR⟩, -⟩ := h.2 σ σ hσ
+  refine ⟨H.length, H ++ [.erased], [], he ▸ .erased, List.prefix_append _ _, v, hv, .inl ?_⟩
+  cases Computesι.det (h.2 σ σ hσ).1.1 hv (Whnf.equality ..).computes
+  cases hR with
+  | prop n b hb => exact ⟨n, b, hb⟩
+  | univ n hn => nomatch levelRel_univ_iff.1 hn
+
 /-! ## Variables
 
 A variable is related to the address that the environment binds it to, at its type, when its grade

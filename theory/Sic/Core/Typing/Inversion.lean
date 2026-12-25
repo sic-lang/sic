@@ -60,7 +60,8 @@ where
       cases e; exact ⟨_, _, hX, hts⟩
     case hasType_conv => exact fun ht _ ht_ih _ => fun e => ht_ih e
     case hasType_var | hasType_const | hasType_univ | hasType_prop | hasType_inst |
-        hasType_equality | hasType_reflProof | hasType_transp | hasType_propExt | hasType_coind |
+        hasType_equality | hasType_reflProof | hasType_transp | hasType_propExt |
+        hasType_projField | hasType_projArgument | hasType_projResult | hasType_coind |
         hasType_ctor | hasType_recursor | hasType_obs | hasType_corec =>
       intros; cases ‹_ = _›
     all_goals intros; trivial
@@ -99,7 +100,8 @@ where
       cases e; exact ⟨_, rfl, hI, h, hadm, has⟩
     case hasType_conv => exact fun ht _ ht_ih _ => fun e => ht_ih e
     case hasType_var | hasType_secondOrder | hasType_const | hasType_univ | hasType_prop |
-        hasType_equality | hasType_reflProof | hasType_transp | hasType_propExt | hasType_coind |
+        hasType_equality | hasType_reflProof | hasType_transp | hasType_propExt |
+        hasType_projField | hasType_projArgument | hasType_projResult | hasType_coind |
         hasType_ctor | hasType_recursor | hasType_obs | hasType_corec =>
       intros; cases ‹_ = _›
     all_goals intros; trivial

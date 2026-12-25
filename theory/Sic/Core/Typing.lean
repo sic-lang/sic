@@ -244,6 +244,120 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
       (ht : HasType sig (ctx.var A) t (B.rename Ren.weaken))
       (hu : HasType sig (ctx.var B) u (A.rename Ren.weaken)) :
       HasType sig ctx (.propExt l A B t u) (.equality .type (.succ l) (.sort ⟨.prop, l⟩) A B)
+  /-- The projection at the field `i` of a constructor of the proof `t` of the equality of two
+  instances of a data type of a universe, at the same qualities and grades.
+  It is over the fields before `i` at the first instance, and proves the type of the field at them
+  equal to its type at the second instance at their casts, each along the projection at its own
+  field.
+  The sorts that the declaration records for the field `i` and for those before it are the same at
+  the two instances.
+  RFC: `\mathsf{proj}_c` -/
+  | projField {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
+      {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
+      {con : Constructor decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
+      {l : Level k} {t : Term k Γ} {i : Nat} {κ : Universe k}
+      (h : sig.HasDataType D decl T) (hc : con ∈ T.constructors)
+      (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+      (hadm : decl.constraint hI₁.inst)
+      (has₁ : HasInstanceArgs sig ctx as₁ hI₁.params)
+      (has₂ : HasInstanceArgs sig ctx as₂ hI₂.params)
+      (hl₁ : Universe.LevelEquiv hI₁.sort ⟨.type, l⟩)
+      (hl₂ : Universe.LevelEquiv hI₂.sort ⟨.type, l⟩)
+      (ht : HasType sig ctx t (.equality .type (.succ l) (.sort ⟨.type, l⟩)
+        (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)))
+      (hκ : Universe.ListEquiv ((con.sortsAt hI₁.inst hI₁.levelSubst).take (i + 1))
+        ((con.sortsAt hI₂.inst hI₂.levelSubst).take (i + 1)))
+      (hκi : (con.sortsAt hI₁.inst hI₁.levelSubst)[i]? = some κ)
+      {A₁ A₂ : Term k (Γ.extend ((con.params hI₁.inst).take i).length)}
+      (hA₁ : (con.fieldsAt hI₁.inst hI₁.levelSubst as₁).entry i = some A₁)
+      (hA₂ : (con.fieldsAt hI₂.inst hI₂.levelSubst as₂).entry i = some A₂)
+      {ts : Args k Γ ((con.params hI₁.inst).take i)}
+      (hts : HasArgs sig ctx ts ((con.fieldsAt hI₁.inst hI₁.levelSubst as₁).before i)) :
+      HasType sig ctx
+        (.proj (.field con.name i) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) t ts.terms)
+        (.equality .type (.succ κ.level) (.sort κ) (A₁.instantiate ts)
+          (A₂.instantiate (ts.castFields con.name (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) t
+            ((con.fieldsAt hI₁.inst hI₁.levelSubst as₁).before i)
+            ((con.fieldsAt hI₂.inst hI₂.levelSubst as₂).before i)
+            ((con.sortsAt hI₁.inst hI₁.levelSubst).take i))))
+  /-- The projection at the argument `i` of a destructor of the proof `t` of the equality of two
+  instances of a codata type of a universe, at the same qualities and grades, and at a term `u` of
+  the first instance, whose cast `u'` the destructors before it observe at the second.
+  It goes in the opposite direction: it is over the arguments before `i` at the second instance, and
+  proves the type of the argument at them equal to its type at the first instance at their casts
+  back, each along the projection at its own argument.
+  The sorts that the declaration records for the argument `i` and for those before it are the same
+  at the two instances.
+  RFC: `\mathsf{proj}_{d.i}` -/
+  | projArgument {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ}
+      {decl : TypeDeclaration} {D : Name}
+      {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
+      {l : Level k} {t u u' : Term k Γ} {d : Name} {p q ς : Grade} {ps' : List Parameter}
+      {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
+      {ψ : ResultOwnership Grade ps'.length} {i : Nat} {κ : Universe k}
+      (h : sig.HasCodataType D decl T)
+      (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+      (hadm : decl.constraint hI₁.inst)
+      (has₁ : HasInstanceArgs sig ctx as₁ hI₁.params)
+      (has₂ : HasInstanceArgs sig ctx as₂ hI₂.params)
+      (hl₁ : Universe.LevelEquiv hI₁.sort ⟨.type, l⟩)
+      (hl₂ : Universe.LevelEquiv hI₂.sort ⟨.type, l⟩)
+      (hd : (T.body hI₁.inst).Pos d p q ς Ξ Θ B ψ)
+      (ht : HasType sig ctx t (.equality .type (.succ l) (.sort ⟨.type, l⟩)
+        (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)))
+      (hu : HasType sig ctx u (.inst D qs ls₁ ps as₁))
+      (hu' : u' = .cast ⟨.type, l⟩ (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) t u)
+      (hκ : Universe.ListEquiv ((hd.argumentSortsAt hI₁).take (i + 1))
+        ((hd.argumentSortsAt hI₂).take (i + 1)))
+      (hκi : (hd.argumentSortsAt hI₁)[i]? = some κ)
+      {A₁ A₂ : Term k (Γ.extend (ps'.take i).length)}
+      (hA₁ : (hd.argumentsAt D hI₁ as₁ u).entry i = some A₁)
+      (hA₂ : (hd.argumentsAt D hI₂ as₂ u').entry i = some A₂) {ts : Args k Γ (ps'.take i)}
+      (hts : HasArgs sig ctx ts ((hd.argumentsAt D hI₂ as₂ u').before i)) :
+      HasType sig ctx
+        (.proj (.argument d i) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) t (.cons u ts.terms))
+        (.equality .type (.succ κ.level) (.sort κ) (A₂.instantiate ts)
+          (A₁.instantiate (ts.castArguments d (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) t u
+            ((hd.argumentsAt D hI₂ as₂ u').before i) ((hd.argumentsAt D hI₁ as₁ u).before i)
+            ((hd.argumentSortsAt hI₁).take i))))
+  /-- The projection at the result of a destructor of the proof `t` of the equality of two instances
+  of a codata type of a universe, at the same qualities and grades, and at a term `u` of the first
+  instance, whose cast `u'` the destructors before it observe at the second.
+  It is over all the arguments at the second instance, and proves the result at the first instance,
+  at their casts back, equal to the result at the second instance at them.
+  The sorts that the declaration records for the arguments and for the result are the same at the
+  two instances.
+  RFC: `\mathsf{proj}_d` -/
+  | projResult {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
+      {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
+      {l : Level k} {t u u' : Term k Γ} {d : Name} {p q ς : Grade} {ps' : List Parameter}
+      {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
+      {ψ : ResultOwnership Grade ps'.length} (h : sig.HasCodataType D decl T)
+      (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+      (hadm : decl.constraint hI₁.inst)
+      (has₁ : HasInstanceArgs sig ctx as₁ hI₁.params)
+      (has₂ : HasInstanceArgs sig ctx as₂ hI₂.params)
+      (hl₁ : Universe.LevelEquiv hI₁.sort ⟨.type, l⟩)
+      (hl₂ : Universe.LevelEquiv hI₂.sort ⟨.type, l⟩)
+      (hd : (T.body hI₁.inst).Pos d p q ς Ξ Θ B ψ)
+      (ht : HasType sig ctx t (.equality .type (.succ l) (.sort ⟨.type, l⟩)
+        (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)))
+      (hu : HasType sig ctx u (.inst D qs ls₁ ps as₁))
+      (hu' : u' = .cast ⟨.type, l⟩ (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) t u)
+      (hκ : Universe.ListEquiv (hd.argumentSortsAt hI₁) (hd.argumentSortsAt hI₂))
+      (hκB : Universe.LevelEquiv (hd.sortAt hI₁) (hd.sortAt hI₂)) {ts : Args k Γ ps'}
+      (hts : HasArgs sig ctx ts (hd.argumentsAt D hI₂ as₂ u')) :
+      HasType sig ctx
+        (.proj (.result d) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) t (.cons u ts.terms))
+        (.equality .type (.succ (hd.sortAt hI₁).level) (.sort (hd.sortAt hI₁))
+          ((hd.resultAt D hI₁ as₁ u).instantiate
+            (ts.castArguments d (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) t u
+              (hd.argumentsAt D hI₂ as₂ u') (hd.argumentsAt D hI₁ as₁ u)
+              (hd.argumentSortsAt hI₁)))
+          ((hd.resultAt D hI₂ as₂ u').instantiate ts))
   /-- The proof by coinduction of the equality of two terms of a codata type, by a relation over two
   terms `x₁` and `x₂` of each type of the block and a branch for each case of the block.
   The branch of a destructor is typed in the context `Γ_ji` that `CoindBranch.Of` gives, which binds

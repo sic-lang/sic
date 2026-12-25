@@ -38,6 +38,8 @@ subterms, at the usages that the inversion gives them, and from the meaning of t
 the soundness gives, then by the subsumption `RunValidRen.sub`.
 A proof, which the erasure erases, ignores its usage and concludes by `RunValidRen.proof`, from the
 meaning of its type, a proposition.
+A projection of an equality, whose type no premise of its rule gives, concludes from its own meaning,
+by `RunValidRen.equalityProof`.
 A transport, which the erasure replaces by its term, concludes by `RunValidRen.transp`, from the
 validity at run time of its term and from the meaning of its proof, which makes the motive at the
 two terms of the equality equal types.
@@ -268,6 +270,21 @@ theorem fundamentalIn : FundamentalIn := by
     exact fun ρ =>
       RunValidRen.proof (soundnessIn.hasType hw hι
         (.equality (.prop (contextPresuppositions.hasType hA)) hA hB) ρ) rfl
+  case hasType_projField =>
+    exact fun h hc hI₁ hI₂ hadm has₁ has₂ hl₁ hl₂ ht hκ hκi _ _ hA₁ hA₂ _ hts has₁_ih has₂_ih ht_ih
+        hts_ih => fun hw hvM hι hP hU ρ =>
+      RunValidRen.equalityProof (soundnessIn.hasType hw hι
+        (.projField h hc hI₁ hI₂ hadm has₁ has₂ hl₁ hl₂ ht hκ hκi hA₁ hA₂ hts) ρ) rfl
+  case hasType_projArgument =>
+    exact fun h hI₁ hI₂ hadm has₁ has₂ hl₁ hl₂ hd ht hu hu' hκ hκi _ _ hA₁ hA₂ _ hts has₁_ih has₂_ih
+        ht_ih hu_ih hts_ih => fun hw hvM hι hP hU ρ =>
+      RunValidRen.equalityProof (soundnessIn.hasType hw hι
+        (.projArgument h hI₁ hI₂ hadm has₁ has₂ hl₁ hl₂ hd ht hu hu' hκ hκi hA₁ hA₂ hts) ρ) rfl
+  case hasType_projResult =>
+    exact fun h hI₁ hI₂ hadm has₁ has₂ hl₁ hl₂ hd ht hu hu' hκ hκB _ hts has₁_ih has₂_ih ht_ih hu_ih
+        hts_ih => fun hw hvM hι hP hU ρ =>
+      RunValidRen.equalityProof (soundnessIn.hasType hw hι
+        (.projResult h hI₁ hI₂ hadm has₁ has₂ hl₁ hl₂ hd ht hu hu' hκ hκB hts) ρ) rfl
   case hasType_coind =>
     refine fun h hI hadm hpre has hh hA hAl hAt ht₁ ht₂ ht hΘt hgl hgs hgsB hBt hBt₂ hgt hgtB
         hgr hgrB has_ih hAt_ih ht₁_ih ht₂_ih ht_ih hΘt_ih hBt_ih hBt₂_ih hgt_ih hgtB_ih hgr_ih

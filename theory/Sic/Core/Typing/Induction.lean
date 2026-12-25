@@ -178,8 +178,10 @@ theorem Derivations.induction :
         (eqType_propType : _)
       (hasType_var : _) (hasType_secondOrder : _) (hasType_const : _) (hasType_univ : _)
         (hasType_prop : _) (hasType_inst : _) (hasType_equality : _) (hasType_reflProof : _)
-        (hasType_transp : _) (hasType_propExt : _) (hasType_coind : _) (hasType_ctor : _)
-        (hasType_recursor : _) (hasType_obs : _) (hasType_corec : _) (hasType_conv : _)
+        (hasType_transp : _) (hasType_propExt : _) (hasType_projField : _)
+        (hasType_projArgument : _) (hasType_projResult : _) (hasType_coind : _)
+        (hasType_ctor : _) (hasType_recursor : _) (hasType_obs : _) (hasType_corec : _)
+        (hasType_conv : _)
       (eqTerm_refl : _) (eqTerm_symm : _) (eqTerm_trans : _) (eqTerm_conv : _) (eqTerm_irr : _)
         (eqTerm_secondOrder : _) (eqTerm_delta : _) (eqTerm_const : _) (eqTerm_univ : _)
         (eqTerm_prop : _) (eqTerm_inst : _) (eqTerm_equality : _) (eqTerm_transp : _)
@@ -219,16 +221,17 @@ theorem Derivations.induction :
           wfCtx_secondOrder wfType_univType wfType_propType eqType_refl eqType_symm eqType_trans
           eqType_univType eqType_propType hasType_var hasType_secondOrder hasType_const hasType_univ
           hasType_prop hasType_inst hasType_equality hasType_reflProof hasType_transp
-          hasType_propExt hasType_coind hasType_ctor hasType_recursor hasType_obs hasType_corec
-          hasType_conv eqTerm_refl eqTerm_symm eqTerm_trans eqTerm_conv eqTerm_irr
-          eqTerm_secondOrder eqTerm_delta eqTerm_const eqTerm_univ eqTerm_prop eqTerm_inst
-          eqTerm_equality eqTerm_transp eqTerm_transpSame eqTerm_ctor eqTerm_recursor eqTerm_obs
-          eqTerm_corec eqTerm_iota eqTerm_etaCtor eqTerm_beta eqTerm_etaObs hasArgs_nil hasArgs_cons
-          eqArgs_nil eqArgs_cons hasInstanceArgs_nil hasInstanceArgs_var hasInstanceArgs_secondOrder
-          eqInstanceArgs_nil eqInstanceArgs_var eqInstanceArgs_secondOrder wfTelescope_nil
-          wfTelescope_cons wfTelescopeSorts_nil wfTelescopeSorts_cons eqTelescope_nil
-          eqTelescope_cons wfFields_nil wfFields_cons wfFields_positioned wfFields_recursive
-          wfFields_nested wfDestructors_nil wfDestructors_cons wfDestructors_nested
+          hasType_propExt hasType_projField hasType_projArgument hasType_projResult hasType_coind
+          hasType_ctor hasType_recursor hasType_obs hasType_corec hasType_conv eqTerm_refl
+          eqTerm_symm eqTerm_trans eqTerm_conv eqTerm_irr eqTerm_secondOrder eqTerm_delta
+          eqTerm_const eqTerm_univ eqTerm_prop eqTerm_inst eqTerm_equality eqTerm_transp
+          eqTerm_transpSame eqTerm_ctor eqTerm_recursor eqTerm_obs eqTerm_corec eqTerm_iota
+          eqTerm_etaCtor eqTerm_beta eqTerm_etaObs hasArgs_nil hasArgs_cons eqArgs_nil eqArgs_cons
+          hasInstanceArgs_nil hasInstanceArgs_var hasInstanceArgs_secondOrder eqInstanceArgs_nil
+          eqInstanceArgs_var eqInstanceArgs_secondOrder wfTelescope_nil wfTelescope_cons
+          wfTelescopeSorts_nil wfTelescopeSorts_cons eqTelescope_nil eqTelescope_cons wfFields_nil
+          wfFields_cons wfFields_positioned wfFields_recursive wfFields_nested wfDestructors_nil
+          wfDestructors_cons wfDestructors_nested
           wfDestructors_recursive
           wfDestructors_nestedBlock wfTypeDeclaration_data wfTypeDeclaration_codata :
           ∀ {sig : Signature} (h : WfSig sig), wfSig sig h)) := by
