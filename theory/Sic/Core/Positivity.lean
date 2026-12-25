@@ -179,16 +179,52 @@ theorem Destructors.Positive.cons_inv {marks : Name → Nat → Prop} {Γ : Scop
   cases h with
   | cons hΘ hB hds => exact ⟨hΘ, hB, hds⟩
 
+/-! ## Independence of the Positions
+
+The formation of a block types the fields after a recursive or nested field, or after a field that
+holds a parameter in which the type is strictly positive, without this field, and the destructors
+after such a destructor likewise.
+The types of these entries are thus the same, whatever the term that the entry with a position
+has. -/
+
+/-- No field of the fields `Θ`, whose variables of the scope have the nestings `Λ`, depends on a
+field before it whose nesting has a position, where `mark` marks the types of a block: the fields
+after such a field are a weakening. -/
+def Telescope.Independent {α : Type} (mark : Name → Option α) : {Γ : Scope} → Nesting α Γ →
+    {ps : List Parameter} → Telescope k Γ ps → Prop
+  | _, _, _, .nil => True
+  | _, Λ, _, .cons _ _ A Θ =>
+    (A.nest mark @Λ ≠ .plain → ∃ Θ', Θ = Telescope.rename Ren.weaken Θ') ∧
+      Θ.Independent mark (Nesting.lift @Λ)
+
 /-- No destructor of the destructors `d̄`, whose variables of the scope have the nestings `Λ`,
-depends on a destructor before it whose result has a position: the destructors after such a
-destructor are a weakening, as the formation of the destructors gives them at the nestings of the
-parameters in which their type is strictly positive. -/
-def Destructors.Independent {α : Type} : {Γ : Scope} → Nesting α Γ → {ns : List Name} →
-    Destructors k Γ ns → Prop
+depends on a destructor before it whose result has a position, where `mark` marks the types of a
+block: the destructors after such a destructor are a weakening. -/
+def Destructors.Independent {α : Type} (mark : Name → Option α) : {Γ : Scope} → Nesting α Γ →
+    {ns : List Name} → Destructors k Γ ns → Prop
   | _, _, _, .nil => True
   | _, Λ, _, .cons (ps := ps) _ _ _ _ _ B _ _ ds =>
-    (B.nest (fun _ => none) (Nesting.liftN ps.length @Λ) ≠ .plain →
-      ∃ ds', ds = Destructors.rename Ren.weaken ds') ∧ ds.Independent (Nesting.lift @Λ)
+    (B.nest mark (Nesting.liftN ps.length @Λ) ≠ .plain →
+      ∃ ds', ds = Destructors.rename Ren.weaken ds') ∧ ds.Independent mark (Nesting.lift @Λ)
+
+/-- The fields and the destructors of the types of a signature, at an instance that the constraint
+of their block admits, do not depend on those before them that have a position, at the positions of
+the types of the block and at nestings of the parameters without position where the type does not
+declare that it is strictly positive. -/
+structure Signature.Independent (sig : Signature) : Prop where
+  /-- The fields of the constructors of the data types. -/
+  data : ∀ {decl : TypeDeclaration} {D : Name}
+    {T : DataType decl.sorts decl.grades decl.levels decl.scope}, sig.HasDataType D decl T →
+    ∀ I, decl.constraint I → ∀ c ∈ T.constructors, ∀ {α : Type} (f : Name → α)
+      (Λ : Nesting α decl.scope),
+      (∀ {e : Scope.Entry} (x : Var decl.scope e), T.positive x.level = false → Λ x = .plain) →
+      (c.fields I).Independent (Nest.marks decl.names f) @Λ
+  /-- The destructors of the codata types. -/
+  codata : ∀ {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}, sig.HasCodataType D decl T →
+    ∀ I, decl.constraint I → ∀ {α : Type} (f : Name → α) (Λ : Nesting α decl.scope),
+      (∀ {e : Scope.Entry} (x : Var decl.scope e), T.positive x.level = false → Λ x = .plain) →
+      (T.body I).Independent (Nest.marks decl.names f) @Λ
 
 /-! ## Declared Positions
 

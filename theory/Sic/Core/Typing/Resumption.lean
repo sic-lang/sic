@@ -6,6 +6,7 @@ import Sic.Core.Positivity.Nesting
 import Sic.Core.Positivity.Substitution
 import Sic.Core.Resumption.Positions
 import Sic.Core.Resumption.Positivity
+import Sic.Core.Typing.Independence
 import Sic.Core.Typing.Induction
 import Sic.Core.Typing.Presuppositions
 import Sic.Core.Typing.Signature
@@ -707,46 +708,6 @@ theorem Term.InBlock.resumable_next
 
 end
 
-/-- No destructor of the well-formed destructors `d̄` of a type, renamed by `β`, depends on a
-destructor before it whose result has a position, at nestings that are plain wherever those that the
-type declares are. -/
-theorem WfDestructors.independent {sig : Signature} {decl : TypeDeclaration}
-    {ι : Instance decl.sorts decl.grades} :
-    {Δ : Scope} → {ns : List Name} → {ν : Nesting Nat Δ} →
-      {as₀ : InstanceArgs decl.levels Δ decl.scope} → {ctx : Context decl.levels Δ} →
-      {ds : Destructors decl.levels Δ ns} → {κ : Universe decl.levels} →
-      WfDestructors sig decl ι @ν as₀ ctx ds κ →
-      ∀ (Ξ₀ : Scope) (ds' : Destructors decl.levels Ξ₀ ns) (β : Ren Ξ₀ Δ), ds' = ds.rename β →
-      ∀ (Λ : Nesting Name Ξ₀),
-      (∀ (e : Scope.Entry) (x : Var Δ e), (ν x).isPlain = true → (Λ (β x)).isPlain = true) →
-      ds'.Independent @Λ
-  | _, _, _, _, _, _, _, .nil _ => fun _ _ _ e _ _ => by
-    rw [Destructors.rename] at e
-    subst e
-    trivial
-  | _, _, _, _, _, _, _, .cons (ps := ps) (B := B) (ds := ds₀) _ hν _ _ _ _ hds =>
-    fun Ξ₀ ds' β e Λ h => by
-    rw [Destructors.rename] at e
-    subst e
-    refine ⟨fun hn => absurd ?_ hn, WfDestructors.independent hds _ _ (Ren.lift β) rfl _ ?_⟩
-    · rw [Term.nest_rename _ _ (Nesting.liftN_rename ps.length (ν := fun x => Λ (β x))
-        (fun _ _ => rfl))]
-      exact Nest.isPlain_iff.1 (Term.nest_isPlain_mono (Nesting.liftN_isPlain_mono ps.length h) B
-        (by rw [hν]; rfl))
-    · intro e x hx
-      cases x with
-      | zero => rfl
-      | succ x => exact h e x hx
-  | _, _, _, _, _, _, _, .nested (ds := ds₀) _ _ _ _ _ _ hds
-  | _, _, _, _, _, _, _, .recursive (ds := ds₀) _ _ _ _ hds
-  | _, _, _, _, _, _, _, .nestedBlock (ds := ds₀) _ _ _ _ _ _ _ _ hds => fun Ξ₀ ds' β e Λ h => by
-    rw [Destructors.rename,
-      Destructors.rename_rename_of (α₁ := Ren.lift β) (α₂ := Ren.weaken)
-        (α₃ := fun x => (β x).succ) (fun _ => rfl)] at e
-    subst e
-    refine ⟨fun _ => ⟨ds₀.rename β, (Destructors.rename_rename_of (fun _ => rfl) ds₀).symm⟩,
-      WfDestructors.independent hds _ _ (fun x => (β x).succ) rfl _ h⟩
-
 /-- The instances of the types of a well-formed signature that have a map are resumable at the
 nestings of their arguments when these are: the corecursor of a codata type from the term resumes
 the observation of its state by each destructor of the types that it reaches at the nesting of its
@@ -977,9 +938,8 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
       exact hB.nest_source hlen hvar hall hu (Nesting.liftN_apply rfl _
         (c.hd.nesting_apply rfl fun _ x => (Nesting.source_ofArgs νs x).symm)) hΛ hpos
     have hind : ∀ T' ∈ decl.codataTypes, decl.Reaches hI.inst E T'.name →
-        (T'.body hI.inst).Independent (Nesting.ofArgs (Nest.sources νs)) := fun T' hT' hR =>
-      WfDestructors.independent (hds hI.inst hadm T' hT') _ _ (fun x => x)
-        (Destructors.rename_id_of (fun _ => rfl) _).symm _ fun e x hx => by
+        (T'.body hI.inst).Independent (fun _ => none) (Nesting.ofArgs (Nest.sources νs)) :=
+      fun T' hT' hR => (hds hI.inst hadm T' hT').independent (fun _ _ => rfl) fun e x hx => by
           cases h : (Nesting.ofArgs νs x).isPlain with
           | true => rw [Nesting.source_ofArgs, Nest.isPlain_iff.1 h, Nest.source, Nest.isPlain]
           | false => simp [Nesting.ofPositive, hTmark T' hT' hR x h, Nest.isPlain] at hx
