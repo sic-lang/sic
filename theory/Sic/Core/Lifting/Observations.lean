@@ -156,7 +156,8 @@ theorem Term.nest_subst_of {α : Type} {mark : Name → Option α} :
   | _, _, _, _, _, _, .obs _ _ _ _ _ _ _ _ => by rw [Term.subst]; rfl
   | _, _, _, _, _, _, .corec _ _ _ _ _ _ _ _ _ => by rw [Term.subst]; rfl
   | _, _, _, _, _, _, .equality .. | _, _, _, _, _, _, .refl ..
-  | _, _, _, _, _, _, .transp .. | _, _, _, _, _, _, .propExt .. | _, _, _, _, _, _, .coind .. => by
+  | _, _, _, _, _, _, .transp .. | _, _, _, _, _, _, .propExt .. | _, _, _, _, _, _, .proj ..
+  | _, _, _, _, _, _, .coind .. => by
     rw [Term.subst]; rfl
 
 theorem InstanceArgs.nest_subst_of {α : Type} {mark : Name → Option α} :
@@ -191,7 +192,8 @@ theorem Term.subst_eq_inst {α : Type} {Γ Δ Ξ : Scope} {θ : Subst k Γ Δ} {
     subst hF hqs hls hps
     exact ⟨_, as₀, rfl⟩
   | .sort _, he | .const .., he | .ctor .., he | .recursor .., he | .obs .., he | .corec .., he
-  | .equality .., he | .refl .., he | .transp .., he | .propExt .., he | .coind .., he => by
+  | .equality .., he | .refl .., he | .transp .., he | .propExt .., he | .proj .., he
+  | .coind .., he => by
     rw [Term.subst] at he
     cases he
 

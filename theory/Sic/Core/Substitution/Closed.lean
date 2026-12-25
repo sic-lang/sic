@@ -166,6 +166,9 @@ theorem Term.subst₀_isVar {Γ Δ : Scope} {σ : Subst₀ k Γ Δ} {α : Ren Γ
   | .propExt l A B t u => by
     rw [Term.rename, Term.subst₀, Term.subst₀_isVar h A, Term.subst₀_isVar h B,
       Term.subst₀_isVar (Subst₀.liftN_isVar _ h) t, Term.subst₀_isVar (Subst₀.liftN_isVar _ h) u]
+  | .proj ζ T₁ T₂ t ts => by
+    rw [Term.rename, Term.subst₀, Term.subst₀_isVar h T₁, Term.subst₀_isVar h T₂,
+      Term.subst₀_isVar h t, Terms.subst₀_isVar h ts]
   | .coind D qs ls ps as t₁ t₂ nv As t gs => by
     rw [Term.rename, Term.subst₀, InstanceArgs.subst₀_isVar h as, Term.subst₀_isVar h t₁,
       Term.subst₀_isVar h t₂, Terms.subst₀_isVar (Subst₀.liftN_isVar _ (Subst₀.liftN_isVar _ h)) As,

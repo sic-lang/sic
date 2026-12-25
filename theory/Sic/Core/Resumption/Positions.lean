@@ -105,7 +105,8 @@ theorem Term.nest_source : {Γ : Scope} → {Λ : Nesting Position Γ} → {Λ' 
     rw [Nest.source_ofArgs, InstanceArgs.nest_source h as]
   | _, _, _, _, .sort _ | _, _, _, _, .const .. | _, _, _, _, .ctor .. | _, _, _, _, .recursor ..
   | _, _, _, _, .obs .. | _, _, _, _, .corec .. | _, _, _, _, .equality .. | _, _, _, _, .refl ..
-  | _, _, _, _, .transp .. | _, _, _, _, .propExt .. | _, _, _, _, .coind .. => rfl
+  | _, _, _, _, .transp .. | _, _, _, _, .propExt .. | _, _, _, _, .proj ..
+  | _, _, _, _, .coind .. => rfl
 
 theorem InstanceArgs.nest_source : {Γ Δ : Scope} → {Λ : Nesting Position Γ} →
     {Λ' : Nesting Name Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), (Λ x).source = Λ' x) →

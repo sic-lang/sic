@@ -53,6 +53,7 @@ theorem Term.LevelEquiv.rename {k : Nat} {Γ Δ : Scope} (α : Ren Γ Δ) {t₁ 
   | .propExt hl hP hQ hf hg =>
     .propExt hl (hP.rename α) (hQ.rename α) (hf.rename (Ren.liftN 1 α))
       (hg.rename (Ren.liftN 1 α))
+  | .proj ζ hA hB he hts => .proj ζ (hA.rename α) (hB.rename α) (he.rename α) (hts.rename α)
   | .coind D qs ps hl has hu hv hAs ht hgs =>
     .coind D qs ps hl (has.rename α) (hu.rename α) (hv.rename α)
       (hAs.rename (Ren.liftN 2 (Ren.liftN _ α)))
@@ -163,6 +164,9 @@ theorem Term.substLevels_levelEquiv {k k' : Nat} {Γ : Scope} {ls₁ ls₂ : Fin
     .propExt (Level.subst_equiv h l) (Term.substLevels_levelEquiv h A)
       (Term.substLevels_levelEquiv h B) (Term.substLevels_levelEquiv h t)
       (Term.substLevels_levelEquiv h u)
+  | .proj ζ T₁ T₂ t ts =>
+    .proj ζ (Term.substLevels_levelEquiv h T₁) (Term.substLevels_levelEquiv h T₂)
+      (Term.substLevels_levelEquiv h t) (Terms.substLevels_levelEquiv h ts)
   | .coind D qs ls ps as t₁ t₂ _ As t gs =>
     .coind D qs ps (Level.ListEquiv.map_subst h ls) (InstanceArgs.substLevels_levelEquiv h as)
       (Term.substLevels_levelEquiv h t₁) (Term.substLevels_levelEquiv h t₂)
@@ -354,6 +358,7 @@ theorem Term.LevelEquiv.subst₀ {k : Nat} {Γ Δ : Scope} {σ₁ σ₂ : Subst�
   | .propExt hl hP hQ hf hg =>
     .propExt hl (hP.subst₀ hσ) (hQ.subst₀ hσ) (hf.subst₀ (Subst₀.LevelEquiv.liftN _ hσ))
       (hg.subst₀ (Subst₀.LevelEquiv.liftN _ hσ))
+  | .proj ζ hA hB he hts => .proj ζ (hA.subst₀ hσ) (hB.subst₀ hσ) (he.subst₀ hσ) (hts.subst₀ hσ)
   | .coind D qs ps hl has hu hv hAs ht hgs =>
     .coind D qs ps hl (has.subst₀ hσ) (hu.subst₀ hσ) (hv.subst₀ hσ)
       (hAs.subst₀ (Subst₀.LevelEquiv.liftN 2 (Subst₀.LevelEquiv.liftN _ hσ)))
@@ -497,6 +502,7 @@ theorem Term.LevelEquiv.subst {k : Nat} {Γ Δ : Scope} {θ₁ θ₂ : Subst k �
   | .propExt hl hP hQ hf hg =>
     .propExt hl (hP.subst hθ) (hQ.subst hθ) (hf.subst (Subst.LevelEquiv.liftN _ hθ))
       (hg.subst (Subst.LevelEquiv.liftN _ hθ))
+  | .proj ζ hA hB he hts => .proj ζ (hA.subst hθ) (hB.subst hθ) (he.subst hθ) (hts.subst hθ)
   | .coind D qs ps hl has hu hv hAs ht hgs =>
     .coind D qs ps hl (has.subst hθ) (hu.subst hθ) (hv.subst hθ)
       (hAs.subst (Subst.LevelEquiv.liftN 2 (Subst.LevelEquiv.liftN _ hθ)))

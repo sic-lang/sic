@@ -589,7 +589,8 @@ theorem Term.nest_holds_of_plain {mark : Name → Option β} {E : β} :
       exact .ofArgs hν' h'
   | _, _, .var .., h | _, _, .sort _, h | _, _, .const .., h | _, _, .ctor .., h
   | _, _, .recursor .., h | _, _, .obs .., h | _, _, .corec .., h | _, _, .equality .., h
-  | _, _, .refl .., h | _, _, .transp .., h | _, _, .propExt .., h | _, _, .coind .., h => by
+  | _, _, .refl .., h | _, _, .transp .., h | _, _, .propExt .., h | _, _, .proj .., h
+  | _, _, .coind .., h => by
     simp only [Term.nest] at h
     exact nomatch h
 
@@ -625,7 +626,7 @@ theorem Term.exists_nest_holds {mark : Name → Option β} : {Γ : Scope} → (A
       exact ⟨E, hE.ofArgs hν⟩
   | _, .var .., h | _, .sort _, h | _, .const .., h | _, .ctor .., h | _, .recursor .., h
   | _, .obs .., h | _, .corec .., h | _, .equality .., h | _, .refl .., h | _, .transp .., h
-  | _, .propExt .., h | _, .coind .., h => by
+  | _, .propExt .., h | _, .proj .., h | _, .coind .., h => by
     simp only [Term.nest] at h
     exact absurd rfl h
 

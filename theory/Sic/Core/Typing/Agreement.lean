@@ -236,6 +236,7 @@ theorem Term.agreeable_of (hI : Signature.InstancesAgree sig sig' maps)
   | _, _, .obs .., _, _, _, _, _, _, _, _ | _, _, .corec .., _, _, _, _, _, _, _, _
   | _, _, .equality .., _, _, _, _, _, _, _, _ | _, _, .refl .., _, _, _, _, _, _, _, _
   | _, _, .transp .., _, _, _, _, _, _, _, _ | _, _, .propExt .., _, _, _, _, _, _, _, _
+  | _, _, .proj .., _, _, _, _, _, _, _, _
   | _, _, .coind .., _, _, _, _, _, _, _, _ => ResumedNest.Agreeable.plain _
 termination_by structural _ _ A => A
 

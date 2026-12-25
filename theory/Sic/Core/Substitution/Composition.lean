@@ -93,6 +93,9 @@ theorem Term.rename_rename_of {Γ Δ Ξ : Scope} {α₁ : Ren Γ Δ} {α₂ : Re
     rw [Term.rename, Term.rename, Term.rename, Term.rename_rename_of h A, Term.rename_rename_of h B,
       Term.rename_rename_of (Ren.liftN_comp_of _ h) t,
       Term.rename_rename_of (Ren.liftN_comp_of _ h) u]
+  | .proj ζ T₁ T₂ t ts => by
+    rw [Term.rename, Term.rename, Term.rename, Term.rename_rename_of h T₁,
+      Term.rename_rename_of h T₂, Term.rename_rename_of h t, Terms.rename_rename_of h ts]
   | .coind D qs ls ps as t₁ t₂ nv As t gs => by
     rw [Term.rename, Term.rename, Term.rename, InstanceArgs.rename_rename_of h as,
       Term.rename_rename_of h t₁, Term.rename_rename_of h t₂,
@@ -248,6 +251,9 @@ theorem Term.subst₀_rename_of {Γ Δ Ξ : Scope} {σ : Subst₀ k Γ Δ} {α :
     rw [Term.rename, Term.subst₀, Term.subst₀, Term.subst₀_rename_of h A, Term.subst₀_rename_of h B,
       Term.subst₀_rename_of (Subst₀.liftN_rename_of _ h) t,
       Term.subst₀_rename_of (Subst₀.liftN_rename_of _ h) u]
+  | .proj ζ T₁ T₂ t ts => by
+    rw [Term.rename, Term.subst₀, Term.subst₀, Term.subst₀_rename_of h T₁,
+      Term.subst₀_rename_of h T₂, Term.subst₀_rename_of h t, Terms.subst₀_rename_of h ts]
   | .coind D qs ls ps as t₁ t₂ nv As t gs => by
     rw [Term.rename, Term.subst₀, Term.subst₀, InstanceArgs.subst₀_rename_of h as,
       Term.subst₀_rename_of h t₁, Term.subst₀_rename_of h t₂,
@@ -396,6 +402,9 @@ theorem Term.rename_subst₀_of {Γ Δ Ξ : Scope} {σ : Subst₀ k Δ Ξ} {α :
     rw [Term.subst₀, Term.rename, Term.subst₀, Term.rename_subst₀_of h A, Term.rename_subst₀_of h B,
       Term.rename_subst₀_of (Subst₀.liftN_rename_after_of _ h) t,
       Term.rename_subst₀_of (Subst₀.liftN_rename_after_of _ h) u]
+  | .proj ζ T₁ T₂ t ts => by
+    rw [Term.subst₀, Term.rename, Term.subst₀, Term.rename_subst₀_of h T₁,
+      Term.rename_subst₀_of h T₂, Term.rename_subst₀_of h t, Terms.rename_subst₀_of h ts]
   | .coind D qs ls ps as t₁ t₂ nv As t gs => by
     rw [Term.subst₀, Term.rename, Term.subst₀, InstanceArgs.rename_subst₀_of h as,
       Term.rename_subst₀_of h t₁, Term.rename_subst₀_of h t₂,
@@ -555,6 +564,9 @@ theorem Term.subst₀_subst₀_of {Γ Δ Ξ : Scope} {σ : Subst₀ k Δ Ξ} {τ
     rw [Term.subst₀, Term.subst₀, Term.subst₀, Term.subst₀_subst₀_of h A, Term.subst₀_subst₀_of h B,
       Term.subst₀_subst₀_of (Subst₀.liftN_subst₀_of _ h) t,
       Term.subst₀_subst₀_of (Subst₀.liftN_subst₀_of _ h) u]
+  | .proj ζ T₁ T₂ t ts => by
+    rw [Term.subst₀, Term.subst₀, Term.subst₀, Term.subst₀_subst₀_of h T₁,
+      Term.subst₀_subst₀_of h T₂, Term.subst₀_subst₀_of h t, Terms.subst₀_subst₀_of h ts]
   | .coind D qs ls ps as t₁ t₂ nv As t gs => by
     rw [Term.subst₀, Term.subst₀, Term.subst₀, InstanceArgs.subst₀_subst₀_of h as,
       Term.subst₀_subst₀_of h t₁, Term.subst₀_subst₀_of h t₂,
@@ -891,6 +903,9 @@ theorem Term.subst_rename_of {Γ Δ Ξ : Scope} {θ : Subst k Γ Δ} {α : Ren �
     rw [Term.rename, Term.subst, Term.subst, Term.subst_rename_of h A, Term.subst_rename_of h B,
       Term.subst_rename_of (Subst.liftN_rename_of _ h) t,
       Term.subst_rename_of (Subst.liftN_rename_of _ h) u]
+  | .proj ζ T₁ T₂ t ts => by
+    rw [Term.rename, Term.subst, Term.subst, Term.subst_rename_of h T₁, Term.subst_rename_of h T₂,
+      Term.subst_rename_of h t, Terms.subst_rename_of h ts]
   | .coind D qs ls ps as t₁ t₂ nv As t gs => by
     rw [Term.rename, Term.subst, Term.subst, InstanceArgs.subst_rename_of h as,
       Term.subst_rename_of h t₁, Term.subst_rename_of h t₂,
@@ -1043,6 +1058,9 @@ theorem Term.rename_subst_of {Γ Δ Ξ : Scope} {θ : Subst k Δ Ξ} {α : Ren �
     rw [Term.subst, Term.rename, Term.subst, Term.rename_subst_of h A, Term.rename_subst_of h B,
       Term.rename_subst_of (Subst.liftN_rename_after_of _ h) t,
       Term.rename_subst_of (Subst.liftN_rename_after_of _ h) u]
+  | .proj ζ T₁ T₂ t ts => by
+    rw [Term.subst, Term.rename, Term.subst, Term.rename_subst_of h T₁, Term.rename_subst_of h T₂,
+      Term.rename_subst_of h t, Terms.rename_subst_of h ts]
   | .coind D qs ls ps as t₁ t₂ nv As t gs => by
     rw [Term.subst, Term.rename, Term.subst, InstanceArgs.rename_subst_of h as,
       Term.rename_subst_of h t₁, Term.rename_subst_of h t₂,
@@ -1240,6 +1258,9 @@ theorem Term.subst_subst₀_of {Γ Δ Ξ Ψ : Scope} {σ : Subst₀ k Δ Ξ} {θ
     rw [Term.subst₀, Term.subst, Term.subst, Term.subst₀, Term.subst_subst₀_of h A,
       Term.subst_subst₀_of h B, Term.subst_subst₀_of (Subst₀.Swaps.liftN _ h) t,
       Term.subst_subst₀_of (Subst₀.Swaps.liftN _ h) u]
+  | .proj ζ T₁ T₂ t ts => by
+    rw [Term.subst₀, Term.subst, Term.subst, Term.subst₀, Term.subst_subst₀_of h T₁,
+      Term.subst_subst₀_of h T₂, Term.subst_subst₀_of h t, Terms.subst_subst₀_of h ts]
   | .coind D qs ls ps as t₁ t₂ nv As t gs => by
     rw [Term.subst₀, Term.subst, Term.subst, Term.subst₀, InstanceArgs.subst_subst₀_of h as,
       Term.subst_subst₀_of h t₁, Term.subst_subst₀_of h t₂,
@@ -1568,6 +1589,9 @@ theorem Term.subst_subst_of {Γ Δ Ξ : Scope} {θ₁ : Subst k Δ Ξ} {θ₂ : 
     rw [Term.subst, Term.subst, Term.subst, Term.subst_subst_of h A, Term.subst_subst_of h B,
       Term.subst_subst_of (Subst.liftN_subst_of _ h) t,
       Term.subst_subst_of (Subst.liftN_subst_of _ h) u]
+  | .proj ζ T₁ T₂ t ts => by
+    rw [Term.subst, Term.subst, Term.subst, Term.subst_subst_of h T₁, Term.subst_subst_of h T₂,
+      Term.subst_subst_of h t, Terms.subst_subst_of h ts]
   | .coind D qs ls ps as t₁ t₂ nv As t gs => by
     rw [Term.subst, Term.subst, Term.subst, InstanceArgs.subst_subst_of h as,
       Term.subst_subst_of h t₁, Term.subst_subst_of h t₂,
@@ -1745,6 +1769,9 @@ theorem Term.subst_id_of {Γ : Scope} {θ : Subst k Γ Γ} (h : ∀ {a} (x : Var
   | .propExt l A B t u => by
     rw [Term.subst, Term.subst_id_of h A, Term.subst_id_of h B,
       Term.subst_id_of (Subst.liftN_id_of _ h) t, Term.subst_id_of (Subst.liftN_id_of _ h) u]
+  | .proj ζ T₁ T₂ t ts => by
+    rw [Term.subst, Term.subst_id_of h T₁, Term.subst_id_of h T₂, Term.subst_id_of h t,
+      Terms.subst_id_of h ts]
   | .coind D qs ls ps as t₁ t₂ nv As t gs => by
     rw [Term.subst, InstanceArgs.subst_id_of h as,
       Term.subst_id_of h t₁, Term.subst_id_of h t₂,

@@ -79,7 +79,7 @@ theorem Term.holds_nest {α : Type} {a : α} {mark : Name → Option α} :
       exact InstanceArgs.holds_nest as hν h
   | _, _, .sort _, h | _, _, .const .., h | _, _, .ctor .., h | _, _, .recursor .., h
   | _, _, .obs .., h | _, _, .corec .., h | _, _, .equality .., h | _, _, .refl .., h
-  | _, _, .transp .., h | _, _, .propExt .., h | _, _, .coind .., h => nomatch h
+  | _, _, .transp .., h | _, _, .propExt .., h | _, _, .proj .., h | _, _, .coind .., h => nomatch h
 
 theorem InstanceArgs.holds_nest {α : Type} {a : α} {mark : Name → Option α} :
     {Γ Δ : Scope} → {Λ : Nesting α Γ} → (as : InstanceArgs k Γ Δ) → {ν : Nest α} →

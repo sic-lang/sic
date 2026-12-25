@@ -273,7 +273,8 @@ theorem Usage.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
         ((GradeVector.extendParams_extendParams_extendParams_addNat (δs c.i) _ _ _
           decl.varyingParams ps'' c.ps₁ x).symm ▸
           hS.mul _ _ hpS hpδ) ho
-  | .equality .., _, ho | .reflProof .., _, ho | .propExt .., _, ho | .coind .., _, ho =>
+  | .equality .., _, ho | .reflProof .., _, ho | .propExt .., _, ho | .proj .., _, ho
+  | .coind .., _, ho =>
     nomatch ho
   | .transp _ _ _ _ _ hu, hx, ho => Usage.absent_in hd hS hM hm hΓ hu hx ho
   | .sub h hle, hx, ho => Usage.absent_in hd hS hM hm hΓ h (hS.le _ _ (hle x) hx) ho

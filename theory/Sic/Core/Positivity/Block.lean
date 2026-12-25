@@ -90,7 +90,7 @@ theorem Term.BlockPositive.mono {marks' : Name → Nat → Prop}
     exact h.imp_right (InstanceArgs.BlockPositive.mono hm (hm D))
   | _, .var .., _ | _, .sort _, _ | _, .const .., _ | _, .ctor .., _ | _, .recursor .., _
   | _, .obs .., _ | _, .corec .., _ | _, .equality .., _ | _, .refl .., _ | _, .transp .., _
-  | _, .propExt .., _ | _, .coind .., _ => trivial
+  | _, .propExt .., _ | _, .proj .., _ | _, .coind .., _ => trivial
 
 theorem InstanceArgs.BlockPositive.mono {marks' : Name → Nat → Prop}
     (hm : ∀ D i, marks D i → marks' D i) {head head' : Nat → Prop}
@@ -126,7 +126,7 @@ theorem Term.blockPositive_of_plain (marks : Name → Nat → Prop) :
       exact .inr (InstanceArgs.blockPositive_of_plain marks (Nest.all_isPlain_of_ofArgs h))
   | _, .var .., _ | _, .sort _, _ | _, .const .., _ | _, .ctor .., _ | _, .recursor .., _
   | _, .obs .., _ | _, .corec .., _ | _, .equality .., _ | _, .refl .., _ | _, .transp .., _
-  | _, .propExt .., _ | _, .coind .., _ => trivial
+  | _, .propExt .., _ | _, .proj .., _ | _, .coind .., _ => trivial
 
 theorem InstanceArgs.blockPositive_of_plain (marks : Name → Nat → Prop) {head : Nat → Prop} :
     {Γ Δ : Scope} → {as : InstanceArgs k Γ Δ} →
@@ -159,7 +159,7 @@ theorem Term.BlockPositive.substLevels {k' : Nat} (L : Fin k → Level k') :
     exact h.imp_right (InstanceArgs.BlockPositive.substLevels L)
   | _, .var .., _ | _, .sort _, _ | _, .const .., _ | _, .ctor .., _ | _, .recursor .., _
   | _, .obs .., _ | _, .corec .., _ | _, .equality .., _ | _, .refl .., _ | _, .transp .., _
-  | _, .propExt .., _ | _, .coind .., _ => by
+  | _, .propExt .., _ | _, .proj .., _ | _, .coind .., _ => by
     rw [Term.substLevels]
     trivial
 
@@ -188,7 +188,8 @@ theorem Term.blockPositive_rename :
     exact or_congr_right InstanceArgs.blockPositive_rename
   | _, _, _, .var .. | _, _, _, .sort _ | _, _, _, .const .. | _, _, _, .ctor ..
   | _, _, _, .recursor .. | _, _, _, .obs .. | _, _, _, .corec .. | _, _, _, .equality ..
-  | _, _, _, .refl .. | _, _, _, .transp .. | _, _, _, .propExt .. | _, _, _, .coind .. => by
+  | _, _, _, .refl .. | _, _, _, .transp .. | _, _, _, .propExt .. | _, _, _, .proj ..
+  | _, _, _, .coind .. => by
     rw [Term.rename]
     exact Iff.rfl
 
@@ -223,7 +224,8 @@ theorem Term.BlockPositive.and {marks' : Name → Nat → Prop} :
     exact h.elim .inl fun h => h'.imp_right (InstanceArgs.BlockPositive.and h)
   | _, .var .., _, _ | _, .sort _, _, _ | _, .const .., _, _ | _, .ctor .., _, _
   | _, .recursor .., _, _ | _, .obs .., _, _ | _, .corec .., _, _ | _, .equality .., _, _
-  | _, .refl .., _, _ | _, .transp .., _, _ | _, .propExt .., _, _ | _, .coind .., _, _ => trivial
+  | _, .refl .., _, _ | _, .transp .., _, _ | _, .propExt .., _, _ | _, .proj .., _, _
+  | _, .coind .., _, _ => trivial
 
 theorem InstanceArgs.BlockPositive.and {marks' : Name → Nat → Prop} {head head' : Nat → Prop} :
     {Γ Δ : Scope} → {as : InstanceArgs k Γ Δ} → as.BlockPositive marks names head →

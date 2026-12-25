@@ -119,7 +119,7 @@ where
     | .obs _ _ _ ht hbs _ => GradeVector.image_add (usage ht) (usageArgs hbs)
     | .corec (hss := hss) (hδm := hδm) .. =>
       GradeVector.image_add (GradeVector.image_smul_odot (usageArgs hss)) hδm
-    | .equality (m := m) .. | .reflProof (m := m) .. | .propExt (m := m) ..
+    | .equality (m := m) .. | .reflProof (m := m) .. | .propExt (m := m) .. | .proj (m := m) ..
     | .coind (m := m) .. => GradeVector.image_zero m
     | .transp _ _ _ _ _ hu => usage hu
     | .sub h hle => GradeVector.image_of_le hle (usage h)

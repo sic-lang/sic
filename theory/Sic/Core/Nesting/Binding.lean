@@ -142,7 +142,8 @@ theorem Term.nest_bind (f : α → Nest β) {m : Name → Option α} {m' : Name 
   | _, _, _, _, .obs _ _ _ _ _ _ _ _ => rfl
   | _, _, _, _, .corec _ _ _ _ _ _ _ _ _ => rfl
   | _, _, _, _, .equality .. | _, _, _, _, .refl ..
-  | _, _, _, _, .transp .. | _, _, _, _, .propExt .. | _, _, _, _, .coind .. => rfl
+  | _, _, _, _, .transp .. | _, _, _, _, .propExt .. | _, _, _, _, .proj ..
+  | _, _, _, _, .coind .. => rfl
 
 theorem InstanceArgs.nest_bind (f : α → Nest β) {m : Name → Option α} {m' : Name → Option β}
     (hm : Nest.MarksBind f m m') :
@@ -247,7 +248,7 @@ theorem Term.nest_bind_plain {f : α → Nest β} {m : Name → Option α}
   | _, _, _, .obs _ _ _ _ _ _ _ _ => rfl
   | _, _, _, .corec _ _ _ _ _ _ _ _ _ => rfl
   | _, _, _, .equality .. | _, _, _, .refl ..
-  | _, _, _, .transp .. | _, _, _, .propExt .. | _, _, _, .coind .. => rfl
+  | _, _, _, .transp .. | _, _, _, .propExt .. | _, _, _, .proj .. | _, _, _, .coind .. => rfl
 
 /-- The nestings of arguments have no position once `f` replaces those of the marks and of the
 variables by none. -/

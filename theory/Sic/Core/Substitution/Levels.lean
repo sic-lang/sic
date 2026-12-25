@@ -98,6 +98,10 @@ theorem Term.substLevels_rename {k' : Nat} {Γ Δ : Scope} (ls' : Fin k → Leve
     rw [Term.rename, Term.substLevels, Term.substLevels, Term.rename,
       Term.substLevels_rename ls' α A, Term.substLevels_rename ls' α B,
       Term.substLevels_rename ls' (Ren.liftN 1 α) t, Term.substLevels_rename ls' (Ren.liftN 1 α) u]
+  | .proj ζ T₁ T₂ t ts => by
+    rw [Term.rename, Term.substLevels, Term.substLevels, Term.rename,
+      Term.substLevels_rename ls' α T₁, Term.substLevels_rename ls' α T₂,
+      Term.substLevels_rename ls' α t, Terms.substLevels_rename ls' α ts]
   | .coind D qs ls ps as t₁ t₂ nv As t gs => by
     rw [Term.rename, Term.substLevels, Term.substLevels, Term.rename,
       InstanceArgs.substLevels_rename ls' α as, Term.substLevels_rename ls' α t₁,
@@ -263,6 +267,10 @@ theorem Term.substLevels_subst₀_of {k' : Nat} {Γ Δ : Scope} {ls' : Fin k →
       Term.substLevels_subst₀_of h A, Term.substLevels_subst₀_of h B,
       Term.substLevels_subst₀_of (Subst₀.liftN_substLevels_of _ h) t,
       Term.substLevels_subst₀_of (Subst₀.liftN_substLevels_of _ h) u]
+  | .proj ζ T₁ T₂ t ts => by
+    rw [Term.subst₀, Term.substLevels, Term.substLevels, Term.subst₀,
+      Term.substLevels_subst₀_of h T₁, Term.substLevels_subst₀_of h T₂,
+      Term.substLevels_subst₀_of h t, Terms.substLevels_subst₀_of h ts]
   | .coind D qs ls ps as t₁ t₂ nv As t gs => by
     rw [Term.subst₀, Term.substLevels, Term.substLevels, Term.subst₀,
       InstanceArgs.substLevels_subst₀_of h as, Term.substLevels_subst₀_of h t₁,
@@ -469,7 +477,7 @@ theorem Term.varyingTerms_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → L
     (T : Term k Γ) → (T.substLevels ls').varyingTerms n = (T.varyingTerms n).substLevels ls'
   | .inst _ _ _ _ as => InstanceArgs.varyingTerms_substLevels ls' n as .nil
   | .var .. | .sort .. | .const .. | .ctor .. | .recursor .. | .obs .. | .corec .. | .equality ..
-  | .refl .. | .transp .. | .propExt .. | .coind .. => rfl
+  | .refl .. | .transp .. | .propExt .. | .proj .. | .coind .. => rfl
 
 theorem Term.IsInst.substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') :
     {T : Term k Γ} → T.IsInst → (T.substLevels ls').IsInst
@@ -531,6 +539,10 @@ theorem Term.substLevels_substLevels {k' k'' : Nat} {Γ : Scope} (ls₁ : Fin k 
     simp only [Term.substLevels, Level.subst_subst, Term.substLevels_substLevels ls₁ ls₂ A,
       Term.substLevels_substLevels ls₁ ls₂ B, Term.substLevels_substLevels ls₁ ls₂ t,
       Term.substLevels_substLevels ls₁ ls₂ u]
+  | .proj ζ T₁ T₂ t ts => by
+    simp only [Term.substLevels, Term.substLevels_substLevels ls₁ ls₂ T₁,
+      Term.substLevels_substLevels ls₁ ls₂ T₂, Term.substLevels_substLevels ls₁ ls₂ t,
+      Terms.substLevels_substLevels ls₁ ls₂ ts]
   | .coind D qs ls ps as t₁ t₂ nv As t gs => by
     simp only [Term.substLevels, List.map_map, Function.comp_def, Level.subst_subst,
       InstanceArgs.substLevels_substLevels ls₁ ls₂ as, Term.substLevels_substLevels ls₁ ls₂ t₁,
@@ -672,6 +684,9 @@ theorem Term.substLevels_var {Γ : Scope} : (t : Term k Γ) → t.substLevels Le
   | .propExt l A B t u => by
     rw [Term.substLevels, Level.subst_var, Term.substLevels_var A, Term.substLevels_var B,
       Term.substLevels_var t, Term.substLevels_var u]
+  | .proj ζ T₁ T₂ t ts => by
+    rw [Term.substLevels, Term.substLevels_var T₁, Term.substLevels_var T₂, Term.substLevels_var t,
+      Terms.substLevels_var ts]
   | .coind D qs ls ps as t₁ t₂ nv As t gs => by
     rw [Term.substLevels, Level.map_subst_var, InstanceArgs.substLevels_var as,
       Term.substLevels_var t₁, Term.substLevels_var t₂, Terms.substLevels_var As,
@@ -897,6 +912,10 @@ theorem Term.substLevels_subst_of {k' : Nat} {Γ Δ : Scope} {ls' : Fin k → Le
     rw [Term.subst, Term.substLevels, Term.substLevels, Term.subst, Term.substLevels_subst_of h A,
       Term.substLevels_subst_of h B, Term.substLevels_subst_of (Subst.liftN_substLevels_of _ h) t,
       Term.substLevels_subst_of (Subst.liftN_substLevels_of _ h) u]
+  | .proj ζ T₁ T₂ t ts => by
+    rw [Term.subst, Term.substLevels, Term.substLevels, Term.subst, Term.substLevels_subst_of h T₁,
+      Term.substLevels_subst_of h T₂, Term.substLevels_subst_of h t,
+      Terms.substLevels_subst_of h ts]
   | .coind D qs ls ps as t₁ t₂ nv As t gs => by
     rw [Term.subst, Term.substLevels, Term.substLevels, Term.subst,
       InstanceArgs.substLevels_subst_of h as, Term.substLevels_subst_of h t₁,

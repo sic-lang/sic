@@ -546,7 +546,7 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
           (MultiplicityVector.smul_le_of_not_erased hpS _) fun x => ?_)
         exact (by decide : ∀ π f y : Multiplicity, π * f ≤ f → π * f * y ≤ f * y) _ _ _
           (Grade.run_mul_le_of_not_erased c.p hpS _)
-  | .equality .. | .reflProof .. | .propExt .. | .coind .. => by
+  | .equality .. | .reflProof .. | .propExt .. | .proj .. | .coind .. => by
     simp only [Term.erase]
     rw [GradeVector.run_commutes.run_zero]
     exact .erased

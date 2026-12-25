@@ -120,6 +120,11 @@ inductive Term.LevelEquiv {k : Nat} : {Γ : Scope} → Term k Γ → Term k Γ �
       {f₁ f₂ g₁ g₂ : Term k (Γ.extend 1)} (hl : l₁ ≈ l₂) (hP : Term.LevelEquiv P₁ P₂)
       (hQ : Term.LevelEquiv Q₁ Q₂) (hf : Term.LevelEquiv f₁ f₂) (hg : Term.LevelEquiv g₁ g₂) :
       Term.LevelEquiv (.propExt l₁ P₁ Q₁ f₁ g₁) (.propExt l₂ P₂ Q₂ f₂ g₂)
+  /-- A projection at the same position, with types, a proof and terms equal up to their levels. -/
+  | proj {Γ : Scope} (ζ : ProjectionPosition) {A₁ A₂ B₁ B₂ e₁ e₂ : Term k Γ} {ts₁ ts₂ : Terms k Γ}
+      (hA : Term.LevelEquiv A₁ A₂) (hB : Term.LevelEquiv B₁ B₂) (he : Term.LevelEquiv e₁ e₂)
+      (hts : Terms.LevelEquiv ts₁ ts₂) :
+      Term.LevelEquiv (.proj ζ A₁ B₁ e₁ ts₁) (.proj ζ A₂ B₂ e₂ ts₂)
   /-- A proof by coinduction of an instance at equal levels, with arguments of the instance, terms,
   relations, a proof and branches equal up to their levels. -/
   | coind {Γ Δ : Scope} (D : Name) (qs : List Quality) {ls₁ ls₂ : List (Level k)}
@@ -311,6 +316,8 @@ theorem Term.LevelEquiv.refl {k : Nat} {Γ : Scope} : (t : Term k Γ) → Term.L
       (Term.LevelEquiv.refl t) (Term.LevelEquiv.refl u)
   | .propExt l A B t u => .propExt (Level.equivalence.refl l) (Term.LevelEquiv.refl A)
       (Term.LevelEquiv.refl B) (Term.LevelEquiv.refl t) (Term.LevelEquiv.refl u)
+  | .proj ζ T₁ T₂ t ts => .proj ζ (Term.LevelEquiv.refl T₁) (Term.LevelEquiv.refl T₂)
+      (Term.LevelEquiv.refl t) (Terms.LevelEquiv.refl ts)
   | .coind D qs ls ps as t₁ t₂ _ As t gs => .coind D qs ps (Level.ListEquiv.refl ls)
       (InstanceArgs.LevelEquiv.refl as) (Term.LevelEquiv.refl t₁) (Term.LevelEquiv.refl t₂)
       (Terms.LevelEquiv.refl As) (Term.LevelEquiv.refl t) (DestructorBranches.LevelEquiv.refl gs)
@@ -384,6 +391,7 @@ theorem Term.LevelEquiv.symm {k : Nat} {Γ : Scope} {t₁ t₂ : Term k Γ} :
   | .transp s hA ht hu hC hκ he hv =>
     .transp s hA.symm ht.symm hu.symm hC.symm (Level.equivalence.symm hκ) he.symm hv.symm
   | .propExt hl hP hQ hf hg => .propExt (Level.equivalence.symm hl) hP.symm hQ.symm hf.symm hg.symm
+  | .proj ζ hA hB he hts => .proj ζ hA.symm hB.symm he.symm hts.symm
   | .coind D qs ps hl has hu hv hAs ht hgs =>
     .coind D qs ps hl.symm has.symm hu.symm hv.symm hAs.symm ht.symm hgs.symm
 
@@ -480,6 +488,8 @@ theorem Term.LevelEquiv.trans {k : Nat} {Γ : Scope} {t₁ t₂ t₃ : Term k Γ
   | .propExt hl hP hQ hf hg, .propExt hl' hP' hQ' hf' hg' =>
     .propExt (Level.equivalence.trans hl hl') (hP.trans hP') (hQ.trans hQ') (hf.trans hf')
       (hg.trans hg')
+  | .proj ζ hA hB he hts, .proj _ hA' hB' he' hts' =>
+    .proj ζ (hA.trans hA') (hB.trans hB') (he.trans he') (hts.trans hts')
   | .coind D qs ps hl has hu hv hAs ht hgs, .coind _ _ _ hl' has' hu' hv' hAs' ht' hgs' =>
     .coind D qs ps (hl.trans hl') (has.trans has') (hu.trans hu') (hv.trans hv') (hAs.trans hAs')
       (ht.trans ht') (hgs.trans hgs')

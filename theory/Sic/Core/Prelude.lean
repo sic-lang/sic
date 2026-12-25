@@ -906,7 +906,7 @@ theorem Term.positionsIn_subst (names : List Name) (κ : Universe k) (r χ : Gra
   | _, _, _, _, .inst _, .equality .., hT
   | _, _, _, _, .inst _, .refl .., hT
   | _, _, _, _, .inst _, .transp .., hT
-  | _, _, _, _, .inst _, .propExt .., hT
+  | _, _, _, _, .inst _, .propExt .., hT | _, _, _, _, .inst _, .proj .., hT
   | _, _, _, _, .inst _, .coind .., hT => nomatch hT
 termination_by structural _ _ _ _ _ T => T
 
@@ -1176,7 +1176,8 @@ theorem Term.positionsIn_substLevels {k' : Nat} (ls' : Fin k → Level k') (name
   | _, _, .inst _, .var .. | _, _, .inst _, .sort _ | _, _, .inst _, .const ..
   | _, _, .inst _, .ctor .. | _, _, .inst _, .recursor .. | _, _, .inst _, .obs ..
   | _, _, .inst _, .corec .. | _, _, .inst _, .equality .. | _, _, .inst _, .refl ..
-  | _, _, .inst _, .transp .. | _, _, .inst _, .propExt .. | _, _, .inst _, .coind .. => by
+  | _, _, .inst _, .transp .. | _, _, .inst _, .propExt .. | _, _, .inst _, .proj ..
+  | _, _, .inst _, .coind .. => by
     simp only [Term.positionsIn, Term.substLevels]
 
 theorem InstanceArgs.positionsIn_substLevels {k' : Nat} (ls' : Fin k → Level k')

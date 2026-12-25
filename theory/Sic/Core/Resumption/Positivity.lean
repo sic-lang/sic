@@ -191,6 +191,7 @@ theorem Term.subst_positionsOf {marks : Name → Nat → Prop} {k' : Nat} (L : F
   | _, _, .obs .., _, _, _, _, h, hpos | _, _, .corec .., _, _, _, _, h, hpos
   | _, _, .equality .., _, _, _, _, h, hpos | _, _, .refl .., _, _, _, _, h, hpos
   | _, _, .transp .., _, _, _, _, h, hpos | _, _, .propExt .., _, _, _, _, h, hpos
+  | _, _, .proj .., _, _, _, _, h, hpos
   | _, _, .coind .., _, _, _, _, h, hpos =>
     (Term.subst_positionsOf_plain L h hpos rfl).trans
       (Term.positionsIn_plain names κ r Grade.one _ _).symm

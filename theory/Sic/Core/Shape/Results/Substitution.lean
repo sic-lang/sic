@@ -177,7 +177,8 @@ theorem Term.shape_substLevels {k' : Nat} (ls' : Fin k → Level k') :
   | _, _, _, .obs _ _ _ _ _ _ _ _ => by rw [Term.substLevels]; rfl
   | _, _, _, .corec _ _ _ _ _ _ _ _ _ => by rw [Term.substLevels]; rfl
   | _, _, _, .equality .. | _, _, _, .refl ..
-  | _, _, _, .transp .. | _, _, _, .propExt .. | _, _, _, .coind .. => by rw [Term.substLevels]; rfl
+  | _, _, _, .transp .. | _, _, _, .propExt .. | _, _, _, .proj ..
+  | _, _, _, .coind .. => by rw [Term.substLevels]; rfl
 
 theorem InstanceArgs.shapes_substLevels {k' : Nat} (ls' : Fin k → Level k') :
     {Γ Δ : Scope} → {ν : Nesting Shape.Motive Γ} → {ns : List (Nest Name)} →
@@ -229,6 +230,7 @@ theorem Term.shape_subst_of :
   | _, _, _, _, _, _, _, .corec _ _ _ _ _ _ _ _ _ => by rw [Term.subst]; rfl
   | _, _, _, _, _, _, _, .equality .. | _, _, _, _, _, _, _, .refl ..
   | _, _, _, _, _, _, _, .transp .. | _, _, _, _, _, _, _, .propExt ..
+  | _, _, _, _, _, _, _, .proj ..
   | _, _, _, _, _, _, _, .coind .. => by rw [Term.subst]; rfl
 
 theorem InstanceArgs.shapes_subst_of :
@@ -267,7 +269,8 @@ theorem Term.shape_eq_none_of_nest :
   | _, _, .recursor _ _ _ _ _ _ _ _ _ _ _ _, _ => rfl
   | _, _, .obs _ _ _ _ _ _ _ _, _ => rfl
   | _, _, .corec _ _ _ _ _ _ _ _ _, _ => rfl
-  | _, _, .equality .., _ | _, _, .refl .., _ | _, _, .transp .., _ | _, _, .propExt .., _ => rfl
+  | _, _, .equality .., _ | _, _, .refl .., _ | _, _, .transp .., _ | _, _, .propExt .., _
+  | _, _, .proj .., _ => rfl
   | _, _, .coind .., _ => rfl
 
 theorem InstanceArgs.shapes_eq_nil_of_nest :
@@ -303,7 +306,8 @@ theorem Term.shape_plain_block (block' : Name → Option Shape.Motive) :
   | _, _, .recursor _ _ _ _ _ _ _ _ _ _ _ _ => rfl
   | _, _, .obs _ _ _ _ _ _ _ _ => rfl
   | _, _, .corec _ _ _ _ _ _ _ _ _ => rfl
-  | _, _, .equality .. | _, _, .refl .. | _, _, .transp .. | _, _, .propExt .. => rfl
+  | _, _, .equality .. | _, _, .refl .. | _, _, .transp .. | _, _, .propExt ..
+  | _, _, .proj .. => rfl
   | _, _, .coind .. => rfl
 
 theorem InstanceArgs.shapes_plain_block (block' : Name → Option Shape.Motive) :

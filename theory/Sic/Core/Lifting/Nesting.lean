@@ -75,6 +75,7 @@ theorem Term.nest_subst_neutral (mark : Name → Option α) :
   | _, _, _, _, _, _, _, _, .corec _ _ _ _ _ _ _ _ _ => by rw [Term.subst]; rfl
   | _, _, _, _, _, _, _, _, .equality .. | _, _, _, _, _, _, _, _, .refl ..
   | _, _, _, _, _, _, _, _, .transp .. | _, _, _, _, _, _, _, _, .propExt ..
+  | _, _, _, _, _, _, _, _, .proj ..
   | _, _, _, _, _, _, _, _, .coind .. => by rw [Term.subst]; rfl
 
 theorem InstanceArgs.nest_subst_neutral (mark : Name → Option α) :

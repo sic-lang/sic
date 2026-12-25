@@ -123,6 +123,7 @@ where
     | .reflProof => .reflProof
     | .transp hu => .transp (ownership hds hu)
     | .propExt => .propExt
+    | .proj => .proj
     | .coind => .coind
     | .sub h hle => .sub (ownership hds h) hle
   ownershipArgs {sig pre : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}

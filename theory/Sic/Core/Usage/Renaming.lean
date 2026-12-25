@@ -461,6 +461,16 @@ where
       have ihu := usage hu (Subst.liftN_eta_of 1 hθ)
       simp only [GradeVector.rename_commutes.rename_zero] at ihA ihB iht ihu ⊢
       exact .propExt ihA ihB iht ihu
+    | .proj hT₁ hT₂ ht hts, hθ => by
+      have ihT₁ := usage hT₁ hθ
+      have ihT₂ := usage hT₂ hθ
+      have iht := usage ht hθ
+      simp only [GradeVector.rename_commutes.rename_zero] at ihT₁ ihT₂ iht ⊢
+      refine .proj ihT₁ ihT₂ iht fun j u hu => ?_
+      obtain ⟨u₀, hu₀, rfl⟩ := Terms.get_subst_inv _ hu
+      have ih := usage (hts j u₀ hu₀) hθ
+      simp only [GradeVector.rename_commutes.rename_zero] at ih
+      exact ih
     | .coind has ht₁ ht₂ hAs ht hgs, hθ => by
       have ihas := usageInstanceArgs has hθ
       have iht₁ := usage ht₁ hθ

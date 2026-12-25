@@ -279,6 +279,14 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
       {m : Mode} (hA : Usage sig 𝟘ᶜ .zeroZero A) (hB : Usage sig 𝟘ᶜ .zeroZero B)
       (ht : Usage sig 𝟘ᶜ .zeroZero t) (hu : Usage sig 𝟘ᶜ .zeroZero u) :
       Usage sig 𝟘ᶜ m (.propExt l A B t u)
+  /-- A projection, absent at run time as every proof, uses no variable, in every mode: its two
+  instances, its proof and its terms are checked in the mode `00ᵐ`.
+  RFC: `\mathsf{proj}_{▶}` -/
+  | proj {k : Nat} {Γ : Scope} {ζ : ProjectionPosition} {T₁ T₂ t : Term k Γ} {ts : Terms k Γ}
+      {m : Mode} (hT₁ : Usage sig 𝟘ᶜ .zeroZero T₁) (hT₂ : Usage sig 𝟘ᶜ .zeroZero T₂)
+      (ht : Usage sig 𝟘ᶜ .zeroZero t)
+      (hts : ∀ j u, ts.get j = some u → Usage sig 𝟘ᶜ .zeroZero u) :
+      Usage sig 𝟘ᶜ m (.proj ζ T₁ T₂ t ts)
   /-- A proof by coinduction, absent at run time as every proof, uses no variable, in every mode:
   the arguments of its instance, its two terms, its relations, its proof and its branches are
   checked in the mode `00ᵐ`.
