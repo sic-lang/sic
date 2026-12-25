@@ -15,8 +15,8 @@ telescopes in a sort and the destructors in a sort.
 The meaning ignores the modes and the ownerships, as the typing does outside the judgments of usage
 and of ownership that the rule of the constant definitions reads.
 It reads the grades through the relations of run time, and through the equality of the types, which
-is structural: two instances of declared types are equal only when they are instances of the same
-type at the same qualities and grades, whatever their terms.
+is structural: two instances of declared types that are not propositions are equal only when they
+are instances of the same type at the same qualities and grades, whatever their terms.
 Otherwise, it reads of the grades only whether run time uses an entry of a telescope or a field that
 is not recursive, to ask that its type compute only to types of sorts of the quality `type`.
 Each entry is meaningful in the whole signature, and a closed judgment requires the names of its
