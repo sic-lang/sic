@@ -775,6 +775,42 @@ def Constructor.sortsAt {j g k' : Nat} {Δ : Scope} (c : Constructor j g k' Δ) 
     (ls : Fin k' → Level k) : List (Universe k) :=
   (c.fieldSorts I).map (Universe.substLevels ls)
 
+section
+
+variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+  {d : Name} {p q ς : Grade} {ps' : List Parameter} {ns : List Name}
+  {ds : Destructors decl.levels decl.scope ns} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps'}
+  {B : Term decl.levels (Ξ.extend ps'.length)} {ψ : ResultOwnership Grade ps'.length}
+
+/-- `Θ`, at the terms `ā` and `u`: the arguments of the destructor `d` at an instance
+`D.{s̄; l̄; p̄} ā` of its codata type and at the term `u` of this instance that it observes. -/
+def Destructors.Pos.argumentsAt (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) (D : Name)
+    (hI : decl.AsMany qs ls ps) {Γ : Scope} (as : InstanceArgs k Γ decl.scope) (u : Term k Γ) :
+    Telescope k Γ ps' :=
+  (Θ.substLevels hI.levelSubst).subst (hd.obsSubstOf D qs ls ps as u)
+
+/-- `B`, at the terms `ā` and `u`: the result of the destructor `d` at an instance
+`D.{s̄; l̄; p̄} ā` of its codata type and at the term `u` of this instance that it observes, over
+its arguments. -/
+def Destructors.Pos.resultAt (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) (D : Name)
+    (hI : decl.AsMany qs ls ps) {Γ : Scope} (as : InstanceArgs k Γ decl.scope) (u : Term k Γ) :
+    Term k (Γ.extend ps'.length) :=
+  (B.substLevels hI.levelSubst).subst (Subst.liftN _ (hd.obsSubstOf D qs ls ps as u))
+
+/-- `κ̄`, at the levels `l̄`: the sorts that the destructor `d` records for its arguments, at an
+instance of its codata type. -/
+def Destructors.Pos.argumentSortsAt (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ)
+    (hI : decl.AsMany qs ls ps) : List (Universe k) :=
+  hd.argumentSorts.map (Universe.substLevels hI.levelSubst)
+
+/-- `κ_B`, at the levels `l̄`: the sort that the destructor `d` records for its result, at an
+instance of its codata type. -/
+def Destructors.Pos.sortAt (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ)
+    (hI : decl.AsMany qs ls ps) : Universe k :=
+  hd.sort.substLevels hI.levelSubst
+
+end
+
 /-- `Δ_nu[ā_u]`: the parameters that vary of the type declaration `decl` at the instance `I` of the
 sort and grade variables, the levels `ls` and the uniform arguments of `ā`, the telescope over which
 the motives, the states and the branches bind the parameters that vary. -/

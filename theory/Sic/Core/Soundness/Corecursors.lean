@@ -742,22 +742,15 @@ theorem ValidEqTerm₀.destructor (hd : sig.Distinct) {decl : TypeDeclaration} {
     (has : EqSubst sig ι hI.params
       a₁.toSubst a₂.toSubst)
     {t₁ t₂ : Term 0 []} (ht : ValidEqTerm₀ sig ι t₁ t₂ (.inst D qs ls ps a₁)) :
-    ValidEqTelescopeSorts₀ sig ι hI.sort.level
-        ((Θ.substLevels hI.levelSubst).subst (hpos.obsSubstOf D qs ls ps a₁ t₁))
-        ((Θ.substLevels hI.levelSubst).subst (hpos.obsSubstOf D qs ls ps a₂ t₂))
-        (hpos.argumentSorts.map (Universe.substLevels hI.levelSubst)) ∧
+    ValidEqTelescopeSorts₀ sig ι hI.sort.level (hpos.argumentsAt D hI a₁ t₁)
+        (hpos.argumentsAt D hI a₂ t₂) (hpos.argumentSortsAt hI) ∧
       ∀ {bs₁ bs₂ : Args 0 [] ps'},
-        EqSubst sig ι (Context.empty.append ((Θ.substLevels hI.levelSubst).subst
-          (hpos.obsSubstOf D qs ls ps a₁ t₁))) bs₁.toSubst bs₂.toSubst →
+        EqSubst sig ι (Context.empty.append (hpos.argumentsAt D hI a₁ t₁)) bs₁.toSubst
+          bs₂.toSubst →
         ValidEqTerm₀ sig ι (.obs D qs ls ps a₁ t₁ d bs₁.terms) (.obs D qs ls ps a₂ t₂ d bs₂.terms)
-            (((B.substLevels hI.levelSubst).subst
-              (Subst.liftN _ (hpos.obsSubstOf D qs ls ps a₁ t₁))).instantiate bs₁) ∧
-          ValidEqTerm₀ sig ι
-            (((B.substLevels hI.levelSubst).subst
-              (Subst.liftN _ (hpos.obsSubstOf D qs ls ps a₁ t₁))).instantiate bs₁)
-            (((B.substLevels hI.levelSubst).subst
-              (Subst.liftN _ (hpos.obsSubstOf D qs ls ps a₂ t₂))).instantiate bs₂)
-            (.sort (hpos.sort.substLevels hI.levelSubst)) := by
+            ((hpos.resultAt D hI a₁ t₁).instantiate bs₁) ∧
+          ValidEqTerm₀ sig ι ((hpos.resultAt D hI a₁ t₁).instantiate bs₁)
+            ((hpos.resultAt D hI a₂ t₂).instantiate bs₂) (.sort (hpos.sortAt hI)) := by
   let L := hI.levelSubst
   let ρ : Fin decl.levels → Nat := fun i => (L i).closedValue
   let Lρ : Fin decl.levels → Level 0 := fun i => .ofNat (ρ i)
@@ -795,7 +788,8 @@ theorem ValidEqTerm₀.destructor (hd : sig.Distinct) {decl : TypeDeclaration} {
       (Θ.closedValues_levelEquiv L scope_levelEquiv.symm).symm
       (Universe.ListEquiv.map_subst (fun _ => Level.ofNat_closedValue _) _)
   have hbsρ := (EqSubst.substLevels_iff_atLevels L Θ scope_levelEquiv.symm).1 hbs
-  rw [Term.instantiate_eq_subst, Term.instantiate_eq_subst, Term.subst_append, Term.subst_append]
+  rw [Destructors.Pos.resultAt, Destructors.Pos.resultAt, Term.instantiate_eq_subst,
+    Term.instantiate_eq_subst, Term.subst_append, Term.subst_append]
   constructor
   · have hr := hres bs₁ bs₂ hbsρ
     rw [Term.observation_subst_args, Term.observation_subst_args] at hr
@@ -838,7 +832,7 @@ theorem ValidEqTerm₀.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Nam
             bs₁)) := by
   obtain ⟨hr, hB⟩ := (ValidEqTerm₀.destructor hd h hv hI hadm hpos has ht).2 hbs
   refine ⟨hr, ?_, hB.computesToProp⟩
-  generalize hpos.sort.substLevels hI.levelSubst = κ at hB
+  generalize hpos.sortAt hI = κ at hB
   obtain ⟨s, l⟩ := κ
   cases s
   · exact hB.univType

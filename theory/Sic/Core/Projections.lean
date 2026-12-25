@@ -8,12 +8,11 @@ import Sic.Core.Substitution.Rules
 # Entries of the Projections
 
 This module defines what the rules of the projections of annex 15 of RFC 36 read: the cast of a term
-along the equality of two types; the arguments and the result of a destructor, with their sorts, at
-an instance of its codata type and at a term of this instance; at a position of a telescope `Θ`, the
-entries `Θ_{<i}` before the entry `i` and the type `A_i` of this entry, over them; and the casts of
-the terms of a telescope to another one along the projections before each of them.
-The destructors at an instance, the entries, their types and the casts commute with the
-substitutions and the instantiation of the levels.
+along the equality of two types, and, at a position of a telescope `Θ`, the entries `Θ_{<i}` before
+the entry `i` and the type `A_i` of this entry, over them, and the casts of the terms of a telescope
+to another one along the projections before each of them.
+The entries, their types and the casts commute with the substitutions and the instantiation of the
+levels.
 The entries of a telescope are numbered from `0`, while the RFC numbers them from `1`.
 -/
 
@@ -29,88 +28,6 @@ variable {k : Nat}
 along the proof `e` of the equality of these two types of the sort `κ`. -/
 abbrev Term.cast {Γ : Scope} (κ : Universe k) (A B e u : Term k Γ) : Term k Γ :=
   .transp (.sort κ) A B (.var₀ .zero) κ e u
-
-/-! ## Destructors at an Instance -/
-
-section
-
-variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
-  {d : Name} {p q ς : Grade} {ps' : List Parameter} {ns : List Name}
-  {ds : Destructors decl.levels decl.scope ns} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps'}
-  {B : Term decl.levels (Ξ.extend ps'.length)} {ψ : ResultOwnership Grade ps'.length}
-
-/-- `Θ`, at the terms `ā` and `u`: the arguments of the destructor `d` at an instance
-`D.{s̄; l̄; p̄} ā` of its codata type and at the term `u` of this instance that it observes. -/
-def Destructors.Pos.argumentsAt (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) (D : Name)
-    (hI : decl.AsMany qs ls ps) {Γ : Scope} (as : InstanceArgs k Γ decl.scope) (u : Term k Γ) :
-    Telescope k Γ ps' :=
-  (Θ.substLevels hI.levelSubst).subst (hd.obsSubstOf D qs ls ps as u)
-
-/-- `B`, at the terms `ā` and `u`: the result of the destructor `d` at an instance
-`D.{s̄; l̄; p̄} ā` of its codata type and at the term `u` of this instance that it observes, over
-its arguments. -/
-def Destructors.Pos.resultAt (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) (D : Name)
-    (hI : decl.AsMany qs ls ps) {Γ : Scope} (as : InstanceArgs k Γ decl.scope) (u : Term k Γ) :
-    Term k (Γ.extend ps'.length) :=
-  (B.substLevels hI.levelSubst).subst (Subst.liftN _ (hd.obsSubstOf D qs ls ps as u))
-
-/-- `κ̄`, at the levels `l̄`: the sorts that the destructor `d` records for its arguments, at an
-instance of its codata type. -/
-def Destructors.Pos.argumentSortsAt (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ)
-    (hI : decl.AsMany qs ls ps) : List (Universe k) :=
-  hd.argumentSorts.map (Universe.substLevels hI.levelSubst)
-
-/-- `κ_B`, at the levels `l̄`: the sort that the destructor `d` records for its result, at an
-instance of its codata type. -/
-def Destructors.Pos.sortAt (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ)
-    (hI : decl.AsMany qs ls ps) : Universe k :=
-  hd.sort.substLevels hI.levelSubst
-
-theorem Destructors.Pos.argumentsAt_subst {Γ Δ : Scope} (θ : Subst k Δ Γ)
-    (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) (D : Name) (hI : decl.AsMany qs ls ps)
-    (as : InstanceArgs k Γ decl.scope) (u : Term k Γ) :
-    (hd.argumentsAt D hI as u).subst θ = hd.argumentsAt D hI (as.subst θ) (u.subst θ) :=
-  Telescope.subst_subst_of (hd.obsSubstOf_subst θ D qs ls ps as u) _
-
-theorem Destructors.Pos.resultAt_subst {Γ Δ : Scope} (θ : Subst k Δ Γ)
-    (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) (D : Name) (hI : decl.AsMany qs ls ps)
-    (as : InstanceArgs k Γ decl.scope) (u : Term k Γ) :
-    (hd.resultAt D hI as u).subst (Subst.liftN ps'.length θ) =
-      hd.resultAt D hI (as.subst θ) (u.subst θ) :=
-  Term.subst_subst_of (Subst.liftN_subst_of _ (hd.obsSubstOf_subst θ D qs ls ps as u)) _
-
-theorem Destructors.Pos.argumentsAt_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope}
-    (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) (D : Name) (hI : decl.AsMany qs ls ps)
-    (as : InstanceArgs k Γ decl.scope) (u : Term k Γ) :
-    (hd.argumentsAt D hI as u).substLevels ls' =
-      hd.argumentsAt D (hI.substLevels ls') (as.substLevels ls') (u.substLevels ls') := by
-  rw [Destructors.Pos.argumentsAt,
-    Telescope.substLevels_subst_of (hd.obsSubstOf_substLevels ls' D qs ls ps as u),
-    Telescope.substLevels_substLevels_getFin]
-  rfl
-
-theorem Destructors.Pos.resultAt_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope}
-    (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) (D : Name) (hI : decl.AsMany qs ls ps)
-    (as : InstanceArgs k Γ decl.scope) (u : Term k Γ) :
-    (hd.resultAt D hI as u).substLevels ls' =
-      hd.resultAt D (hI.substLevels ls') (as.substLevels ls') (u.substLevels ls') := by
-  rw [Destructors.Pos.resultAt, Term.substLevels_subst_of (Subst.liftN_substLevels_of _
-      (hd.obsSubstOf_substLevels ls' D qs ls ps as u)), Term.substLevels_substLevels_getFin]
-  rfl
-
-theorem Destructors.Pos.argumentSortsAt_substLevels {k' : Nat} (ls' : Fin k → Level k')
-    (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) (hI : decl.AsMany qs ls ps) :
-    (hd.argumentSortsAt hI).map (Universe.substLevels ls') =
-      hd.argumentSortsAt (hI.substLevels ls') := by
-  rw [Destructors.Pos.argumentSortsAt, List.map_map]
-  exact List.map_congr_left fun κ _ => Universe.substLevels_substLevels_getFin ls' κ ls hI.levels
-
-theorem Destructors.Pos.sortAt_substLevels {k' : Nat} (ls' : Fin k → Level k')
-    (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) (hI : decl.AsMany qs ls ps) :
-    (hd.sortAt hI).substLevels ls' = hd.sortAt (hI.substLevels ls') :=
-  Universe.substLevels_substLevels_getFin ls' _ ls hI.levels
-
-end
 
 /-! ## Entries of a Telescope -/
 
