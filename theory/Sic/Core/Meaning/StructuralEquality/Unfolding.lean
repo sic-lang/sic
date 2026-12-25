@@ -1,15 +1,17 @@
 module
 
-public import Sic.Core.Meaning.Levels
-import Sic.Core.Meaning.Equality.Nesting
+public import Sic.Core.Meaning.Levels.Graph
+import Sic.Core.Meaning.Equality.Properties
+import Sic.Core.Meaning.RunTime.Properties
 
 /-!
 # Unfolding of the Structural Equality
 
 This module states what the structural equality of the types of `U_n` keeps of its unfolding: the
 unfoldings grow with the relation that they read, so that the structural equality is a fixed point
-of its unfolding read at both sides, the unfoldings at a level relate what those at a level below
-relate, and they read the levels of the closed terms by their values.
+of its unfolding read at both sides, and they read the levels of the closed terms by their values,
+with which all the relations of a level do, given that the relations of the levels below it are
+partial equivalence relations.
 -/
 
 @[expose] public section
@@ -97,51 +99,6 @@ theorem StructRel.left {v w : Term 0 []} (h : StructRel sig ι n below v w) :
 
 end Mono
 
-/-! ## The Unfoldings at a Higher Level -/
-
-section LevelLe
-
-variable {sig : Signature} {ι : Interpretation} {m n : Nat}
-
-theorem StructAt.levelLe (hmn : m ≤ n) {κ : Universe 0} {v w : Term 0 []}
-    (h : StructAt sig ι m (fun k _ => levelRel sig ι k) (levelRel sig ι m).struct κ v w) :
-    StructAt sig ι n (fun k _ => levelRel sig ι k) (levelRel sig ι n).struct κ v w := by
-  rcases Nat.eq_or_lt_of_le hmn with rfl | hlt
-  · exact h
-  · cases h with
-    | univ hs hn h => exact .univBelow hs (hn ▸ hlt) (hn ▸ h)
-    | univBelow hs hk h => exact .univBelow hs (Nat.lt_trans hk hlt) h
-    | prop hs hn h =>
-      obtain ⟨b₁, b₂, h₁, h₂, hb⟩ := h
-      exact .propBelow hs (hn ▸ hlt)
-        (hn ▸ ⟨b₁, b₂, levelRel_prop_iff.2 h₁, levelRel_prop_iff.2 h₂, hb⟩)
-    | propBelow hs hk h => exact .propBelow hs (Nat.lt_trans hk hlt) h
-
-theorem StructAt.Computed.levelLe (hmn : m ≤ n) {κ : Universe 0} {A B : Term 0 []} :
-    StructAt.Computed sig ι m (fun k _ => levelRel sig ι k) (levelRel sig ι m).struct κ A B →
-      StructAt.Computed sig ι n (fun k _ => levelRel sig ι k) (levelRel sig ι n).struct κ A B
-  | ⟨v, w, hv, hw, h⟩ => ⟨v, w, hv, hw, h.levelLe hmn⟩
-
-theorem TelStruct.levelLe (hmn : m ≤ n) {κs : List (Universe 0)} {ps : List Parameter}
-    {Θ₁ Θ₂ : Telescope 0 [] ps} :
-    TelStruct sig ι m (fun k _ => levelRel sig ι k) (levelRel sig ι m).struct κs Θ₁ Θ₂ →
-      TelStruct sig ι n (fun k _ => levelRel sig ι k) (levelRel sig ι n).struct κs Θ₁ Θ₂
-  | .nil => .nil
-  | .cons hA hv hF hΘ =>
-    .cons (hA.levelLe hmn) hv (hF.levelLe hmn) fun a₁ a₂ ha => (hΘ a₁ a₂ ha).levelLe hmn
-
-theorem DesStruct.levelLe (hmn : m ≤ n) {Γ : Scope} {ns : List Name} {ds₁ ds₂ : Destructors 0 Γ ns}
-    {θ₁ θ₂ : Subst 0 [] Γ} :
-    DesStruct sig ι m (fun k _ => levelRel sig ι k) (levelRel sig ι m).struct ds₁ ds₂ @θ₁ @θ₂ →
-      DesStruct sig ι n (fun k _ => levelRel sig ι k) (levelRel sig ι n).struct ds₁ ds₂ @θ₁ @θ₂
-  | .nil => .nil
-  | .cons hΘ hG hB F hF hds =>
-    .cons (hΘ.levelLe hmn) (hG.levelLe hmn) (fun ts us h => (hB ts us h).levelLe hmn) F
-      (fun ts h => have ⟨v, hv, hF⟩ := hF ts h; ⟨v, hv, hF.levelLe hmn⟩)
-      fun f₁ f₂ h => (hds f₁ f₂ h).levelLe hmn
-
-end LevelLe
-
 /-! ## Levels by Their Values
 
 The structural equality of a level relates the types whose levels change for equal ones, given that
@@ -167,9 +124,7 @@ def TermRel.levelClosure (S : TermRel) : TermRel :=
   fun v w => ∃ v' w', Term.LevelEquiv v' v ∧ Term.LevelEquiv w' w ∧ S v' w'
 
 variable (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
-  (ihS : ∀ m, m < n → ∀ {v w}, (levelRel sig ι m).struct.levelClosure v w →
-    (levelRel sig ι m).struct v w)
-include hd ih ihS
+include hd ih
 
 theorem StructAt.levelEquiv {S : TermRel} {s : Quality} {l l' : Level 0} (hl : l ≈ l')
     {v v' w w' : Term 0 []} (hv : Term.LevelEquiv v v') (hw : Term.LevelEquiv w w') :
@@ -182,7 +137,7 @@ theorem StructAt.levelEquiv {S : TermRel} {s : Quality} {l l' : Level 0} (hl : l
   | univBelow hs hm h =>
     have hm' : l'.closedValue < n := hl ▸ hm
     have : (levelRel sig ι l'.closedValue).struct v w := hl ▸ h
-    exact .univBelow hs hm' (ihS _ hm' ⟨v, w, hv, hw, this⟩)
+    exact .univBelow hs hm' ((ih _ hm').struct this hv hw)
   | prop hs hn h =>
     obtain ⟨b₁, b₂, h₁, h₂, hb⟩ := h
     exact .prop hs (hl ▸ hn) ⟨b₁, b₂, h₁.levelEquiv hd ih hv, h₂.levelEquiv hd ih hw, hb⟩
@@ -198,7 +153,7 @@ theorem StructAt.Computed.levelEquiv {S : TermRel} {s : Quality} {l l' : Level 0
   | ⟨_, _, hv, hw, h⟩ =>
     have ⟨_, hv', ev⟩ := Computes.levelEquiv hd.interpret hv hA
     have ⟨_, hw', ew⟩ := Computes.levelEquiv hd.interpret hw hB
-    ⟨_, _, hv', hw', h.levelEquiv hd ih ihS hl ev ew⟩
+    ⟨_, _, hv', hw', h.levelEquiv hd ih hl ev ew⟩
 
 theorem TelStruct.levelEquiv {S : TermRel} {κs κs' : List (Universe 0)} {ps : List Parameter}
     {Θ₁ Θ₁' Θ₂ Θ₂' : Telescope 0 [] ps} :
@@ -208,7 +163,7 @@ theorem TelStruct.levelEquiv {S : TermRel} {κs κs' : List (Universe 0)} {ps : 
   | .nil, .nil, .nil, .nil => .nil
   | .cons hA hv hF hΘ, .cons _ hl hκs, .cons _ _ e₁ h₁, .cons _ _ e₂ h₂ =>
     have ⟨_, hv', ev⟩ := Computes.levelEquiv hd.interpret hv e₁
-    .cons (hA.levelEquiv hd ih ihS hl e₁ e₂) hv'
+    .cons (hA.levelEquiv hd ih hl e₁ e₂) hv'
       (hF.levelEquiv hd ih ev) fun a₁ a₂ ha => TelStruct.levelEquiv (hΘ a₁ a₂ ha) hκs
         (h₁.subst₀ (Subst₀.LevelEquiv.single (.refl a₁)))
         (h₂.subst₀ (Subst₀.LevelEquiv.single (.refl a₂)))
@@ -223,9 +178,9 @@ theorem DesStruct.levelEquiv {S : TermRel} {Γ : Scope} {ns : List Name}
   | .cons hΘ hG hB F hF hds, .cons (l₂ := l₁) _ _ _ _ _ hΘ₁ hκ₁ hB₁ hl₁ hds₁,
       .cons (l₂ := l₂) _ _ _ _ _ hΘ₂ _ hB₂ _ hds₂, e₁, e₂ =>
     .cons (κ₁ := ⟨_, l₁⟩) (κ₂ := ⟨_, l₂⟩)
-      (TelStruct.levelEquiv hd ih ihS hΘ hκ₁ (hΘ₁.subst e₁) (hΘ₂.subst e₂))
+      (TelStruct.levelEquiv hd ih hΘ hκ₁ (hΘ₁.subst e₁) (hΘ₂.subst e₂))
       (hG.levelEquiv hd ih (hΘ₁.subst e₁) fun _ => .plain)
-      (fun ts us h => (hB ts us h).levelEquiv hd ih ihS hl₁
+      (fun ts us h => (hB ts us h).levelEquiv hd ih hl₁
         (hB₁.subst (Subst.LevelEquiv.append e₁ (Subst.LevelEquiv.refl _)))
         (hB₂.subst (Subst.LevelEquiv.append e₂ (Subst.LevelEquiv.refl _)))) F
       (fun ts h =>
@@ -257,7 +212,7 @@ theorem UnivStruct.levelEquiv {S : TermRel} {v v' w w' : Term 0 []} :
       refine .data h hI₁' hI₂' ⟨R₁, h₁⟩ ⟨R₂, h₂⟩ (fun c hc => ?_) fun c hc => ?_
       · exact (Universe.ListEquiv.map_subst hl₁ _).symm.trans
           ((hκ c hc).trans (Universe.ListEquiv.map_subst hl₂ _))
-      · exact (hΘ c hc).levelEquiv hd ih ihS (Universe.ListEquiv.map_subst hl₁ _)
+      · exact (hΘ c hc).levelEquiv hd ih (Universe.ListEquiv.map_subst hl₁ _)
           (c.fieldsAt_levelEquiv _ hl₁ has₁) (c.fieldsAt_levelEquiv _ hl₂ has₂)
   | .codata (T := T) h hI₁ hI₂ ⟨R₁, h₁⟩ ⟨R₂, h₂⟩ hκ hds, e₁, e₂ => by
     have h₁ := h₁.levelEquiv e₁
@@ -273,23 +228,31 @@ theorem UnivStruct.levelEquiv {S : TermRel} {v v' w w' : Term 0 []} :
       have hb₂ := Destructors.substLevels_levelEquiv
         (hls₂.getFin hI₂.levels hI₂'.levels) (T.body hI₂.inst)
       exact .codata h hI₁' hI₂' ⟨R₁, h₁⟩ ⟨R₂, h₂⟩ (hb₁.sorts.symm.trans (hκ.trans hb₂.sorts))
-        (hds.levelEquiv hd ih ihS hb₁ hb₂ has₁.toSubst has₂.toSubst)
+        (hds.levelEquiv hd ih hb₁ hb₂ has₁.toSubst has₂.toSubst)
 
 theorem StructRel.levelEquiv {v v' w w' : Term 0 []}
     (h : StructRel sig ι n (fun m _ => levelRel sig ι m) v w) (hv : Term.LevelEquiv v v')
     (hw : Term.LevelEquiv w w') : StructRel sig ι n (fun m _ => levelRel sig ι m) v' w' :=
   ⟨TermRel.levelClosure (StructRel sig ι n fun m _ => levelRel sig ι m),
     fun ⟨_, _, h₁, h₂, h⟩ => ⟨_, _, h₂, h₁, h.symm⟩,
-    fun ⟨_, _, h₁, h₂, h⟩ => h.unfold.levelEquiv hd ih ihS h₁ h₂, _, _, hv, hw, h⟩
+    fun ⟨_, _, h₁, h₂, h⟩ => h.unfold.levelEquiv hd ih h₁ h₂, _, _, hv, hw, h⟩
 
 end LevelEquiv
 
-/-- The structural equality of the types of a level reads their levels by their values. -/
-theorem levelRel_struct_levelEquiv {sig : Signature} {ι : Interpretation} (hd : sig.Distinct)
-    (n : Nat) {v v' w w' : Term 0 []} (h : (levelRel sig ι n).struct v w)
-    (hv : Term.LevelEquiv v v') (hw : Term.LevelEquiv w w') : (levelRel sig ι n).struct v' w' :=
-  levelRel_struct_iff.2 <| (levelRel_struct_iff.1 h).levelEquiv hd (levelRel_levelInvariant_lt hd n)
-    (fun m _ => fun ⟨_, _, h₁, h₂, h⟩ => levelRel_struct_levelEquiv hd m h h₁ h₂) hv hw
+/-- The relations of the levels below `n` read the levels by their values, when they are partial
+equivalence relations. -/
+theorem levelRel_levelInvariant_of_isPer {sig : Signature} {ι : Interpretation}
+    (hd : sig.Distinct) (n : Nat) (hP : ∀ m, m < n → (levelRel sig ι m).IsPer) (m : Nat)
+    (hm : m < n) : (levelRel sig ι m).LevelInvariant :=
+  have ih : ∀ k, k < m → (levelRel sig ι k).LevelInvariant :=
+    levelRel_levelInvariant_of_isPer hd m fun k hk => hP k (Nat.lt_trans hk hm)
+  { isPer := hP m hm
+    univ := fun h hv => levelRel_univ_iff.2 (UnivRel.levelEquiv (levelRel_univ_iff.1 h) hv)
+    prop := fun h hv => levelRel_prop_iff.2 (PropRel.levelEquiv hd ih (levelRel_prop_iff.1 h) hv)
+    run := fun h hv => levelRel_run_iff.2 (RunUnivRel.levelEquiv (levelRel_run_iff.1 h) hv)
+    rel := fun h => UnivRel.rel_levelEquiv hd ih (levelRel_univ_iff.1 h)
+    struct := fun h hv hw =>
+      levelRel_struct_iff.2 ((levelRel_struct_iff.1 h).levelEquiv hd ih hv hw) }
 termination_by n
 decreasing_by assumption
 

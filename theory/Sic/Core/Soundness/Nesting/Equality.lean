@@ -7,6 +7,7 @@ import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Levels
+import Sic.Core.Meaning.StructuralEquality.Unfolding
 import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Substitution
@@ -95,16 +96,15 @@ theorem NestReads.quality_of_univ {A₁ A₂ : Term 0 []} {κ : Universe 0} {n :
     | data _ _ hv => cases hv
     | codata _ _ hv => cases hv
     | univ hl _ =>
-      obtain ⟨⟨R', h₁, -⟩, -⟩ := hvw
+      obtain ⟨R', h₁⟩ := (levelRel_struct_iff.1 hvw.1).left
       cases hF with
       | plain hA hF' =>
         cases Computesι.det hd hw₁ hA
         cases hF' with
         | univ hs _ => exact hs
         | univBelow hs _ _ _ => exact hs
-        | prop hP => exact (UnivRel.not_prop hd (levelRel_univ_iff.1 h₁) hP).elim
-        | propBelow m _ hP =>
-          exact (UnivRel.not_prop hd (levelRel_univ_iff.1 h₁) (levelRel_prop_iff.1 hP)).elim
+        | prop hP => exact (UnivRel.not_prop hd h₁ hP).elim
+        | propBelow m _ hP => exact (UnivRel.not_prop hd h₁ (levelRel_prop_iff.1 hP)).elim
 
 /-! ## Destructors Read by the Graph of the Nestings
 

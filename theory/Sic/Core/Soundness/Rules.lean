@@ -4,9 +4,11 @@ public import Sic.Core.Soundness.Signature
 import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Levels
+import Sic.Core.Meaning.StructuralEqualityLaws
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Constructors
+import Sic.Core.Soundness.StructuralEquality
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Syntax.Signature
 
@@ -803,36 +805,7 @@ theorem ValidDestructorsΓ.nestedBlock {Γ Δ : Scope} {d : Name} {ns : List Nam
 
 /-! ## Instances and Constructors
 
-An instance of a codata type is a term of its sort, as `(D)` gives it, whose destructors are those
-of the graph of its sort at equal arguments, and the rules of the instances and of the constructors
-of the declared types keep the meaning. -/
-
-/-- The closed case of `(D)`, for a codata type. -/
-theorem ValidEqTerm₀.instCodata (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
-    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
-    {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
-    (hadm : decl.constraint hI.inst)
-    {as₁ as₂ : InstanceArgs 0 [] decl.scope}
-    (has : EqSubst sig ι hI.params
-      as₁.toSubst as₂.toSubst) :
-    ValidEqTerm₀ sig ι (.inst D qs ls ps as₁) (.inst D qs ls ps as₂)
-      (.sort hI.sort) := by
-  obtain ⟨hdecl, hT, rfl⟩ := h
-  have hw : ∀ as : InstanceArgs 0 [] decl.scope,
-      Computesι sig ι (.inst T.name qs ls ps as) (.inst T.name qs ls ps as) :=
-    fun as => (Whnf.inst _ _ _ _ as).computes
-  show ValidEqTerm₀ sig ι _ _ (.sort ⟨(decl.sort hI.inst).quality,
-    hI.sort.level⟩)
-  cases hs : (decl.sort hI.inst).quality
-  · have hU := hv.codataUnivRel hd hdecl hI hadm has hs T hT
-    exact ValidEqTerm₀.ofUniv hd (hw as₁) (hw as₂) (levelRel_univ_iff.2 hU.1)
-      (levelRel_univ_iff.2 hU.2) fun P =>
-        have ⟨_, hQ₁, hQ₂⟩ := hv.codataRunUnivRel hd hdecl hI hadm has hs P T hT
-        ⟨_, levelRel_run_iff.2 hQ₁, levelRel_run_iff.2 hQ₂⟩
-  · have hP := hv.codataPropRel hd hdecl hI hadm has hs T hT
-    exact ValidEqTerm₀.ofProp hd (hw as₁) (hw as₂) (levelRel_prop_iff.2 hP.1)
-      (levelRel_prop_iff.2 hP.2)
+The rules of the instances and of the constructors of the declared types keep the meaning. -/
 
 /-- The instances of the types of a block of codata types that the relation between its instances
 relates are equal types of the sort of the block at the values of its levels. -/
@@ -957,7 +930,7 @@ theorem ValidEqTerm₀.equality {s : Quality} {l₁ l₂ : Level 0} {A₁ A₂ t
       cases levelRel_univ_iff.1 hn with
       | univ hk _ =>
         subst hk
-        obtain ⟨⟨R', h₁, h₂⟩, -⟩ := hvw
+        obtain ⟨R', h₁, h₂⟩ := levelRel_struct_univ hd hvw.1
         exact ⟨_, _, levelRel_prop_iff.2 (.equalityUniv rfl hv (levelRel_univ_iff.1 h₁)),
           levelRel_prop_iff.2 (.equalityUniv hl₂ hw (levelRel_univ_iff.1 h₂))⟩
       | prop hk _ =>

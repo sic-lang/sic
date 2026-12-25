@@ -25,6 +25,51 @@ namespace Sic.Core
 open Sic.Grading
 open Sic.Math (IsPer)
 
+/-! ## The Unfoldings at a Higher Level -/
+
+section LevelLe
+
+variable {sig : Signature} {ι : Interpretation} {m n : Nat}
+
+theorem StructAt.levelLe (hmn : m ≤ n) {κ : Universe 0} {v w : Term 0 []}
+    (h : StructAt sig ι m (fun k _ => levelRel sig ι k) (levelRel sig ι m).struct κ v w) :
+    StructAt sig ι n (fun k _ => levelRel sig ι k) (levelRel sig ι n).struct κ v w := by
+  rcases Nat.eq_or_lt_of_le hmn with rfl | hlt
+  · exact h
+  · cases h with
+    | univ hs hn h => exact .univBelow hs (hn ▸ hlt) (hn ▸ h)
+    | univBelow hs hk h => exact .univBelow hs (Nat.lt_trans hk hlt) h
+    | prop hs hn h =>
+      obtain ⟨b₁, b₂, h₁, h₂, hb⟩ := h
+      exact .propBelow hs (hn ▸ hlt)
+        (hn ▸ ⟨b₁, b₂, levelRel_prop_iff.2 h₁, levelRel_prop_iff.2 h₂, hb⟩)
+    | propBelow hs hk h => exact .propBelow hs (Nat.lt_trans hk hlt) h
+
+theorem StructAt.Computed.levelLe (hmn : m ≤ n) {κ : Universe 0} {A B : Term 0 []} :
+    StructAt.Computed sig ι m (fun k _ => levelRel sig ι k) (levelRel sig ι m).struct κ A B →
+      StructAt.Computed sig ι n (fun k _ => levelRel sig ι k) (levelRel sig ι n).struct κ A B
+  | ⟨v, w, hv, hw, h⟩ => ⟨v, w, hv, hw, h.levelLe hmn⟩
+
+theorem TelStruct.levelLe (hmn : m ≤ n) {κs : List (Universe 0)} {ps : List Parameter}
+    {Θ₁ Θ₂ : Telescope 0 [] ps} :
+    TelStruct sig ι m (fun k _ => levelRel sig ι k) (levelRel sig ι m).struct κs Θ₁ Θ₂ →
+      TelStruct sig ι n (fun k _ => levelRel sig ι k) (levelRel sig ι n).struct κs Θ₁ Θ₂
+  | .nil => .nil
+  | .cons hA hv hF hΘ =>
+    .cons (hA.levelLe hmn) hv (hF.levelLe hmn) fun a₁ a₂ ha => (hΘ a₁ a₂ ha).levelLe hmn
+
+theorem DesStruct.levelLe (hmn : m ≤ n) {Γ : Scope} {ns : List Name} {ds₁ ds₂ : Destructors 0 Γ ns}
+    {θ₁ θ₂ : Subst 0 [] Γ} :
+    DesStruct sig ι m (fun k _ => levelRel sig ι k) (levelRel sig ι m).struct ds₁ ds₂ @θ₁ @θ₂ →
+      DesStruct sig ι n (fun k _ => levelRel sig ι k) (levelRel sig ι n).struct ds₁ ds₂ @θ₁ @θ₂
+  | .nil => .nil
+  | .cons hΘ hG hB F hF hds =>
+    .cons (hΘ.levelLe hmn) (hG.levelLe hmn) (fun ts us h => (hB ts us h).levelLe hmn) F
+      (fun ts h => have ⟨v, hv, hF⟩ := hF ts h; ⟨v, hv, hF.levelLe hmn⟩)
+      fun f₁ f₂ h => (hds f₁ f₂ h).levelLe hmn
+
+end LevelLe
+
 section Definitions
 
 variable (sig : Signature) (ι : Interpretation) (n : Nat)
@@ -77,10 +122,11 @@ variable {sig : Signature} {ι : Interpretation} {n : Nat}
 theorem StructUpTo.symm {v w : Term 0 []} : StructUpTo sig ι n v w → StructUpTo sig ι n w v
   | ⟨m, hm, h⟩ => ⟨m, hm, levelRel_struct_iff.2 (levelRel_struct_iff.1 h).symm⟩
 
-theorem StructUpTo.levelEquiv (hd : sig.Distinct) {v v' w w' : Term 0 []}
-    (hv : Term.LevelEquiv v v') (hw : Term.LevelEquiv w w') :
+theorem StructUpTo.levelEquiv (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig ι m).IsPer)
+    {v v' w w' : Term 0 []} (hv : Term.LevelEquiv v v') (hw : Term.LevelEquiv w w') :
     StructUpTo sig ι n v w → StructUpTo sig ι n v' w'
-  | ⟨m, hm, h⟩ => ⟨m, hm, levelRel_struct_levelEquiv hd m h hv hw⟩
+  | ⟨m, hm, h⟩ => ⟨m, hm, levelRel_struct_iff.2 ((levelRel_struct_iff.1 h).levelEquiv hd
+      (levelRel_levelInvariant_of_isPer hd m fun k hk => hP k (Nat.lt_of_lt_of_le hk hm)) hv hw)⟩
 
 theorem StructUpTo.left {v w : Term 0 []} : StructUpTo sig ι n v w →
     ∃ m R, m ≤ n ∧ UnivRel sig ι m (fun m _ => levelRel sig ι m) v R

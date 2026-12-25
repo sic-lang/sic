@@ -545,7 +545,7 @@ theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p 
         have htt := RunTelRel.fieldsRel hd (levelRel_isPer_lt hd _) hRΘ (fun _ => rfl) _ _ hΘ₁
           (fun _ => rfl) H' ts.terms bs hts
         have hτ := (TelRel.eqSubst_iff_plain hd hΘ₁ ts ts).1 htt
-        have hA := (hBn _ _ hτ).2.2.2.validEqTerm hd (hBn _ _ hτ).1 hνs hI'
+        have hA := (hBn _ _ hτ).2.2.2.validEqTerm hd hνs hI'
         have hR0 := hR ts H' bs hts
         simp only [hr] at hR0
         exact ⟨w, H'', tr, hev, (RunNestRel.runsAs_of_agree hd hνs hE hEl hQ hQR hQI
@@ -764,19 +764,8 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       exact (hf (hpos.substLevels Lρ)
         ((congrArg Universe.quality (hpos.sort_substLevels Lρ)).trans hsd) ts.toSubst w').symm
   have hw₁ := (RunsAs.congr_computes hcomp).1 hw
-  have hBT : ValidEqType₀ sig ι
-      ((B.substLevels Lρ).subst (Subst.append
-        ((hpos.substLevels Lρ).obsSubstOf T.name qs ls ps as t) ts.toSubst))
-      ((B.substLevels Lρ).subst (Subst.append
-        ((hpos.substLevels Lρ).obsSubst o' as.toSubst) ts.toSubst)) := by
-    have hB₁ := hBeq ts ts htsρ
-    obtain ⟨s₁, l₁⟩ := κ₁
-    cases s₁
-    · exact ValidEqTerm₀.univType hB₁
-    · exact ValidEqTerm₀.propType hB₁
-  have hres' := hres ts ts htsρ
-  rw [Term.observation_subst_args] at hres'
-  have hw₂ := RunsAs.conv hd (ValidEqTerm₀.conv hres'.left hBT).2 hBT.symm.2 hw₁
+  have hB₁ := hBeq ts ts htsρ
+  have hw₂ := RunsAs.conv hd hB₁.symm.sortType.2 (hB₁.trans hB₁.symm) hw₁
   exact hw₂.levelEquiv hd
     (B.closedValues_levelEquiv L (Subst.LevelEquiv.append hcE.symm (Subst.LevelEquiv.refl _))).symm
 

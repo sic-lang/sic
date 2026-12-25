@@ -11,8 +11,8 @@ This module defines the equality of the canonical terms of the closed canonical 
 RFC 36, by the graphs of the relations of the sorts of each level.
 A closed canonical type is known by the equality of its canonical terms, a partial equivalence
 relation `eq(v)`, which the sorts, the data types and the codata types give: the universe `U_n` has
-the types of the level below it as terms, equal when they have the same equality of terms and, for
-each program, the same relation of run time, the universe of propositions `Ω_n` has the propositions
+the types of the level below it as terms, equal when they are structurally equal and have, for each
+program, a relation of run time in common, the universe of propositions `Ω_n` has the propositions
 of the level below it, equal when they have the same truth, an instance of a data type has its
 constructors, equal when they are the same constructor with equal fields, and an instance of a
 codata type has its corecursors, equal when their observations at equal arguments are equal, as the
@@ -21,17 +21,16 @@ A proposition declared as a data type is true when one of its constructors has t
 one declared as a codata type when each of its destructors has a result, and an equality
 `t ∼.{s; l}_A u` when `A` is a type of the sort of the quality `s` at the level of `l` whose
 equality of terms relates `t` and `u`.
-The RFC compares the structure of two types of a universe where the Lean compares the equalities of
-their terms.
+
 
 The universes are defined one level after the other, and at each level by a least relation, which
 gives each type of the level together with the equality of its terms: this induction-recursion is
 encoded by its graph, an inductive relation between a type and the equality of its terms, as the
 formalization of the logical relation by Pujet encodes its own, [`_⊩LR_▸_▸_▸_`][Pujet].
-The graph gives one type at a time, rather than two equal types, and two types are equal when they
-have the same equality of terms, so that the fields of a constructor, whose types depend on the
-fields before them, need only the condition that equal fields before them give the same equality of
-terms, as the partial equivalence relations of the types of functions do.
+The graph gives one type at a time, rather than two equal types, so that the fields of a
+constructor, whose types depend on the fields before them, need only the condition that equal fields
+before them give the same equality of terms, as the partial equivalence relations of the types of
+functions do.
 The fields of an instance in `U_n` have types of `U_n` or of a sort below it, so that the graph of a
 level is given by the relations of all the levels below it, defined before it.
 The levels of a closed term need not be numerals, since an instance of a definition may give `l ⊔ 0`
@@ -51,8 +50,8 @@ terms and their equality, by the typed reduction, at two levels, and has the uni
 below, the natural numbers, the types of functions, quantified over the weakenings of the context,
 the neutral types, and the types of the level below, embedded in the level.
 The graph here relates a closed canonical type to the equality of its terms alone, at every level:
-its terms are those that the equality relates to themselves, and two types are equal when they have
-the same equality of terms.
+its terms are those that the equality relates to themselves, and the equality of the types is the
+structural equality of `Sic/Core/Meaning/StructuralEquality.lean`.
 The canonical terms are those that the computation gives, without typing, and the closed types need
 no weakenings and no neutral types.
 Its types are the universes of the level below, of types and of propositions, and the instances of
@@ -355,12 +354,12 @@ Pujet: [`_⊩LR_▸_▸_▸_`][Pujet], in `Definition/LogicalRelation.agda`.
 -/
 inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :
     Term 0 [] → TermRel → Prop where
-  /-- The universe `U_k` of the level below `n`, whose terms are its types, equal when
-  they have the same equality of their terms and the same relations of run time. -/
+  /-- `(ty_U)`: the universe `U_k` of the level below `n`, whose terms are its types, equal when
+  they are structurally equal and have, in each program, a common relation of run time.
+  RFC: `\mathsf{ty}_U` -/
   | univ {l : Level 0} {k : Nat} (hl : l.closedValue = k) (hk : k + 1 = n) :
       UnivRel sig ι n below (.sort ⟨.type, l⟩) fun A B =>
-        (∃ R, (below k (hk ▸ Nat.lt_succ_self k)).univ A R ∧
-          (below k (hk ▸ Nat.lt_succ_self k)).univ B R) ∧
+        (below k (hk ▸ Nat.lt_succ_self k)).struct A B ∧
         ∀ P, ∃ Q, (below k (hk ▸ Nat.lt_succ_self k)).run P A Q ∧
           (below k (hk ▸ Nat.lt_succ_self k)).run P B Q
   /-- `(ty_Ω)`: the universe of propositions `Ω_k` of the level below `n`, whose terms are its

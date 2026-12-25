@@ -4,6 +4,8 @@ public import Sic.Core.Meaning
 import Sic.Core.Meaning.Equality.Properties
 import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Judgments
+import Sic.Core.Meaning.StructuralEquality.Unfolding
+import Sic.Core.Meaning.StructuralEqualityLaws
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Results.Extension
 import Sic.Core.Resumption.Extension
@@ -83,8 +85,10 @@ theorem HasEq.canonical {sig : Signature} {ι : Interpretation} {v w₁ w₂ : T
   | .univ _ h, _, hvw => by
     cases levelRel_univ_iff.1 h with
     | univ =>
-      obtain ⟨⟨_, h₁, h₂⟩, -⟩ := hvw
-      exact ⟨(levelRel_univ_iff.1 h₁).whnf, (levelRel_univ_iff.1 h₂).whnf⟩
+      have h := levelRel_struct_iff.1 hvw.1
+      obtain ⟨_, h₁⟩ := h.left
+      obtain ⟨_, h₂⟩ := h.symm.left
+      exact ⟨h₁.whnf, h₂.whnf⟩
     | prop =>
       obtain ⟨_, _, h₁, h₂, -⟩ := hvw
       exact ⟨(levelRel_prop_iff.1 h₁).whnf, (levelRel_prop_iff.1 h₂).whnf⟩
@@ -163,8 +167,7 @@ say, so that they relate each of their sides to itself. -/
 
 theorem EqTypeClause.symm {sig : Signature} {ι : Interpretation} {A B : Term 0 []} :
     EqTypeClause sig ι A B → EqTypeClause sig ι B A
-  | ⟨A₀, B₀, R, hA, hB, hA₀, hB₀, hr⟩ =>
-    ⟨B₀, A₀, R, hB, hA, hB₀, hA₀, fun P Q => (hr P Q).symm⟩
+  | ⟨A₀, B₀, hA, hB, h⟩ => ⟨B₀, A₀, hB, hA, h.symm⟩
 
 /-- ADE: [`symEq`][ADE], in `Definition/LogicalRelation/Properties/Symmetry.agda`. -/
 theorem ValidEqType₀.symm {sig : Signature} {ι : Interpretation} {A B : Term 0 []}
@@ -174,11 +177,9 @@ theorem ValidEqType₀.symm {sig : Signature} {ι : Interpretation} {A B : Term 
 theorem EqTypeClause.trans {sig : Signature} {ι : Interpretation} {A B C : Term 0 []}
     (hd : sig.Distinct) :
     EqTypeClause sig ι A B → EqTypeClause sig ι B C → EqTypeClause sig ι A C
-  | ⟨A₀, B₀, R, hA, hB, hA₀, hB₀, hr⟩, ⟨B₁, C₀, R', hB', hC, hB₁, hC₀, hr'⟩ => by
+  | ⟨A₀, B₀, hA, hB, h⟩, ⟨B₁, C₀, hB', hC, h'⟩ => by
     cases Computesι.det hd hB hB'
-    have hRR' : R = R' := Math.Rel₂.ext_of_iff (hB₀.unique hd hB₁)
-    subst hRR'
-    exact ⟨A₀, C₀, R, hA, hC, hA₀, hC₀, fun P Q => (hr P Q).trans (hr' P Q)⟩
+    exact ⟨A₀, C₀, hA, hC, h.trans hd h'⟩
 
 /-- ADE: [`transEq`][ADE], in `Definition/LogicalRelation/Properties/Transitivity.agda`. -/
 theorem ValidEqType₀.trans {sig : Signature} {ι : Interpretation} {A B C : Term 0 []}
@@ -237,7 +238,8 @@ The equality of terms holds at every type equal to its own, as `(conv_≡)` says
 theorem EqTermClause.conv {sig : Signature} {ι : Interpretation} {t u A B : Term 0 []}
     (hd : sig.Distinct) (h : EqTermClause sig ι t u A) (hAB : EqTypeClause sig ι A B) :
     EqTermClause sig ι t u B := by
-  obtain ⟨A₀, B₀, R, hA, hB, hA₀, hB₀, -⟩ := hAB
+  obtain ⟨A₀, B₀, hA, hB, hs⟩ := hAB
+  obtain ⟨R, hA₀, hB₀⟩ := hs.exists_hasEq hd
   rcases hA₀.isProp_or hd with hpA₀ | hnA₀
   · have hpA : ComputesToProp sig ι A := ⟨A₀, hA, hpA₀⟩
     obtain ⟨A₁, R', hA', hR', htu⟩ := h.2 hpA
@@ -396,10 +398,7 @@ theorem ValidEqTerm₀.univType {sig : Signature} {ι : Interpretation} {A B : T
   | univ n hn =>
     cases levelRel_univ_iff.1 hn with
     | univ =>
-      obtain ⟨⟨R', h₁, h₂⟩, hr⟩ := hvw
-      exact ⟨hd, v, w, R', hv, hw, .univ _ h₁, .univ _ h₂, fun P =>
-        have ⟨_, h₁, h₂⟩ := hr P
-        HasRun.iff_of_common hd (.univ _ h₁) (.univ _ h₂)⟩
+      exact ⟨hd, v, w, hv, hw, .univ _ hvw.1⟩
     | data _ _ hv => cases hv
     | codata _ _ hv => cases hv
   | prop _ _ hp => exact absurd ⟨_, _, hp⟩ not_isProp_sort
@@ -413,10 +412,7 @@ theorem ValidEqTerm₀.propType {sig : Signature} {ι : Interpretation} {A B : T
   | univ n hn =>
     cases levelRel_univ_iff.1 hn with
     | prop =>
-      obtain ⟨b₁, b₂, h₁, h₂, hb⟩ := hvw
-      exact ⟨hd, v, w, fun _ _ => b₁, hv, hw, .prop _ b₁ h₁ fun _ _ => .rfl,
-        .prop _ b₂ h₂ fun _ _ => hb, fun _ Q =>
-          (HasRun.prop_iff hd h₁ Q).trans (HasRun.prop_iff hd h₂ Q).symm⟩
+      exact ⟨hd, v, w, hv, hw, .prop _ hvw⟩
     | data _ _ hv => cases hv
     | codata _ _ hv => cases hv
   | prop _ _ hp => exact absurd ⟨_, _, hp⟩ not_isProp_sort
@@ -431,14 +427,8 @@ theorem ValidEqTerm₀.sortType {sig : Signature} {ι : Interpretation} {A B : T
 
 /-- A sort is a closed type. -/
 theorem ValidType₀.sort {sig : Signature} (ι : Interpretation) (hd : sig.Distinct)
-    (κ : Universe 0) : ValidType₀ sig ι (.sort κ) := by
-  have hU : ∃ R, HasEq sig ι (.sort κ) R := by
-    obtain ⟨q, l⟩ := κ
-    cases q
-    · exact ⟨_, .univ (l.closedValue + 1) (levelRel_univ_iff.2 (.univ rfl rfl))⟩
-    · exact ⟨_, .univ (l.closedValue + 1) (levelRel_univ_iff.2 (.prop rfl rfl))⟩
-  obtain ⟨R, hU⟩ := hU
-  exact ⟨hd, _, _, R, (Whnf.sort _).computes, (Whnf.sort _).computes, hU, hU, fun _ _ => .rfl⟩
+    (κ : Universe 0) : ValidType₀ sig ι (.sort κ) :=
+  ⟨hd, _, _, (Whnf.sort _).computes, (Whnf.sort _).computes, hasStruct_sort_iff.2 ⟨rfl, rfl⟩⟩
 
 /-- The closed case of `(U_≡)` and `(Ω_≡)`.
 
@@ -453,10 +443,10 @@ theorem ValidEqTerm₀.sort {sig : Signature} {ι : Interpretation} (hd : sig.Di
     fun _ => ⟨_, _, _, _, (Whnf.sort _).computes, (Whnf.sort _).computes, (Whnf.sort _).computes,
       hU, ?_⟩,
     fun hP => absurd hP not_computesToProp_sort⟩
+  refine ⟨levelRel_struct_iff.2 (StructRel.iff_unfold.2
+    ⟨.sort h₂.symm rfl, .sort h₂ (congrArg Nat.succ h₂)⟩), fun _ => ?_⟩
   cases q
-  · exact ⟨⟨_, levelRel_univ_iff.2 (.univ rfl rfl), levelRel_univ_iff.2 (.univ h₂ rfl)⟩,
-      fun _ => ⟨_, levelRel_run_iff.2 (.univ rfl rfl), levelRel_run_iff.2 (.univ h₂ rfl)⟩⟩
-  · exact ⟨⟨_, levelRel_univ_iff.2 (.prop rfl rfl), levelRel_univ_iff.2 (.prop h₂ rfl)⟩,
-      fun _ => ⟨_, levelRel_run_iff.2 (.prop rfl rfl), levelRel_run_iff.2 (.prop h₂ rfl)⟩⟩
+  · exact ⟨_, levelRel_run_iff.2 (.univ rfl rfl), levelRel_run_iff.2 (.univ h₂ rfl)⟩
+  · exact ⟨_, levelRel_run_iff.2 (.prop rfl rfl), levelRel_run_iff.2 (.prop h₂ rfl)⟩
 
 end Sic.Core

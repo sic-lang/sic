@@ -12,6 +12,7 @@ import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Nesting.Common.Types
 import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Rules
+import Sic.Core.Soundness.StructuralEquality
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
@@ -488,7 +489,7 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
       obtain ⟨hκ₁, hBn, -⟩ := hv
       have hνs : Nest.All (· ∈ names) (.inst νs) := hr ▸ hrs 0
       have hBeq := fun τ₁ τ₂ hτ =>
-        (hBn τ₁ τ₂ hτ).2.2.2.validEqTerm hd (hBn τ₁ τ₂ hτ).1 hνs hI'
+        (hBn τ₁ τ₂ hτ).2.2.2.validEqTerm hd hνs hI'
       have hhead := (DesRel.headNested hd hS (νs := Nest.mapList R νs) (by rw [hr]; rfl)
         (fun ts hτ v hv => (hBeq _ _ hτ).computes_isTypeOfSort v hv) ho hf₁ hf₂).1
       refine ⟨⟨_, rfl, fun ts us hτ => hBeq _ _ hτ⟩, fun ts us hτ => ?_⟩
@@ -1372,7 +1373,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
             exact hm₁.2.2 _ _) hr'⟩
         have hτ := (hT ts us).1 hts
         have hBeq := fun τ₁ τ₂ h =>
-          (hBn τ₁ τ₂ h).2.2.2.validEqTerm hd (hBn τ₁ τ₂ h).1 hνs hI'
+          (hBn τ₁ τ₂ h).2.2.2.validEqTerm hd hνs hI'
         have hA := hBeq _ _ hτ
         have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
         rcases hnv d p q ς ps _ Θ B ψ .here ts us hτ νs hr0 hΘ0 hBeq

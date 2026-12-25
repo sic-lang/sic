@@ -65,7 +65,8 @@ variable {decl : TypeDeclaration} {qs : List Quality} {ls₁ ls₂ : List (Level
 /-- Two families of run time of a block, the first of which is contained in the second one at
 structurally equal instances, on the terms equal to themselves, are so as relations at the
 positions. -/
-theorem RunBlockFamily.leaf_structLe (hd : sig.Distinct) (hdecl : .typeDeclaration decl ∈ sig)
+theorem RunBlockFamily.leaf_structLe (hd : sig.Distinct)
+    (hP : ∀ m, m < n → (levelRel sig ι m).IsPer) (hdecl : .typeDeclaration decl ∈ sig)
     {D : Name} (hD : D ∈ decl.names) (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
     (hκ : hI₁.sort.quality = .type) (hE₁ : decl.IndexData qs ls₁ ps E₁)
     (hE₂ : decl.IndexData qs ls₂ ps E₂) {X Y : RunBlockFamily} (hX : ∀ b x, X D b x → E₁ D b b)
@@ -76,7 +77,7 @@ theorem RunBlockFamily.leaf_structLe (hd : sig.Distinct) (hdecl : .typeDeclarati
   intro A₁ A₂ hA H t a ht h B hB
   obtain ⟨v, hv, hx⟩ := h A₁ (.refl _)
   exact ⟨v, hv, fun hE => hXY _ _ (hX _ _ hx) hE
-    (hA.upTo_of_block hd hdecl hD hI₁ hI₂ hκ hE₁ hE₂ hB (hX _ _ hx) hE) _ _ _ (ht.computes hd hv)
+    (hA.upTo_of_block hd hP hdecl hD hI₁ hI₂ hκ hE₁ hE₂ hB (hX _ _ hx) hE) _ _ _ (ht.computes hd hv)
     hx⟩
 
 /-- The relation of run time of a codata type of a block at an instance is contained in the one at a
@@ -125,7 +126,7 @@ theorem CodataType.runBlockRel_struct (hd : sig.Distinct)
   rw [hr₂ Y hY T hT _ hc, ← Family.restrict_imp, ← hr₂ _ (hY.imp hE₂.isPer) T hT _ hc]
   refine step _ _ (hX.restrict hE₁.isPer) (hY.imp hE₂.isPer) (fun D hD => ?_) T hT l₁ l₂ hl₁ hl₂
     a₁ a₂ hb hc hdes _ o _ hself hS
-  exact RunBlockFamily.leaf_structLe hd hdecl hD hI₁ hI₂ hκ hE₁ hE₂ (fun _ _ h => h.1)
+  exact RunBlockFamily.leaf_structLe hd hP hdecl hD hI₁ hI₂ hκ hE₁ hE₂ (fun _ _ h => h.1)
     fun b c hb hc hs H v a hv h => hXY D b c _ _ hb hc h.2 ⟨hs, hv, rfl⟩
 
 /-- `CodataType.runBlockRel_struct` for the data types. -/
@@ -174,7 +175,7 @@ theorem DataType.runBlockRel_struct (hd : sig.Distinct)
   rw [hr₂ Y hY T hT c hct _ hc, ← Family.restrict_imp, ← hr₂ _ (hY.imp hE₂.isPer) T hT c hct _ hc]
   refine step _ _ (hX.restrict hE₁.isPer) (hY.imp hE₂.isPer) (fun D hD => ?_) T hT c hct l₁ l₂
     hl₁ hl₂ a₁ a₂ hb hc (htel c hct) _ ts as hself hS
-  exact RunBlockFamily.leaf_structLe hd hdecl hD hI₁ hI₂ hκ hE₁ hE₂ (fun _ _ h => h.1)
+  exact RunBlockFamily.leaf_structLe hd hP hdecl hD hI₁ hI₂ hκ hE₁ hE₂ (fun _ _ h => h.1)
     fun b c hb hc hs H v a hv h => hXY D b c _ _ hb hc h.2 ⟨hs, hv, rfl⟩
 
 /-- `CodataType.runBlockRel_struct` one way, the other or both. -/

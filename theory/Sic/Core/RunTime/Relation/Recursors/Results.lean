@@ -1,11 +1,11 @@
 module
 
 public import Sic.Core.Lifting.Substitution
-public import Sic.Core.RunTime.Relation
+public import Sic.Core.RunTime.Relation.Substitution
 public import Sic.Core.Soundness.DeclaredTypes
 public import Sic.Core.Substitution.Fits
 import Sic.Core.RunTime.Monotonicity
-import Sic.Core.RunTime.Relation.Rules
+import Sic.Core.RunTime.Relation.Computation
 import Sic.Core.Soundness.Substitution
 
 /-!
@@ -52,17 +52,6 @@ def Terms.RecAt (Qd : Name → Term 0 [] → Term 0 [] → Nat → Prop)
 
 The walk of the recursive results reads the sorts of the entries of a closed telescope, which have
 relations of run time, and substitutes these entries one at a time. -/
-
-/-- The types of the entries of a closed telescope are terms of universes, each at every term of the
-types of the entries before it.
-Each entry has its own universe, rather than one universe bounding them all, as in
-`ValidEqTelescope₀`, since the context of a branch, which gives these types, gives one universe to
-each of its entries. -/
-def Telescope.ValidSorts₀ (sig : Signature) (ι : Interpretation) :
-    {ps : List Parameter} → Telescope 0 [] ps → Prop
-  | [], .nil => True
-  | _ :: _, .cons _ _ A Θ => (∃ κ, ValidTerm₀ sig ι A (.sort κ)) ∧
-      ∀ v, ValidTerm₀ sig ι v A → Telescope.ValidSorts₀ sig ι (Θ.subst₀ (Subst₀.single v))
 
 theorem ValidEqTelescope₀.validSorts {κ : Universe 0} :
     {ps : List Parameter} → {Θ : Telescope 0 [] ps} → ValidEqTelescope₀ sig ι κ Θ Θ →

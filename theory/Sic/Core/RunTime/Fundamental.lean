@@ -1,7 +1,6 @@
 module
 
 public import Sic.Core.RunTime.Relation.Corecursors
-public import Sic.Core.RunTime.Relation.Recursors.Results
 public import Sic.Core.Typing
 public import Sic.Core.Usage
 import Sic.Core.Meaning.Judgments
@@ -15,6 +14,7 @@ import Sic.Core.Soundness
 import Sic.Core.Soundness.Agreement
 import Sic.Core.Soundness.Recursors
 import Sic.Core.Soundness.Resumption
+import Sic.Core.Soundness.Rules
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Typing.Induction
 import Sic.Core.Typing.Lifting.Context
@@ -131,6 +131,30 @@ theorem WfCtx.validSorts {ι : Interpretation} {sigM sig : Signature} (hw : WfSi
     rw [Telescope.subst_lift_single_snoc]
     exact WfCtx.validSorts hw hι (ctx.var A) Θ h ρ _
       ((EqSubst.var_iff _ _ _ _).2 ⟨hθ, hv'⟩)
+
+/-- A type has a meaning in a sort. -/
+theorem WfType.validSort {ι : Interpretation} {sigM sig : Signature} (hw : WfSig sigM)
+    (hι : sigM.ValidEntries ι sig) {k : Nat} {Γ : Scope} {ctx : Context k Γ} {A : Term k Γ}
+    (h : WfType sig ctx A) (ρ : Fin k → Nat) :
+    ∃ κ, ValidTermΓ sigM ι (ctx.atLevels ρ) (A.atLevels ρ) (.sort κ) := by
+  cases h with
+  | univType h | propType h => exact ⟨_, soundnessIn.hasType hw hι h ρ⟩
+
+/-- Two equal types have each a meaning in a sort, which the meaning of their equality does not
+give. -/
+theorem EqType.validSorts {ι : Interpretation} {sigM sig : Signature} (hw : WfSig sigM)
+    (hι : sigM.ValidEntries ι sig) {k : Nat} {Γ : Scope} {ctx : Context k Γ} {A B : Term k Γ} :
+    EqType sig ctx A B → ∀ ρ : Fin k → Nat,
+      (∃ κ, ValidTermΓ sigM ι (ctx.atLevels ρ) (A.atLevels ρ) (.sort κ)) ∧
+        ∃ κ, ValidTermΓ sigM ι (ctx.atLevels ρ) (B.atLevels ρ) (.sort κ)
+  | .refl h, ρ => ⟨h.validSort hw hι ρ, h.validSort hw hι ρ⟩
+  | .symm h, ρ => (EqType.validSorts hw hι h ρ).symm
+  | .trans h₁ h₂, ρ => ⟨(EqType.validSorts hw hι h₁ ρ).1, (EqType.validSorts hw hι h₂ ρ).2⟩
+  | .univType h, ρ | .propType h, ρ =>
+    have h := soundnessIn.eqTerm hw hι h ρ
+    ⟨⟨_, ValidEqTermΓ.trans h (ValidEqTermΓ.symm h)⟩,
+      _, ValidEqTermΓ.trans (ValidEqTermΓ.symm h) h⟩
+termination_by structural h => h
 
 /-! ## Fundamental Lemma in a Signature
 
@@ -452,6 +476,13 @@ theorem fundamentalIn : FundamentalIn := by
         (fun j T' hj =>
           have ⟨ps'', S', hS'⟩ := hSs j T' hj
           ⟨ps'', _, States.get_substLevels_of _ hS'⟩)
+        (fun j T' ps'' S' hj hS' θ hθ => by
+          obtain ⟨S₀, hS₀, rfl⟩ := States.get_substLevels _ hS'
+          refine ((soundnessIn.wfTelescopeSorts hw hι (hSt j T' ps'' S₀ hj hS₀) ρ).2 θ θ
+            ?_).validEqTelescope.validSorts
+          simp only [Context.atLevels]
+          rw [Context.substLevels_append_varyingTelescope (hI := hI)]
+          exact hθ)
         (CorecBranchesValid.atLevels hI hgs
           (fun c ps'' S' g hSj hg =>
             soundnessIn.hasType hw hι (hgt c ps'' S' g hSj hg)) ρ)
@@ -468,8 +499,8 @@ theorem fundamentalIn : FundamentalIn := by
   case hasType_conv =>
     refine fun ht h ht_ih h_ih => fun hw hvM hι hP hU => ?_
     exact fun ρ =>
-      RunValidRen.conv (soundnessIn.hasType hw hι ht ρ)
-        (soundnessIn.eqType hw hι h ρ) (ht_ih hw hvM hι hP hU ρ)
+      have ⟨_, hB⟩ := (EqType.validSorts hw hι h ρ).2
+      RunValidRen.conv (soundnessIn.eqType hw hι h ρ) hB (ht_ih hw hvM hι hP hU ρ)
   case hasArgs_nil =>
     refine fun hctx hctx_ih => fun hw hvM hι hP hU => ?_
     cases hU with

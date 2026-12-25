@@ -5,6 +5,7 @@ public import Sic.Core.Soundness.DeclaredTypes
 public import Sic.Core.Soundness.Nesting.Common.Equality
 import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Judgments
+import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.StructuralEqualityLaws
 import Sic.Core.Meaning.Uniqueness
@@ -14,15 +15,13 @@ import Sic.Core.Soundness.Substitution
 import Sic.Core.Syntax.Signature
 
 /-!
-# Structural Equality of the Instances
+# Structural Equality of the Types
 
 This module proves that two instances of a type of a meaningful block at equal arguments of its
 parameters are structurally equal, and that two types that `held` relates are when those that it
-relates at their positions are, under one hypothesis, that equal types of a universe are
-structurally equal.
-The meaning does not give this hypothesis: `(ty_U)` asks of two equal types only that they have the
-same equality of their terms and the same relation of run time, which two data types without
-constructor have.
+relates at their positions are.
+The equality of the types that the judgments read follows, with the relation of run time that the
+types have in common.
 
 The proof is by coinduction, since the instances of a recursive codata type at equal arguments
 unfold into others without end.
@@ -54,18 +53,12 @@ variable {sig : Signature} {ι : Interpretation}
 The relation that the coinduction gives, and the equality of the terms of the types that it relates,
 which has the graph of their level. -/
 
-/-- Two equal types of a universe compute to types that the structural equality of this universe
-relates. -/
-def EqualTypesAreStructural (sig : Signature) (ι : Interpretation) : Prop :=
-  ∀ (l : Level 0) (A B : Term 0 []), ValidEqTerm₀ sig ι A B (.sort ⟨.type, l⟩) →
-    ∃ v w, Computesι sig ι A v ∧ Computesι sig ι B w ∧ (levelRel sig ι l.closedValue).struct v w
-
-/-- The closed canonical types that the structural equality relates, the instances of a block of the
+/-- The closed types that compute to structurally equal types, the instances of a block of the
 signature at equal arguments, and the types that `held` relates when it holds such types at its
 positions, up to the order and to the values of the levels. -/
 inductive StructClosure (sig : Signature) (ι : Interpretation) : Term 0 [] → Term 0 [] → Prop where
-  /-- Two structurally equal types. -/
-  | struct {v w : Term 0 []} (h : HasStruct sig ι v w) : StructClosure sig ι v w
+  /-- Two types that compute to structurally equal types. -/
+  | struct {v w : Term 0 []} (h : EqTypeClause sig ι v w) : StructClosure sig ι v w
   /-- Two instances of a type of a meaningful block at equal arguments. -/
   | block {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
       (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
@@ -200,7 +193,12 @@ theorem ValidTypeDeclaration.sameEquality (hd : sig.Distinct) {decl : TypeDeclar
 theorem StructClosure.sameEquality (hd : sig.Distinct) {v w : Term 0 []}
     (h : StructClosure sig ι v w) : SameEquality sig ι v w := by
   induction h with
-  | struct h => exact h.sameEquality hd
+  | struct h =>
+    intro q k h₁ h₂
+    obtain ⟨_, _, hv, hw, h⟩ := h
+    cases Computesι.det hd h₁.computes hv
+    cases Computesι.det hd h₂.computes hw
+    exact h.sameEquality hd q k h₁ h₂
   | block hdecl hv hI hadm hD h =>
     obtain ⟨ls₁, ls₂, as₁, as₂, rfl, rfl, hls₁, hls₂, has⟩ :=
       TypeDeclaration.instanceRel_inv hI (hv.params hI.inst hadm _) h
@@ -332,7 +330,7 @@ theorem StructEntry.of_closure (hd : sig.Distinct) {n : Nat} (ih : StructClosure
     v, w, F, hA, hB, hF₁.levelLe hκ, hF₂.levelLe hκ⟩
 
 /-- Two equal types of a sort compute to structurally equal types of this sort. -/
-theorem ValidEqTerm₀.hasStruct (hS : EqualTypesAreStructural sig ι) {κ : Universe 0}
+theorem ValidEqTerm₀.hasStruct {κ : Universe 0}
     {A B : Term 0 []} (h : ValidEqTerm₀ sig ι A B (.sort κ)) :
     ∃ v w, Computesι sig ι A v ∧ Computesι sig ι B w ∧ HasStruct sig ι v w ∧
       v.IsTypeOfSort sig κ.quality κ.level.closedValue ∧
@@ -344,10 +342,10 @@ theorem ValidEqTerm₀.hasStruct (hS : EqualTypesAreStructural sig ι) {κ : Uni
   obtain ⟨q, l⟩ := κ
   cases q with
   | type =>
-    obtain ⟨v', w', hv', hw', hs⟩ := hS l A B h
+    obtain ⟨v', w', hv', hw', hs⟩ := h.univType.2
     cases Computesι.det hd hv hv'
     cases Computesι.det hd hw hw'
-    exact .univ _ hs
+    exact hs
   | prop =>
     obtain ⟨v', w', F, hv', hw', hF₁, hF₂, -⟩ := h.fieldRel id (Nat.le_refl _)
     cases Computesι.det hd hv hv'
@@ -357,21 +355,21 @@ theorem ValidEqTerm₀.hasStruct (hS : EqualTypesAreStructural sig ι) {κ : Uni
     exact ⟨F, hF₁, hF₂⟩
 
 /-- Two equal types of a sort are those of an entry. -/
-theorem StructEntry.of_valid (hS : EqualTypesAreStructural sig ι) {n : Nat}
+theorem StructEntry.of_valid {n : Nat}
     (ih : StructClosure.Below sig ι n) {κ : Universe 0} (hκ : κ.level.closedValue ≤ n)
     {A B : Term 0 []} (h : ValidEqTerm₀ sig ι A B (.sort κ)) : StructEntry sig ι n κ A B :=
-  have ⟨_, _, hv, hw, hs, h₁, h₂⟩ := h.hasStruct hS
-  .of_closure h.1.1 ih hκ hv hw (.struct hs) h₁ h₂
+  have ⟨v, w, hv, hw, hs, h₁, h₂⟩ := h.hasStruct
+  .of_closure h.1.1 ih hκ hv hw (.struct ⟨v, w, h₁.computes, h₂.computes, hs⟩) h₁ h₂
 
 /-- Two types that `held` relates are those of an entry, when the closure relates the types that `E`
 relates at the positions. -/
-theorem NestPos.structEntry (hd : sig.Distinct) (hS : EqualTypesAreStructural sig ι) {n : Nat}
+theorem NestPos.structEntry (hd : sig.Distinct) {n : Nat}
     (ih : StructClosure.Below sig ι n) {κ : Universe 0} (hκ : κ.level.closedValue ≤ n) {α : Type}
     {E : α → Term 0 [] → Term 0 [] → Prop} (hE : ∀ a B₁ B₂, E a B₁ B₂ → StructClosure sig ι B₁ B₂)
     {use : NestUse} {τ : Nest α} {A₁ A₂ : Term 0 []} (h : NestPos sig ι E use κ τ τ A₁ A₂) :
     StructEntry sig ι n κ A₁ A₂ := by
   cases τ with
-  | plain => cases h with | plain h => exact .of_valid hS ih hκ h
+  | plain => cases h with | plain h => exact .of_valid ih hκ h
   | direct a =>
     cases h with
     | direct h h₁ h₂ => exact .of_closure hd ih hκ h₁.computes h₂.computes (hE _ _ _ h) h₁ h₂
@@ -418,7 +416,7 @@ def DesBoth (sig : Signature) (ι : Interpretation) (n : Nat) {Γ : Scope} {ns :
     DesStruct sig ι n (fun m _ => levelRel sig ι m) (StructClosure.At sig ι n) ds ds @θ₂ @θ₁
 
 /-- The unfolding relates two telescopes equal at the sorts that a declaration records. -/
-theorem ValidEqTelescopeSorts₀.telBoth (hd : sig.Distinct) (hS : EqualTypesAreStructural sig ι)
+theorem ValidEqTelescopeSorts₀.telBoth (hd : sig.Distinct)
     {n : Nat} (ih : StructClosure.Below sig ι n) {κ : Universe 0}
     (hκ : κ.level.closedValue ≤ n) : {Γ : Scope} → {ps : List Parameter} →
       (Θ : Telescope 0 Γ ps) → {κs : List (Universe 0)} → {θ₁ θ₂ : Subst 0 [] Γ} →
@@ -432,10 +430,10 @@ theorem ValidEqTelescopeSorts₀.telBoth (hd : sig.Distinct) (hS : EqualTypesAre
   | _, _ :: _, .cons q p A Θ, κ₁ :: κs, θ₁, θ₂, h => by
     simp only [Telescope.subst, ValidEqTelescopeSorts₀] at h ⊢
     obtain ⟨hκ₁, hA, -, hΘ⟩ := h
-    refine .cons hd (.of_valid hS ih (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) hA) fun a₁ a₂ ha => ?_
+    refine .cons hd (.of_valid ih (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) hA) fun a₁ a₂ ha => ?_
     have h := hΘ a₁ a₂ ha
     rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc] at h ⊢
-    exact ValidEqTelescopeSorts₀.telBoth hd hS ih hκ Θ h
+    exact ValidEqTelescopeSorts₀.telBoth hd ih hκ Θ h
 
 /-- A property of the closed substitutions of a telescope holds when it does at its arguments. -/
 theorem Subst.forall_args {ps : List Parameter} {P : Subst 0 [] (Scope.extend [] ps.length) →
@@ -448,7 +446,7 @@ theorem Subst.forall_args {ps : List Parameter} {P : Subst 0 [] (Scope.extend []
   exact this
 
 /-- `(struct_d̄|)` in both orders. -/
-theorem DesBoth.cons (hd : sig.Distinct) (hS : EqualTypesAreStructural sig ι) {n : Nat}
+theorem DesBoth.cons (hd : sig.Distinct) {n : Nat}
     (ih : StructClosure.Below sig ι n) {κ : Universe 0} (hκ : κ.level.closedValue ≤ n) {Γ : Scope}
     {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope 0 Γ ps}
     {κs : List (Universe 0)} {B : Term 0 (Γ.extend ps.length)} {κ₁ : Universe 0}
@@ -467,7 +465,7 @@ theorem DesBoth.cons (hd : sig.Distinct) (hS : EqualTypesAreStructural sig ι) {
   have hT₂ := hT₂.levelLe hκ
   have hG := TelRel.isPer hd (levelRel_isPer_lt hd _) (fun _ => .plain) hT₁
   have hE := TelRel.eqSubst_iff_plain hd hT₁
-  have ht := hΘ.telBoth hd hS ih (κ := ⟨.type, κ.level⟩) hκ Θ
+  have ht := hΘ.telBoth hd ih (κ := ⟨.type, κ.level⟩) hκ Θ
   let F (θ : Subst 0 [] Γ) (ts : Terms 0 []) : TermRel := fun t u =>
     ∃ us : Args 0 [] ps, us.terms = ts ∧
       ValidEqTerm₀ sig ι t u (B.subst (Subst.append θ us.toSubst))
@@ -502,7 +500,7 @@ The clauses of `held` and the meaning of a declaration give the entries of the u
 instances that the closure relates. -/
 
 /-- The unfolding of the closure relates the destructors that `held` relates. -/
-theorem NestDesPos.desBoth (hd : sig.Distinct) (hS : EqualTypesAreStructural sig ι) {n : Nat}
+theorem NestDesPos.desBoth (hd : sig.Distinct) {n : Nat}
     (ih : StructClosure.Below sig ι n) {κ : Universe 0} (hκ : κ.level.closedValue ≤ n) {α : Type}
     {E : α → Term 0 [] → Term 0 [] → Prop} (hE : ∀ a B₁ B₂, E a B₁ B₂ → StructClosure sig ι B₁ B₂)
     {use : NestUse} {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {ns : List Name}
@@ -511,20 +509,20 @@ theorem NestDesPos.desBoth (hd : sig.Distinct) (hS : EqualTypesAreStructural sig
       DesBoth sig ι n ds @θ₁ @θ₂
   | .nil, _, _ => ⟨.nil, .nil⟩
   | .cons _ _ hΘ hκ₁ hB hG, hm, hν =>
-    .cons hd hS ih hκ hΘ
-      (fun τ₁ τ₂ hτ => .of_valid hS ih (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) (hB τ₁ τ₂ hτ))
-      fun f₁ f₂ hf => NestDesPos.desBoth hd hS ih hκ hE (hG f₁ f₂ hf) hm (by cases hν; rfl)
+    .cons hd ih hκ hΘ
+      (fun τ₁ τ₂ hτ => .of_valid ih (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) (hB τ₁ τ₂ hτ))
+      fun f₁ f₂ hf => NestDesPos.desBoth hd ih hκ hE (hG f₁ f₂ hf) hm (by cases hν; rfl)
   | .nested hΘ hκ₁ hB hG, hm, hν =>
-    .cons hd hS ih hκ hΘ
+    .cons hd ih hκ hΘ
       (fun τ₁ τ₂ hτ => by
         cases hm
         cases hν
-        exact (hB τ₁ τ₂ hτ).structEntry hd hS ih (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) hE)
-      fun f₁ f₂ _ => NestDesPos.desBoth hd hS ih hκ hE (hG f₁ f₂) hm (by cases hν; rfl)
+        exact (hB τ₁ τ₂ hτ).structEntry hd ih (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) hE)
+      fun f₁ f₂ _ => NestDesPos.desBoth hd ih hκ hE (hG f₁ f₂) hm (by cases hν; rfl)
 termination_by structural h => h
 
 /-- The unfolding of the closure relates the fields that `held` relates. -/
-theorem NestTelPos.telBoth (hd : sig.Distinct) (hS : EqualTypesAreStructural sig ι) {n : Nat}
+theorem NestTelPos.telBoth (hd : sig.Distinct) {n : Nat}
     (ih : StructClosure.Below sig ι n) {κ : Universe 0} (hκ : κ.level.closedValue ≤ n) {α : Type}
     {E : α → Term 0 [] → Term 0 [] → Prop} (hE : ∀ a B₁ B₂, E a B₁ B₂ → StructClosure sig ι B₁ B₂)
     {use : NestUse} {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ}
@@ -533,18 +531,18 @@ theorem NestTelPos.telBoth (hd : sig.Distinct) (hS : EqualTypesAreStructural sig
       TelBoth sig ι n κs (Θ.subst θ₁) (Θ.subst θ₂)
   | .nil, _, _ => ⟨.nil, .nil⟩
   | .cons _ _ hκ₁ hA _ hΘ, hm, hν =>
-    .cons hd (.of_valid hS ih (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) hA) fun a₁ a₂ ha => by
+    .cons hd (.of_valid ih (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) hA) fun a₁ a₂ ha => by
       rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
-      exact NestTelPos.telBoth hd hS ih hκ hE (hΘ a₁ a₂ ha) hm (by cases hν; rfl)
+      exact NestTelPos.telBoth hd ih hκ hE (hΘ a₁ a₂ ha) hm (by cases hν; rfl)
   | .nested hκ₁ hA _ hΘ, hm, hν =>
     .cons hd
       (by
         cases hm
         cases hν
-        exact hA.structEntry hd hS ih (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) hE)
+        exact hA.structEntry hd ih (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) hE)
       fun a₁ a₂ _ => by
         rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
-        exact NestTelPos.telBoth hd hS ih hκ hE (hΘ a₁ a₂) hm (by cases hν; rfl)
+        exact NestTelPos.telBoth hd ih hκ hE (hΘ a₁ a₂) hm (by cases hν; rfl)
 termination_by structural h => h
 
 /-- The relation `P` between the instances of the types `names` of a block at the sort `κ` is in the
@@ -556,7 +554,7 @@ def BlockInClosure (sig : Signature) (ι : Interpretation) (κ : Universe 0) (na
     B₂.IsTypeOfSort sig κ.quality κ.level.closedValue
 
 /-- The unfolding of the closure relates the fields of a meaningful constructor. -/
-theorem ValidEqFields₀.telBoth (hd : sig.Distinct) (hS : EqualTypesAreStructural sig ι) {n : Nat}
+theorem ValidEqFields₀.telBoth (hd : sig.Distinct) {n : Nat}
     (ih : StructClosure.Below sig ι n) {κ : Universe 0} (hκ : κ.level.closedValue ≤ n)
     {names : List Name} {E P : IndexRel (Term 0 [])} (hP : BlockInClosure sig ι κ names P) :
     {Γ : Scope} → {ps : List Parameter} → {rs : Nat → Nest Name} →
@@ -577,11 +575,11 @@ theorem ValidEqFields₀.telBoth (hd : sig.Distinct) (hS : EqualTypesAreStructur
         TelBoth sig ι n κs ((Θ.subst (Subst.lift θ₁)).subst₀ (Subst₀.single a₁))
           ((Θ.subst (Subst.lift θ₂)).subst₀ (Subst₀.single a₂)) := fun a₁ a₂ h => by
       rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc] at h ⊢
-      exact ValidEqFields₀.telBoth hd hS ih hκ hP (fun i => hrs (i + 1)) Θ h
+      exact ValidEqFields₀.telBoth hd ih hκ hP (fun i => hrs (i + 1)) Θ h
     have hrs₀ := hrs 0
     split at h
     · obtain ⟨hκ₁, hA, -, hΘ⟩ := h
-      exact .cons hd (.of_valid hS ih (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) hA)
+      exact .cons hd (.of_valid ih (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) hA)
         fun a₁ a₂ ha => next a₁ a₂ (hΘ a₁ a₂ ha)
     · rename_i hr
       obtain ⟨rfl, hA, hΘ⟩ := h
@@ -593,12 +591,12 @@ theorem ValidEqFields₀.telBoth (hd : sig.Distinct) (hS : EqualTypesAreStructur
     · rename_i hr
       obtain ⟨hκ₁, -, -, -, hA, -, hΘ⟩ := h
       rw [hr] at hrs₀
-      exact .cons hd ((hA.restrict hrs₀ hrs₀).structEntry hd hS ih
+      exact .cons hd ((hA.restrict hrs₀ hrs₀).structEntry hd ih
           (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) fun D B₁ B₂ h => (hP D h.1 B₁ B₂ h.2).1)
         fun a₁ a₂ _ => next a₁ a₂ (hΘ a₁ a₂)
 
 /-- The unfolding of the closure relates the destructors of a meaningful codata type. -/
-theorem ValidEqDestructors₀.desBoth (hd : sig.Distinct) (hS : EqualTypesAreStructural sig ι)
+theorem ValidEqDestructors₀.desBoth (hd : sig.Distinct)
     {n : Nat} (ih : StructClosure.Below sig ι n) {κ : Universe 0} (hκ : κ.level.closedValue ≤ n)
     {names : List Name} {E P : IndexRel (Term 0 [])} (hP : BlockInClosure sig ι κ names P) :
     {Γ : Scope} → {ns : List Name} → {rs : Nat → Nest Name} → {nested : Nat → Bool} →
@@ -609,24 +607,24 @@ theorem ValidEqDestructors₀.desBoth (hd : sig.Distinct) (hS : EqualTypesAreStr
     have next : ∀ {θ₁ θ₂ : Subst 0 [] (.secondOrder ps ψ :: Γ)},
         ValidEqDestructors₀ sig ι κ E P (fun i => rs (i + 1)) (fun i => nested (i + 1)) ds θ₁ θ₂ →
           DesBoth sig ι n ds @θ₁ @θ₂ :=
-      ValidEqDestructors₀.desBoth hd hS ih hκ hP (fun i => hrs (i + 1)) ds
+      ValidEqDestructors₀.desBoth hd ih hκ hP (fun i => hrs (i + 1)) ds
     have hrs₀ := hrs 0
     rw [ValidEqDestructors₀] at h
     obtain ⟨hΘ, h⟩ := h
     split at h
     · obtain ⟨⟨hκ₁, hB⟩, hds⟩ := h
-      exact .cons hd hS ih hκ hΘ
-        (fun τ₁ τ₂ hτ => .of_valid hS ih (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) (hB τ₁ τ₂ hτ))
+      exact .cons hd ih hκ hΘ
+        (fun τ₁ τ₂ hτ => .of_valid ih (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) (hB τ₁ τ₂ hτ))
         fun f₁ f₂ hf => next (hds f₁ f₂ hf)
     · obtain ⟨⟨hκ₁, hB⟩, hds⟩ := h
-      exact .cons hd hS ih hκ hΘ
-        (fun τ₁ τ₂ hτ => .of_valid hS ih (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) (hB τ₁ τ₂ hτ))
+      exact .cons hd ih hκ hΘ
+        (fun τ₁ τ₂ hτ => .of_valid ih (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) (hB τ₁ τ₂ hτ))
         fun f₁ f₂ _ => next (hds f₁ f₂)
     · rename_i hr
       obtain ⟨rfl, hB, hds⟩ := h
       rw [hr] at hrs₀
       cases hrs₀ with | direct hD =>
-      exact .cons hd hS ih hκ hΘ
+      exact .cons hd ih hκ hΘ
         (fun τ₁ τ₂ hτ => by
           obtain ⟨hB, h₁, h₂⟩ := hP _ hD _ _ (hB τ₁ τ₂ hτ)
           exact .of_closure hd ih hκ h₁.computes h₂.computes hB h₁ h₂)
@@ -634,8 +632,8 @@ theorem ValidEqDestructors₀.desBoth (hd : sig.Distinct) (hS : EqualTypesAreStr
     · rename_i hr
       obtain ⟨hκ₁, hB, hds⟩ := h
       rw [hr] at hrs₀
-      exact .cons hd hS ih hκ hΘ
-        (fun τ₁ τ₂ hτ => ((hB τ₁ τ₂ hτ).2.2.2.restrict hrs₀ hrs₀).structEntry hd hS ih
+      exact .cons hd ih hκ hΘ
+        (fun τ₁ τ₂ hτ => ((hB τ₁ τ₂ hτ).2.2.2.restrict hrs₀ hrs₀).structEntry hd ih
           (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) fun D B₁ B₂ h => (hP D h.1 B₁ B₂ h.2).1)
         fun f₁ f₂ _ => next (hds f₁ f₂)
 
@@ -654,9 +652,7 @@ theorem UnivStruct.closure_levelEquiv (hd : sig.Distinct) {n : Nat} {v v' w w' :
     (h : UnivStruct sig ι n (fun m _ => levelRel sig ι m) (StructClosure.At sig ι n) v w)
     (hv : Term.LevelEquiv v v') (hw : Term.LevelEquiv w w') :
     UnivStruct sig ι n (fun m _ => levelRel sig ι m) (StructClosure.At sig ι n) v' w' :=
-  (h.levelEquiv hd (levelRel_levelInvariant_lt hd n)
-    (fun m _ => fun ⟨_, _, h₁, h₂, h⟩ => levelRel_struct_levelEquiv hd m h h₁ h₂) hv hw).mono
-      .of_levelClosure
+  (h.levelEquiv hd (levelRel_levelInvariant_lt hd n) hv hw).mono .of_levelClosure
 
 /-- The unfolding of the closure relates two telescopes at any levels of the same values. -/
 theorem TelBoth.levelEquiv (hd : sig.Distinct) {n : Nat} {κs κs' κs'' : List (Universe 0)}
@@ -666,10 +662,8 @@ theorem TelBoth.levelEquiv (hd : sig.Distinct) {n : Nat} {κs κs' κs'' : List 
     TelStruct sig ι n (fun m _ => levelRel sig ι m) (StructClosure.At sig ι n) κs' Θ₁' Θ₂' ∧
       TelStruct sig ι n (fun m _ => levelRel sig ι m) (StructClosure.At sig ι n) κs'' Θ₂' Θ₁' :=
   have hi := levelRel_levelInvariant_lt (ι := ι) hd n
-  have hs := fun m (_ : m < n) => fun {_ _} ⟨_, _, h₁, h₂, h⟩ =>
-    levelRel_struct_levelEquiv (ι := ι) hd m h h₁ h₂
-  ⟨(h.1.levelEquiv hd hi hs hκ h₁ h₂).mono .of_levelClosure,
-    (h.2.levelEquiv hd hi hs hκ' h₂ h₁).mono .of_levelClosure⟩
+  ⟨(h.1.levelEquiv hd hi hκ h₁ h₂).mono .of_levelClosure,
+    (h.2.levelEquiv hd hi hκ' h₂ h₁).mono .of_levelClosure⟩
 
 /-- The unfolding of the closure relates destructors at any levels of the same values. -/
 theorem DesBoth.levelEquiv (hd : sig.Distinct) {n : Nat} {Γ : Scope} {ns : List Name}
@@ -679,11 +673,9 @@ theorem DesBoth.levelEquiv (hd : sig.Distinct) {n : Nat} {Γ : Scope} {ns : List
       DesStruct sig ι n (fun m _ => levelRel sig ι m) (StructClosure.At sig ι n) ds₂ ds₁
         @θ₂ @θ₁ :=
   have hi := levelRel_levelInvariant_lt (ι := ι) hd n
-  have hs := fun m (_ : m < n) => fun {_ _} ⟨_, _, h₁, h₂, h⟩ =>
-    levelRel_struct_levelEquiv (ι := ι) hd m h h₁ h₂
-  ⟨(h.1.levelEquiv hd hi hs h₁ h₂ (Subst.LevelEquiv.refl θ₁) (Subst.LevelEquiv.refl θ₂)).mono
+  ⟨(h.1.levelEquiv hd hi h₁ h₂ (Subst.LevelEquiv.refl θ₁) (Subst.LevelEquiv.refl θ₂)).mono
       .of_levelClosure,
-    (h.2.levelEquiv hd hi hs h₂ h₁ (Subst.LevelEquiv.refl θ₂) (Subst.LevelEquiv.refl θ₁)).mono
+    (h.2.levelEquiv hd hi h₂ h₁ (Subst.LevelEquiv.refl θ₂) (Subst.LevelEquiv.refl θ₁)).mono
       .of_levelClosure⟩
 
 section Instances
@@ -754,13 +746,16 @@ theorem ValidTypeDeclaration.blockInClosure {decl : TypeDeclaration} {qs : List 
     (decl.blockInstance_isTypeOfSort hdecl hI.inst hD _ _ _).levelEquiv e₂⟩
 
 /-- The closure is contained in its unfolding, in both orders. -/
-theorem StructClosure.unfold (hd : sig.Distinct) (hS : EqualTypesAreStructural sig ι) {n : Nat}
+theorem StructClosure.unfold (hd : sig.Distinct) {n : Nat}
     (ih : StructClosure.Below sig ι n) {v w : Term 0 []} (h : StructClosure sig ι v w) :
     v.IsTypeOfSort sig .type n → w.IsTypeOfSort sig .type n → UnivBoth sig ι n v w := by
   have hR := fun h₁ h₂ => (h.sameEquality hd).univRel hd (k := n) h₁ h₂
   induction h with
   | @struct v w h =>
     intro h₁ h₂
+    obtain ⟨_, _, hv, hw, h⟩ := h
+    cases Computesι.det hd h₁.computes hv
+    cases Computesι.det hd h₂.computes hw
     cases h with
     | univ m h =>
       have h := levelRel_struct_iff.1 h
@@ -770,7 +765,8 @@ theorem StructClosure.unfold (hd : sig.Distinct) (hS : EqualTypesAreStructural s
           StructClosure.At sig ι n v w := fun h => by
         obtain ⟨_, k₁⟩ := h.left
         obtain ⟨_, k₂⟩ := h.symm.left
-        exact ⟨.struct (.univ _ (levelRel_struct_iff.2 h)), k₁.isTypeOfSort, k₂.isTypeOfSort⟩
+        exact ⟨.struct ⟨_, _, k₁.isTypeOfSort.computes, k₂.isTypeOfSort.computes,
+          .univ _ (levelRel_struct_iff.2 h)⟩, k₁.isTypeOfSort, k₂.isTypeOfSort⟩
       exact ⟨h.unfold.mono hm, h.symm.unfold.mono hm⟩
     | prop m h =>
       obtain ⟨_, _, h, -⟩ := h
@@ -795,14 +791,14 @@ theorem StructClosure.unfold (hd : sig.Distinct) (hS : EqualTypesAreStructural s
     have hP := hv.blockInClosure hdecl hI hadm decl.varying as₁.toSubst as₂.toSubst
     rcases TypeDeclaration.mem_names_cases hD with ⟨T, hT, rfl⟩ | ⟨T, hT, rfl⟩
     · exact .data hd ⟨hdecl, hT, rfl⟩ hI hls₁ hls₂ hR₁ hR₂ fun c hc =>
-        (hv.fieldsAtClosedLevels hI hadm has T hT c hc).telBoth hd hS ih hn hP
+        (hv.fieldsAtClosedLevels hI hadm has T hT c hc).telBoth hd ih hn hP
           (Telescope.nestAt_all _ _) _
     · exact .codata hd ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls₁) (hI.levelEquiv hls₂) hR₁ hR₂
         (fun i => Level.equivalence.trans (Level.ofNat_closedValue _)
           (hls₁.getFin hI.levels (hI.levelEquiv hls₁).levels i))
         (fun i => Level.equivalence.trans (Level.ofNat_closedValue _)
           (hls₂.getFin hI.levels (hI.levelEquiv hls₂).levels i))
-        ((hv.destructorsAtClosedLevels hI hadm has T hT).desBoth hd hS ih hn hP
+        ((hv.destructorsAtClosedLevels hI hadm has T hT).desBoth hd ih hn hP
           (Destructors.nestAt_all _ _) _)
   | @codata α E use νs decl D T qs ls ps v w hE h hI hadm P hF hS' hP _ =>
     intro k₁ k₂
@@ -821,7 +817,7 @@ theorem StructClosure.unfold (hd : sig.Distinct) (hS : EqualTypesAreStructural s
     exact .codata hd ⟨hdecl, hT, rfl⟩ hI₁ (hI.levelEquiv hls₂.symm) hR₁ hR₂
       (fun _ => Level.equivalence.refl _)
       (fun i => (hls₁.trans hls₂.symm).getFin hI₁.levels (hI.levelEquiv hls₂.symm).levels i)
-      ((hS' T hT ls₁ ls₂ hI₁ as₁ as₂ hP).desBoth hd hS ih hn hE' rfl rfl)
+      ((hS' T hT ls₁ ls₂ hI₁ as₁ as₂ hP).desBoth hd ih hn hE' rfl rfl)
   | @data α E use νs decl D T qs ls ps v w hE h hI hadm as₁ as₂ a₁ a₂ hS' hP _ =>
     intro k₁ k₂
     have ⟨hR₁, hR₂⟩ := hR k₁ k₂
@@ -858,7 +854,7 @@ theorem StructClosure.unfold (hd : sig.Distinct) (hS : EqualTypesAreStructural s
         (hR₁.imp fun _ h => h.levelEquiv e₁.symm) (hR₂.imp fun _ h => h.levelEquiv e₂.symm)
         fun c hc => ?_
       exact (NestTelPos.transport hr (fun _ _ _ _ e h => e.1 ▸ ⟨e.2, h⟩) hm hm hν hν
-        (hS' T h.2.1 c hc bs₁ bs₂ hbs)).telBoth hd hS ih hn hE' rfl rfl
+        (hS' T h.2.1 c hc bs₁ bs₂ hbs)).telBoth hd ih hn hE' rfl rfl
     exact ⟨key.1.closure_levelEquiv hd e₁ e₂, key.2.closure_levelEquiv hd e₂ e₁⟩
 
 /-! ## Structural Equality
@@ -866,44 +862,43 @@ theorem StructClosure.unfold (hd : sig.Distinct) (hS : EqualTypesAreStructural s
 The closure is contained in the structural equality of each level, by induction on the level. -/
 
 /-- The types of a universe that the closure relates are structurally equal. -/
-theorem StructClosure.struct_below (hd : sig.Distinct) (hS : EqualTypesAreStructural sig ι) :
+theorem StructClosure.struct_below (hd : sig.Distinct) :
     ∀ n, StructClosure.Below sig ι n
   | 0 => fun _ h => absurd h (Nat.not_lt_zero _)
   | n + 1 => fun m hm _ _ h => by
-    have ih := StructClosure.struct_below hd hS n
+    have ih := StructClosure.struct_below hd n
     rcases Nat.lt_succ_iff_lt_or_eq.1 hm with hlt | rfl
     · exact ih m hlt _ _ h
     · exact levelRel_struct_iff.2 ⟨StructClosure.At sig ι m, .symm,
-        fun h => (h.1.unfold hd hS ih h.2.1 h.2.2).1, h⟩
+        fun h => (h.1.unfold hd ih h.2.1 h.2.2).1, h⟩
 
 /-- Two types of one sort that the closure relates are structurally equal. -/
-theorem StructClosure.hasStruct (hd : sig.Distinct) (hS : EqualTypesAreStructural sig ι)
+theorem StructClosure.hasStruct (hd : sig.Distinct)
     {v w : Term 0 []} (h : StructClosure sig ι v w) {q : Quality} {k : Nat}
     (h₁ : v.IsTypeOfSort sig q k) (h₂ : w.IsTypeOfSort sig q k) : HasStruct sig ι v w := by
   cases q with
   | type =>
-    exact .univ k (StructClosure.struct_below hd hS (k + 1) k (Nat.lt_succ_self k) _ _ ⟨h, h₁, h₂⟩)
+    exact .univ k (StructClosure.struct_below hd (k + 1) k (Nat.lt_succ_self k) _ _ ⟨h, h₁, h₂⟩)
   | prop => exact .prop k ((h.sameEquality hd).propStruct hd h₁ h₂)
 
 /-- Two instances of a type of a meaningful block at equal arguments of its parameters are
-structurally equal, when equal types of a universe are. -/
-theorem ValidTypeDeclaration.hasStruct (hd : sig.Distinct) (hS : EqualTypesAreStructural sig ι)
+structurally equal. -/
+theorem ValidTypeDeclaration.hasStruct (hd : sig.Distinct)
     {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
     (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
     (hI : decl.AsMany qs ls ps) (hadm : decl.constraint hI.inst) {D : Name} (hD : D ∈ decl.names)
     {as₁ as₂ : InstanceArgs 0 [] decl.scope}
     (has : EqSubst sig ι hI.params as₁.toSubst as₂.toSubst) :
     HasStruct sig ι (.inst D qs ls ps as₁) (.inst D qs ls ps as₂) :=
-  (StructClosure.block hdecl hv hI hadm hD (decl.instanceRel_inst hI D has)).hasStruct hd hS
+  (StructClosure.block hdecl hv hI hadm hD (decl.instanceRel_inst hI D has)).hasStruct hd
     (.inst hdecl hD hI rfl) (.inst hdecl hD hI rfl)
 
 /-- Two types that `held` relates at a sort compute to structurally equal types of exactly this
-sort, when the types that `E` relates at the positions are structurally equal, and equal types of a
-universe are. -/
-theorem NestPos.hasStruct (hd : sig.Distinct) (hS : EqualTypesAreStructural sig ι) {α : Type}
+sort, when the types that `E` relates at the positions compute to structurally equal types. -/
+theorem NestPos.hasStruct (hd : sig.Distinct) {α : Type}
     {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {κ : Universe 0} {τ : Nest α}
     {A₁ A₂ : Term 0 []} {p : α → Prop} (hτ : Nest.All p τ)
-    (hE : ∀ a, p a → ∀ B₁ B₂, E a B₁ B₂ → HasStruct sig ι B₁ B₂)
+    (hE : ∀ a, p a → ∀ B₁ B₂, E a B₁ B₂ → EqTypeClause sig ι B₁ B₂)
     (h : NestPos sig ι E use κ τ τ A₁ A₂) :
     ∃ v w, Computesι sig ι A₁ v ∧ Computesι sig ι A₂ w ∧
       v.IsTypeOfSort sig κ.quality κ.level.closedValue ∧
@@ -915,15 +910,100 @@ theorem NestPos.hasStruct (hd : sig.Distinct) (hS : EqualTypesAreStructural sig 
   | plain =>
     cases h with
     | plain h =>
-      obtain ⟨v, w, hv, hw, hs, h₁, h₂⟩ := h.hasStruct hS
+      obtain ⟨v, w, hv, hw, hs, h₁, h₂⟩ := h.hasStruct
       exact ⟨v, w, hv, hw, h₁, h₂, hs⟩
   | direct a =>
     cases h with
     | direct h h₁ h₂ =>
-      exact ⟨_, _, h₁.computes, h₂.computes, h₁, h₂, (hE _ _ _ h).hasStruct hd hS h₁ h₂⟩
+      exact ⟨_, _, h₁.computes, h₂.computes, h₁, h₂, (hE _ _ _ h).hasStruct hd h₁ h₂⟩
   | inst νs =>
     have ⟨h₁, h₂⟩ := h.isTypeOfSort hd nofun
-    exact ⟨_, _, h₁.computes, h₂.computes, h₁, h₂, (StructClosure.held hE h).hasStruct hd hS h₁ h₂⟩
+    exact ⟨_, _, h₁.computes, h₂.computes, h₁, h₂, (StructClosure.held hE h).hasStruct hd h₁ h₂⟩
+
+/-! ## Equality of the Types
+
+Structurally equal types of a universe are equal types of it when they have a relation of run time
+in common, and propositions of the same truth are equal types of theirs. -/
+
+/-- Two types that compute to structurally equal types of a sort are equal in it when these have a
+relation of run time in common in each program, which only the types of a universe need. -/
+theorem ValidEqTerm₀.of_hasStruct (hd : sig.Distinct) {κ : Universe 0} {A B v w : Term 0 []}
+    (hv : Computesι sig ι A v) (hw : Computesι sig ι B w) (h : HasStruct sig ι v w)
+    (h₁ : v.IsTypeOfSort sig κ.quality κ.level.closedValue)
+    (h₂ : w.IsTypeOfSort sig κ.quality κ.level.closedValue)
+    (hR : κ.quality = .type → ∀ P, ∃ Q, (levelRel sig ι κ.level.closedValue).run P v Q ∧
+      (levelRel sig ι κ.level.closedValue).run P w Q) :
+    ValidEqTerm₀ sig ι A B (.sort κ) := by
+  obtain ⟨q, l⟩ := κ
+  cases q with
+  | type =>
+    cases h with
+    | univ n h =>
+      obtain ⟨_, hU⟩ := (levelRel_struct_iff.1 h).left
+      cases (h₁.unique hd hU.isTypeOfSort).2
+      exact .ofUniv hd hv hw h (hR rfl)
+    | prop n h =>
+      obtain ⟨_, _, hP, -⟩ := h
+      exact nomatch (h₁.unique hd (levelRel_prop_iff.1 hP).isTypeOfSort).1
+  | prop =>
+    obtain ⟨b₁, b₂, hb₁, hb₂, hb⟩ := (h.sameEquality hd).propStruct hd h₁ h₂
+    cases propext hb
+    exact .ofProp hd hv hw hb₁ hb₂
+
+/-- The closed case of `(D)`. -/
+theorem ValidEqTerm₀.inst (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
+    {T : DataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : sig.HasDataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
+    {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    (hadm : decl.constraint hI.inst)
+    {as₁ as₂ : InstanceArgs 0 [] decl.scope}
+    (has : EqSubst sig ι hI.params as₁.toSubst as₂.toSubst) :
+    ValidEqTerm₀ sig ι (.inst D qs ls ps as₁) (.inst D qs ls ps as₂) (.sort hI.sort) := by
+  have hD := h.hasDeclaredType.mem_names
+  obtain ⟨hdecl, hT, rfl⟩ := h
+  refine .of_hasStruct hd (Whnf.inst _ _ _ _ _).computes (Whnf.inst _ _ _ _ _).computes
+    (hv.hasStruct hd hdecl hI hadm hD has) (.inst hdecl hD hI rfl) (.inst hdecl hD hI rfl)
+    fun hs P => ?_
+  have ⟨_, hQ₁, hQ₂⟩ := hv.runUnivRel hd hdecl hI hadm has hs P T hT
+  exact ⟨_, levelRel_run_iff.2 hQ₁, levelRel_run_iff.2 hQ₂⟩
+
+/-- The closed case of `(D)`, for a codata type. -/
+theorem ValidEqTerm₀.instCodata (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
+    {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    (hadm : decl.constraint hI.inst)
+    {as₁ as₂ : InstanceArgs 0 [] decl.scope}
+    (has : EqSubst sig ι hI.params as₁.toSubst as₂.toSubst) :
+    ValidEqTerm₀ sig ι (.inst D qs ls ps as₁) (.inst D qs ls ps as₂) (.sort hI.sort) := by
+  have hD := h.hasDeclaredType.mem_names
+  obtain ⟨hdecl, hT, rfl⟩ := h
+  refine .of_hasStruct hd (Whnf.inst _ _ _ _ _).computes (Whnf.inst _ _ _ _ _).computes
+    (hv.hasStruct hd hdecl hI hadm hD has) (.inst hdecl hD hI rfl) (.inst hdecl hD hI rfl)
+    fun hs P => ?_
+  have ⟨_, hQ₁, hQ₂⟩ := hv.codataRunUnivRel hd hdecl hI hadm has hs P T hT
+  exact ⟨_, levelRel_run_iff.2 hQ₁, levelRel_run_iff.2 hQ₂⟩
+
+/-- Two instances of a data type that the relation between the instances of its block relates are
+equal types. -/
+theorem ValidEqType₀.of_instanceRel (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
+    {T : DataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : sig.HasDataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
+    {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    (hadm : decl.constraint hI.inst) {A B : Term 0 []}
+    (hAB : decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) D A B) :
+    ValidEqType₀ sig ι A B := by
+  obtain ⟨_, _, a₁, a₂, rfl, rfl, h₁, h₂, ha⟩ :=
+    decl.instanceRel_inv hI (hv.params hI.inst hadm _) hAB
+  have hs := ValidEqTerm₀.inst hd h hv hI hadm ha
+  have hT : ValidEqType₀ sig ι (.inst D qs ls ps a₁) (.inst D qs ls ps a₂) := by
+    generalize hI.sort = κ at hs
+    obtain ⟨q, l⟩ := κ
+    cases q with
+    | type => exact hs.univType
+    | prop => exact hs.propType
+  exact hT.levelEquiv (.inst _ _ _ h₁ (InstanceArgs.LevelEquiv.refl _))
+    (.inst _ _ _ h₂ (InstanceArgs.LevelEquiv.refl _))
 
 end
 

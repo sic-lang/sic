@@ -11,6 +11,7 @@ import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Constructors
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Rules
+import Sic.Core.Soundness.StructuralEquality
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Syntax.Signature
 
@@ -203,19 +204,24 @@ theorem Term.atCtor_subst_append {Γ Δ : Scope} (σ : Subst 0 [] Γ) (C : Term 
         (Subst₀.single (.ctor D qs ls ps (as.subst σ) c ts.terms)) := by
   rw [← Term.subst_append, Term.atCtor_subst, ← Term.instantiate_eq_subst, Term.atCtor_instantiate]
 
+/-- The instances of a motive at equal terms are equal in its sort. -/
+theorem ValidTermΓ.motive_sort {Γ : Scope} {ctx : Context 0 Γ} {A : Term 0 Γ}
+    {C : Term 0 (.var :: Γ)} {κ : Universe 0} (hC : ValidTermΓ sig ι (ctx.var A) C (.sort κ))
+    {σ₁ σ₂ : Subst 0 [] Γ} {a₁ a₂ : Term 0 []} (hσ : EqSubst sig ι ctx σ₁ σ₂)
+    (ha : ValidEqTerm₀ sig ι a₁ a₂ (A.subst σ₁)) :
+    ValidEqTerm₀ sig ι ((C.subst (Subst.lift σ₁)).subst₀ (Subst₀.single a₁))
+      ((C.subst (Subst.lift σ₂)).subst₀ (Subst₀.single a₂)) (.sort κ) := by
+  rw [Term.subst_lift_single, Term.subst_lift_single]
+  exact hC.2 _ _ ((EqSubst.var_iff ctx A (Subst.append (n := 1) σ₁ (Subst.closedSingle a₁))
+    (Subst.append (n := 1) σ₂ (Subst.closedSingle a₂))).2 ⟨hσ, ha⟩)
+
 theorem ValidTermΓ.motive {Γ : Scope} {ctx : Context 0 Γ} {A : Term 0 Γ} {C : Term 0 (.var :: Γ)}
     {κ : Universe 0} (hC : ValidTermΓ sig ι (ctx.var A) C (.sort κ)) {σ₁ σ₂ : Subst 0 [] Γ}
     {a₁ a₂ : Term 0 []} (hσ : EqSubst sig ι ctx σ₁ σ₂)
     (ha : ValidEqTerm₀ sig ι a₁ a₂ (A.subst σ₁)) :
     ValidEqType₀ sig ι ((C.subst (Subst.lift σ₁)).subst₀ (Subst₀.single a₁))
-      ((C.subst (Subst.lift σ₂)).subst₀ (Subst₀.single a₂)) := by
-  rw [Term.subst_lift_single, Term.subst_lift_single]
-  have hC' := hC.2 _ _ ((EqSubst.var_iff ctx A (Subst.append (n := 1) σ₁ (Subst.closedSingle a₁))
-    (Subst.append (n := 1) σ₂ (Subst.closedSingle a₂))).2 ⟨hσ, ha⟩)
-  obtain ⟨s, l⟩ := κ
-  cases s
-  · exact ValidEqTerm₀.univType hC'
-  · exact ValidEqTerm₀.propType hC'
+      ((C.subst (Subst.lift σ₂)).subst₀ (Subst₀.single a₂)) :=
+  (hC.motive_sort hσ ha).sortType
 
 theorem ValidTermΓ.motive_prop {Γ : Scope} {ctx : Context 0 Γ} {A : Term 0 Γ}
     {C : Term 0 (.var :: Γ)} {κ : Universe 0} (hC : ValidTermΓ sig ι (ctx.var A) C (.sort κ))
@@ -401,9 +407,9 @@ theorem ValidRecursorPremises.motive {Γ : Scope} {ctx : Context 0 Γ} {decl : T
     {a b : Term 0 []}
       (hab : ValidEqTerm₀ sig ι a b
         (.inst T'.name qs ls ps (((as.subst σ).uniform decl.varying).withVarying bs))) :
-    ValidEqType₀ sig ι ((C'.subst (Subst.lift (Subst.append σ bs.toSubst))).subst₀
+    ValidEqTerm₀ sig ι ((C'.subst (Subst.lift (Subst.append σ bs.toSubst))).subst₀
         (Subst₀.single a))
-      ((C'.subst (Subst.lift (Subst.append σ bs.toSubst))).subst₀ (Subst₀.single b)) ∧
+      ((C'.subst (Subst.lift (Subst.append σ bs.toSubst))).subst₀ (Subst₀.single b)) (.sort κ) ∧
     (κ.quality = .prop → ComputesToProp sig ι
       ((C'.subst (Subst.lift (Subst.append σ bs.toSubst))).subst₀ (Subst₀.single a))) := by
   obtain ⟨_, _, _, _, e₁, e₂, -, -, ha⟩ :=
@@ -421,7 +427,7 @@ theorem ValidRecursorPremises.motive {Γ : Scope} {ctx : Context 0 Γ} {decl : T
       (as.boundVarying decl.varying)).subst (Subst.append σ bs.toSubst)) := by
     rw [Term.subst, hi]
     exact hab
-  exact ⟨hCv.motive hvar hab', fun hq => hCv.motive_prop hq hvar (hab'.trans hab'.symm)⟩
+  exact ⟨hCv.motive_sort hvar hab', fun hq => hCv.motive_prop hq hvar (hab'.trans hab'.symm)⟩
 
 /-- The fields of a constructor at two equal arguments of the parameters, at equal terms, are at
 positions of these arguments, at the levels of the first instance and at any levels of the same
@@ -564,7 +570,7 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
       fun {T'} hT' {C'} hC' bs hb {a b} hab => by
     obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 hT'
     rw [hidx j T' hj] at hC'
-    exact hprem₁.motive hv hadm hσ₁ hj hC' bs hb hab
+    exact (hprem₁.motive hv hadm hσ₁ hj hC' bs hb hab).imp ValidEqTerm₀.sortType id
   -- The recursors at two terms that compute to two canonical terms whose recursors are equal.
   have hlift : ∀ {T'} (hT' : T' ∈ decl.dataTypes) {C'}
       (hC' : Cs₁.get (decl.names.idxOf T'.name) = some ⟨decl.varyingParams.length, C'⟩)

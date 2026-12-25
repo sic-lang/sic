@@ -6,6 +6,7 @@ import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Constructors
 import Sic.Core.Soundness.Rules
+import Sic.Core.Soundness.StructuralEquality
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Syntax.Signature
 
@@ -73,7 +74,9 @@ theorem ValidEqTerm₀.sort_transfer {A₁ A₂ : Term 0 []} {κ₁ κ : Univers
   | codata _ _ hv => cases hv
   | univ hl hk' =>
     subst hl
-    obtain ⟨⟨R', a₁, a₂⟩, hr⟩ := hvw
+    obtain ⟨hs, hr⟩ := hvw
+    obtain ⟨R', a₁⟩ := (levelRel_struct_iff.1 hs).left
+    have a₁ := levelRel_univ_iff.2 a₁
     cases levelRel_univ_iff.1 hk₁ with
     | data _ _ hv => cases hv
     | codata _ _ hv => cases hv
@@ -83,12 +86,10 @@ theorem ValidEqTerm₀.sort_transfer {A₁ A₂ : Term 0 []} {κ₁ κ : Univers
       exact (HasEq.univ_not_prop hd a₁ p).elim
     | univ hl' _ =>
       subst hl'
-      obtain ⟨⟨R'', c₁, -⟩, -⟩ := hvw₁
-      have e := HasEq.univ_level hd a₁ c₁
-      rw [e] at a₁ a₂ hr
-      exact ValidEqTerm₀.ofUniv hd hw₁ hw₂ a₁ a₂ fun P =>
-        have ⟨Q, q₁, q₂⟩ := hr P
-        ⟨Q, q₁, q₂⟩
+      obtain ⟨R'', c₁⟩ := (levelRel_struct_iff.1 hvw₁.1).left
+      have e := HasEq.univ_level hd a₁ (levelRel_univ_iff.2 c₁)
+      rw [e] at hs hr
+      exact ValidEqTerm₀.ofUniv hd hw₁ hw₂ hs hr
   | prop hl hk' =>
     subst hl
     obtain ⟨b₁, b₂, a₁, a₂, hb⟩ := hvw
@@ -97,8 +98,8 @@ theorem ValidEqTerm₀.sort_transfer {A₁ A₂ : Term 0 []} {κ₁ κ : Univers
     | codata _ _ hv => cases hv
     | univ hl' _ =>
       subst hl'
-      obtain ⟨⟨R'', c₁, -⟩, -⟩ := hvw₁
-      exact (HasEq.univ_not_prop hd c₁ a₁).elim
+      obtain ⟨R'', c₁⟩ := (levelRel_struct_iff.1 hvw₁.1).left
+      exact (HasEq.univ_not_prop hd (levelRel_univ_iff.2 c₁) a₁).elim
     | prop hl' _ =>
       subst hl'
       obtain ⟨b, -, c₁, -⟩ := hvw₁

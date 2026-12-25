@@ -337,6 +337,7 @@ modules = [
   "Sic.Core.Soundness.Recursors",
   "Sic.Core.Soundness.Rules",
   "Sic.Core.Soundness.Signature",
+  "Sic.Core.Soundness.StructuralEquality",
   "Sic.Core.Soundness.Substitution",
   "Sic.Core.Soundness.Transport",
 ]

@@ -3,6 +3,8 @@ module
 public import Sic.Core.Meaning
 import Sic.Core.Meaning.Equality.Properties
 import Sic.Core.Meaning.RunTime.Properties
+import Sic.Core.Meaning.StructuralEquality.Transitivity
+import Sic.Core.Meaning.StructuralEquality.Unfolding
 import Sic.Math.Nat
 
 /-!
@@ -10,6 +12,8 @@ import Sic.Math.Nat
 
 This module states that the relations of every level are partial equivalence relations, by induction
 on the level, from which `Sic/Core/Meaning/Uniqueness.lean` proves that they are unique.
+The structural equality of a level is transitive when the relations of the levels below it are
+partial equivalence relations, and that of the types of a universe reads it.
 The invariance of the levels by their values, `Sic/Core/Meaning/Levels.lean`, reads them too, and so
 do the modules of the soundness and of the run time that import it.
 -/
@@ -31,7 +35,9 @@ theorem levelRel_isPer {sig : Signature} {ι : Interpretation} (hd : sig.Distinc
       PropRel.unique hd ih (levelRel_prop_iff.1 h) _ (levelRel_prop_iff.1 h')
     run_unique := fun h h' =>
       RunUnivRel.congr hd ih (fun m hm => (ih m hm).run_unique) (levelRel_run_iff.1 h) _
-        (levelRel_run_iff.1 h') }
+        (levelRel_run_iff.1 h')
+    struct_isPer := ⟨fun h => levelRel_struct_iff.2 (levelRel_struct_iff.1 h).symm,
+      levelRel_struct_trans hd n ih⟩ }
 termination_by n
 decreasing_by all_goals assumption
 

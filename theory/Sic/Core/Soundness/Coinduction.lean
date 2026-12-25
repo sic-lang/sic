@@ -10,6 +10,7 @@ import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Packing
 import Sic.Core.Soundness.Rules
+import Sic.Core.Soundness.StructuralEquality
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Soundness.Transport
 import Sic.Core.Syntax.Signature

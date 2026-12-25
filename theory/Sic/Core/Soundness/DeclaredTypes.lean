@@ -6,6 +6,8 @@ public import Sic.Core.Meaning.RunTime.Properties
 import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.RunTime.Monotonicity
+import Sic.Core.Meaning.StructuralEquality.Unfolding
+import Sic.Core.Meaning.StructuralEqualityLaws
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Levels
@@ -773,7 +775,7 @@ theorem ValidEqTerm₀.fieldRel {A₁ A₂ : Term 0 []} {κ₁ : Universe 0} {n 
     | codata _ _ hv => cases hv
     | univ hl _ =>
       subst hl
-      obtain ⟨⟨R', h₁, h₂⟩, -⟩ := hvw
+      obtain ⟨R', h₁, h₂⟩ := levelRel_struct_univ hd hvw.1
       have hs : s = .type := by
         cases hq : s with
         | type => rfl
@@ -818,8 +820,8 @@ theorem ValidEqTerm₀.isTypeOfSort_exact {A₁ A₂ : Term 0 []} {κ₁ : Unive
     | codata _ _ hv => cases hv
     | univ hl _ =>
       subst hl
-      obtain ⟨⟨R', h₁, -⟩, -⟩ := hvw
-      exact (levelRel_univ_iff.1 h₁).isTypeOfSort
+      obtain ⟨_, h₁⟩ := (levelRel_struct_iff.1 hvw.1).left
+      exact h₁.isTypeOfSort
     | prop hl _ =>
       subst hl
       obtain ⟨b₁, -, h₁, -⟩ := hvw
@@ -1627,18 +1629,20 @@ its declaration at its levels and its arguments.
 The meaning of the declaration makes them closed telescopes equal in this sort for equal arguments,
 which the graph of the sort gives the same equality of their terms, so that equal arguments give
 instances with the same equality of their canonical terms, or the same truth.
+Two structurally equal types of a universe are equal terms of it when they have a relation of run
+time in common.
 The instance at levels of the same values then follows as for the constants. -/
 
-theorem ValidEqTerm₀.ofUniv (hd : sig.Distinct) {t u v w : Term 0 []} {l : Level 0} {R : TermRel}
+theorem ValidEqTerm₀.ofUniv (hd : sig.Distinct) {t u v w : Term 0 []} {l : Level 0}
     (ht : Computesι sig ι t v) (hu : Computesι sig ι u w)
-    (hv : (levelRel sig ι l.closedValue).univ v R) (hw : (levelRel sig ι l.closedValue).univ w R)
+    (hs : (levelRel sig ι l.closedValue).struct v w)
     (hr : ∀ P, ∃ Q, (levelRel sig ι l.closedValue).run P v Q ∧
       (levelRel sig ι l.closedValue).run P w Q) :
     ValidEqTerm₀ sig ι t u (.sort ⟨.type, l⟩) := by
   have hU := HasEq.univ (sig := sig) (ι := ι) (l.closedValue + 1)
     (levelRel_univ_iff.2 (.univ (l := l) rfl rfl))
   exact ⟨⟨hd, _, _, (Whnf.sort _).computes, hU⟩,
-    fun _ => ⟨_, _, _, _, (Whnf.sort _).computes, ht, hu, hU, ⟨R, hv, hw⟩, hr⟩,
+    fun _ => ⟨_, _, _, _, (Whnf.sort _).computes, ht, hu, hU, hs, hr⟩,
     fun hP => absurd hP not_computesToProp_sort⟩
 
 theorem ValidEqTerm₀.ofProp (hd : sig.Distinct) {t u v w : Term 0 []} {l : Level 0} {b : Prop}
@@ -3238,53 +3242,6 @@ theorem ValidTypeDeclaration.codataRunUnivRel (hd : sig.Distinct)
 
 end
 
-/-- The closed case of `(D)`. -/
-theorem ValidEqTerm₀.inst (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
-    {T : DataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasDataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
-    {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
-    (hadm : decl.constraint hI.inst)
-    {as₁ as₂ : InstanceArgs 0 [] decl.scope}
-    (has : EqSubst sig ι hI.params
-      as₁.toSubst as₂.toSubst) :
-    ValidEqTerm₀ sig ι (.inst D qs ls ps as₁) (.inst D qs ls ps as₂)
-      (.sort hI.sort) := by
-  obtain ⟨hdecl, hT, rfl⟩ := h
-  have hw : ∀ as : InstanceArgs 0 [] decl.scope,
-      Computesι sig ι (.inst T.name qs ls ps as) (.inst T.name qs ls ps as) :=
-    fun as => (Whnf.inst _ _ _ _ as).computes
-  show ValidEqTerm₀ sig ι _ _ (.sort ⟨(decl.sort hI.inst).quality,
-    hI.sort.level⟩)
-  cases hs : (decl.sort hI.inst).quality
-  · have hU := hv.univRel hd hdecl hI hadm has hs T hT
-    exact ValidEqTerm₀.ofUniv hd (hw as₁) (hw as₂) (levelRel_univ_iff.2 hU.1)
-      (levelRel_univ_iff.2 hU.2) fun P =>
-        have ⟨_, hQ₁, hQ₂⟩ := hv.runUnivRel hd hdecl hI hadm has hs P T hT
-        ⟨_, levelRel_run_iff.2 hQ₁, levelRel_run_iff.2 hQ₂⟩
-  · have hP := hv.propRel hd hdecl hI hadm has hs T hT
-    exact ValidEqTerm₀.ofProp hd (hw as₁) (hw as₂) (levelRel_prop_iff.2 hP.1)
-      (levelRel_prop_iff.2 hP.2)
-
-/-- Two instances of a data type that the relation between the instances of its block relates are
-equal types. -/
-theorem ValidEqType₀.of_instanceRel (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
-    {T : DataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasDataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
-    {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
-    (hadm : decl.constraint hI.inst) {A B : Term 0 []}
-    (hAB : decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) D A B) :
-    ValidEqType₀ sig ι A B := by
-  obtain ⟨_, _, a₁, a₂, rfl, rfl, h₁, h₂, ha⟩ :=
-    decl.instanceRel_inv hI (hv.params hI.inst hadm _) hAB
-  have hs := ValidEqTerm₀.inst hd h hv hI hadm ha
-  have hT : ValidEqType₀ sig ι (.inst D qs ls ps a₁) (.inst D qs ls ps a₂) := by
-    generalize hI.sort = κ at hs
-    obtain ⟨q, l⟩ := κ
-    cases q with
-    | type => exact hs.univType
-    | prop => exact hs.propType
-  exact hT.levelEquiv (.inst _ _ _ h₁ (InstanceArgs.LevelEquiv.refl _))
-    (.inst _ _ _ h₂ (InstanceArgs.LevelEquiv.refl _))
-
 end
+
 end Sic.Core

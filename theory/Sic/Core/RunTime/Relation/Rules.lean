@@ -5,6 +5,7 @@ import Sic.Core.Meaning.Exactness
 import Sic.Core.RunTime.Monotonicity
 import Sic.Core.RunTime.Relation.Computation
 import Sic.Core.RunTime.Subsumption
+import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Recursors
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Soundness.Transport
@@ -43,24 +44,6 @@ theorem HasRun.sort {sig : Signature} {ι : Interpretation} {P : Program} (κ : 
   cases q with
   | type => exact .univ (l.closedValue + 1) (levelRel_run_iff.2 (.univ rfl rfl))
   | prop => exact .univ (l.closedValue + 1) (levelRel_run_iff.2 (.prop rfl rfl))
-
-theorem ValidTerm₀.hasRun {sig : Signature} {ι : Interpretation} (P : Program) {A : Term 0 []}
-    {κ : Universe 0} (h : ValidTerm₀ sig ι A (.sort κ)) :
-    ∃ vA R, Computesι sig ι A vA ∧ HasRun sig ι P vA R := by
-  obtain ⟨-, hcl⟩ := h
-  obtain ⟨v, w, R, hv, -, hR, hvw⟩ := hcl.sort_inv
-  cases hR with
-  | univ n hn =>
-    cases levelRel_univ_iff.1 hn with
-    | univ =>
-      obtain ⟨Q, hQ, -⟩ := hvw.2 P
-      exact ⟨v, Q, hv, .univ _ hQ⟩
-    | prop =>
-      obtain ⟨b, -, hb, -, -⟩ := hvw
-      exact ⟨v, fun _ _ _ => True, hv, .prop _ b hb fun _ _ _ => trivial⟩
-    | data _ _ hv => cases hv
-    | codata _ _ hv => cases hv
-  | prop _ _ hp => exact absurd ⟨_, _, hp⟩ not_isProp_sort
 
 /-- ADE: [`U/Levelᵣ`][ADE], in `Graded/Erasure/LogicalRelation.agda`. -/
 theorem RunsAs.sort {sig : Signature} {ι : Interpretation} {P : Program} {H : Heap}
@@ -214,18 +197,20 @@ theorem RunValidArgsRen.cons {sig : Signature} {ι : Interpretation} {P : Progra
 
 /-! ## Conversion
 
-A term valid at run time at a type is valid at every type equal to it, as the meaning of its typing
-says. -/
+A term valid at run time at a type is valid at every type of a sort equal to it: the two types have
+the same relation of run time. -/
 
-/-- ADE: [`conv-▸⊩ʳ∷`][ADE], in `Graded/Erasure/LogicalRelation/Hidden.agda`. -/
+/-- A term valid at run time at a type is so at every type of a sort equal to it.
+
+ADE: [`conv-▸⊩ʳ∷`][ADE], in `Graded/Erasure/LogicalRelation/Hidden.agda`. -/
 theorem RunValidRen.conv {sig : Signature} {ι : Interpretation} {P : Program} {Γ : Scope}
     {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ} {γ : GradeVector Γ.length} {t A B : Term 0 Γ}
-    (ht : ValidTermΓ sig ι ctx t A) (hAB : ValidEqTypeΓ sig ι ctx A B)
+    {κ : Universe 0} (hAB : ValidEqTypeΓ sig ι ctx A B) (hB : ValidTermΓ sig ι ctx B (.sort κ))
     (h : RunValidRen sig ι P hΓ ctx γ t A) : RunValidRen sig ι P hΓ ctx γ t B := by
   intro w σ H E V hσ hEV hE _ g E' hg
   obtain ⟨a, H', R, hev, hH, hrun⟩ := h w σ H E V hσ hEV hE g E' hg
   obtain ⟨hd, hAB'⟩ := hAB.2 σ σ hσ
-  exact ⟨a, H', R, hev, hH, hrun.conv hd (ht.2 σ σ hσ).2 hAB'⟩
+  exact ⟨a, H', R, hev, hH, hrun.conv hd hAB' (hB.2 σ σ hσ)⟩
 
 /-! ## Transports
 
@@ -250,9 +235,9 @@ theorem RunValidRen.transp {sig : Signature} {ι : Interpretation} {P : Program}
   obtain ⟨a, H', R, hev, hH, hrun⟩ := h w σ H E V hσ hEV hE g E' hg
   have hd := (hu.2 σ σ hσ).1.1
   have h₁₂ := ValidTermΓ.equality_eq hA ht₁ ht₂ ht hσ
-  have hu' := (hu.2 σ σ hσ).2
-  rw [Term.subst_subst₀_of (Subst₀.Swaps.single _ _)] at hrun hu' ⊢
-  have hrun₂ := hrun.conv hd hu' (hC.motive hσ h₁₂).2
+  rw [Term.subst_subst₀_of (Subst₀.Swaps.single _ _)] at hrun ⊢
+  have hrun₂ := hrun.conv hd (hC.motive hσ h₁₂).2
+    (hC.motive_sort hσ (ValidEqTerm₀.trans (ValidEqTerm₀.symm h₁₂) h₁₂))
   refine ⟨a, H', R, hev, hH, ?_⟩
   cases hq : κ.quality
   case prop => exact RunsAs.of_computesToProp (hC.motive_prop hq hσ (ht₂.2 σ σ hσ))

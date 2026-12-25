@@ -17,8 +17,7 @@ import Sic.Core.Substitution.Nesting
 
 This module states that two closed types that `held` relates have one common equality of their
 terms, in the graph of the nestings of annex 21 of RFC 36, whatever the relations given at the
-positions, which are the same at the types that `held` relates at them, and in the graph of the
-types when it relates the types of each position too.
+positions, which are the same at the types that `held` relates at them.
 
 ADE have no declared types, and no nesting.
 -/
@@ -709,18 +708,6 @@ theorem NestTelPos.nestTelReads (hd : sig.Distinct) {α : Type}
 termination_by structural h => h
 
 end
-
-/-- Two types that `held` relates at a sort have one common equality of their terms in the graph of
-the types of this sort, when the types that `E` relates at the positions, which all satisfy `p`,
-have the same equality. -/
-theorem NestPos.nestRel_plain (hd : sig.Distinct) {α : Type}
-    {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {κ : Universe 0} {τ : Nest α}
-    {A₁ A₂ : Term 0 []} {p : α → Prop} (hτ : Nest.All p τ)
-    (hE : ∀ a, p a → ∀ B₁ B₂, E a B₁ B₂ → SameEquality sig ι B₁ B₂)
-    (h : NestPos sig ι E use κ τ τ A₁ A₂) :
-    ∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality .plain A₁ F ∧
-      NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality .plain A₂ F :=
-  h.nestRel hd rfl id (r := fun _ _ _ => False) ⟨nofun, hE, nofun, nofun⟩ (.plain hτ)
 
 end
 

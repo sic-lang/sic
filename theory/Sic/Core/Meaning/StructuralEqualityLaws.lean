@@ -62,15 +62,34 @@ theorem HasStruct.trans (hd : sig.Distinct) :
 
 /-! ## Equal Terms -/
 
+/-- A structurally equal type is a type of a sort. -/
+theorem HasStruct.left : HasStruct sig ι v₁ v₂ → ∃ R, HasEq sig ι v₁ R
+  | .univ n h =>
+    have ⟨R, hR⟩ := (levelRel_struct_iff.1 h).left
+    ⟨R, .univ n (levelRel_univ_iff.2 hR)⟩
+  | .prop n ⟨b, _, h, _⟩ => ⟨fun _ _ => b, .prop n b h fun _ _ => .rfl⟩
+
+/-- A type structurally equal to a proposition is a proposition. -/
+theorem HasStruct.isProp (hd : sig.Distinct) :
+    HasStruct sig ι v₁ v₂ → IsProp sig ι v₁ → IsProp sig ι v₂
+  | .univ _ h, ⟨_, _, hp⟩ =>
+    have ⟨_, hR⟩ := (levelRel_struct_iff.1 h).left
+    (UnivRel.not_prop hd hR (levelRel_prop_iff.1 hp)).elim
+  | .prop n ⟨_, b, _, h, _⟩, _ => ⟨n, b, h⟩
+
+/-- The graph of the terms of `U_n` gives two structurally equal types of it one equality. -/
+theorem levelRel_struct_univ (hd : sig.Distinct) {n : Nat} (h : (levelRel sig ι n).struct v₁ v₂) :
+    ∃ R, (levelRel sig ι n).univ v₁ R ∧ (levelRel sig ι n).univ v₂ R := by
+  obtain ⟨R₁, h₁⟩ := (levelRel_struct_iff.1 h).left
+  obtain ⟨R₂, h₂⟩ := (levelRel_struct_iff.1 h).symm.left
+  have hR : R₁ = R₂ := funext fun t => funext fun u =>
+    propext (UnivRel.struct_iff hd (levelRel_isPer_lt hd n) h₁ h₂ h t u)
+  subst hR
+  exact ⟨R₁, levelRel_univ_iff.2 h₁, levelRel_univ_iff.2 h₂⟩
+
 theorem HasStruct.exists_hasEq (hd : sig.Distinct) :
     HasStruct sig ι v₁ v₂ → ∃ R, HasEq sig ι v₁ R ∧ HasEq sig ι v₂ R
-  | .univ n h => by
-    obtain ⟨R₁, h₁⟩ := (levelRel_struct_iff.1 h).left
-    obtain ⟨R₂, h₂⟩ := (levelRel_struct_iff.1 h).symm.left
-    have hR : R₁ = R₂ := funext fun t => funext fun u =>
-      propext (UnivRel.struct_iff hd (levelRel_isPer_lt hd n) h₁ h₂ h t u)
-    subst hR
-    exact ⟨R₁, .univ n (levelRel_univ_iff.2 h₁), .univ n (levelRel_univ_iff.2 h₂)⟩
+  | .univ n h => have ⟨R, h₁, h₂⟩ := levelRel_struct_univ hd h; ⟨R, .univ n h₁, .univ n h₂⟩
   | .prop n ⟨b₁, b₂, h₁, h₂, hb⟩ =>
     ⟨fun _ _ => b₁, .prop n b₁ h₁ fun _ _ => .rfl, .prop n b₂ h₂ fun _ _ => hb⟩
 

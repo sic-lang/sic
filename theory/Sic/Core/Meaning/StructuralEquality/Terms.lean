@@ -209,7 +209,8 @@ theorem TypeDeclaration.IndexData.isTypeOfSort (hdecl : .typeDeclaration decl �
 
 /-- A type of a block is structurally equal, as a type of a universe, to each type of the block at
 other levels that is the same, up to the values of its levels, as one structurally equal to it. -/
-theorem StructType.upTo_of_block (hd : sig.Distinct) (hdecl : .typeDeclaration decl ∈ sig)
+theorem StructType.upTo_of_block (hd : sig.Distinct)
+    (hP : ∀ m, m < n → (levelRel sig ι m).IsPer) (hdecl : .typeDeclaration decl ∈ sig)
     {D : Name} (hD : D ∈ decl.names) (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
     (hκ : hI₁.sort.quality = .type) (hE₁ : decl.IndexData qs ls₁ ps E₁)
     (hE₂ : decl.IndexData qs ls₂ ps E₂) {A₁ A₂ B : Term 0 []} (hA : StructType sig ι n A₁ A₂)
@@ -221,11 +222,13 @@ theorem StructType.upTo_of_block (hd : sig.Distinct) (hdecl : .typeDeclaration d
       A₂ = .inst D qs l₂ ps a₂ := by
     cases hB with
     | inst => exact ⟨_, _, rfl⟩
-  exact ((hA.canonical hd computesι_inst computesι_inst).of_type hd hk).levelEquiv hd (.refl _) hB
+  exact ((hA.canonical hd computesι_inst computesι_inst).of_type hd hk).levelEquiv hd hP
+    (.refl _) hB
 
 /-- Two families of a block of types, the first of which is contained in the graph on its support
 and in the second one at structurally equal instances, are so as relations at the positions. -/
-theorem BlockFamily.leaf_structLe (hd : sig.Distinct) (hdecl : .typeDeclaration decl ∈ sig)
+theorem BlockFamily.leaf_structLe (hd : sig.Distinct)
+    (hP : ∀ m, m < n → (levelRel sig ι m).IsPer) (hdecl : .typeDeclaration decl ∈ sig)
     {D : Name} (hD : D ∈ decl.names) (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
     (hκ : hI₁.sort.quality = .type) (hE₁ : decl.IndexData qs ls₁ ps E₁)
     (hE₂ : decl.IndexData qs ls₂ ps E₂) {X Y : BlockFamily} (hX : ∀ b a, X D b a → E₁ D b b)
@@ -237,7 +240,7 @@ theorem BlockFamily.leaf_structLe (hd : sig.Distinct) (hdecl : .typeDeclaration 
   refine ⟨fun A₁ A₂ hA t u h B hB => ?_, fun A hA t u h => ?_, fun A k hA t u v w ht hu B hB => ?_⟩
   · obtain ⟨v, w, ht, hu, hx⟩ := h A₁ (.refl _)
     exact ⟨v, w, ht, hu, fun hE => hXY _ _ (hX _ _ hx) hE
-      (hA.upTo_of_block hd hdecl hD hI₁ hI₂ hκ hE₁ hE₂ hB (hX _ _ hx) hE) _ hx⟩
+      (hA.upTo_of_block hd hP hdecl hD hI₁ hI₂ hκ hE₁ hE₂ hB (hX _ _ hx) hE) _ hx⟩
   · obtain ⟨v, w, ht, hu, hx⟩ := h A (.refl _)
     exact hG A (hX _ _ hx) hA t u ⟨v, w, ht, hu, hx⟩
   · refine ⟨v, w, ht, hu, fun hE => ?_⟩
@@ -303,7 +306,8 @@ theorem DataType.blockRel_graphEq (hdecl : .typeDeclaration decl ∈ sig)
 /-- The equality of the terms of a codata type of a block at an instance is contained in the one at
 a structurally equal instance, when the relations of the destructors are so at relations of the
 recursive destructors that are so. -/
-theorem CodataType.blockRel_struct (hd : sig.Distinct) (hdecl : .typeDeclaration decl ∈ sig)
+theorem CodataType.blockRel_struct (hd : sig.Distinct)
+    (hP : ∀ m, m < n → (levelRel sig ι m).IsPer) (hdecl : .typeDeclaration decl ∈ sig)
     (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps) (hκ : hI₁.sort.quality = .type)
     (hE₁ : decl.IndexData qs ls₁ ps E₁) (hE₂ : decl.IndexData qs ls₂ ps E₂)
     {S₁ S₂ : BlockFamily → CodataType decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
@@ -338,12 +342,13 @@ theorem CodataType.blockRel_struct (hd : sig.Distinct) (hdecl : .typeDeclaration
   rw [hr₂ Y hY T hT _ hc, ← Family.restrict_imp, ← hr₂ _ (hY.imp hE₂.isPer) T hT _ hc]
   refine step _ _ (hX.restrict hE₁.isPer) (hY.imp hE₂.isPer) (fun D hD => ?_) T hT l₁ l₂ hl₁ hl₂
     a₁ a₂ hb hc hdes o₁ o₂ ho
-  exact BlockFamily.leaf_structLe hd hdecl hD hI₁ hI₂ hκ hE₁ hE₂ (fun _ _ h => h.1)
+  exact BlockFamily.leaf_structLe hd hP hdecl hD hI₁ hI₂ hκ hE₁ hE₂ (fun _ _ h => h.1)
     (fun b hb hb' t u ⟨v, w, ht, hu, hx⟩ => hG D b hb hb' t u ⟨v, w, ht, hu, hle _ _ _ hx.2⟩)
     fun b c hb hc hs a h => hXY D b c _ _ hb hc h.2 ⟨hs, rfl⟩
 
 /-- `CodataType.blockRel_struct` for the data types. -/
-theorem DataType.blockRel_struct (hd : sig.Distinct) (hdecl : .typeDeclaration decl ∈ sig)
+theorem DataType.blockRel_struct (hd : sig.Distinct)
+    (hP : ∀ m, m < n → (levelRel sig ι m).IsPer) (hdecl : .typeDeclaration decl ∈ sig)
     (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps) (hκ : hI₁.sort.quality = .type)
     (hE₁ : decl.IndexData qs ls₁ ps E₁) (hE₂ : decl.IndexData qs ls₂ ps E₂)
     {S₁ S₂ : BlockFamily → Constructor decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
@@ -379,12 +384,13 @@ theorem DataType.blockRel_struct (hd : sig.Distinct) (hdecl : .typeDeclaration d
   rw [hr₂ Y hY T hT c hct _ hc, ← Family.restrict_imp, ← hr₂ _ (hY.imp hE₂.isPer) T hT c hct _ hc]
   refine step _ _ (hX.restrict hE₁.isPer) (hY.imp hE₂.isPer) (fun D hD => ?_) T hT c hct l₁ l₂
     hl₁ hl₂ a₁ a₂ hb hc (htel c hct) ts us ho
-  exact BlockFamily.leaf_structLe hd hdecl hD hI₁ hI₂ hκ hE₁ hE₂ (fun _ _ h => h.1)
+  exact BlockFamily.leaf_structLe hd hP hdecl hD hI₁ hI₂ hκ hE₁ hE₂ (fun _ _ h => h.1)
     (fun b hb hb' t u ⟨v, w, ht, hu, hx⟩ => hG D b hb hb' t u ⟨v, w, ht, hu, hle _ _ _ hx.2⟩)
     fun b c hb hc hs a h => hXY D b c _ _ hb hc h.2 ⟨hs, rfl⟩
 
 /-- `CodataType.blockRel_struct` one way, the other or both. -/
-theorem CodataType.blockRel_structDirected (hd : sig.Distinct) {p q : Prop}
+theorem CodataType.blockRel_structDirected (hd : sig.Distinct)
+    (hP : ∀ m, m < n → (levelRel sig ι m).IsPer) {p q : Prop}
     (hdecl : .typeDeclaration decl ∈ sig)
     (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps) (hκ : hI₁.sort.quality = .type)
     (hE₁ : decl.IndexData qs ls₁ ps E₁) (hE₂ : decl.IndexData qs ls₂ ps E₂)
@@ -417,19 +423,20 @@ theorem CodataType.blockRel_structDirected (hd : sig.Distinct) {p q : Prop}
     (hs : StructUpTo sig ι n A₁ A₂) (v w : Term 0 []) :
     Directed p q (CodataType.blockRel decl.codataTypes E₁ S₁ D A₁ v w)
       (CodataType.blockRel decl.codataTypes E₂ S₂ D A₂ v w) :=
-  ⟨fun hp => CodataType.blockRel_struct hd hdecl hI₁ hI₂ hκ hE₁ hE₂ hr₁ hr₂ hm₁ hb₂ (hG₁ hp)
+  ⟨fun hp => CodataType.blockRel_struct hd hP hdecl hI₁ hI₂ hκ hE₁ hE₂ hr₁ hr₂ hm₁ hb₂ (hG₁ hp)
       (fun X Y hX hY hle T hT l₁ l₂ h₁ h₂ a₁ a₂ e₁ e₂ hds o₁ o₂ =>
         (step True False (fun _ => hp) False.elim X Y hX hY
           (fun D hD => ⟨fun _ => hle D hD, False.elim⟩) T hT l₁ l₂ h₁ h₂ a₁ a₂ e₁ e₂ (fun _ => hds)
           False.elim o₁ o₂).1 trivial) hA₁ hA₂ hs,
-    fun hq => CodataType.blockRel_struct hd hdecl hI₂ hI₁ hκ hE₂ hE₁ hr₂ hr₁ hm₂ hb₁ (hG₂ hq)
+    fun hq => CodataType.blockRel_struct hd hP hdecl hI₂ hI₁ hκ hE₂ hE₁ hr₂ hr₁ hm₂ hb₁ (hG₂ hq)
       (fun X Y hX hY hle T hT l₁ l₂ h₁ h₂ a₁ a₂ e₁ e₂ hds o₁ o₂ =>
         (step False True False.elim (fun _ => hq) Y X hY hX
           (fun D hD => ⟨False.elim, fun _ => hle D hD⟩) T hT l₂ l₁ h₂ h₁ a₂ a₁ e₂ e₁ False.elim
           (fun _ => hds) o₁ o₂).2 trivial) hA₂ hA₁ hs.symm⟩
 
 /-- `DataType.blockRel_struct` one way, the other or both. -/
-theorem DataType.blockRel_structDirected (hd : sig.Distinct) {p q : Prop}
+theorem DataType.blockRel_structDirected (hd : sig.Distinct)
+    (hP : ∀ m, m < n → (levelRel sig ι m).IsPer) {p q : Prop}
     (hdecl : .typeDeclaration decl ∈ sig)
     (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps) (hκ : hI₁.sort.quality = .type)
     (hE₁ : decl.IndexData qs ls₁ ps E₁) (hE₂ : decl.IndexData qs ls₂ ps E₂)
@@ -463,12 +470,12 @@ theorem DataType.blockRel_structDirected (hd : sig.Distinct) {p q : Prop}
     (hs : StructUpTo sig ι n A₁ A₂) (v w : Term 0 []) :
     Directed p q (DataType.blockRel decl.dataTypes E₁ S₁ D A₁ v w)
       (DataType.blockRel decl.dataTypes E₂ S₂ D A₂ v w) :=
-  ⟨fun hp => DataType.blockRel_struct hd hdecl hI₁ hI₂ hκ hE₁ hE₂ hr₁ hr₂ hm₁ hm₂ hb₁ (hG₁ hp)
+  ⟨fun hp => DataType.blockRel_struct hd hP hdecl hI₁ hI₂ hκ hE₁ hE₂ hr₁ hr₂ hm₁ hm₂ hb₁ (hG₁ hp)
       (fun X Y hX hY hle T hT c hc l₁ l₂ h₁ h₂ a₁ a₂ e₁ e₂ hds ts us =>
         (step True False (fun _ => hp) False.elim X Y hX hY
           (fun D hD => ⟨fun _ => hle D hD, False.elim⟩) T hT c hc l₁ l₂ h₁ h₂ a₁ a₂ e₁ e₂
           (fun _ => hds) False.elim ts us).1 trivial) hA₂ hs,
-    fun hq => DataType.blockRel_struct hd hdecl hI₂ hI₁ hκ hE₂ hE₁ hr₂ hr₁ hm₂ hm₁ hb₂ (hG₂ hq)
+    fun hq => DataType.blockRel_struct hd hP hdecl hI₂ hI₁ hκ hE₂ hE₁ hr₂ hr₁ hm₂ hm₁ hb₂ (hG₂ hq)
       (fun X Y hX hY hle T hT c hc l₁ l₂ h₁ h₂ a₁ a₂ e₁ e₂ hds ts us =>
         (step False True False.elim (fun _ => hq) Y X hY hX
           (fun D hD => ⟨False.elim, fun _ => hle D hD⟩) T hT c hc l₂ l₁ h₂ h₁ a₂ a₁ e₂ e₁
@@ -609,8 +616,8 @@ theorem UnivRel.struct (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig 
     | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
     | codata h' hI₂ hv' hκ₂ hn₂ E₂ hE₂ hv₂ S₂ hS₂ hr₂ hb₂ hm₂ =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
-      exact fun t u => (CodataType.blockRel_structDirected hd (p := True) (q := True) h.1 hI hI₂ hκ
-        hE hE₂ hr hr₂ hm hm₂ hb hb₂
+      exact fun t u => (CodataType.blockRel_structDirected hd hP (p := True) (q := True) h.1 hI hI₂
+        hκ hE hE₂ hr hr₂ hm hm₂ hb hb₂
         (fun _ D b hbb hin t u => CodataType.blockRel_graphEq h.1 hI hE
           (fun hT hI'' hl hE' hbb _ t u hx => ⟨.type, _, .plain computesι_inst (.univ rfl
             (.codata hT hI'' rfl hκ (hl.trans hn) E hE' hbb S hS hr hb hm)), hx⟩) hbb hin)
@@ -628,7 +635,7 @@ theorem UnivRel.struct (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig 
     | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim
     | data h' hI₂ hv' hκ₂ hn₂ E₂ hE₂ hv₂ S₂ hS₂ hr₂ hb₂ hm₂ =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
-      exact fun t u => (DataType.blockRel_structDirected hd (p := True) (q := True) h.1 hI hI₂ hκ
+      exact fun t u => (DataType.blockRel_structDirected hd hP (p := True) (q := True) h.1 hI hI₂ hκ
         hE hE₂ hr hr₂ hm hm₂ hb hb₂
         (fun _ D b hbb hin t u => DataType.blockRel_graphEq h.1 hI hE hm hb
           (fun hT hI'' hl hE' hbb _ t u hx => ⟨.type, _, .plain computesι_inst (.univ rfl
@@ -700,8 +707,8 @@ theorem NestRel.struct (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig 
       have hs := (hA₁₂.canonical hd computesι_inst h'.inst_computes).of_type hd (hκ ▸ hk)
       obtain ⟨ls', hI', as', rfl, -⟩ := hs.codata hd h hI
       refine NestRel.codata_inv hd h hI' hκ h' fun hadm₂ _ hn₂ E₂ hE₂ hv₂ S₂ hS₂ hr₂ hb₂ hm₂ => ?_
-      exact TermRel.computed_directed fun v w => CodataType.blockRel_structDirected hd h.1 hI hI' hκ
-        hE hE₂ hr hr₂ hm hm₂ hb hb₂
+      exact TermRel.computed_directed fun v w => CodataType.blockRel_structDirected hd hP h.1 hI hI'
+        hκ hE hE₂ hr hr₂ hm hm₂ hb hb₂
         (fun hp D b hbb hin t u => CodataType.blockRel_graphEq h.1 hI hE
           (fun hT hI'' hl hE' hbb hin t u => NestRel.graphEq hd hP
             (.codata hT hI'' rfl hadm rfl hκ (hl ▸ hn) E hE' hbb S hS hr hb hm)
@@ -727,8 +734,8 @@ theorem NestRel.struct (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig 
       have hs := (hA₁₂.canonical hd computesι_inst h'.inst_computes).of_type hd (hκ ▸ hk)
       obtain ⟨ls', hI', as', rfl, -⟩ := hs.data hd h hI
       refine NestRel.data_inv hd h hI' hκ h' fun hadm₂ _ hn₂ E₂ hE₂ hv₂ S₂ hS₂ hr₂ hb₂ hm₂ => ?_
-      exact TermRel.computed_directed fun v w => DataType.blockRel_structDirected hd h.1 hI hI' hκ
-        hE hE₂ hr hr₂ hm hm₂ hb hb₂
+      exact TermRel.computed_directed fun v w => DataType.blockRel_structDirected hd hP h.1 hI hI'
+        hκ hE hE₂ hr hr₂ hm hm₂ hb hb₂
         (fun hp D b hbb hin t u => DataType.blockRel_graphEq h.1 hI hE hm hb
           (fun hT hI'' hl hE' hbb hin t u => NestRel.graphEq hd hP
             (.data hT hI'' rfl hadm rfl hκ (hl ▸ hn) E hE' hbb S hS hr hb hm)

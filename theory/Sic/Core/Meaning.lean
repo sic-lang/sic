@@ -14,9 +14,9 @@ the contexts, the types, the terms, the arguments of the telescopes and of the i
 telescopes in a sort and the destructors in a sort.
 The meaning ignores the modes and the ownerships, as the typing does outside the judgments of usage
 and of ownership that the rule of the constant definitions reads.
-It reads the grades through the relations of run time, which the equality of the types compares: two
-instances of a declared type at different grades have the same equality of their terms, but not the
-same relations of run time, and they are not equal types.
+It reads the grades through the relations of run time, and through the equality of the types, which
+is structural: two instances of declared types are equal only when they are instances of the same
+type at the same qualities and grades, whatever their terms.
 Otherwise, it reads of the grades only whether run time uses an entry of a telescope or a field that
 is not recursive, to ask that its type compute only to types of sorts of the quality `type`.
 Each entry is meaningful in the whole signature, and a closed judgment requires the names of its
@@ -113,11 +113,10 @@ equality of its terms. -/
 def ComputesToTypeOfSort (sig : Signature) (ι : Interpretation) (A : Term 0 []) : Prop :=
   ∃ v R, Computesι sig ι A v ∧ HasEq sig ι v R
 
-/-- The clause of the equality of two closed types: `A` and `B` compute to types with the same
-equality of their terms and the same relations of run time. -/
+/-- The clause of the equality of two closed types: `A` and `B` compute to structurally equal
+types. -/
 def EqTypeClause (sig : Signature) (ι : Interpretation) (A B : Term 0 []) : Prop :=
-  ∃ v w R, Computesι sig ι A v ∧ Computesι sig ι B w ∧ HasEq sig ι v R ∧ HasEq sig ι w R ∧
-    ∀ P Q, HasRun sig ι P v Q ↔ HasRun sig ι P w Q
+  ∃ v w, Computesι sig ι A v ∧ Computesι sig ι B w ∧ HasStruct sig ι v w
 
 /-- The clauses of `(⊨_≡)` and `(⊨_≡Ω)` for the terms: `t` and `u` are equal closed terms of the
 type `A`. -/
@@ -158,7 +157,8 @@ def ValidConstantDeclaration (sig : Signature) (ι : Interpretation) (c : Consta
     Prop :=
   sig.Distinct ∧ c.Clause sig ι
 
-/-- `Σ ⊨ A ≡ B`: the equality of two closed types. -/
+/-- `(⊨_type≡)`: `Σ ⊨ A ≡ B`, the equality of two closed types.
+RFC: `\vDash_{\mathsf{type}\equiv}` -/
 def ValidEqType₀ (sig : Signature) (ι : Interpretation) (A B : Term 0 []) : Prop :=
   sig.Distinct ∧ EqTypeClause sig ι A B
 
@@ -985,8 +985,8 @@ RFC: `{\vDash}\mathsf{sig}` -/
 def ValidSig (ι : Interpretation) (sig : Signature) : Prop :=
   sig.Distinct ∧ ∀ e ∈ sig, ValidEntry sig ι e
 
-/-- The relations of the sorts of a level are unique, and the equalities that they give are partial
-equivalence relations. -/
+/-- The relations of the sorts of a level are unique, and the equalities that they give and the
+structural equality are partial equivalence relations. -/
 structure LevelRel.IsPer (L : LevelRel) : Prop where
   /-- The equality of the terms of a type of `U_n` is a partial equivalence relation. -/
   univ_isPer {v : Term 0 []} {R : TermRel} : L.univ v R → Sic.Math.IsPer R
@@ -997,5 +997,7 @@ structure LevelRel.IsPer (L : LevelRel) : Prop where
   /-- `rt(U_n)` gives a type a unique relation of run time. -/
   run_unique {P : Program} {v : Term 0 []} {R R' : RunRel} : L.run P v R → L.run P v R' →
     ∀ H t a, R H t a ↔ R' H t a
+  /-- `struct(U_n)` is a partial equivalence relation. -/
+  struct_isPer : Sic.Math.IsPer L.struct
 
 end Sic.Core

@@ -1,12 +1,12 @@
 module
 
 public import Sic.Core.RunTime.Relation.Recursors.Nested.Observations
-import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.RunTime.Relation.DeclaredTypes
 import Sic.Core.Soundness.Corecursors
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
+import Sic.Core.Meaning.Levels.Graph
 
 /-!
 # Destructors of a Nested Field at Run Time

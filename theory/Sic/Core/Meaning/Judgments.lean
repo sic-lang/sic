@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Meaning
+import Sic.Core.Meaning.StructuralEqualityLaws
 
 /-!
 # Meaning of the Judgments
@@ -27,7 +28,7 @@ of their interpretations, rather than their clauses. -/
 /-- The first of two equal closed types computes to a type of a sort. -/
 theorem EqTypeClause.computesToTypeOfSort {sig : Signature} {ι : Interpretation} {A B : Term 0 []} :
     EqTypeClause sig ι A B → ComputesToTypeOfSort sig ι A
-  | ⟨v, _, R, hv, _, hR, _⟩ => ⟨v, R, hv, hR⟩
+  | ⟨v, _, hv, _, h⟩ => have ⟨R, hR⟩ := h.left; ⟨v, R, hv, hR⟩
 
 /-- `(⊨def)`, with the judgment `Σ ⊨ A` of the type, which the RFC reads from that of the body.
 RFC: `{\vDash}\mathsf{def}` -/
