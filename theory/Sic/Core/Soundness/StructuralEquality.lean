@@ -1,14 +1,14 @@
 module
 
+public import Sic.Core.Meaning.StructuralEquality.Unfolding
+public import Sic.Core.Soundness.DeclaredTypes
+public import Sic.Core.Soundness.Nesting.Common.Equality
 import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Levels.Results
-public import Sic.Core.Meaning.StructuralEquality.Unfolding
 import Sic.Core.Meaning.StructuralEqualityLaws
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Soundness.Closed
-public import Sic.Core.Soundness.DeclaredTypes
-public import Sic.Core.Soundness.Nesting.Common.Equality
 import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Syntax.Signature
