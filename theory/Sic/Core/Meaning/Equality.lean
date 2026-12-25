@@ -38,8 +38,9 @@ level is given by the relations of all the levels below it, defined before it.
 The levels of a closed term need not be numerals, since an instance of a definition may give `l ⊔ 0`
 to its body, so that the sorts and the instances are related by the values of their levels.
 Each level also gives each of its types a relation of run time, which
-`Sic/Core/Meaning/RunTime.lean` defines on the graph of the same level, so that the relations of a
-level, `LevelRel`, gather the three of them.
+`Sic/Core/Meaning/RunTime.lean` defines on the graph of the same level, and relates its types by
+their structural equality, which `Sic/Core/Meaning/StructuralEquality.lean` defines on this graph
+too, so that the relations of a level, `LevelRel`, gather the four of them.
 
 A type below which the types of a block are nested, such as a type of functions to a type of the
 block, has no equality before the block does: its equality is given from the relations of these
