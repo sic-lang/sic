@@ -579,7 +579,6 @@ theorem ValidFieldsΓ.nested {Γ Δ : Scope} {ps : List Parameter} {ctx : Contex
     {as : InstanceArgs 0 Γ Δ} {n : Nat} {rs : Nat → Nest Name} {νs : List (Nest Name)}
     (hr : rs 0 = .inst νs) (hκ : κ₁ ≼ κ)
     (hA : ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
-
       (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
         (∀ D, Term.LevelInvariant (R₂ D)) →
         (∀ D B₁ B₂, params.instanceRel sig ι inst D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
@@ -771,7 +770,6 @@ theorem ValidDestructorsΓ.nestedBlock {Γ Δ : Scope} {d : Name} {ns : List Nam
     (hκ : κ₁ ≼ κ)
     (hB : ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
       ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst σ₁)) τ₁ τ₂ →
-
         (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
           (∀ D, Term.LevelInvariant (R₂ D)) →
           (∀ D B₁ B₂, params.instanceRel sig ι inst D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →

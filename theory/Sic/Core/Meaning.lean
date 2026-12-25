@@ -704,7 +704,6 @@ def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
     | .inst νs, _ => κ₁ ≼ κ ∧
       (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
-
         (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
           (∀ D, Term.LevelInvariant (R₂ D)) →
           (∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
@@ -770,7 +769,6 @@ def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0)
         (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂)) κs
     /- `(⊨fields_λ)`. -/
     | .inst νs => κ₁ ≼ κ ∧
-
       (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
         (∀ D, Term.LevelInvariant (R₂ D)) →
         (∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
