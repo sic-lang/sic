@@ -1,6 +1,6 @@
 module
 
-public import Sic.Core.Meaning.StructuralEquality.SelfEquality
+public import Sic.Core.Meaning.StructuralEquality.EqualParts
 public import Sic.Core.Projections
 import Sic.Core.Meaning.StructuralEquality.Transitivity
 import Sic.Core.Meaning.StructuralEquality.Unfolding
