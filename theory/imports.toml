@@ -353,6 +353,7 @@ modules = [
   "Sic.Core.Soundness.DeclaredTypes",
   "Sic.Core.Soundness.Levels",
   "Sic.Core.Soundness.Packing",
+  "Sic.Core.Soundness.Projections",
   "Sic.Core.Soundness.Recursors",
   "Sic.Core.Soundness.Rules",
   "Sic.Core.Soundness.Signature",
