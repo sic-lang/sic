@@ -113,8 +113,8 @@ theorem ValidEqTermΓ.transpSame {Γ : Scope} {ctx : Context 0 Γ} {κ : Univers
   case prop => exact (hu₂.2 σ₁ σ₂ hσ).prop_any hd ((hCC.symm.2 σ₁ σ₂ hσ).computesToProp hq)
   exact (ValidEqTerm₀.red_iff hd (.transp hq)).2 (hu₂.2 σ₁ σ₂ hσ)
 
-/-- The cast of a closed term along the equality of two closed types is equal, in the second type, to
-the terms equal to this term in the first.
+/-- The cast of a closed term along the equality of two closed types is equal, in the second type,
+to the terms equal to this term in the first.
 The cast reduces to its term in a universe, and is a proof like any other in a sort of
 propositions, so that the lemma asks nothing of its proof. -/
 theorem ValidEqTerm₀.cast {κ : Universe 0} {A B u₁ u₂ : Term 0 []} (e : Term 0 [])
