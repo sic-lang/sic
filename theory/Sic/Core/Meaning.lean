@@ -835,9 +835,9 @@ whole signature. -/
 
 /-- `Σ ⊨ 𝒟`: the type declaration `𝒟` is meaningful in the signature `Σ`, by `(⊨data)` for a block
 of data types and by `(⊨codata)` for a block of codata types.
-Outside the relations of run time, the meaning reads of the grades only whether run time uses a field
-that is not recursive or an argument of a destructor, to ask that its type compute only to types of
-sorts of the quality `type`.
+Outside the relations of run time, the meaning reads of the grades only whether run time uses a
+field that is not recursive or an argument of a destructor, to ask that its type compute only to
+types of sorts of the quality `type`.
 The names of the constructors and of the destructors, distinct, are those of the signature.
 The Lean also asks that the context of the parameters be meaningful, which the relation between the
 instances of the block that its graph reads needs to be a partial equivalence relation, even for a
