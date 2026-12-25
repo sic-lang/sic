@@ -221,11 +221,11 @@ theorem ValidEqTelescope₀.levelEquiv {sig : Signature} {ι : Interpretation} {
       (hΘ₂.subst₀ (Subst₀.LevelEquiv.single (Term.LevelEquiv.refl _)))
 
 theorem ValidEqTelescopeSorts₀.levelEquiv {sig : Signature} {ι : Interpretation}
-    {κ κ' : Universe 0} (hκ : Universe.LevelEquiv κ κ') :
+    {l l' : Level 0} (hl : l ≈ l') :
     {ps : List Parameter} → {Θ₁ Θ₂ Θ₁' Θ₂' : Telescope 0 [] ps} → {κs κs' : List (Universe 0)} →
-      ValidEqTelescopeSorts₀ sig ι κ Θ₁ Θ₂ κs → Telescope.LevelEquiv Θ₁ Θ₁' →
+      ValidEqTelescopeSorts₀ sig ι l Θ₁ Θ₂ κs → Telescope.LevelEquiv Θ₁ Θ₁' →
         Telescope.LevelEquiv Θ₂ Θ₂' → Universe.ListEquiv κs κs' →
-          ValidEqTelescopeSorts₀ sig ι κ' Θ₁' Θ₂' κs'
+          ValidEqTelescopeSorts₀ sig ι l' Θ₁' Θ₂' κs'
   | [], .nil, .nil, .nil, .nil, _, _, h, _, _, .nil => by
     rw [ValidEqTelescopeSorts₀] at h ⊢
     exact h
@@ -236,12 +236,12 @@ theorem ValidEqTelescopeSorts₀.levelEquiv {sig : Signature} {ι : Interpretati
     rw [ValidEqTelescopeSorts₀] at h
     exact h.elim
   | _ :: _, .cons _ _ _ _, .cons _ _ _ _, .cons _ _ _ _, .cons _ _ _ _, _, _, h, .cons _ _ hA₁ hΘ₁,
-      .cons _ _ hA₂ hΘ₂, .cons _ hl hκs => by
+      .cons _ _ hA₂ hΘ₂, .cons _ hκ hκs => by
     rw [ValidEqTelescopeSorts₀] at h ⊢
     obtain ⟨h₁, hA, hp, hΘ⟩ := h
-    refine ⟨(Universe.LevelEquiv.of_level _ hl).bounded hκ h₁,
-      hA.levelEquiv hA₁ hA₂ (.sort _ hl), hp, fun v₁ v₂ hv => ?_⟩
-    exact ValidEqTelescopeSorts₀.levelEquiv hκ
+    refine ⟨(Universe.LevelEquiv.of_level _ hκ).bounded (.of_level _ hl) h₁,
+      hA.levelEquiv hA₁ hA₂ (.sort _ hκ), hp, fun v₁ v₂ hv => ?_⟩
+    exact ValidEqTelescopeSorts₀.levelEquiv hl
       (hΘ v₁ v₂ (hv.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) hA₁.symm))
       (hΘ₁.subst₀ (Subst₀.LevelEquiv.single (Term.LevelEquiv.refl _)))
       (hΘ₂.subst₀ (Subst₀.LevelEquiv.single (Term.LevelEquiv.refl _))) hκs

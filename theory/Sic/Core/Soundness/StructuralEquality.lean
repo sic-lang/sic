@@ -417,10 +417,10 @@ def DesBoth (sig : Signature) (ι : Interpretation) (n : Nat) {Γ : Scope} {ns :
 
 /-- The unfolding relates two telescopes equal at the sorts that a declaration records. -/
 theorem ValidEqTelescopeSorts₀.telBoth (hd : sig.Distinct)
-    {n : Nat} (ih : StructClosure.Below sig ι n) {κ : Universe 0}
-    (hκ : κ.level.closedValue ≤ n) : {Γ : Scope} → {ps : List Parameter} →
+    {n : Nat} (ih : StructClosure.Below sig ι n) {l : Level 0} (hl : l.closedValue ≤ n) :
+    {Γ : Scope} → {ps : List Parameter} →
       (Θ : Telescope 0 Γ ps) → {κs : List (Universe 0)} → {θ₁ θ₂ : Subst 0 [] Γ} →
-      ValidEqTelescopeSorts₀ sig ι κ (Θ.subst θ₁) (Θ.subst θ₂) κs →
+      ValidEqTelescopeSorts₀ sig ι l (Θ.subst θ₁) (Θ.subst θ₂) κs →
       TelBoth sig ι n κs (Θ.subst θ₁) (Θ.subst θ₂)
   | _, [], .nil, [], _, _, _ => ⟨.nil, .nil⟩
   | _, [], .nil, _ :: _, _, _, h => by
@@ -430,10 +430,10 @@ theorem ValidEqTelescopeSorts₀.telBoth (hd : sig.Distinct)
   | _, _ :: _, .cons q p A Θ, κ₁ :: κs, θ₁, θ₂, h => by
     simp only [Telescope.subst, ValidEqTelescopeSorts₀] at h ⊢
     obtain ⟨hκ₁, hA, -, hΘ⟩ := h
-    refine .cons hd (.of_valid ih (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) hA) fun a₁ a₂ ha => ?_
+    refine .cons hd (.of_valid ih (Nat.le_trans (hκ₁.2 Fin.elim0) hl) hA) fun a₁ a₂ ha => ?_
     have h := hΘ a₁ a₂ ha
     rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc] at h ⊢
-    exact ValidEqTelescopeSorts₀.telBoth hd ih hκ Θ h
+    exact ValidEqTelescopeSorts₀.telBoth hd ih hl Θ h
 
 /-- A property of the closed substitutions of a telescope holds when it does at its arguments. -/
 theorem Subst.forall_args {ps : List Parameter} {P : Subst 0 [] (Scope.extend [] ps.length) →
@@ -452,7 +452,7 @@ theorem DesBoth.cons (hd : sig.Distinct) {n : Nat}
     {κs : List (Universe 0)} {B : Term 0 (Γ.extend ps.length)} {κ₁ : Universe 0}
     {ψ : ResultOwnership Grade ps.length} {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns}
     {θ₁ θ₂ : Subst 0 [] Γ}
-    (hΘ : ValidEqTelescopeSorts₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) κs)
+    (hΘ : ValidEqTelescopeSorts₀ sig ι κ.level (Θ.subst θ₁) (Θ.subst θ₂) κs)
     (hB : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
       StructEntry sig ι n κ₁ (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂)))
     (hds : ∀ f₁ f₂, (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
@@ -465,7 +465,7 @@ theorem DesBoth.cons (hd : sig.Distinct) {n : Nat}
   have hT₂ := hT₂.levelLe hκ
   have hG := TelRel.isPer hd (levelRel_isPer_lt hd _) (fun _ => .plain) hT₁
   have hE := TelRel.eqSubst_iff_plain hd hT₁
-  have ht := hΘ.telBoth hd ih (κ := ⟨.type, κ.level⟩) hκ Θ
+  have ht := hΘ.telBoth hd ih hκ Θ
   let F (θ : Subst 0 [] Γ) (ts : Terms 0 []) : TermRel := fun t u =>
     ∃ us : Args 0 [] ps, us.terms = ts ∧
       ValidEqTerm₀ sig ι t u (B.subst (Subst.append θ us.toSubst))

@@ -135,7 +135,7 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) :
     intro _ i κ _ hi m₁ m₂ Γ d ns ps p q ς Θ κs B ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ _ hΘ hΘ₁ hΘ₂ hκ hB
       hB₁ hB₂ hds hm hν β E hE m ν hmr hνr
     have hi := (Universe.LevelEquiv.refl κ).bounded hi (Universe.preorder.refl _)
-    have hΘ' := hΘ.mono (κ := ⟨.type, κ.level⟩) (κ' := ⟨.type, i.level⟩) ⟨id, hi.2⟩
+    have hΘ' := hΘ.mono hi.2
     have hpl := (Term.nest_marks_rel₃ hmr (Nesting.liftN_rel₃ ps.length hνr) B).eq_plain.1.2 hν₁
     refine .cons hpl hpl (hΘ₁ ▸ hΘ₂ ▸ hΘ')
       (Universe.preorder.trans hκ hi) (fun τ₁ τ₂ hτ => hB₁ τ₁ ▸ hB₂ τ₂ ▸ hB _ _ (hΘ₁ ▸ hτ))
@@ -150,7 +150,7 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) :
     have hi := (Universe.LevelEquiv.refl κ).bounded hi (Universe.preorder.refl _)
     subst hm
     obtain rfl : @ν₁ = @ν₂ := hν
-    have hΘ' := hΘ.mono (κ := ⟨.type, κ.level⟩) (κ' := ⟨.type, i.level⟩) ⟨id, hi.2⟩
+    have hΘ' := hΘ.mono hi.2
     have hrel := Term.nest_marks_rel₃ hmr (Nesting.liftN_rel₃ ps.length hνr) B
     exact .nested (hΘ₁ ▸ hΘ₂ ▸ hΘ')
       (Universe.preorder.trans hκ hi)

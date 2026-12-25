@@ -314,29 +314,24 @@ def ValidEqTelescope₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0
       ∀ v₁ v₂, ValidEqTerm₀ sig ι v₁ v₂ A₁ →
         ValidEqTelescope₀ sig ι κ (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))
 
-/-- `Σ ⊨ Θ₁ ≡ Θ₂ : κ̄ ≼ κ`: the closed telescopes `Θ₁` and `Θ₂` are equal, each entry in its sort
-of `κ̄`, which the sort `κ` bounds and which is a universe when run time uses the entry.
-This is the meaning of the judgment `Σ; Γ ⊢ Θ : κ̄ ≤ l`, at the universe of the level `l`, which the
-RFC does not give: it reads the arguments of a destructor in this universe alone, while the Lean
-reads them at the sorts that the declaration records. -/
-def ValidEqTelescopeSorts₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) :
+/-- `Σ ⊨ Θ₁ ≡ Θ₂ : κ̄ ≤ l`: the closed telescopes `Θ₁` and `Θ₂` are equal, each entry in its sort
+of `κ̄`, which the universe of the level `l` bounds and which is a universe when run time uses the
+entry.
+RFC: `{\vDash}\mathsf{tel}_{\bar\kappa\varepsilon}`
+RFC: `{\vDash}\mathsf{tel}_{\bar\kappa,}` -/
+def ValidEqTelescopeSorts₀ (sig : Signature) (ι : Interpretation) (l : Level 0) :
     {ps : List Parameter} → Telescope 0 [] ps → Telescope 0 [] ps → List (Universe 0) → Prop
+  /- `(⊨tel_κ̄ε)`. -/
   | [], .nil, .nil, [] => sig.Distinct
+  /- `(⊨tel_κ̄,)`. -/
   | _ :: _, .cons _ p A₁ Θ₁, .cons _ _ A₂ Θ₂, κ₁ :: κs =>
-    κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁) ∧
+    κ₁ ≼ ⟨.type, l⟩ ∧ ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁) ∧
       (p.usage ∉ Mode.oneOne.erased → κ₁.quality = .type) ∧
       ∀ v₁ v₂, ValidEqTerm₀ sig ι v₁ v₂ A₁ →
-        ValidEqTelescopeSorts₀ sig ι κ (Θ₁.subst₀ (Subst₀.single v₁))
+        ValidEqTelescopeSorts₀ sig ι l (Θ₁.subst₀ (Subst₀.single v₁))
           (Θ₂.subst₀ (Subst₀.single v₂)) κs
   | [], .nil, .nil, _ :: _ => False
   | _ :: _, .cons .., .cons .., [] => False
-
-/-- `Σ; Γ ⊨ Θ₁ ≡ Θ₂ : κ̄ ≼ κ`, at levels without variables. -/
-def ValidEqTelescopeSortsΓ (sig : Signature) (ι : Interpretation) {Γ : Scope}
-    {ps : List Parameter} (ctx : Context 0 Γ) (Θ₁ Θ₂ : Telescope 0 Γ ps)
-    (κs : List (Universe 0)) (κ : Universe 0) : Prop :=
-  ValidCtx₀ sig ι ctx ∧ ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
-    ValidEqTelescopeSorts₀ sig ι κ (Θ₁.subst σ₁) (Θ₂.subst σ₂) κs
 
 /-- `(⊨Γ_tel_κ≡)`: `Σ; Γ ⊨ Θ₁ ≡ Θ₂ : κ`, at levels without variables.
 RFC: `{\vDash}\Gamma_{\mathsf{tel}\kappa\equiv}` -/
@@ -350,6 +345,20 @@ RFC: `{\vDash}\Gamma_{\mathsf{tel}\kappa}` -/
 def ValidTelescopeΓ (sig : Signature) (ι : Interpretation) {Γ : Scope} {ps : List Parameter}
     (ctx : Context 0 Γ) (Θ : Telescope 0 Γ ps) (κ : Universe 0) : Prop :=
   ValidEqTelescopeΓ sig ι ctx Θ Θ κ
+
+/-- `(⊨Γ_tel_κ̄≡)`: `Σ; Γ ⊨ Θ₁ ≡ Θ₂ : κ̄ ≤ l`, at levels without variables.
+RFC: `{\vDash}\Gamma_{\mathsf{tel}\bar\kappa\equiv}` -/
+def ValidEqTelescopeSortsΓ (sig : Signature) (ι : Interpretation) {Γ : Scope}
+    {ps : List Parameter} (ctx : Context 0 Γ) (Θ₁ Θ₂ : Telescope 0 Γ ps)
+    (κs : List (Universe 0)) (l : Level 0) : Prop :=
+  ValidCtx₀ sig ι ctx ∧ ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
+    ValidEqTelescopeSorts₀ sig ι l (Θ₁.subst σ₁) (Θ₂.subst σ₂) κs
+
+/-- `(⊨Γ_tel_κ̄)`: `Σ; Γ ⊨ Θ : κ̄ ≤ l`, at levels without variables.
+RFC: `{\vDash}\Gamma_{\mathsf{tel}\bar\kappa}` -/
+def ValidTelescopeSortsΓ (sig : Signature) (ι : Interpretation) {Γ : Scope} {ps : List Parameter}
+    (ctx : Context 0 Γ) (Θ : Telescope 0 Γ ps) (κs : List (Universe 0)) (l : Level 0) : Prop :=
+  ValidEqTelescopeSortsΓ sig ι ctx Θ Θ κs l
 
 /-! ## Positions of Two Nested Types
 
@@ -561,7 +570,7 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) :
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ₁ θ₂ : Subst 0 [] Γ}
       (hν₁ : B.nest m₁ (Nesting.liftN ps.length @ν₁) = .plain)
       (hν₂ : B.nest m₂ (Nesting.liftN ps.length @ν₂) = .plain)
-      (hΘ : ValidEqTelescopeSorts₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) κs)
+      (hΘ : ValidEqTelescopeSorts₀ sig ι κ.level (Θ.subst θ₁) (Θ.subst θ₂) κs)
       (hκ : κ₁ ≼ κ)
       (hB : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
         ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))
@@ -582,7 +591,7 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) :
       {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
       {κ₁ : Universe 0} {ς : Grade}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ₁ θ₂ : Subst 0 [] Γ}
-      (hΘ : ValidEqTelescopeSorts₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) κs)
+      (hΘ : ValidEqTelescopeSorts₀ sig ι κ.level (Θ.subst θ₁) (Θ.subst θ₂) κs)
       (hκ : κ₁ ≼ κ)
       (hB : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
         NestPos sig ι E use κ₁ (B.nest m₁ (Nesting.liftN ps.length @ν₁))
@@ -675,7 +684,7 @@ def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe
   /- `(⊨d̄_κε)`. -/
   | _, _, _, _, .nil, _, _ => sig.Distinct
   | _, _ :: _, rs, nested, .cons (ps := ps) _ _ _ Θ κs B κ₁ ψ ds, θ₁, θ₂ =>
-    ValidEqTelescopeSorts₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) κs ∧
+    ValidEqTelescopeSorts₀ sig ι κ.level (Θ.subst θ₁) (Θ.subst θ₂) κs ∧
     match rs 0, nested 0 with
     /- `(⊨d̄_κ|)`. -/
     | .plain, false =>
@@ -921,6 +930,14 @@ RFC: `\vDash_\eta` -/
 def ValidTelescope (sig : Signature) (ι : Interpretation) {k : Nat} {Γ : Scope}
     {ps : List Parameter} (ctx : Context k Γ) (Θ : Telescope k Γ ps) (κ : Universe k) : Prop :=
   ∀ ρ, ValidTelescopeΓ sig ι (ctx.atLevels ρ) (Θ.atLevels ρ) (κ.atLevels ρ)
+
+/-- `(⊨_η)`: `Σ; Γ ⊨ Θ : κ̄ ≤ l`, for every value of the level variables.
+RFC: `\vDash_\eta` -/
+def ValidTelescopeSorts (sig : Signature) (ι : Interpretation) {k : Nat} {Γ : Scope}
+    {ps : List Parameter} (ctx : Context k Γ) (Θ : Telescope k Γ ps) (κs : List (Universe k))
+    (l : Level k) : Prop :=
+  ∀ ρ, ValidTelescopeSortsΓ sig ι (ctx.atLevels ρ) (Θ.atLevels ρ) (κs.map (Universe.atLevels ρ))
+    (l.atLevels ρ)
 
 /-- `(⊨_η)`: `Σ; Γ ⊨_𝒟 d̄ : κ` for the destructors of a codata type, for every value of the level
 variables.

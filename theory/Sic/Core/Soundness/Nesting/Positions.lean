@@ -187,7 +187,7 @@ theorem NestDesPos.levelEquiv (hd : sig.Distinct) :
     have ha := fun {τ₁ τ₂ : Subst 0 [] _} (hτ : EqSubst sig ι _ τ₁ τ₂) =>
       EqSubst.levelEquiv (Context.LevelEquiv.append .empty (hΘ.subst h₁).symm) hτ
     .cons ((hB.nest _).symm.trans hν₁) ((hB.nest _).symm.trans hν₂)
-      (hΘ'.levelEquiv (.of_level .type hκ'.2) (hΘ.subst h₁) (hΘ.subst h₂) hκs)
+      (hΘ'.levelEquiv hκ'.2 (hΘ.subst h₁) (hΘ.subst h₂) hκs)
       ((Universe.LevelEquiv.of_level _ hl).bounded hκ' hκ)
       (fun τ₁ τ₂ hτ => (hB' τ₁ τ₂ (ha hτ)).levelEquiv
         (hB.subst (Subst.LevelEquiv.append h₁ (Subst.LevelEquiv.refl _)))
@@ -202,7 +202,7 @@ theorem NestDesPos.levelEquiv (hd : sig.Distinct) :
       .nested hΘ' hκ hB' hG, .cons _ _ _ _ _ hΘ hκs hB hl hds, h₁, h₂ =>
     have ha := fun {τ₁ τ₂ : Subst 0 [] _} (hτ : EqSubst sig ι _ τ₁ τ₂) =>
       EqSubst.levelEquiv (Context.LevelEquiv.append .empty (hΘ.subst h₁).symm) hτ
-    .nested (hΘ'.levelEquiv (.of_level .type hκ'.2) (hΘ.subst h₁) (hΘ.subst h₂) hκs)
+    .nested (hΘ'.levelEquiv hκ'.2 (hΘ.subst h₁) (hΘ.subst h₂) hκs)
       ((Universe.LevelEquiv.of_level _ hl).bounded hκ' hκ)
       (fun τ₁ τ₂ hτ => (hB.nest _) ▸ (hB.nest _) ▸ NestPos.levelEquiv hd hE
         (Universe.LevelEquiv.of_level _ hl) (hB' τ₁ τ₂ (ha hτ))

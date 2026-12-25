@@ -59,12 +59,11 @@ structure TypingSound (sig : Signature) (ι : Interpretation) : Prop where
   /-- A typing. -/
   hasType : ∀ {sigT : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {t A : Term k Γ},
     sig.ValidEntries ι sigT → HasType sigT ctx t A → ValidTerm sig ι ctx t A
-  /-- A telescope whose entries live in given sorts, below a universe. -/
+  /-- A telescope whose entries live in given sorts, below a level. -/
   wfTelescopeSorts : ∀ {sigT : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
     {ctx : Context k Γ} {Θ : Telescope k Γ ps} {κs : List (Universe k)} {l : Level k},
     sig.ValidEntries ι sigT → WfTelescopeSorts sigT ctx Θ κs l →
-      ∀ ρ : Fin k → Nat, ValidEqTelescopeSortsΓ sig ι (ctx.atLevels ρ) (Θ.atLevels ρ)
-        (Θ.atLevels ρ) (κs.map (Universe.atLevels ρ)) ⟨.type, l.subst fun i => .ofNat (ρ i)⟩
+      ValidTelescopeSorts sig ι ctx Θ κs l
   /-- Arguments of a telescope. -/
   hasArgs : ∀ {sigT : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter} {ctx : Context k Γ}
     {ts : Args k Γ ps} {Θ : Telescope k Γ ps},
@@ -887,7 +886,7 @@ theorem Reading.reads_cons (hS : TypingSound sig ι) (hent : sig.ValidEntries ι
       (((Destructors.cons (d := d) p q ς Θ κs B κ₁ ψ ds).rename β).atLevels ρ) @θ₁' @θ₂' := by
   obtain ⟨hΘ₁, hΘ₂⟩ := hsc.nest.telescope_eq fun e x hx => (hpos e x hx).cons_inv.1.substLevels
     fun i => .ofNat (ρ i)
-  have hΘv : ValidEqTelescopeSorts₀ sig ι ⟨.type, ((decl.sort J).atLevels ρ).level⟩
+  have hΘv : ValidEqTelescopeSorts₀ sig ι ((decl.sort J).atLevels ρ).level
       (((Θ.rename β).atLevels ρ).subst θ₁) (((Θ.rename β).atLevels ρ).subst θ₂)
       (κs.map (Universe.atLevels ρ)) := by
     rw [Θ.atLevels_rename_subst ρ @β, Θ.atLevels_rename_subst ρ @β]
