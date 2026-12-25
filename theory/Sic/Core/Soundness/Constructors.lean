@@ -2,11 +2,11 @@ module
 
 public import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Meaning.Judgments
+import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Nesting.Common.Types
 import Sic.Core.Syntax.Signature
-import Sic.Core.Meaning.Levels
 
 /-!
 # Soundness of the Constructors
