@@ -8,8 +8,8 @@ import Sic.Core.Typing.Signature
 # Independence of the Positions of a Block
 
 This module proves that the fields of the constructors and the destructors of the types of a
-well-formed signature do not depend on those before them that have a position, since the formation of
-a block types them without these.
+well-formed signature do not depend on those before them that have a position, since the formation
+of a block types them without these.
 
 ADE have no declared types.
 -/
