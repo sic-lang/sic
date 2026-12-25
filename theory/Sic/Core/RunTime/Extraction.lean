@@ -71,7 +71,7 @@ theorem extraction_ctor {ι : Interpretation} {P : Program} {sig : Signature} {k
       obtain ⟨-, rfl, -, -, -, -⟩ := Term.inst.inj hv
       refine Family.lfp_least (X := fun D' _ x => ∃ c ts i πs ϱs bs, x.2.1.IsCtor D' c ts ∧
           sig.constructorCase D' c = some i ∧ x.1[x.2.2]? = some (.ctor i πs ϱs bs))
-        (fun _ _ _ _ _ => Iff.rfl) ?_ hR'
+        (fun _ _ _ _ _ => Iff.rfl) ?_ hR'.2
           |>.elim fun c ⟨ts, i, πs, ϱs, bs, hc, hi, ha⟩ =>
             ⟨a, H, R₀, w, c, ts, i, πs, ϱs, bs, he, hw, hc, hi, ha⟩
       intro _ _ _ _ ⟨_, _, _, c, _, i, ts, bs, hc, hi, ha, _⟩

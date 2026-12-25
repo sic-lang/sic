@@ -12,10 +12,12 @@ Each judgment of the typing has a meaning, with the same objects: the signatures
 the contexts, the types, the terms, the arguments of the telescopes and of the instances, the
 telescopes in a sort and the destructors in a sort.
 The meaning ignores the modes and the ownerships, as the typing does outside the judgments of usage
-and of ownership that the rule of the constant definitions reads, and it reads the grades only
-through the relations of run time, which the equality of the types compares: two instances of a
-declared type at different grades have the same equality of their terms, but not the same relations
-of run time, and they are not equal types.
+and of ownership that the rule of the constant definitions reads.
+It reads the grades through the relations of run time, which the equality of the types compares: two
+instances of a declared type at different grades have the same equality of their terms, but not the
+same relations of run time, and they are not equal types.
+Otherwise, it reads of the grades only whether run time uses an entry of a telescope or a field that
+is not recursive, to ask that its type compute only to types of sorts of the quality `type`.
 Each entry is meaningful in the whole signature, and a closed judgment requires the names of its
 signature to be distinct, rather than its meaning, so that the soundness proves each entry
 meaningful in the whole signature from its typing in the signature before it.
@@ -267,7 +269,10 @@ The telescopes, the destructors of a codata type and the fields of a constructor
 sort, at levels without variables. -/
 
 /-- `Σ ⊨ Θ₁ ≡ Θ₂ : κ`: the closed telescopes `Θ₁` and `Θ₂` are equal in the sort `κ`.
-The meaning ignores their grades.
+The meaning reads of their grades only whether run time uses an entry, whose types then compute only
+to types of sorts of the quality `type`, as the typing of the telescopes asks.
+The RFC asks it of the fields of a constructor and not of a telescope, whose relation of run time
+asks it of each entry in `(rt_Θ,)`.
 RFC: `{\vDash}\mathsf{tel}_{\kappa\varepsilon}`
 RFC: `{\vDash}\mathsf{tel}_{\kappa,}` -/
 def ValidEqTelescope₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) :
@@ -275,8 +280,9 @@ def ValidEqTelescope₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0
   /- `(⊨tel_κε)`. -/
   | [], .nil, .nil => sig.Distinct
   /- `(⊨tel_κ,)`. -/
-  | _ :: _, .cons _ _ A₁ Θ₁, .cons _ _ A₂ Θ₂ =>
+  | p :: _, .cons _ _ A₁ Θ₁, .cons _ _ A₂ Θ₂ =>
     (∃ κ₁, κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) ∧
+      (p.usage ∉ Mode.oneOne.erased → A₁.ComputesToType sig ι ∧ A₂.ComputesToType sig ι) ∧
       ∀ v₁ v₂, ValidEqTerm₀ sig ι v₁ v₂ A₁ →
         ValidEqTelescope₀ sig ι κ (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))
 
@@ -829,8 +835,10 @@ whole signature. -/
 
 /-- `Σ ⊨ 𝒟`: the type declaration `𝒟` is meaningful in the signature `Σ`, by `(⊨data)` for a block
 of data types and by `(⊨codata)` for a block of codata types.
-The meaning ignores the grades, and the names of the constructors and of the destructors, distinct,
-are those of the signature.
+Outside the relations of run time, the meaning reads of the grades only whether run time uses a
+field that is not recursive or an argument of a destructor, to ask that its type compute only to
+types of sorts of the quality `type`.
+The names of the constructors and of the destructors, distinct, are those of the signature.
 The Lean also asks that the context of the parameters be meaningful, which the relation between the
 instances of the block that its graph reads needs to be a partial equivalence relation, even for a
 block without constructor.

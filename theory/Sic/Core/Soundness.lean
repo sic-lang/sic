@@ -998,7 +998,7 @@ theorem soundnessIn : SoundnessIn := by
   case wfTelescope_cons =>
     refine fun hA hκ hΘ hp hA_ih hΘ_ih => fun hwf hι => ?_
     exact fun η =>
-      ValidEqTelescopeΓ.cons (hA_ih hwf hι η) (Universe.substLevels_bounded _ hκ)
+      ValidEqTelescopeΓ.cons (hA_ih hwf hι η) (Universe.substLevels_bounded _ hκ) hp
         (hΘ_ih hwf hι η)
   case wfTelescopeSorts_nil =>
     exact fun hctx hctx_ih => fun hwf hι η =>
@@ -1012,7 +1012,7 @@ theorem soundnessIn : SoundnessIn := by
   case eqTelescope_cons =>
     refine fun hA hκ hΘ hp hA_ih hΘ_ih => fun hwf hι => ?_
     exact fun η =>
-      ValidEqTelescopeΓ.cons (hA_ih hwf hι η) (Universe.substLevels_bounded _ hκ)
+      ValidEqTelescopeΓ.cons (hA_ih hwf hι η) (Universe.substLevels_bounded _ hκ) hp
         (hΘ_ih hwf hι η)
   all_goals intros; trivial
 

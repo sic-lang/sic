@@ -109,7 +109,8 @@ theorem RunUnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
     RunUnivRel sig ι P n (fun m _ => levelRel sig ι m) v R → R.LevelInvariant
   | .univ _ _ => fun _ _ => trivial
   | .prop _ _ => fun _ _ => trivial
-  | .data (decl := decl) _ hI _ _ _ E hE _ S hS _ _ hm _ => fun h ht => by
+  | .data (decl := decl) _ hI _ _ _ E hE _ S hS _ _ hm hF => fun ⟨htt, h⟩ ht => by
+    refine ⟨hF.rel_levelEquiv hd (levelRel_levelInvariant_lt hd _) htt ht ht, ?_⟩
     let X : RunBlockFamily := fun D A x => ∀ w', Term.LevelEquiv x.2.1 w' →
       DataType.runBlockRel sig hI.inst decl.dataTypes E S D A x.1 w' x.2.2
     have hX : X.Respects E := fun D A A' hA x => forall_congr' fun w' => imp_congr_right fun _ =>
@@ -136,7 +137,8 @@ theorem RunUnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
             (r := fun (x y _ : RunNestLeaf) => ∀ B B', Term.LevelEquiv B B' → x B = y B')
             (fun D _ _ hB => RunBlockFamily.leaf_levelEquiv _ D hB) _)
           H _ _ as hs hts⟩
-  | .codata (decl := decl) _ hI _ _ _ E hE _ S hS _ _ hm => fun h ht => by
+  | .codata (decl := decl) _ hI _ _ _ E hE _ S hS _ _ hm hF => fun ⟨htt, h⟩ ht => by
+    refine ⟨hF.rel_levelEquiv hd (levelRel_levelInvariant_lt hd _) htt ht ht, ?_⟩
     let Y : RunBlockFamily := fun D A x => ∃ w, Term.LevelEquiv w x.2.1 ∧
       CodataType.runBlockRel decl.codataTypes E S D A x.1 w x.2.2
     have hY : Y.Respects E := fun D A A' hA x => exists_congr fun w => and_congr_right fun _ =>
@@ -176,8 +178,8 @@ theorem RunTelRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Pr
     cases h'
     exact fun _ ts ts' as h hts => match ts, ts', as, h, hts with
       | .nil, .nil, [], _, _ => trivial
-  | .cons hA hF hR _ hG hrs, _, _, h', hRs, hinv => by
-    refine RunTelRel.cons_inv h' ((hRs 0).eq_plain.1.2 hrs) fun _ _ _ hA' hF' hR' _ hG' => ?_
+  | .cons hA hF hR _ hG hrs _, _, _, h', hRs, hinv => by
+    refine RunTelRel.cons_inv h' ((hRs 0).eq_plain.1.2 hrs) fun _ _ _ hA' hF' hR' _ hG' _ => ?_
     cases Computesι.det hd hA hA'
     have ihm := levelRel_isPer_lt (ι := ι) hd n
     have hFF := FieldRel.unique hd ihm hF _ _ hF'
@@ -267,13 +269,13 @@ theorem RunNestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
       subst hA
       refine RunNestRel.codataProp_inv hd hD hI hκ h' fun _ _ => ?_
       exact fun _ _ _ _ _ _ => trivial
-  | .data hD hI hA _ hκ _ E hE _ S hS _ hb _ _, _, _, h', hτ, hinv => by
+  | .data hD hI hA _ hκ _ E hE _ S hS _ hb _, _, _, h', hτ, hinv => by
     cases hτ with
     | inst hνs =>
       cases hinv
       rename_i hνs₂
       subst hA
-      refine RunNestRel.data_inv hd hD hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ _ hm' _ => ?_
+      refine RunNestRel.data_inv hd hD hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ _ hm' => ?_
       exact fun H _ _ _ => RunRel.computed_levelEquiv hd fun v v' a hv hvv =>
         Family.lfp_rel (F₁ := DataType.runBlockStep sig hI.inst _ S)
           (F₂ := DataType.runBlockStep sig hI.inst _ S') (a := (H, v, a)) (a' := (H, v', a))

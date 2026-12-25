@@ -7,7 +7,6 @@ import Sic.Core.Meaning.Judgments
 import Sic.Core.RunTime.Monotonicity
 import Sic.Core.RunTime.Relation.Computation
 import Sic.Core.RunTime.Relation.Corecursors.Erasure
-import Sic.Core.RunTime.Relation.DeclaredTypes
 import Sic.Core.RunTime.Relation.Levels
 import Sic.Core.RunTime.Relation.Observations
 import Sic.Core.RunTime.Relation.Recursors.Erasure
@@ -31,6 +30,8 @@ their own, are consistent with the clauses of `(®_ν)`, since an observation by
 grade is used at run time runs its branch, valid at run time at the arguments of the parameters
 that vary, the state and the arguments, and gives the observation, or a position that it resumes
 into a new closure of the same branches or into a term already built.
+The equality of the instance relates the corecursor to itself, since its branches are equal to
+themselves.
 The parameters that vary have the grade `0` in the branches: the evaluation binds them to no cell.
 
 The position that the branch of a recursive destructor gives is a constructor of the type of
@@ -152,16 +153,25 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       (hv.codataPropRel_at hd hdecl hI hadm hs hT' (Level.ListEquiv.refl _)
         (hA T'.name hasσ))⟩⟩
   | type => ?_
+  -- The states of the corecursor, on both sides of its equality with itself.
+  have hSs₂ : ∀ j T', decl.codataTypes[j]? = some T' →
+      ∃ (ps'' : List Parameter)
+        (S₁' S₂' : Telescope 0 (Γ.extend decl.varyingParams.length) ps''),
+        Ss.get j = some ⟨decl.varyingParams.length, ps'', S₁'⟩ ∧
+        Ss.get j = some ⟨decl.varyingParams.length, ps'', S₂'⟩ := fun j T' hj => by
+    obtain ⟨ps'', S', hS'⟩ := hSs j T' hj
+    exact ⟨ps'', S', S', hS', hS'⟩
   obtain ⟨hS, -, hb, hm⟩ := hv.codataRunPremises hd hdecl hI hadm hs P
   have hU : ∀ T₁ ∈ decl.codataTypes, ∀ {a₁ : InstanceArgs 0 [] decl.scope},
       EqSubst sig ι ((decl.params I).substLevels L) a₁.toSubst a₁.toSubst →
-      RunUnivRel sig ι P (decl.sortAt I L).level.closedValue (fun m _ => levelRel sig ι m)
-        (.inst T₁.name qs ls ps a₁)
-        (CodataType.runBlockRel decl.codataTypes (decl.instanceRel sig ι I ρ)
-          (fun X => decl.runDesRelAt sig ι hI P (X.leaf sig ι)) T₁.name
-          (.inst T₁.name qs ls ps a₁)) := fun T₁ hT₁ _ has₁ =>
-    hv.codataRunUnivRel_at hd hdecl hI hadm hs P hT₁ (Level.ListEquiv.refl _)
-      (hA T₁.name has₁)
+      RunRel.ReadsRunsAs sig ι P ((CodataType.runBlockRel decl.codataTypes
+        (decl.instanceRel sig ι I ρ) (fun X => decl.runDesRelAt sig ι hI P (X.leaf sig ι)) T₁.name
+        (.inst T₁.name qs ls ps a₁)).computed sig ι) (.inst T₁.name qs ls ps a₁) :=
+    fun T₁ hT₁ _ has₁ =>
+    RunUnivRel.runsAs_of_selfEqual hd (hw _ _)
+      (hv.codataUnivRel_at hd hdecl hI hadm hs hT₁ (Level.ListEquiv.refl _) (hA T₁.name has₁))
+      (hv.codataRunUnivRel_at hd hdecl hI hadm hs P hT₁ (Level.ListEquiv.refl _)
+        (hA T₁.name has₁))
   obtain ⟨grs, hgrs, hgrs'⟩ := hd.destructorGrades h hI.toAsMany
   let ks : List Resumption := ((sig.resumedNests D qs ps).getD []).map (·.erase fun j =>
     Resumption.ofArity (decide (r ∈ Mode.oneOne.erased)) (some ((Ss.arity j).getD 0)))
@@ -337,7 +347,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         exact RunRel.computed_mono
           (fun v b' h' => .inl ((Family.gfp_respects T₃.name _ _
             (hEA (hEp.left hbb) A'' hA'') _).1 h'))
-          (RunFieldRel.of_runsAs hd (.univ (hU T₃ hT₃ (hEp.left hbb))) (hw _ _) h₁)
+          ((hU T₃ hT₃ (hEp.left hbb) _ _ _).1 h₁)
     -- The instances at the positions are types of the sort of the block.
     have hPosV : ∀ D' ∈ decl.names, ∀ B₁ B₂, ((decl.params I).atLevels ρ).positionRel sig ι
         (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) decl.varying
@@ -356,13 +366,6 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       (hv.destructorsAtClosedLevels hI hadm has₁ T₁ hT₁) hSρ ?_ ?_
     · -- The corecursor is valid in the meaning, so that its observations are equal.
       intro d p q ς ps' Ξ Θ B ψ hpos ts₂ us₂ hτ _ _
-      have hSs₂ : ∀ j T', decl.codataTypes[j]? = some T' →
-          ∃ (ps'' : List Parameter)
-            (S₁' S₂' : Telescope 0 (Γ.extend decl.varyingParams.length) ps''),
-            Ss.get j = some ⟨decl.varyingParams.length, ps'', S₁'⟩ ∧
-            Ss.get j = some ⟨decl.varyingParams.length, ps'', S₂'⟩ := fun j T' hj => by
-        obtain ⟨ps'', S', hS'⟩ := hSs j T' hj
-        exact ⟨ps'', S', S', hS', hS'⟩
       have hc := ValidEqTerm₀.corecStates hd hdecl hv hI hadm hpre hnq hsec hres hSs₂ hgv hσ
         hj₁ hS₁ has₁ hu₁ (hstate hpos).1
       have ho := (ValidEqTerm₀.obs hd h₀ hv hI hadm hpos has₁ hc
@@ -704,11 +707,13 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         obtain rfl : D' = D₃ :=
           Option.some.inj (((Destructors.nestAt_eq_direct _ _).1 hD').symm.trans hr₃)
         exact hQ _ (List.prefix_refl _) _ fun z => Computesι.red_iff hd hred
-  exact ⟨_, hw _ _, .inr ⟨_, .univ _ (levelRel_run_iff.2 (hU T' hT' hasσ)), _,
-    (Whnf.corec ..).computes, Family.gfp_coind hEd.isPer hm hClo hcons (hA T'.name hasσ)
+  exact (hU T' hT' hasσ _ _ _).2
+    (ValidEqTerm₀.corecStates hd hdecl hv hI hadm hpre hnq hsec hres hSs₂ hgv hσ hj hS' hasσ
+      (InstanceArgs.LevelEquiv.refl _) hts)
+    ⟨_, (Whnf.corec ..).computes, Family.gfp_coind hEd.isPer hm hClo hcons (hA T'.name hasσ)
       ⟨as.subst σ, hA T'.name hasσ, j, T', ps'', S', as.subst σ, ts, bs, _, m, g, E', hj, rfl, hS',
         hasσ, InstanceArgs.LevelEquiv.refl _, hts, List.prefix_refl _, hbs, hg, ha,
-        List.length_map .., fun _ => rfl, rfl⟩⟩⟩
+        List.length_map .., fun _ => rfl, rfl⟩⟩
 
 /-- The rule `(corec)` at run time. -/
 theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
