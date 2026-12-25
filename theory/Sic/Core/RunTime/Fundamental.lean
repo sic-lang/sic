@@ -38,8 +38,8 @@ subterms, at the usages that the inversion gives them, and from the meaning of t
 the soundness gives, then by the subsumption `RunValidRen.sub`.
 A proof, which the erasure erases, ignores its usage and concludes by `RunValidRen.proof`, from the
 meaning of its type, a proposition.
-A projection of an equality, whose type no premise of its rule gives, concludes from its own meaning,
-by `RunValidRen.equalityProof`.
+A projection of an equality, whose type no premise of its rule gives, concludes from its own
+meaning, by `RunValidRen.equalityProof`.
 A transport, which the erasure replaces by its term, concludes by `RunValidRen.transp`, from the
 validity at run time of its term and from the meaning of its proof, which makes the motive at the
 two terms of the equality equal types.
