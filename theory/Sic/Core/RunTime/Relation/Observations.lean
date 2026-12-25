@@ -1,13 +1,12 @@
 module
 
-public import Sic.Core.RunTime.Relation
+public import Sic.Core.RunTime.Relation.DeclaredTypes
 public import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Erasure.Renaming
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.RunTime.Monotonicity
 import Sic.Core.RunTime.Relation.Computation
-import Sic.Core.RunTime.Relation.DeclaredTypes
 import Sic.Core.RunTime.Relation.Levels
 import Sic.Core.RunTime.Subsumption
 import Sic.Core.Soundness.Closed
@@ -55,8 +54,7 @@ theorem RunNestRel.runsAs_of_agree (hd : sig.Distinct) {n : Nat} {names : List N
     (hνs : Nest.All (· ∈ names) (.inst νs)) (hE : ∀ D, Math.IsPer (E D))
     (hEl : ∀ D A B B', E D A B → Term.LevelEquiv B B' → E D A B')
     (hQ : ∀ D B₁ B₂, E D B₁ B₂ → ∀ H t a, Q D B₁ H t a ↔ Q D B₂ H t a)
-    (hQR : ∀ D ∈ names, ∀ B, E D B B → ∀ H t a, (RunsAs sig ι P H t a B → Q D B H t a) ∧
-      (ValidEqTerm₀ sig ι t t B → Q D B H t a → RunsAs sig ι P H t a B))
+    (hQR : ∀ D ∈ names, ∀ B, E D B B → RunRel.ReadsRunsAs sig ι P (Q D B) B)
     (hQI : ∀ D, Term.LevelInvariant (Q D)) {A₁ A₂ : Term 0 []}
     (h₁ : ∀ Q₁ Q₂ : Name → RunNestLeaf, (∀ D, Term.LevelInvariant (Q₁ D)) →
       (∀ D, Term.LevelInvariant (Q₂ D)) →
@@ -66,10 +64,8 @@ theorem RunNestRel.runsAs_of_agree (hd : sig.Distinct) {n : Nat} {names : List N
     (hA : ∃ κ₁ : Universe 0, κ₁.quality ≤ .type ∧ κ₁.level.closedValue ≤ n ∧
       ValidEqTerm₀ sig ι A₁ A₁ (.sort κ₁))
     {R : RunRel}
-    (hR : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) (Nest.map Q (.inst νs)) A₁ R)
-    (H : Heap) (t : Term 0 []) (a : Nat) :
-    (ValidEqTerm₀ sig ι t t A₁ → R H t a → RunsAs sig ι P H t a A₁) ∧
-      (RunsAs sig ι P H t a A₁ → R H t a) := by
+    (hR : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) (Nest.map Q (.inst νs)) A₁ R) :
+    RunRel.ReadsRunsAs sig ι P R A₁ := by
   let V := RunNestLeaf.runsAsOr sig ι P names E Q
   have hQV : ∀ D B₁ B₂, E D B₁ B₂ → ∀ H t a, Q D B₁ H t a ↔ V D B₂ H t a :=
     fun D B₁ B₂ hB H t a =>
@@ -87,10 +83,11 @@ theorem RunNestRel.runsAs_of_agree (hd : sig.Distinct) {n : Nat} {names : List N
       (f := V) (g := V) (h := V)
       (fun D hD => RunNestLeaf.readsRunsAs_runsAsOr hD
         fun B hB H t a => (hQR D hD B hB H t a).2) hνs
+  intro H t a
   have heq : R H t a ↔ R₂ H t a :=
     (levelRel_runNest_unique hd hR h₁₁ H t a).trans (levelRel_runNest_unique hd h₁₂ h₂₂ H t a)
-  exact ⟨fun ht hr => h₂₁.runsAs hV (fun _ => hA) ht (heq.1 hr),
-    fun hr => heq.2 (h₂₁.of_runsAs hd hV (fun _ => hA) hr)⟩
+  exact ⟨fun hr => heq.2 (h₂₁.of_runsAs hd hV (fun _ => hA) hr),
+    fun ht hr => h₂₁.runsAs hV (fun _ => hA) ht (heq.1 hr)⟩
 
 theorem ValidTypeDeclaration.gfpRunLeaf_runsAs (hd : sig.Distinct) {decl : TypeDeclaration}
     (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
@@ -99,16 +96,14 @@ theorem ValidTypeDeclaration.gfpRunLeaf_runsAs (hd : sig.Distinct) {decl : TypeD
     (hI : decl.AsMany qs ls ps)
     (hadm : decl.constraint hI.inst) (hs : (decl.sort hI.inst).quality = .type) {D : Name}
     (hD : D ∈ decl.names) {B : Term 0 []}
-    (hB : decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) D B B)
-    (H : Heap) (t : Term 0 []) (a : Nat) :
+    (hB : decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) D B B) :
     let Q := RunBlockFamily.leaf sig ι
       (Family.gfp (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
         (CodataType.runBlockStep decl.codataTypes
           fun X => decl.runDesRelAt sig ι hI P (X.leaf sig ι)))
-    (RunsAs sig ι P H t a B → Q D B H t a) ∧
-      (ValidEqTerm₀ sig ι t t B → Q D B H t a → RunsAs sig ι P H t a B) := by
+    RunRel.ReadsRunsAs sig ι P (Q D B) B := by
   have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hI (hv.params hI.inst hadm _)
-  intro Q
+  intro Q H t a
   rw [show Q D B H t a ↔ _ from
     RunBlockFamily.leaf_iff hE.keepsSupport Family.gfp_respects hB H t a]
   obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT hD
@@ -477,8 +472,7 @@ theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p 
     (hEl : ∀ D A B B', E D A B → Term.LevelEquiv B B' → E D A B')
     (hPE : ∀ D B₁ B₂, Pos D B₁ B₂ → E D B₁ B₂)
     (hQ : ∀ D B₁ B₂, E D B₁ B₂ → ∀ H t a, Q D B₁ H t a ↔ Q D B₂ H t a)
-    (hQR : ∀ D ∈ names, ∀ B, E D B B → ∀ H t a, (RunsAs sig ι P H t a B → Q D B H t a) ∧
-      (ValidEqTerm₀ sig ι t t B → Q D B H t a → RunsAs sig ι P H t a B))
+    (hQR : ∀ D ∈ names, ∀ B, E D B B → RunRel.ReadsRunsAs sig ι P (Q D B) B)
     (hQI : ∀ D, Term.LevelInvariant (Q D))
     (hI : ∀ D ∈ names, ∀ B₁ B₂, E D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ))
     (hκ : κ.quality = .type) :
@@ -558,7 +552,7 @@ theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p 
         have hR0 := hR ts H' bs hts
         simp only [hr] at hR0
         exact ⟨w, H'', tr, hev, (RunNestRel.runsAs_of_agree hd hνs hE hEl hQ hQR hQI
-          ((hBn _ _ hτ).2.1 hκ P) ⟨_, hκ ▸ hκ₁.1, hκ₁.2 Fin.elim0, hA⟩ hR0 H'' _ w).1
+          ((hBn _ _ hτ).2.1 hκ P) ⟨_, hκ ▸ hκ₁.1, hκ₁.2 Fin.elim0, hA⟩ hR0 H'' _ w).2
           (hval ts hτ) hw⟩
   | _, _, _, _, _, _, _, .there (ps' := ps') (ψ' := ψ') h, rs, _, θ, hv, hrs, _, _, hS, _, o, _,
       ho, hp, hval => by

@@ -165,15 +165,10 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   obtain ⟨hS, -, hb, hm⟩ := hv.codataRunPremises hd hdecl hI hadm hs P
   have hU : ∀ T₁ ∈ decl.codataTypes, ∀ {a₁ : InstanceArgs 0 [] decl.scope},
       EqSubst sig ι ((decl.params I).substLevels L) a₁.toSubst a₁.toSubst →
-      ∀ H t a, (RunsAs sig ι P H t a (.inst T₁.name qs ls ps a₁) →
-        (CodataType.runBlockRel decl.codataTypes (decl.instanceRel sig ι I ρ)
-          (fun X => decl.runDesRelAt sig ι hI P (X.leaf sig ι)) T₁.name
-          (.inst T₁.name qs ls ps a₁)).computed sig ι H t a) ∧
-        (ValidEqTerm₀ sig ι t t (.inst T₁.name qs ls ps a₁) →
-          (CodataType.runBlockRel decl.codataTypes (decl.instanceRel sig ι I ρ)
-            (fun X => decl.runDesRelAt sig ι hI P (X.leaf sig ι)) T₁.name
-            (.inst T₁.name qs ls ps a₁)).computed sig ι H t a →
-          RunsAs sig ι P H t a (.inst T₁.name qs ls ps a₁)) := fun T₁ hT₁ _ has₁ =>
+      RunRel.ReadsRunsAs sig ι P ((CodataType.runBlockRel decl.codataTypes
+        (decl.instanceRel sig ι I ρ) (fun X => decl.runDesRelAt sig ι hI P (X.leaf sig ι)) T₁.name
+        (.inst T₁.name qs ls ps a₁)).computed sig ι) (.inst T₁.name qs ls ps a₁) :=
+    fun T₁ hT₁ _ has₁ =>
     RunUnivRel.runsAs_of_selfEqual hd (hw _ _)
       (hv.codataUnivRel_at hd hdecl hI hadm hs hT₁ (Level.ListEquiv.refl _) (hA T₁.name has₁))
       (hv.codataRunUnivRel_at hd hdecl hI hadm hs P hT₁ (Level.ListEquiv.refl _)
