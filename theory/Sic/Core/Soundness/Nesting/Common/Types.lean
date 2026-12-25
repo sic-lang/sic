@@ -81,7 +81,7 @@ theorem NestPos.validEqTerm (hd : sig.Distinct) {α : Type}
     (hE : ∀ a, p a → ∀ B₁ B₂, E a B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ₁)) :
     ValidEqTerm₀ sig ι A₁ A₂ (.sort κ) := by
   obtain ⟨v, w, hv, hw, h₁, h₂, hs⟩ := h.hasStruct hd hτ fun a ha B₁ B₂ hB =>
-    have ⟨v, w, hv, hw, hs, _⟩ := (hE a ha B₁ B₂ hB).hasStruct
+    have ⟨v, w, hv, hw, _, _, hs⟩ := (hE a ha B₁ B₂ hB).hasStruct
     ⟨v, w, hv, hw, hs⟩
   refine .of_hasStruct hd hv hw hs h₁ h₂ fun hκ 𝒫 => ?_
   obtain ⟨R, hR₁, hR₂⟩ := h.runNestRel_plain (𝒫 := 𝒫) hd hτ fun a ha B₁ B₂ hB =>

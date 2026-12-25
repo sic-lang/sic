@@ -1,6 +1,6 @@
 module
 
-public import Sic.Core.Meaning.StructuralEquality.SelfEquality
+public import Sic.Core.Meaning.StructuralEquality.EqualParts
 import Sic.Core.Meaning.RunTime.Properties
 import Sic.Core.Meaning.StructuralEquality.Unfolding
 import Sic.Core.Substitution.Nesting
@@ -22,7 +22,7 @@ The relations of run time are compared on two equal terms, one for each type: th
 field, or after a destructor, are structurally equal at equal terms, and the relation of a position
 says nothing of the equality of the term that it relates.
 The relation of an instance holds of terms equal to themselves only, so that it compares two terms
-that are the same as well, and `Sic/Core/Meaning/StructuralEquality/SelfEquality.lean` gives the
+that are the same as well, and `Sic/Core/Meaning/StructuralEquality/EqualParts.lean` gives the
 equality of the fields and of the observations of two equal terms of an instance.
 -/
 

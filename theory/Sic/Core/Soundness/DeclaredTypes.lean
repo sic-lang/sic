@@ -181,32 +181,6 @@ theorem Constructor.eqSubst_fields_atLevels {decl : TypeDeclaration}
         σ₁ σ₂ :=
   (EqSubst.substLevels_iff_atLevels hI.levelSubst _ (Subst.LevelEquiv.refl _)).symm
 
-theorem ValidEqTerm₀.blockInstance_atLevels {decl : TypeDeclaration} {qs : List Quality}
-    {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps) {D : Name}
-    {as₁ as₂ : InstanceArgs 0 [] decl.scope} {A : Term 0 []}
-    (h : ValidEqTerm₀ sig ι (.inst D qs ls ps as₁) (.inst D qs ls ps as₂) A) :
-    ValidEqTerm₀ sig ι
-      (((decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
-        fun i => (hI.levelSubst i).closedValue).subst as₁.toSubst)
-      (((decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
-        fun i => (hI.levelSubst i).closedValue).subst as₂.toSubst) A :=
-  h.levelEquiv (decl.blockInstance_atLevels_subst hI as₁ D).symm
-    (decl.blockInstance_atLevels_subst hI as₂ D).symm (Term.LevelEquiv.refl _)
-
-theorem ValidEqTerm₀.blockInstance_atLevels_sort {decl : TypeDeclaration} {qs : List Quality}
-    {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps) {D : Name}
-    {as₁ as₂ : InstanceArgs 0 [] decl.scope}
-    (h : ValidEqTerm₀ sig ι (.inst D qs ls ps as₁) (.inst D qs ls ps as₂)
-      (.sort hI.sort)) :
-    ValidEqTerm₀ sig ι
-      (((decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
-        fun i => (hI.levelSubst i).closedValue).subst as₁.toSubst)
-      (((decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
-        fun i => (hI.levelSubst i).closedValue).subst as₂.toSubst)
-      (.sort ((decl.sort hI.inst).atLevels fun i => (hI.levelSubst i).closedValue)) :=
-  (h.blockInstance_atLevels hI).levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
-    (.sort _ (Level.equivalence.symm (Level.subst_equiv (fun _ => Level.ofNat_closedValue _) _)))
-
 /-- The instances of the types of the block of `decl` at two equal arguments of its parameters, at
 the instance `I` of its sorts and grades and at the values `ρ` of its levels, up to the values of
 their levels. -/

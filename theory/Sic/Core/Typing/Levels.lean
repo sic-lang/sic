@@ -229,6 +229,73 @@ theorem stableUnderLevels : StableUnderLevels := by
     have hu' := hu_ih ls'
     rw [Term.substLevels_rename] at ht' hu'
     exact .propExt (hA_ih ls') (hB_ih ls') ht' hu'
+  case hasType_projField =>
+    intro sig k Γ ctx decl D T con qs ls₁ ls₂ ps as₁ as₂ l t i κ h hc hI₁ hI₂ hadm has₁ has₂ hl₁ hl₂
+      ht hκ hκi A₁ A₂ hA₁ hA₂ ts hts has₁_ih has₂_ih ht_ih hts_ih k' ls'
+    have hΘ {ls : List (Level k)} (hI : decl.AsMany qs ls ps) (as : InstanceArgs k Γ decl.scope) :
+        (con.fieldsAt hI.inst hI.levelSubst as).substLevels ls' =
+          con.fieldsAt hI.inst (hI.substLevels ls').levelSubst (as.substLevels ls') := by
+      rw [Constructor.fieldsAt_substLevels, ← Level.getFin_map_subst ls' ls hI.levels]
+    have hs {ls : List (Level k)} (hI : decl.AsMany qs ls ps) :
+        (con.sortsAt hI.inst hI.levelSubst).map (Universe.substLevels ls') =
+          con.sortsAt hI.inst (hI.substLevels ls').levelSubst := by
+      rw [Constructor.sortsAt_substLevels, ← Level.getFin_map_subst ls' ls hI.levels]
+    have hts' := hts_ih ls'
+    rw [← Telescope.before_substLevels, hΘ hI₁] at hts'
+    have hκ' := hκ.substLevels ls'
+    rw [List.map_take, List.map_take, hs hI₁, hs hI₂] at hκ'
+    simp only [Term.substLevels, ← Args.terms_substLevels, Term.substLevels_instantiate,
+      Args.castFields_substLevels, ← Telescope.before_substLevels, hΘ, List.map_take, hs]
+    exact .projField h hc (hI₁.substLevels ls') (hI₂.substLevels ls') hadm
+      ((has₁_ih ls').params_substLevels hI₁) ((has₂_ih ls').params_substLevels hI₂)
+      (hI₁.sort_substLevels ls' ▸ hl₁.substLevels ls')
+      (hI₂.sort_substLevels ls' ▸ hl₂.substLevels ls') (ht_ih ls') hκ'
+      (by rw [← hs hI₁, List.getElem?_map, hκi]; rfl)
+      (by rw [← hΘ hI₁, Telescope.entry_substLevels, hA₁]; rfl)
+      (by rw [← hΘ hI₂, Telescope.entry_substLevels, hA₂]; rfl) hts'
+  case hasType_projArgument =>
+    intro sig k Γ ctx decl D T qs ls₁ ls₂ ps as₁ as₂ l t u u' d p q ς ps' Ξ Θ B ψ i κ h hI₁ hI₂ hadm
+      has₁ has₂ hl₁ hl₂ hd ht hu hu' hκ hκi A₁ A₂ hA₁ hA₂ ts hts has₁_ih has₂_ih ht_ih hu_ih hts_ih
+      k' ls'
+    have hts' := hts_ih ls'
+    rw [← Telescope.before_substLevels, hd.argumentsAt_substLevels] at hts'
+    have hκ' := hκ.substLevels ls'
+    rw [List.map_take, List.map_take, hd.argumentSortsAt_substLevels,
+      hd.argumentSortsAt_substLevels] at hκ'
+    simp only [Term.substLevels, Terms.substLevels, ← Args.terms_substLevels,
+      Term.substLevels_instantiate, Args.castArguments_substLevels, ← Telescope.before_substLevels,
+      List.map_take, hd.argumentSortsAt_substLevels]
+    rw [hd.argumentsAt_substLevels, hd.argumentsAt_substLevels]
+    exact .projArgument h (hI₁.substLevels ls') (hI₂.substLevels ls') hadm
+      ((has₁_ih ls').params_substLevels hI₁) ((has₂_ih ls').params_substLevels hI₂)
+      (hI₁.sort_substLevels ls' ▸ hl₁.substLevels ls')
+      (hI₂.sort_substLevels ls' ▸ hl₂.substLevels ls') hd (ht_ih ls') (hu_ih ls')
+      (congrArg (Term.substLevels ls') hu') hκ'
+      (by rw [← hd.argumentSortsAt_substLevels ls' hI₁, List.getElem?_map, hκi]; rfl)
+      (by rw [← hd.argumentsAt_substLevels ls' D hI₁, Telescope.entry_substLevels, hA₁]; rfl)
+      (by rw [← hd.argumentsAt_substLevels ls' D hI₂, Telescope.entry_substLevels, hA₂]; rfl) hts'
+  case hasType_projResult =>
+    intro sig k Γ ctx decl D T qs ls₁ ls₂ ps as₁ as₂ l t u u' d p q ς ps' Ξ Θ B ψ h hI₁ hI₂ hadm
+      has₁ has₂ hl₁ hl₂ hd ht hu hu' hκ hκB ts hts has₁_ih has₂_ih ht_ih hu_ih hts_ih k' ls'
+    have hts' := hts_ih ls'
+    rw [hd.argumentsAt_substLevels] at hts'
+    have hκ' := hκ.substLevels ls'
+    rw [hd.argumentSortsAt_substLevels, hd.argumentSortsAt_substLevels] at hκ'
+    have hκB' := hκB.substLevels ls'
+    rw [hd.sortAt_substLevels, hd.sortAt_substLevels] at hκB'
+    have hlB : ((hd.sortAt hI₁).level.succ).subst ls' =
+        (hd.sortAt (hI₁.substLevels ls')).level.succ :=
+      congrArg (fun κ => κ.level.succ) (hd.sortAt_substLevels ls' hI₁)
+    simp only [Term.substLevels, Terms.substLevels, ← Args.terms_substLevels,
+      Term.substLevels_instantiate, Args.castArguments_substLevels,
+      hd.argumentSortsAt_substLevels, hd.sortAt_substLevels]
+    rw [hlB, hd.argumentsAt_substLevels, hd.argumentsAt_substLevels, hd.resultAt_substLevels,
+      hd.resultAt_substLevels]
+    exact .projResult h (hI₁.substLevels ls') (hI₂.substLevels ls') hadm
+      ((has₁_ih ls').params_substLevels hI₁) ((has₂_ih ls').params_substLevels hI₂)
+      (hI₁.sort_substLevels ls' ▸ hl₁.substLevels ls')
+      (hI₂.sort_substLevels ls' ▸ hl₂.substLevels ls') hd (ht_ih ls') (hu_ih ls')
+      (congrArg (Term.substLevels ls') hu') hκ' hκB' hts'
   case hasType_coind =>
     intro sig k Γ ctx decl D T qs ls ps as l' t₁ t₂ t As gs h' A κs h hI hadm hpre has hh
       hA hAl hAt ht₁ ht₂ ht hΘt hgl hgs hgsB hBt hBt₂ hgt hgtB hgr hgrB has_ih hAt_ih ht₁_ih

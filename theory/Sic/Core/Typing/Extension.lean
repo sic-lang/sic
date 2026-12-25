@@ -218,6 +218,21 @@ theorem stableUnderExtension : StableUnderExtension := by
   case hasType_propExt =>
     exact fun hA hB ht hu hA_ih hB_ih ht_ih hu_ih => fun hs hw =>
       .propExt (hA_ih hs hw) (hB_ih hs hw) (ht_ih hs hw) (hu_ih hs hw)
+  case hasType_projField =>
+    exact fun h hc hI₁ hI₂ hadm has₁ has₂ hl₁ hl₂ ht hκ hκi _ _ hA₁ hA₂ _ hts has₁_ih has₂_ih ht_ih
+        hts_ih => fun hs hw =>
+      .projField ⟨hs h.1, h.2⟩ hc hI₁ hI₂ hadm (has₁_ih hs hw) (has₂_ih hs hw) hl₁ hl₂ (ht_ih hs hw)
+        hκ hκi hA₁ hA₂ (hts_ih hs hw)
+  case hasType_projArgument =>
+    exact fun h hI₁ hI₂ hadm has₁ has₂ hl₁ hl₂ hd ht hu hu' hκ hκi _ _ hA₁ hA₂ _ hts has₁_ih has₂_ih
+        ht_ih hu_ih hts_ih => fun hs hw =>
+      .projArgument ⟨hs h.1, h.2⟩ hI₁ hI₂ hadm (has₁_ih hs hw) (has₂_ih hs hw) hl₁ hl₂ hd
+        (ht_ih hs hw) (hu_ih hs hw) hu' hκ hκi hA₁ hA₂ (hts_ih hs hw)
+  case hasType_projResult =>
+    exact fun h hI₁ hI₂ hadm has₁ has₂ hl₁ hl₂ hd ht hu hu' hκ hκB _ hts has₁_ih has₂_ih ht_ih hu_ih
+        hts_ih => fun hs hw =>
+      .projResult ⟨hs h.1, h.2⟩ hI₁ hI₂ hadm (has₁_ih hs hw) (has₂_ih hs hw) hl₁ hl₂ hd
+        (ht_ih hs hw) (hu_ih hs hw) hu' hκ hκB (hts_ih hs hw)
   case hasType_coind =>
     refine fun h hI hadm hpre has hh hA hAl hAt ht₁ ht₂ ht hΘt hgl hgs hgsB hBt hBt₂ hgt hgtB
         hgr hgrB has_ih hAt_ih ht₁_ih ht₂_ih ht_ih hΘt_ih hBt_ih hBt₂_ih hgt_ih hgtB_ih hgr_ih

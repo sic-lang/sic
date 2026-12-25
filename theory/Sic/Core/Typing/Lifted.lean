@@ -576,6 +576,38 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
     have hu' := hu_ih hL (hθ.var _)
     rw [Term.subst_lift_rename_weaken] at ht' hu'
     exact .propExt (hA_ih hL hθ) (hB_ih hL hθ) ht' hu'
+  case hasType_projField =>
+    intro sig k Δ ctx decl D T con qs ls₁ ls₂ ps as₁ as₂ l t i κ h hc hI₁ hI₂ hadm has₁ has₂ hl₁ hl₂
+      ht hκ hκi A₁ A₂ hA₁ hA₂ ts hts has₁_ih has₂_ih ht_ih hts_ih Base Γ ctx' θ hL hθ
+    have hts' := hts_ih hL hθ
+    rw [← Telescope.before_subst, Constructor.fieldsAt_subst] at hts'
+    simp only [Term.subst, ← Args.terms_subst, Term.instantiate_subst, Args.castFields_subst,
+      ← Telescope.before_subst, Constructor.fieldsAt_subst]
+    exact .projField h hc hI₁ hI₂ hadm (has₁_ih hL hθ) (has₂_ih hL hθ) hl₁ hl₂ (ht_ih hL hθ) hκ hκi
+      (by rw [← Constructor.fieldsAt_subst, Telescope.entry_subst, hA₁]; rfl)
+      (by rw [← Constructor.fieldsAt_subst, Telescope.entry_subst, hA₂]; rfl) hts'
+  case hasType_projArgument =>
+    intro sig k Δ ctx decl D T qs ls₁ ls₂ ps as₁ as₂ l t u u' d p q ς ps' Ξ Θ B ψ i κ h hI₁ hI₂ hadm
+      has₁ has₂ hl₁ hl₂ hd ht hu hu' hκ hκi A₁ A₂ hA₁ hA₂ ts hts has₁_ih has₂_ih ht_ih hu_ih hts_ih
+      Base Γ ctx' θ hL hθ
+    have hts' := hts_ih hL hθ
+    rw [← Telescope.before_subst, hd.argumentsAt_subst] at hts'
+    simp only [Term.subst, Terms.subst, ← Args.terms_subst, Term.instantiate_subst,
+      Args.castArguments_subst, ← Telescope.before_subst, hd.argumentsAt_subst]
+    exact .projArgument h hI₁ hI₂ hadm (has₁_ih hL hθ) (has₂_ih hL hθ) hl₁ hl₂ hd (ht_ih hL hθ)
+      (hu_ih hL hθ) (congrArg (Term.subst θ) hu') hκ hκi
+      (by rw [← hd.argumentsAt_subst, Telescope.entry_subst, hA₁]; rfl)
+      (by rw [← hd.argumentsAt_subst, Telescope.entry_subst, hA₂]; rfl) hts'
+  case hasType_projResult =>
+    intro sig k Δ ctx decl D T qs ls₁ ls₂ ps as₁ as₂ l t u u' d p q ς ps' Ξ Θ B ψ h hI₁ hI₂ hadm
+      has₁ has₂ hl₁ hl₂ hd ht hu hu' hκ hκB ts hts has₁_ih has₂_ih ht_ih hu_ih hts_ih Base Γ ctx' θ
+      hL hθ
+    have hts' := hts_ih hL hθ
+    rw [hd.argumentsAt_subst] at hts'
+    simp only [Term.subst, Terms.subst, ← Args.terms_subst, Term.instantiate_subst,
+      Args.castArguments_subst, hd.argumentsAt_subst, hd.resultAt_subst]
+    exact .projResult h hI₁ hI₂ hadm (has₁_ih hL hθ) (has₂_ih hL hθ) hl₁ hl₂ hd (ht_ih hL hθ)
+      (hu_ih hL hθ) (congrArg (Term.subst θ) hu') hκ hκB hts'
   case hasType_coind =>
     intro sig k Δ ctx decl D T qs ls ps as l' t₁ t₂ t As gs h' A κs h hI hadm hpre has hh
       hA hAl hAt ht₁ ht₂ ht hΘt hgl hgs hgsB hBt hBt₂ hgt hgtB hgr hgrB has_ih hAt_ih ht₁_ih

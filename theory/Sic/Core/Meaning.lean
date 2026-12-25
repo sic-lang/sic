@@ -118,6 +118,14 @@ types. -/
 def EqTypeClause (sig : Signature) (ι : Interpretation) (A B : Term 0 []) : Prop :=
   ∃ v w, Computesι sig ι A v ∧ Computesι sig ι B w ∧ HasStruct sig ι v w
 
+/-- The clause of the equality of two closed types at the sort `κ`: `A` and `B` compute to
+structurally equal types of exactly this sort. -/
+def EqTypeClauseAt (sig : Signature) (ι : Interpretation) (κ : Universe 0) (A B : Term 0 []) :
+    Prop :=
+  ∃ v w, Computesι sig ι A v ∧ Computesι sig ι B w ∧
+    v.IsTypeOfSort sig κ.quality κ.level.closedValue ∧
+    w.IsTypeOfSort sig κ.quality κ.level.closedValue ∧ HasStruct sig ι v w
+
 /-- The clauses of `(⊨_≡)` and `(⊨_≡Ω)` for the terms: `t` and `u` are equal closed terms of the
 type `A`. -/
 def EqTermClause (sig : Signature) (ι : Interpretation) (t u A : Term 0 []) : Prop :=

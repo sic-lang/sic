@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Substitution
+public import Sic.Core.Syntax.LevelEquiv
 import Sic.Core.Substitution.Composition
 
 /-!
@@ -777,6 +778,16 @@ theorem Level.subst_equal {k' : Nat} (ls' : Fin k → Level k') {l₁ l₂ : Lev
   rw [Level.value_subst, Level.value_subst]
   exact h _
 
+theorem Universe.LevelEquiv.substLevels {k' : Nat} (ls' : Fin k → Level k') {κ₁ κ₂ : Universe k}
+    (h : LevelEquiv κ₁ κ₂) : LevelEquiv (κ₁.substLevels ls') (κ₂.substLevels ls') :=
+  ⟨h.1, Level.subst_equal ls' h.2⟩
+
+theorem Universe.ListEquiv.substLevels {k' : Nat} (ls' : Fin k → Level k')
+    {κs₁ κs₂ : List (Universe k)} : ListEquiv κs₁ κs₂ →
+      ListEquiv (κs₁.map (Universe.substLevels ls')) (κs₂.map (Universe.substLevels ls'))
+  | .nil => .nil
+  | .cons s h hs => .cons s (Level.subst_equal ls' h) (hs.substLevels ls')
+
 theorem Level.subst_le {k' : Nat} (ls' : Fin k → Level k') {l₁ l₂ : Level k} (h : l₁ ≤ l₂) :
     l₁.subst ls' ≤ l₂.subst ls' := fun ρ => by
   rw [Level.value_subst, Level.value_subst]
@@ -1117,6 +1128,13 @@ theorem Constructor.fieldsAt_substLevels {j g k' k'' : Nat} {Γ Δ : Scope} (c :
   rw [Constructor.fieldsAt, Constructor.fieldsAt,
     Telescope.substLevels_subst_of (InstanceArgs.toSubst_substLevels ls' as),
     Telescope.substLevels_substLevels]
+
+theorem Constructor.sortsAt_substLevels {j g k' k'' : Nat} {Δ : Scope} (c : Constructor j g k' Δ)
+    (I : Instance j g) (ls : Fin k' → Level k) (ls' : Fin k → Level k'') :
+    (c.sortsAt I ls).map (Universe.substLevels ls') =
+      c.sortsAt I (fun i => (ls i).subst ls') := by
+  rw [Constructor.sortsAt, Constructor.sortsAt, List.map_map]
+  exact List.map_congr_left fun κ _ => Universe.substLevels_substLevels ls ls' κ
 
 /-! ## Instances of the Entries
 

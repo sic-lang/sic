@@ -86,16 +86,8 @@ theorem ValidTypeDeclaration.nestHeads (hd : sig.Distinct) {decl : TypeDeclarati
       (((c.fields hI.inst).atLevels
         fun i => (hI.levelSubst i).closedValue).subst as₁.toSubst) := by
   exact (hv.fieldsAtClosedLevels hI hadm has T hT c hc).nestHeads hd
-    (Telescope.nestAt_all decl.names _) fun D hD B₁ B₂ hP => by
-    obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_dataTypes hT hD
-    obtain ⟨ls₁, ls₂, b₁, b₂, rfl, rfl, hls₁, hls₂, hb, -, -⟩ :=
-      decl.positionRel_inv_args hI (hv.params hI.inst hadm _) hP
-    exact ((ValidEqTerm₀.inst hd ⟨hdecl, hT', rfl⟩ hv hI hadm hb).blockInstance_atLevels_sort
-      hI).levelEquiv
-      ((decl.blockInstance_atLevels_subst hI b₁ _).trans
-        (.inst _ _ _ hls₁ (InstanceArgs.LevelEquiv.refl _)))
-      ((decl.blockInstance_atLevels_subst hI b₂ _).trans
-        (.inst _ _ _ hls₂ (InstanceArgs.LevelEquiv.refl _))) (Term.LevelEquiv.refl _)
+    (Telescope.nestAt_all decl.names _) fun D hD B₁ B₂ hP =>
+      hv.instanceRel_sort hd hdecl hI hadm D hD B₁ B₂ hP.1
 
 /-- The relation that reads the names of a block as the equality of the terms of the instance
 and the other names by relations that are the same at instances equal up to the values of their

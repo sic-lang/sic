@@ -331,14 +331,11 @@ theorem StructEntry.of_closure (hd : sig.Distinct) {n : Nat} (ih : StructClosure
 
 /-- Two equal types of a sort compute to structurally equal types of this sort. -/
 theorem ValidEqTerm₀.hasStruct {κ : Universe 0}
-    {A B : Term 0 []} (h : ValidEqTerm₀ sig ι A B (.sort κ)) :
-    ∃ v w, Computesι sig ι A v ∧ Computesι sig ι B w ∧ HasStruct sig ι v w ∧
-      v.IsTypeOfSort sig κ.quality κ.level.closedValue ∧
-      w.IsTypeOfSort sig κ.quality κ.level.closedValue := by
+    {A B : Term 0 []} (h : ValidEqTerm₀ sig ι A B (.sort κ)) : EqTypeClauseAt sig ι κ A B := by
   have hd := h.1.1
   obtain ⟨v, hv, h₁⟩ := h.isTypeOfSort_exact
   obtain ⟨w, hw, h₂⟩ := h.symm.isTypeOfSort_exact
-  refine ⟨v, w, hv, hw, ?_, h₁, h₂⟩
+  refine ⟨v, w, hv, hw, h₁, h₂, ?_⟩
   obtain ⟨q, l⟩ := κ
   cases q with
   | type =>
@@ -358,7 +355,7 @@ theorem ValidEqTerm₀.hasStruct {κ : Universe 0}
 theorem StructEntry.of_valid {n : Nat}
     (ih : StructClosure.Below sig ι n) {κ : Universe 0} (hκ : κ.level.closedValue ≤ n)
     {A B : Term 0 []} (h : ValidEqTerm₀ sig ι A B (.sort κ)) : StructEntry sig ι n κ A B :=
-  have ⟨v, w, hv, hw, hs, h₁, h₂⟩ := h.hasStruct
+  have ⟨v, w, hv, hw, h₁, h₂, hs⟩ := h.hasStruct
   .of_closure h.1.1 ih hκ hv hw (.struct ⟨v, w, h₁.computes, h₂.computes, hs⟩) h₁ h₂
 
 /-- Two types that `held` relates are those of an entry, when the closure relates the types that `E`
@@ -901,19 +898,14 @@ theorem NestPos.hasStruct (hd : sig.Distinct) {α : Type}
     {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {κ : Universe 0} {τ : Nest α}
     {A₁ A₂ : Term 0 []} {p : α → Prop} (hτ : Nest.All p τ)
     (hE : ∀ a, p a → ∀ B₁ B₂, E a B₁ B₂ → EqTypeClause sig ι B₁ B₂)
-    (h : NestPos sig ι E use κ τ τ A₁ A₂) :
-    ∃ v w, Computesι sig ι A₁ v ∧ Computesι sig ι A₂ w ∧
-      v.IsTypeOfSort sig κ.quality κ.level.closedValue ∧
-      w.IsTypeOfSort sig κ.quality κ.level.closedValue ∧ HasStruct sig ι v w := by
+    (h : NestPos sig ι E use κ τ τ A₁ A₂) : EqTypeClauseAt sig ι κ A₁ A₂ := by
   have h := h.restrict hτ hτ
   have hE : ∀ a B₁ B₂, p a ∧ E a B₁ B₂ → StructClosure sig ι B₁ B₂ :=
     fun a B₁ B₂ h => .struct (hE a h.1 B₁ B₂ h.2)
   cases τ with
   | plain =>
     cases h with
-    | plain h =>
-      obtain ⟨v, w, hv, hw, hs, h₁, h₂⟩ := h.hasStruct
-      exact ⟨v, w, hv, hw, h₁, h₂, hs⟩
+    | plain h => exact h.hasStruct
   | direct a =>
     cases h with
     | direct h h₁ h₂ =>
@@ -985,6 +977,27 @@ theorem ValidEqTerm₀.instCodata (hd : sig.Distinct) {decl : TypeDeclaration} {
     fun hs P => ?_
   have ⟨_, hQ₁, hQ₂⟩ := hv.codataRunUnivRel hd hdecl hI hadm has hs P T hT
   exact ⟨_, levelRel_run_iff.2 hQ₁, levelRel_run_iff.2 hQ₂⟩
+
+/-- The instances of the types of a block that the relation between its instances relates are equal
+types of the sort of the block at the values of its levels. -/
+theorem ValidTypeDeclaration.instanceRel_sort (hd : sig.Distinct) {decl : TypeDeclaration}
+    (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
+    {qs : List Quality} {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    (hadm : decl.constraint hI.inst) :
+    ∀ D ∈ decl.names, ∀ B₁ B₂,
+      decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) D B₁ B₂ →
+      ValidEqTerm₀ sig ι B₁ B₂
+        (.sort ((decl.sort hI.inst).atLevels fun i => (hI.levelSubst i).closedValue)) :=
+  fun D hD B₁ B₂ hB => by
+    obtain ⟨_, _, b₁, b₂, rfl, rfl, h₁, h₂, hb⟩ :=
+      decl.instanceRel_inv hI (hv.params hI.inst hadm _) hB
+    have h : ValidEqTerm₀ sig ι (.inst D qs ls ps b₁) (.inst D qs ls ps b₂) (.sort hI.sort) := by
+      rcases TypeDeclaration.mem_names_cases hD with ⟨T, hT, rfl⟩ | ⟨T, hT, rfl⟩
+      · exact .inst hd ⟨hdecl, hT, rfl⟩ hv hI hadm hb
+      · exact .instCodata hd ⟨hdecl, hT, rfl⟩ hv hI hadm hb
+    exact h.levelEquiv (.inst _ _ _ h₁ (InstanceArgs.LevelEquiv.refl _))
+      (.inst _ _ _ h₂ (InstanceArgs.LevelEquiv.refl _))
+      (.sort _ (Level.equal_closed_iff.2 (decl.sort_atLevels_closedValue hI).symm))
 
 /-- Two instances of a data type that the relation between the instances of its block relates are
 equal types. -/
