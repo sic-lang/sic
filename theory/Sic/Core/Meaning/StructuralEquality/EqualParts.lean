@@ -105,9 +105,9 @@ theorem GraphEq.congr_computes (hd : sig.Distinct) {A a a' b b' : Term 0 []} {q 
     | prop | propBelow => exact h
 
 /-- For two abstractions `o₁` and `o₂` that the relation `F` of the first destructor relates, and two
-others `f₁` and `f₂` that compute as them, the graph relates at equal arguments `f₁` to `f₂`, `f₁`
-to itself, and `o₁` to `f₁`, when `F` is contained in the graph and the destructor is the first one
-of two structurally equal sequences. -/
+others `f₁` and `f₂` that compute as them, the graph relates at equal arguments `f₁` to `f₂`,
+`f₁` to itself, and `o₁` to `f₁`, when `F` is contained in the graph and the destructor is the first
+one of two structurally equal sequences. -/
 theorem AbstractionRel.graphEq_congr (hd : sig.Distinct)
     (hP : ∀ m, m < n → (levelRel sig ι m).IsPer) {Γ : Scope} {d : Name} {ns : List Name}
     {ps : List Parameter} {p q ς : Grade} {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)}
