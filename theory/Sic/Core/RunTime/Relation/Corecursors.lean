@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.RunTime.Relation.Corecursors.Nested
+public import Sic.Core.RunTime.Relation.Substitution
 public import Sic.Core.Soundness.Corecursors
 import Sic.Core.Erasure.Renaming
 import Sic.Core.Meaning.Judgments
@@ -10,7 +11,6 @@ import Sic.Core.RunTime.Relation.Corecursors.Erasure
 import Sic.Core.RunTime.Relation.Levels
 import Sic.Core.RunTime.Relation.Observations
 import Sic.Core.RunTime.Relation.Recursors.Erasure
-import Sic.Core.RunTime.Relation.Substitution
 import Sic.Core.RunTime.Subsumption
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors.Nested
@@ -102,6 +102,11 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     (hSs : ∀ j T', decl.codataTypes[j]? = some T' →
       ∃ (ps'' : List Parameter) (S' : Telescope 0 (Γ.extend decl.varyingParams.length) ps''),
         Ss.get j = some ⟨decl.varyingParams.length, ps'', S'⟩)
+    (hSv : ∀ (j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
+      (ps'' : List Parameter) (S' : Telescope 0 (Γ.extend decl.varyingParams.length) ps''),
+      decl.codataTypes[j]? = some T' → Ss.get j = some ⟨decl.varyingParams.length, ps'', S'⟩ →
+      ∀ θ, EqSubst sig ι (ctx.append (hI.varyingTelescope as)) θ θ →
+        Telescope.ValidSorts₀ sig ι (S'.subst θ))
     (hgv : CorecBranchesValid sig ι ctx decl qs ls ps hI as r Ss gs)
     (hgr : RunValidCorecBranches sig ι P hΓ ctx decl qs ls ps hI as r Ss gs δs)
     (hδ : ∀ c : decl.CodataCase hI.inst, δ ≤ᶜ c.p ·ᶜ δs c.i)
@@ -251,8 +256,10 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       obtain ⟨g, -, hg, -⟩ := hgv.1 c ps₁ S₁ hS₁
       have hctx := ValidCtx₀.append_left (hgv.2 c ps₁ S₁ g g hS₁ hg hg).1.1
       have hσa := EqSubst.append_varyingTelescope I L as hσ ha₀ hu₁
-      exact ⟨(EqSubst.telescope_iff hctx hσa _ _).2 hts₀, RunsAsArgs.telescope hd hctx
-        ((EqSubst.isPer _ (ValidCtx₀.append_left hctx)).1 _ _ hσa) hts₀ hbs₀⟩
+      have hσa' := (EqSubst.isPer _ (ValidCtx₀.append_left hctx)).1 _ _ hσa
+      exact ⟨(EqSubst.telescope_iff hctx hσa _ _).2 hts₀, RunsAsArgs.telescope hd hctx hσa' hts₀
+        (hSv j₁ T₁ ps₁ S₁ hj₁ hS₁ _
+          ((EqSubst.isPer _ (ValidCtx₀.append_left hctx)).2 _ _ _ hσa hσa')) hbs₀⟩
     -- The branch of a destructor and its arguments, whose types are equal up to their levels to
     -- those of the branch at the instance `a₁` that the closure observes.
     have key : ∀ {d p q ς ps' Ξ} {Θ : Telescope decl.levels Ξ ps'}
@@ -727,6 +734,11 @@ theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
     (hSs : ∀ j T', decl.codataTypes[j]? = some T' →
       ∃ (ps'' : List Parameter) (S' : Telescope 0 (Γ.extend decl.varyingParams.length) ps''),
         Ss.get j = some ⟨decl.varyingParams.length, ps'', S'⟩)
+    (hSv : ∀ (j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
+      (ps'' : List Parameter) (S' : Telescope 0 (Γ.extend decl.varyingParams.length) ps''),
+      decl.codataTypes[j]? = some T' → Ss.get j = some ⟨decl.varyingParams.length, ps'', S'⟩ →
+      ∀ θ, EqSubst sig ι (ctx.append (hI.varyingTelescope as)) θ θ →
+        Telescope.ValidSorts₀ sig ι (S'.subst θ))
     (hgv : CorecBranchesValid sig ι ctx decl qs ls ps hI as r Ss gs)
     (hgr : RunValidCorecBranches sig ι P hΓ ctx decl qs ls ps hI as r Ss gs δs)
     (hδ : ∀ c : decl.CodataCase hI.inst, δ ≤ᶜ c.p ·ᶜ δs c.i)
@@ -796,7 +808,7 @@ theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
     exact hev'
   · rw [Term.corec_subst]
     rw [eS] at hbs
-    exact RunsAs.corec hd h hv hI hadm has hpre hnq hsec hres hagree hSs hgv hgr hδ hpropd
+    exact RunsAs.corec hd h hv hI hadm has hpre hnq hsec hres hagree hSs hSv hgv hgr hδ hpropd
       hσ
       (((hEV.of_counted hδc).mono hH').mono (List.prefix_append _ _))
       ((hEδ.mono hd hH').mono hd (List.prefix_append _ _)) hh hS (eS ▸ hss.2 σ σ hσ)

@@ -67,10 +67,6 @@ theorem Computesι.det {sig : Signature} {ι : Interpretation} {t v₁ v₂ : Te
     (hd : sig.Distinct) (h₁ : Computesι sig ι t v₁) (h₂ : Computesι sig ι t v₂) : v₁ = v₂ :=
   Computes.det hd.interpret h₁ h₂
 
-theorem LevelRel.IsPer.univ_eq {L : LevelRel} (hL : L.IsPer) {v : Term 0 []} {R R' : TermRel}
-    (h : L.univ v R) (h' : L.univ v R') : R = R' :=
-  Math.Rel₂.ext_of_iff (hL.univ_unique h h')
-
 theorem LevelRel.IsPer.run_eq {L : LevelRel} (hL : L.IsPer) {P : Program} {v : Term 0 []}
     {R R' : RunRel} (h : L.run P v R) (h' : L.run P v R') : R = R' :=
   Math.Rel₃.ext_of_iff (hL.run_unique h h')
@@ -1501,8 +1497,8 @@ theorem UnivRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
     UnivRel sig ι n (fun m _ => levelRel sig ι m) v R → IsPer R
   | .univ (k := k) _ hk =>
     have hL := ih k (hk ▸ Nat.lt_succ_self k)
-    ⟨fun ⟨⟨R', h₁, h₂⟩, hr⟩ => ⟨⟨R', h₂, h₁⟩, fun P => have ⟨Q, h₁, h₂⟩ := hr P; ⟨Q, h₂, h₁⟩⟩,
-      fun ⟨⟨R₁, h₁, h₂⟩, hr⟩ ⟨⟨_, h₂', h₃⟩, hr'⟩ => ⟨⟨R₁, h₁, hL.univ_eq h₂' h₂ ▸ h₃⟩, fun P =>
+    ⟨fun ⟨h, hr⟩ => ⟨hL.struct_isPer.symm h, fun P => have ⟨Q, h₁, h₂⟩ := hr P; ⟨Q, h₂, h₁⟩⟩,
+      fun ⟨h, hr⟩ ⟨h', hr'⟩ => ⟨hL.struct_isPer.trans h h', fun P =>
         have ⟨Q₁, h₁, h₂⟩ := hr P
         have ⟨_, h₂', h₃⟩ := hr' P
         ⟨Q₁, h₁, hL.run_eq h₂' h₂ ▸ h₃⟩⟩⟩

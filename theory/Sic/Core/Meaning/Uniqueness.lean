@@ -22,9 +22,9 @@ relations that a nesting holds, and agrees with the graph of run time on the ter
 of a type relates to themselves, which `Sic/Core/Meaning/RunTime/Nesting.lean` proves.
 Both agreements read that the graph of the types and the graph of run time give the same relations
 to types whose levels have the same values, which `Sic/Core/Meaning/Levels.lean` proves.
-The equality of the terms of a universe compares the relations of run time of the level below it, so
-that its transitivity needs their uniqueness, which the induction gives with the partial equivalence
-relations.
+The equality of the terms of a universe asks a relation of run time of the level below it in common,
+so that its transitivity needs their uniqueness, which the induction gives with the partial
+equivalence relations.
 The uniqueness of the equality of the terms of a type also shows that the truth of an equality is
 the clause of the equality of its two terms in the meaning of the judgments.
 The proofs of the soundness use a consequence: a type of a universe does not compute to a
@@ -121,8 +121,6 @@ theorem levelRel_runNest_unique {sig : Signature} {ι : Interpretation} {P : Pro
 
 /-- The agreement of `rt(U_n)[λ]` with the graph of run time, on what the graph relates, when each
 position relates at least what the graph of run time relates at the type of the position.
-The RFC asks that the position relate exactly what the graph relates, of which the proof reads one
-direction only.
 RFC: `\mathsf{agree}_{\circledR\lambda}.\lambda` -/
 theorem levelRel_runNest_agree_nest {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     {τ : Nest RunNestLeaf} {A : Term 0 []} {R R' : RunRel} (hd : sig.Distinct)
@@ -137,8 +135,8 @@ theorem levelRel_runNest_agree_nest {sig : Signature} {ι : Interpretation} {P :
 /-- The agreement of the graph of run time with `rt(U_n)[λ]`, on the terms that the equality relates
 to themselves, when each position relates at most what the graph of run time relates at the type of
 the position, on the terms that the equality of this type relates to themselves.
-The RFC asks that the position relate exactly what the graph relates, which the relation of a block
-at a position does not, since it relates also terms that the equality does not relate to themselves.
+The relation of a block at a position relates also terms that the equality does not relate to
+themselves.
 RFC: `\mathsf{agree}_{\circledR\lambda}.\bot` -/
 theorem levelRel_runNest_agree_plain {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     {s : Quality} {τ : Nest RunNestLeaf} {A : Term 0 []} {R R' : RunRel} {E : TermRel}
@@ -174,11 +172,6 @@ theorem HasRun.eq {sig : Signature} {ι : Interpretation} {P : Program} {v : Ter
     {R R' : RunRel} (hd : sig.Distinct) (h : HasRun sig ι P v R) (h' : HasRun sig ι P v R') :
     R = R' :=
   Math.Rel₃.ext_of_iff (h.unique hd h')
-
-theorem HasRun.iff_of_common {sig : Signature} {ι : Interpretation} {P : Program}
-    {v w : Term 0 []} {R : RunRel} (hd : sig.Distinct) (hv : HasRun sig ι P v R)
-    (hw : HasRun sig ι P w R) (R' : RunRel) : HasRun sig ι P v R' ↔ HasRun sig ι P w R' :=
-  ⟨fun h => h.eq hd hv ▸ hw, fun h => h.eq hd hw ▸ hv⟩
 
 theorem HasRun.prop_iff {sig : Signature} {ι : Interpretation} {P : Program} {v : Term 0 []}
     {k : Nat} {b : Prop} (hd : sig.Distinct) (hp : (levelRel sig ι k).prop v b) (R : RunRel) :

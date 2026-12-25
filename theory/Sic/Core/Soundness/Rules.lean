@@ -4,9 +4,11 @@ public import Sic.Core.Soundness.Signature
 import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Levels
+import Sic.Core.Meaning.StructuralEqualityLaws
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Constructors
+import Sic.Core.Soundness.StructuralEquality
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Syntax.Signature
 
@@ -577,8 +579,6 @@ theorem ValidFieldsΓ.nested {Γ Δ : Scope} {ps : List Parameter} {ctx : Contex
     {as : InstanceArgs 0 Γ Δ} {n : Nat} {rs : Nat → Nest Name} {νs : List (Nest Name)}
     (hr : rs 0 = .inst νs) (hκ : κ₁ ≼ κ)
     (hA : ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
-      ((A.subst σ₁).IsTypeOfSort sig κ₁.quality κ₁.level.closedValue ∧
-        (A.subst σ₂).IsTypeOfSort sig κ₁.quality κ₁.level.closedValue) ∧
       (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
         (∀ D, Term.LevelInvariant (R₂ D)) →
         (∀ D B₁ B₂, params.instanceRel sig ι inst D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
@@ -602,8 +602,8 @@ theorem ValidFieldsΓ.nested {Γ Δ : Scope} {ps : List Parameter} {ctx : Contex
       (κ₁ :: κs) κ := by
   refine ⟨hΘ.1, fun σ₁ σ₂ h => ?_⟩
   rw [Telescope.subst, Telescope.subst, ValidEqFields₀, hr]
-  obtain ⟨h₁, h₂, h₃, h₄, h₅⟩ := hA σ₁ σ₂ h
-  refine ⟨hκ, h₁, h₂, h₃, h₄, h₅, fun v₁ v₂ => ?_⟩
+  obtain ⟨h₁, h₂, h₃, h₄⟩ := hA σ₁ σ₂ h
+  refine ⟨hκ, h₁, h₂, h₃, h₄, fun v₁ v₂ => ?_⟩
   have heq : ∀ (σ : Subst 0 [] Γ) (v : Term 0 []),
       (Θ.rename Ren.weaken).subst (Subst.append (n := 1) σ (Subst.closedSingle v)) = Θ.subst σ :=
     fun σ _ => Telescope.subst_rename_of (fun x => Subst.append_weakenN σ _ x) _
@@ -688,7 +688,7 @@ theorem ValidDestructorsΓ.cons {Γ Δ : Scope} {d : Name} {ns : List Name} {ps 
     {as : InstanceArgs 0 Γ Δ} {n : Nat} {rs : Nat → Nest Name}
     {nested : Nat → Bool}
     (hr : rs 0 = .plain) (hn : nested 0 = false)
-    (hΘ : ValidEqTelescopeSortsΓ sig ι ctx Θ Θ κs ⟨.type, κ.level⟩)
+    (hΘ : ValidTelescopeSortsΓ sig ι ctx Θ κs κ.level)
     (hB : ValidTermΓ sig ι (ctx.append Θ) B (.sort κ₁)) (hκ : κ₁ ≼ κ)
     (hds : ValidDestructorsΓ sig ι (ctx.secondOrder Θ B ψ) params inst
       (as.rename Ren.weaken) n
@@ -720,7 +720,7 @@ theorem ValidDestructorsΓ.nested {Γ Δ : Scope} {d : Name} {ns : List Name} {p
     {as : InstanceArgs 0 Γ Δ} {n : Nat} {rs : Nat → Nest Name}
     {nested : Nat → Bool}
     (hr : rs 0 = .plain) (hn : nested 0 = true)
-    (hΘ : ValidEqTelescopeSortsΓ sig ι ctx Θ Θ κs ⟨.type, κ.level⟩)
+    (hΘ : ValidTelescopeSortsΓ sig ι ctx Θ κs κ.level)
     (hB : ValidTermΓ sig ι (ctx.append Θ) B (.sort κ₁)) (hκ : κ₁ ≼ κ)
     (hds : ValidDestructorsΓ sig ι ctx params inst as n (fun i => rs (i + 1))
       (fun i => nested (i + 1)) ds κ) :
@@ -742,7 +742,7 @@ theorem ValidDestructorsΓ.recursive {Γ Δ : Scope} {d : Name} {ns : List Name}
     {as : InstanceArgs 0 Γ Δ} {n : Nat} {rs : Nat → Nest Name}
     {nested : Nat → Bool}
     {D : Name} (hr : rs 0 = .direct D)
-    (hΘ : ValidEqTelescopeSortsΓ sig ι ctx Θ Θ κs ⟨.type, κ.level⟩)
+    (hΘ : ValidTelescopeSortsΓ sig ι ctx Θ κs κ.level)
     (hB : ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
       ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst σ₁)) τ₁ τ₂ →
         params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst D
@@ -766,12 +766,10 @@ theorem ValidDestructorsΓ.nestedBlock {Γ Δ : Scope} {d : Name} {ns : List Nam
     {ds : Destructors 0 Γ ns} {κ₁ κ : Universe 0} {params : Context 0 Δ}
     {inst : Name → Term 0 Δ} {as : InstanceArgs 0 Γ Δ} {n : Nat}
     {rs : Nat → Nest Name} {nested : Nat → Bool} {νs : List (Nest Name)}
-    (hr : rs 0 = .inst νs) (hΘ : ValidEqTelescopeSortsΓ sig ι ctx Θ Θ κs ⟨.type, κ.level⟩)
+    (hr : rs 0 = .inst νs) (hΘ : ValidTelescopeSortsΓ sig ι ctx Θ κs κ.level)
     (hκ : κ₁ ≼ κ)
     (hB : ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
       ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst σ₁)) τ₁ τ₂ →
-        ((B.subst (Subst.append σ₁ τ₁)).IsTypeOfSort sig κ₁.quality κ₁.level.closedValue ∧
-          (B.subst (Subst.append σ₂ τ₂)).IsTypeOfSort sig κ₁.quality κ₁.level.closedValue) ∧
         (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
           (∀ D, Term.LevelInvariant (R₂ D)) →
           (∀ D B₁ B₂, params.instanceRel sig ι inst D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
@@ -803,36 +801,7 @@ theorem ValidDestructorsΓ.nestedBlock {Γ Δ : Scope} {d : Name} {ns : List Nam
 
 /-! ## Instances and Constructors
 
-An instance of a codata type is a term of its sort, as `(D)` gives it, whose destructors are those
-of the graph of its sort at equal arguments, and the rules of the instances and of the constructors
-of the declared types keep the meaning. -/
-
-/-- The closed case of `(D)`, for a codata type. -/
-theorem ValidEqTerm₀.instCodata (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
-    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
-    {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
-    (hadm : decl.constraint hI.inst)
-    {as₁ as₂ : InstanceArgs 0 [] decl.scope}
-    (has : EqSubst sig ι hI.params
-      as₁.toSubst as₂.toSubst) :
-    ValidEqTerm₀ sig ι (.inst D qs ls ps as₁) (.inst D qs ls ps as₂)
-      (.sort hI.sort) := by
-  obtain ⟨hdecl, hT, rfl⟩ := h
-  have hw : ∀ as : InstanceArgs 0 [] decl.scope,
-      Computesι sig ι (.inst T.name qs ls ps as) (.inst T.name qs ls ps as) :=
-    fun as => (Whnf.inst _ _ _ _ as).computes
-  show ValidEqTerm₀ sig ι _ _ (.sort ⟨(decl.sort hI.inst).quality,
-    hI.sort.level⟩)
-  cases hs : (decl.sort hI.inst).quality
-  · have hU := hv.codataUnivRel hd hdecl hI hadm has hs T hT
-    exact ValidEqTerm₀.ofUniv hd (hw as₁) (hw as₂) (levelRel_univ_iff.2 hU.1)
-      (levelRel_univ_iff.2 hU.2) fun P =>
-        have ⟨_, hQ₁, hQ₂⟩ := hv.codataRunUnivRel hd hdecl hI hadm has hs P T hT
-        ⟨_, levelRel_run_iff.2 hQ₁, levelRel_run_iff.2 hQ₂⟩
-  · have hP := hv.codataPropRel hd hdecl hI hadm has hs T hT
-    exact ValidEqTerm₀.ofProp hd (hw as₁) (hw as₂) (levelRel_prop_iff.2 hP.1)
-      (levelRel_prop_iff.2 hP.2)
+The rules of the instances and of the constructors of the declared types keep the meaning. -/
 
 /-- The instances of the types of a block of codata types that the relation between its instances
 relates are equal types of the sort of the block at the values of its levels. -/
@@ -957,7 +926,7 @@ theorem ValidEqTerm₀.equality {s : Quality} {l₁ l₂ : Level 0} {A₁ A₂ t
       cases levelRel_univ_iff.1 hn with
       | univ hk _ =>
         subst hk
-        obtain ⟨⟨R', h₁, h₂⟩, -⟩ := hvw
+        obtain ⟨R', h₁, h₂⟩ := levelRel_struct_univ hd hvw.1
         exact ⟨_, _, levelRel_prop_iff.2 (.equalityUniv rfl hv (levelRel_univ_iff.1 h₁)),
           levelRel_prop_iff.2 (.equalityUniv hl₂ hw (levelRel_univ_iff.1 h₂))⟩
       | prop hk _ =>

@@ -107,6 +107,11 @@ theorem TypeDeclaration.mem_names_of_codataTypes {decl : TypeDeclaration}
     obtain ⟨T', hT', rfl⟩ := List.mem_map.1 hD
     exact ⟨T', hT', rfl⟩
 
+/-- A name of a declaration is that of a data type or of a codata type of it. -/
+theorem TypeDeclaration.mem_names_cases {decl : TypeDeclaration} {D : Name} (hD : D ∈ decl.names) :
+    (∃ T ∈ decl.dataTypes, T.name = D) ∨ ∃ T ∈ decl.codataTypes, T.name = D :=
+  (List.mem_append.1 (decl.names_eq ▸ hD)).imp List.mem_map.1 List.mem_map.1
+
 theorem TypeDeclaration.dataTypes_nodup {decl : TypeDeclaration} (h : decl.names.Nodup) :
     (decl.dataTypes.map (·.name)).Nodup :=
   (List.nodup_append.1 (decl.names_eq ▸ h)).1

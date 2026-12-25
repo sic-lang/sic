@@ -2,7 +2,8 @@ module
 
 public import Sic.Core.RunTime.Relation
 import Sic.Core.Meaning.Equality.Properties
-import Sic.Core.Meaning.Uniqueness
+import Sic.Core.Meaning.Exactness
+import Sic.Core.Meaning.StructuralEqualityLaws
 import Sic.Core.Soundness.Closed
 
 /-!
@@ -11,17 +12,16 @@ import Sic.Core.Soundness.Closed
 This module states that the relation of run time of annex 22 of RFC 36, `t ®_H a : A`, relates a
 term as the canonical term it computes to, so that it holds of a term exactly when it holds of the
 terms it reduces to.
-It relates the terms of a type as those of every type equal to it, whose relations of run time are
-the same, when the term is a term of the type, which tells a proposition from a type without terms
-whose relations of run time are the same.
+It relates the terms of a type as those of every type of a sort equal to it.
+Two equal types are structurally equal, so that their relations of run time are the same when both
+have one, which a type of a sort has.
 
 ADE prove that their relation is kept by the reduction of the source, [`sourceRedSubstTerm`][ADE]
 and [`sourceRedSubstTerm′`][ADE], in `Graded/Erasure/LogicalRelation/Reduction.agda`, by recursion
 on the proof that the type is reducible, and by the conversion, [`convTermʳ`][ADE], in
 `Graded/Erasure/LogicalRelation/Conversion.agda`, by recursion on the proofs that both types are
 reducible.
-Here both follow from the computation of the term and from the equality of the types, which compares
-their relations of run time.
+Here both follow from the computation of the term and from the equality of the types.
 -/
 
 @[expose] public section
@@ -44,19 +44,38 @@ theorem RunsAs.of_computesToProp {sig : Signature} {ι : Interpretation} {P : Pr
   let ⟨v, hv, hp⟩ := hA
   ⟨v, hv, .inl hp⟩
 
+/-- A type of a sort computes to a type that has a relation of run time. -/
+theorem ValidTerm₀.hasRun {sig : Signature} {ι : Interpretation} (P : Program) {A : Term 0 []}
+    {κ : Universe 0} (h : ValidTerm₀ sig ι A (.sort κ)) :
+    ∃ vA R, Computesι sig ι A vA ∧ HasRun sig ι P vA R := by
+  obtain ⟨-, hcl⟩ := h
+  obtain ⟨v, w, R, hv, -, hR, hvw⟩ := hcl.sort_inv
+  cases hR with
+  | univ n hn =>
+    cases levelRel_univ_iff.1 hn with
+    | univ =>
+      obtain ⟨Q, hQ, -⟩ := hvw.2 P
+      exact ⟨v, Q, hv, .univ _ hQ⟩
+    | prop =>
+      obtain ⟨b, -, hb, -, -⟩ := hvw
+      exact ⟨v, fun _ _ _ => True, hv, .prop _ b hb fun _ _ _ => trivial⟩
+    | data _ _ hv => cases hv
+    | codata _ _ hv => cases hv
+  | prop _ _ hp => exact absurd ⟨_, _, hp⟩ not_isProp_sort
+
 /-- ADE: [`convTermʳ`][ADE], in `Graded/Erasure/LogicalRelation/Conversion.agda`. -/
 theorem RunsAs.conv {sig : Signature} {ι : Interpretation} {P : Program} {H : Heap}
-    {t : Term 0 []} {a : Nat} {A B : Term 0 []} (hd : sig.Distinct)
-    (ht : EqTermClause sig ι t t A) (hAB : EqTypeClause sig ι A B) :
+    {t : Term 0 []} {a : Nat} {A B : Term 0 []} {κ : Universe 0} (hd : sig.Distinct)
+    (hAB : EqTypeClause sig ι A B) (hBκ : ValidTerm₀ sig ι B (.sort κ)) :
     RunsAs sig ι P H t a A → RunsAs sig ι P H t a B := by
-  obtain ⟨v, w, R, hA, hB, hv, hw, hr⟩ := hAB
+  obtain ⟨v, w, hA, hB, hs⟩ := hAB
   rintro ⟨v', hA', h⟩
   cases Computesι.det hd hA hA'
   rcases h with hp | ⟨Q, hQ, htQ⟩
-  · obtain ⟨v₁, R₁, hA₁, hv₁, htt⟩ := ht.2 ⟨v, hA, hp⟩
-    cases Computesι.det hd hA hA₁
-    exact ⟨w, hB, .inl (hv.isProp_of_prop hd hw hp ((hv₁.unique hd hv t t).1 htt))⟩
-  · exact ⟨w, hB, .inr ⟨Q, (hr P Q).1 hQ, htQ⟩⟩
+  · exact ⟨w, hB, .inl (hs.isProp hd hp)⟩
+  · obtain ⟨w', Q', hB', hQ'⟩ := hBκ.hasRun P
+    cases Computesι.det hd hB hB'
+    exact ⟨w, hB, .inr ⟨Q', hQ', hs.run hd hQ hQ' ▸ htQ⟩⟩
 
 theorem RunsAs.congr_computes {sig : Signature} {ι : Interpretation} {P : Program} {H : Heap}
     {t t' : Term 0 []} {a : Nat} {A : Term 0 []}

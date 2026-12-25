@@ -5,7 +5,10 @@ public import Sic.Core.Meaning.Levels.Substitution
 public import Sic.Core.Meaning.RunTime.Properties
 import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Judgments
+import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.RunTime.Monotonicity
+import Sic.Core.Meaning.StructuralEquality.Unfolding
+import Sic.Core.Meaning.StructuralEqualityLaws
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Levels
@@ -773,7 +776,7 @@ theorem ValidEqTerm₀.fieldRel {A₁ A₂ : Term 0 []} {κ₁ : Universe 0} {n 
     | codata _ _ hv => cases hv
     | univ hl _ =>
       subst hl
-      obtain ⟨⟨R', h₁, h₂⟩, -⟩ := hvw
+      obtain ⟨R', h₁, h₂⟩ := levelRel_struct_univ hd hvw.1
       have hs : s = .type := by
         cases hq : s with
         | type => rfl
@@ -818,8 +821,8 @@ theorem ValidEqTerm₀.isTypeOfSort_exact {A₁ A₂ : Term 0 []} {κ₁ : Unive
     | codata _ _ hv => cases hv
     | univ hl _ =>
       subst hl
-      obtain ⟨⟨R', h₁, -⟩, -⟩ := hvw
-      exact (levelRel_univ_iff.1 h₁).isTypeOfSort
+      obtain ⟨_, h₁⟩ := (levelRel_struct_iff.1 hvw.1).left
+      exact h₁.isTypeOfSort
     | prop hl _ =>
       subst hl
       obtain ⟨b₁, -, h₁, -⟩ := hvw
@@ -845,6 +848,60 @@ theorem ValidEqTerm₀.computesToType {A₁ A₂ : Term 0 []} {κ₁ : Universe 
     A₁.ComputesToType sig ι ∧ A₂.ComputesToType sig ι :=
   ⟨fun v hv => hs ▸ h.computes_isTypeOfSort v hv,
     fun v hv => hs ▸ h.symm.computes_isTypeOfSort v hv⟩
+
+/-- Two types that `held` relates at a sort compute only to types of exactly this sort. -/
+theorem NestPos.computes_isTypeOfSort (hd : sig.Distinct) {α : Type}
+    {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {κ : Universe 0} {τ₁ τ₂ : Nest α}
+    {A₁ A₂ : Term 0 []} (h : NestPos sig ι E use κ τ₁ τ₂ A₁ A₂) :
+    (∀ v, Computesι sig ι A₁ v → v.IsTypeOfSort sig κ.quality κ.level.closedValue) ∧
+      ∀ v, Computesι sig ι A₂ v → v.IsTypeOfSort sig κ.quality κ.level.closedValue := by
+  have of_type : ∀ {A : Term 0 []}, A.IsTypeOfSort sig κ.quality κ.level.closedValue →
+      ∀ v, Computesι sig ι A v → v.IsTypeOfSort sig κ.quality κ.level.closedValue :=
+    fun h v hv => Computesι.det hd h.computes hv ▸ h
+  have of_inst : ∀ {decl : TypeDeclaration} {D : Name} {qs : List Quality}
+      {ls ls' : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
+      (_ : .typeDeclaration decl ∈ sig) (_ : D ∈ decl.names) (hI : decl.AsMany qs ls ps)
+      (_ : Level.ListEquiv ls ls') (_ : Universe.LevelEquiv hI.sort κ),
+      (Term.inst D qs ls' ps as).IsTypeOfSort sig κ.quality κ.level.closedValue :=
+    fun {_ D qs _ ls' ps as} h hD hI hls hκ => by
+      have hI' := hI.levelEquiv hls
+      have e := Universe.LevelEquiv.trans (hI'.sort_levelEquiv hI rfl hls.symm) hκ
+      exact e.1 ▸ Level.equal_closed_iff.1 e.2 ▸
+        Term.IsTypeOfSort.inst (v := .inst D qs ls' ps as) h hD hI' rfl
+  cases h with
+  | plain h =>
+    obtain ⟨_, h₁, k₁⟩ := h.isTypeOfSort_exact
+    obtain ⟨_, h₂, k₂⟩ := h.symm.isTypeOfSort_exact
+    exact ⟨fun _ hv => Computesι.det hd h₁ hv ▸ k₁, fun _ hv => Computesι.det hd h₂ hv ▸ k₂⟩
+  | direct _ h₁ h₂ => exact ⟨of_type h₁, of_type h₂⟩
+  | codata h hI _ hls hκ =>
+    exact ⟨of_type (of_inst h.1 h.hasDeclaredType.mem_names hI (.refl _) hκ),
+      of_type (of_inst h.1 h.hasDeclaredType.mem_names hI hls hκ)⟩
+  | data h hI _ hls hκ =>
+    exact ⟨of_type (of_inst h.1 h.hasDeclaredType.mem_names hI (.refl _) hκ),
+      of_type (of_inst h.1 h.hasDeclaredType.mem_names hI hls hκ)⟩
+
+/-- Two types that `held` relates at a universe compute only to types of universes. -/
+theorem NestPos.computesToType (hd : sig.Distinct) {α : Type}
+    {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {κ : Universe 0} {τ₁ τ₂ : Nest α}
+    {A₁ A₂ : Term 0 []} (h : NestPos sig ι E use κ τ₁ τ₂ A₁ A₂) (hκ : κ.quality = .type) :
+    A₁.ComputesToType sig ι ∧ A₂.ComputesToType sig ι :=
+  have ⟨h₁, h₂⟩ := h.computes_isTypeOfSort hd
+  ⟨fun v hv => ⟨_, hκ ▸ h₁ v hv⟩, fun v hv => ⟨_, hκ ▸ h₂ v hv⟩⟩
+
+/-- Two types that `held` relates at a sort at nestings with a position are types of exactly this
+sort. -/
+theorem NestPos.isTypeOfSort (hd : sig.Distinct) {α : Type}
+    {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {κ : Universe 0} {τ₁ τ₂ : Nest α}
+    {A₁ A₂ : Term 0 []} (h : NestPos sig ι E use κ τ₁ τ₂ A₁ A₂) (hτ : τ₁ ≠ .plain) :
+    A₁.IsTypeOfSort sig κ.quality κ.level.closedValue ∧
+      A₂.IsTypeOfSort sig κ.quality κ.level.closedValue := by
+  have hs := h.computes_isTypeOfSort hd
+  cases h with
+  | plain => exact absurd rfl hτ
+  | direct _ h₁ h₂ => exact ⟨h₁, h₂⟩
+  | codata | data =>
+    exact ⟨hs.1 _ (Whnf.inst _ _ _ _ _).computes, hs.2 _ (Whnf.inst _ _ _ _ _).computes⟩
 
 theorem ValidEqTerm₀.runFieldRel (P : Program) {A₁ A₂ : Term 0 []} {κ₁ : Universe 0} {n : Nat}
     (hκn : κ₁.level.closedValue ≤ n) (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) :
@@ -1078,7 +1135,7 @@ theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0}
       · rw [hr, Math.Rel₂.ext_of_iff (hR D _ _ hE)]
         exact .direct hk₂
     · rename_i νs hr
-      obtain ⟨-, -, hN, -, -, -, hΘ⟩ := h
+      obtain ⟨-, hN, -, -, -, hΘ⟩ := h
       exact hnested (fun h => nomatch hr.symm.trans h) (hr ▸ hN R₁ R₂ hR₁ hR₂ hR) hΘ
 
 theorem ValidEqTelescope₀.telRel (hd : sig.Distinct) {κ : Universe 0} :
@@ -1154,9 +1211,9 @@ theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Unive
       · rw [hr, Math.Rel₃.ext_of_iff (hR D _ _ hE)]
         exact .direct
     · rename_i νs hr
-      obtain ⟨-, hA, -, hN, -, hu, hΘ⟩ := h
+      obtain ⟨-, -, hN, hA, hu, hΘ⟩ := h
       exact hnested (fun h => nomatch hr.symm.trans h) (hr ▸ hN hs P R₁ R₂ hI₁ hI₂ hR)
-        (fun hp => ⟨(hu hp ▸ hA.1).computesToType hd, (hu hp ▸ hA.2).computesToType hd⟩) hΘ
+        (fun hp => hA.computesToType hd (hu hp)) hΘ
 
 theorem ValidEqTelescope₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Universe 0}
     (hs : κ.quality = .type) :
@@ -1627,18 +1684,20 @@ its declaration at its levels and its arguments.
 The meaning of the declaration makes them closed telescopes equal in this sort for equal arguments,
 which the graph of the sort gives the same equality of their terms, so that equal arguments give
 instances with the same equality of their canonical terms, or the same truth.
+Two structurally equal types of a universe are equal terms of it when they have a relation of run
+time in common.
 The instance at levels of the same values then follows as for the constants. -/
 
-theorem ValidEqTerm₀.ofUniv (hd : sig.Distinct) {t u v w : Term 0 []} {l : Level 0} {R : TermRel}
+theorem ValidEqTerm₀.ofUniv (hd : sig.Distinct) {t u v w : Term 0 []} {l : Level 0}
     (ht : Computesι sig ι t v) (hu : Computesι sig ι u w)
-    (hv : (levelRel sig ι l.closedValue).univ v R) (hw : (levelRel sig ι l.closedValue).univ w R)
+    (hs : (levelRel sig ι l.closedValue).struct v w)
     (hr : ∀ P, ∃ Q, (levelRel sig ι l.closedValue).run P v Q ∧
       (levelRel sig ι l.closedValue).run P w Q) :
     ValidEqTerm₀ sig ι t u (.sort ⟨.type, l⟩) := by
   have hU := HasEq.univ (sig := sig) (ι := ι) (l.closedValue + 1)
     (levelRel_univ_iff.2 (.univ (l := l) rfl rfl))
   exact ⟨⟨hd, _, _, (Whnf.sort _).computes, hU⟩,
-    fun _ => ⟨_, _, _, _, (Whnf.sort _).computes, ht, hu, hU, ⟨R, hv, hw⟩, hr⟩,
+    fun _ => ⟨_, _, _, _, (Whnf.sort _).computes, ht, hu, hU, hs, hr⟩,
     fun hP => absurd hP not_computesToProp_sort⟩
 
 theorem ValidEqTerm₀.ofProp (hd : sig.Distinct) {t u v w : Term 0 []} {l : Level 0} {b : Prop}
@@ -2449,7 +2508,7 @@ theorem ValidEqDestructors₀.desRel (hd : sig.Distinct) {κ : Universe 0}
           NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
             ((rs 0).map R₂) (B.subst (Subst.append θ₂ us.toSubst)) (F ts.terms) :=
           fun ts us h' => by
-        obtain ⟨F', h₁, h₂⟩ := (hB _ _ ((hT ts us).1 h')).2.1 R₁ R₂ hR₁ hR₂ hR
+        obtain ⟨F', h₁, h₂⟩ := (hB _ _ ((hT ts us).1 h')).1 R₁ R₂ hR₁ hR₂ hR
         rw [← hr] at h₁ h₂
         rw [hFeq ts F' h₁]
         exact ⟨h₁, h₂⟩
@@ -2599,7 +2658,7 @@ theorem ValidEqDestructors₀.runDesRel (hd : sig.Distinct) (P : Program) {κ : 
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             ((rs 0).map Q₂) (B.subst (Subst.append θ₂ ts.toSubst)) (R ts.terms) :=
           fun ts h' => by
-        obtain ⟨R', h₁, h₂⟩ := (hB _ _ ((hT ts ts).1 h')).2.2.1 hs P Q₁ Q₂ hQ₁ hQ₂ hQ
+        obtain ⟨R', h₁, h₂⟩ := (hB _ _ ((hT ts ts).1 h')).2.1 hs P Q₁ Q₂ hQ₁ hQ₂ hQ
         rw [← hr] at h₁ h₂
         rw [hReq ts R' h₁]
         exact ⟨h₁, h₂⟩
@@ -3238,53 +3297,6 @@ theorem ValidTypeDeclaration.codataRunUnivRel (hd : sig.Distinct)
 
 end
 
-/-- The closed case of `(D)`. -/
-theorem ValidEqTerm₀.inst (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
-    {T : DataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasDataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
-    {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
-    (hadm : decl.constraint hI.inst)
-    {as₁ as₂ : InstanceArgs 0 [] decl.scope}
-    (has : EqSubst sig ι hI.params
-      as₁.toSubst as₂.toSubst) :
-    ValidEqTerm₀ sig ι (.inst D qs ls ps as₁) (.inst D qs ls ps as₂)
-      (.sort hI.sort) := by
-  obtain ⟨hdecl, hT, rfl⟩ := h
-  have hw : ∀ as : InstanceArgs 0 [] decl.scope,
-      Computesι sig ι (.inst T.name qs ls ps as) (.inst T.name qs ls ps as) :=
-    fun as => (Whnf.inst _ _ _ _ as).computes
-  show ValidEqTerm₀ sig ι _ _ (.sort ⟨(decl.sort hI.inst).quality,
-    hI.sort.level⟩)
-  cases hs : (decl.sort hI.inst).quality
-  · have hU := hv.univRel hd hdecl hI hadm has hs T hT
-    exact ValidEqTerm₀.ofUniv hd (hw as₁) (hw as₂) (levelRel_univ_iff.2 hU.1)
-      (levelRel_univ_iff.2 hU.2) fun P =>
-        have ⟨_, hQ₁, hQ₂⟩ := hv.runUnivRel hd hdecl hI hadm has hs P T hT
-        ⟨_, levelRel_run_iff.2 hQ₁, levelRel_run_iff.2 hQ₂⟩
-  · have hP := hv.propRel hd hdecl hI hadm has hs T hT
-    exact ValidEqTerm₀.ofProp hd (hw as₁) (hw as₂) (levelRel_prop_iff.2 hP.1)
-      (levelRel_prop_iff.2 hP.2)
-
-/-- Two instances of a data type that the relation between the instances of its block relates are
-equal types. -/
-theorem ValidEqType₀.of_instanceRel (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
-    {T : DataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasDataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
-    {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
-    (hadm : decl.constraint hI.inst) {A B : Term 0 []}
-    (hAB : decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) D A B) :
-    ValidEqType₀ sig ι A B := by
-  obtain ⟨_, _, a₁, a₂, rfl, rfl, h₁, h₂, ha⟩ :=
-    decl.instanceRel_inv hI (hv.params hI.inst hadm _) hAB
-  have hs := ValidEqTerm₀.inst hd h hv hI hadm ha
-  have hT : ValidEqType₀ sig ι (.inst D qs ls ps a₁) (.inst D qs ls ps a₂) := by
-    generalize hI.sort = κ at hs
-    obtain ⟨q, l⟩ := κ
-    cases q with
-    | type => exact hs.univType
-    | prop => exact hs.propType
-  exact hT.levelEquiv (.inst _ _ _ h₁ (InstanceArgs.LevelEquiv.refl _))
-    (.inst _ _ _ h₂ (InstanceArgs.LevelEquiv.refl _))
-
 end
+
 end Sic.Core

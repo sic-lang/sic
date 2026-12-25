@@ -6,6 +6,7 @@ import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Nesting.Common.Types
+import Sic.Core.Soundness.StructuralEquality
 import Sic.Core.Syntax.Signature
 
 /-!
@@ -62,8 +63,8 @@ theorem ValidEqFields₀.nestHeads (hd : sig.Distinct) {κ : Universe 0} {names 
       exact ⟨fun ⟨_, h'⟩ => (nomatch hr.symm.trans h'), fun a _ =>
         ValidEqFields₀.nestHeads hd (h.2.2 a a) (fun i => hrs (i + 1)) hI⟩
     · rename_i νs hr
-      obtain ⟨hκ, hA, -, -, hP, -, hΘ⟩ := h
-      have hA := hP.validEqTerm hd hA (hr ▸ hrs 0) hI
+      obtain ⟨hκ, -, -, hP, -, hΘ⟩ := h
+      have hA := hP.validEqTerm hd (hr ▸ hrs 0) hI
       refine ⟨fun _ => ?_, fun a _ =>
         ValidEqFields₀.nestHeads hd (hΘ a a) (fun i => hrs (i + 1)) hI⟩
       exact ⟨κ₁, hκ.1, hκ.2 Fin.elim0, hA.trans hA.symm⟩

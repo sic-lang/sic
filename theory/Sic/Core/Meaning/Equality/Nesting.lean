@@ -1,7 +1,7 @@
 module
 
 public import Sic.Core.Meaning.Equality.Properties
-import Sic.Core.Meaning.Levels
+import Sic.Core.Meaning.StructuralEquality.Unfolding
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
 
@@ -23,8 +23,9 @@ The agreement is proved by recursion on the clauses of the graph of the nestings
 properties of the relations of a level, which it reads: the clause of a type without position is
 that of the graph of the types, the relation of a position is the equality of its type, which is
 unique and the same for the types equal up to the values of their levels, a property of the graph of
-the types that `Sic/Core/Meaning/Levels.lean` proves, and the clauses of an instance of a codata
-type are those of the graph of the types, where the block has no recursive destructor.
+the types that `Sic/Core/Meaning/StructuralEquality/Unfolding.lean` proves, and the clauses of an
+instance of a codata type are those of the graph of the types, where the block has no recursive
+destructor.
 An instance of a codata type may live below the level of the graph of the nestings that reads it,
 while the graph of the types reads it at its own level: the graphs of a level relate what those of a
 level below relate, which the first section proves.
@@ -840,7 +841,8 @@ mark is `S₀` at an instance, have this relation at the marks of any family of 
 instances equal to it up to the values of their levels, when the relations at the positions of the
 nestings of the arguments do not depend on how the levels of an instance are written. -/
 theorem NestDesRel.block_of_plain {sig : Signature} {ι : Interpretation} {n : Nat}
-    (hd : sig.Distinct) {α : Type} (leaf : Family (Term 0 []) α → Name → NestLeaf)
+    (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig ι m).IsPer)
+    {α : Type} (leaf : Family (Term 0 []) α → Name → NestLeaf)
     {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
@@ -860,7 +862,7 @@ theorem NestDesRel.block_of_plain {sig : Signature} {ι : Interpretation} {n : N
   cases he with
   | inst _ _ _ hls has =>
     refine NestDesRel.of_nestInAt_eq
-      (NestDesRel.levelEquiv hd (levelRel_levelInvariant_lt hd n) hS₀
+      (NestDesRel.levelEquiv hd (levelRel_levelInvariant_of_isPer hd n hP) hS₀
       (Destructors.substLevels_levelEquiv
         (fun i => Level.equivalence.trans (Level.ofNat_closedValue _)
           (hls.getFin hI.levels hI'.levels i)) _) has.toSubst
@@ -874,7 +876,7 @@ theorem NestDesRel.block_of_plain {sig : Signature} {ι : Interpretation} {n : N
 /-- `(ty_λD)` gives a codata type none of whose destructors is recursive or nested `corecRel` of the
 relation of its destructors at no mark. -/
 theorem NestRel.codata_of_plain {sig : Signature} {ι : Interpretation} {n : Nat}
-    (hd : sig.Distinct) {s : Quality}
+    (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality}
     {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
@@ -894,7 +896,7 @@ theorem NestRel.codata_of_plain {sig : Signature} {ι : Interpretation} {n : Nat
       (CodataType.blockStep decl.codataTypes fun _ _ _ => S₀) := fun _ _ _ _ _ _ _ _ _ h => h
   have hF := NestRel.codata (s := s) (νs := νs) (below := fun m _ => levelRel sig ι m) h hI rfl
     hadm hs hκ hn _ hE hA₀ (fun _ _ _ => S₀)
-    (fun X _ => NestDesRel.block_of_plain hd (BlockFamily.leaf sig ι) h hI hrec hνs hS₀ X)
+    (fun X _ => NestDesRel.block_of_plain hd hP (BlockFamily.leaf sig ι) h hI hrec hνs hS₀ X)
     (fun _ _ _ _ _ _ _ _ => .rfl) (fun _ _ _ _ _ _ _ _ _ => .rfl) hm
   obtain ⟨hdecl, hT, rfl⟩ := h
   rwa [show CodataType.blockRel decl.codataTypes _ (fun _ _ _ => S₀) T.name _ =
@@ -906,7 +908,7 @@ theorem NestRel.codata_of_plain {sig : Signature} {ι : Interpretation} {n : Nat
 /-- `(ty_λDΩ)` gives a codata type none of whose destructors is recursive or nested `(true_d)` of
 the relation of its destructors at no mark. -/
 theorem NestRel.codataProp_of_plain {sig : Signature} {ι : Interpretation} {n : Nat}
-    (hd : sig.Distinct) {s : Quality}
+    (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality}
     {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
@@ -927,7 +929,7 @@ theorem NestRel.codataProp_of_plain {sig : Signature} {ι : Interpretation} {n :
     fun _ _ _ _ _ _ _ _ _ h => h
   have hF := NestRel.codataProp (s := s) (νs := νs) (below := fun m _ => levelRel sig ι m) h hI
     rfl hadm hκ hn _ hE hA₀ (fun _ _ _ => S₀)
-    (fun B _ => NestDesRel.block_of_plain hd BlockTruths.leaf h hI hrec hνs hS₀ B)
+    (fun B _ => NestDesRel.block_of_plain hd hP BlockTruths.leaf h hI hrec hνs hS₀ B)
     (fun _ _ _ _ _ _ _ _ => .rfl) (fun _ _ _ _ _ _ _ _ _ => .rfl) hm
   obtain ⟨hdecl, hT, rfl⟩ := h
   rwa [show CodataType.blockTruth decl.codataTypes _ (fun _ _ _ => S₀) T.name _ = S₀.truth from

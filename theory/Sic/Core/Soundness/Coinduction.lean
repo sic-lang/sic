@@ -10,6 +10,7 @@ import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Packing
 import Sic.Core.Soundness.Rules
+import Sic.Core.Soundness.StructuralEquality
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Soundness.Transport
 import Sic.Core.Syntax.Signature
@@ -342,9 +343,9 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
       (ht : ValidTermΓ sig ι ctx t (A.relationAt (as.varying decl.varying) t₁ t₂))
       (hΘt : ∀ c : decl.CodataCase hI.inst,
         hI.coindTelescope c as (.succ .zero) ≠ hI.coindTelescope c as .zero →
-        ValidEqTelescopeSortsΓ sig ι (hI.coindContext ctx as c.T'.name)
-          (hI.coindTelescope c as (.succ .zero)) (hI.coindTelescope c as (.succ .zero))
-            (hI.coindSorts c) ⟨.type, Telescope.packLevel (hI.coindSorts c) .zero⟩)
+        ValidTelescopeSortsΓ sig ι (hI.coindContext ctx as c.T'.name)
+          (hI.coindTelescope c as (.succ .zero)) (hI.coindSorts c)
+          (Telescope.packLevel (hI.coindSorts c) .zero))
       (hgs : ∀ b : CoindBranchAt ctx hI as As,
         (hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁ =
           (hI.coindResult b.c as .zero).rename b.cb.emb₂ →

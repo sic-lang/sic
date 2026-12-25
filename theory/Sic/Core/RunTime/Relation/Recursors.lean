@@ -16,6 +16,7 @@ import Sic.Core.Shape.Results.Factor
 import Sic.Core.Shape.Results.Fields
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Recursors
+import Sic.Core.Soundness.StructuralEquality
 
 /-!
 # Run Time of the Recursors
@@ -219,7 +220,7 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
     have hvv := (ValidEqTerm₀.redStar_iff hd hcv.1).1 hvt'
     obtain ⟨b, H₂, tr, hev, hH₂, hrun⟩ := hXv.2 ϖ' H' hH' hHH' g' E'' hg' C' bs
       ((hidx j₃ T₃ hj₃).symm ▸ hC') e (hvv.trans hvv.symm)
-    exact ⟨b, H₂, tr, hev, hH₂, RunsAs.recursor_of_redStar hd hv hadm hprem hrp.recursor hσ hj₃
+    exact ⟨b, H₂, tr, hev, hH₂, RunsAs.recursor_of_redStar hd hv hadm hprem hσ hj₃
       hC' ((hE₀.isPer _).right e) hcv.1 hvt' hrun⟩
   -- The equality of the terms of the block gives that of the terms of the nested fields.
   obtain ⟨L, hLc, hLv, hLN⟩ := hv.nestedRel hd hdecl hI hadm hs
@@ -497,7 +498,7 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
       exact htv
     obtain ⟨b, H₂, tr, hev, hH₂, hrun⟩ :=
       hXw.2 ϖ₀ H₁ (List.prefix_refl _) hH₁ g E' hgE C _ hCT hA₁ hwv'
-    have hrun' := RunsAs.recursor_of_redStar hd hv hadm hprem hrp.recursor hσ hh hC
+    have hrun' := RunsAs.recursor_of_redStar hd hv hadm hprem hσ hh hC
       ((hE₀.isPer _).right hA₁) htw.1 htv' hrun
     rw [hsplit] at hrun'
     exact ⟨b, H₂, tr, hev, hH₂, hrun'⟩
@@ -705,7 +706,7 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
       dsimp only
       dsimp only [BlockResults.ofBlock]
       rw [Term.recursorAt_motiveAt, hid, Term.motiveAt_subst_closed]
-      exact RunsAs.recursor_of_redStar hd hv hadm hprem hrp.recursor hσ hj₃ hC₃
+      exact RunsAs.recursor_of_redStar hd hv hadm hprem hσ hj₃ hC₃
         ((hE₀.isPer _).right f₁) hcv.1 hvt hrun
   -- The recursor on a constructor, whose fields the family relates, evaluates by its branch.
   have hstep : ∀ D' A,
@@ -864,7 +865,7 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
           dsimp only
           dsimp only [BlockResults.ofBlock]
           rw [Term.recursorAt_motiveAt, hid, Term.motiveAt_subst_closed]
-          exact RunsAs.recursor_of_redStar hd hv hadm hprem hrp.recursor hσ hj₃ hC₃
+          exact RunsAs.recursor_of_redStar hd hv hadm hprem hσ hj₃ hC₃
             ((hE₀.isPer _).right f₁) hcv.1 hvt hrun'
         · intro σ' top π χ'' e A' mr hsh hres hL hrun hval' ϖb H'' c π' hH'' _ _ g₂ E₂ hg₂
           rw [hr0]
@@ -929,7 +930,7 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
   obtain ⟨b, H₃, tr, hevr, hH₃, hrun⟩ := hXw.2.2.1 C _ hCT hA₁ hwv' [] _ List.nodup_nil
     (fun _ h => nomatch h) (fun _ h => nomatch h) rfl _ E' H₁ a H₂ [] hH₁ hev ϖ₀ H₂
     (List.prefix_refl _) g E' hgE
-  have hrun' := RunsAs.recursor_of_redStar hd hv hadm hprem hrp.recursor hσ hh hC
+  have hrun' := RunsAs.recursor_of_redStar hd hv hadm hprem hσ hh hC
     ((hE₀.isPer _).right hA₁) hw₁.1 htv' hrun
   rw [hsplit] at hrun'
   refine ⟨a, H₂, b, H₃, tr, ?_, hevr, hH₂.trans hH₃, hrun'⟩

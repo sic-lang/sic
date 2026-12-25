@@ -1,7 +1,7 @@
 module
 
 public import Sic.Core.RunTime.Relation.Recursors.Nested.Observations
-import Sic.Core.Meaning.Levels
+import Sic.Core.Meaning.Levels.Graph
 import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.RunTime.Relation.DeclaredTypes
 import Sic.Core.Soundness.Corecursors

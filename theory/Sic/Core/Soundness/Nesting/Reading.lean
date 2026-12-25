@@ -59,12 +59,11 @@ structure TypingSound (sig : Signature) (ι : Interpretation) : Prop where
   /-- A typing. -/
   hasType : ∀ {sigT : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {t A : Term k Γ},
     sig.ValidEntries ι sigT → HasType sigT ctx t A → ValidTerm sig ι ctx t A
-  /-- A telescope whose entries live in given sorts, below a universe. -/
+  /-- A telescope whose entries live in given sorts, below a level. -/
   wfTelescopeSorts : ∀ {sigT : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
     {ctx : Context k Γ} {Θ : Telescope k Γ ps} {κs : List (Universe k)} {l : Level k},
     sig.ValidEntries ι sigT → WfTelescopeSorts sigT ctx Θ κs l →
-      ∀ ρ : Fin k → Nat, ValidEqTelescopeSortsΓ sig ι (ctx.atLevels ρ) (Θ.atLevels ρ)
-        (Θ.atLevels ρ) (κs.map (Universe.atLevels ρ)) ⟨.type, l.subst fun i => .ofNat (ρ i)⟩
+      ValidTelescopeSorts sig ι ctx Θ κs l
   /-- Arguments of a telescope. -/
   hasArgs : ∀ {sigT : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter} {ctx : Context k Γ}
     {ts : Args k Γ ps} {Θ : Telescope k Γ ps},
@@ -708,7 +707,7 @@ theorem Reading.readsResults (hS : TypingSound sig ι) (hent : sig.ValidEntries 
       exact nomatch hpl
     · rw [hm, hm]
       exact hread hB decl fresh ρ (Ren.liftN ps.length @β) hpos (hsc.append Θ hτ).eqSubst
-        (hsc.append Θ hτ).nest j (R.plain hj (Universe.preorder.refl _) (hBv τ₁ τ₂ hτ))
+        (hsc.append Θ hτ).nest j (R.plain hj (hBv τ₁ τ₂ hτ))
     · obtain ⟨w, hw, k, hk⟩ := (hBv τ₁ τ₂ hτ).isTypeOfSort
       have h := Term.nestSort hS hent ρ (Ren.liftN ps.length @β) B hB hpos
         (hsc.append Θ hτ).eqSubst (hsc.append Θ hτ).nest hpl _ w k hw hk
@@ -853,7 +852,7 @@ theorem Reading.readsResults_nestedBlock (hS : TypingSound sig ι) (hd : sig.Dis
     exact nomatch h'
   · rw [hnest, hnest, Term.atLevels_rename_subst, Term.atLevels_rename_subst]
     exact (key τ₁ τ₂ hτ).1 j fun _ _ h =>
-      ⟨R.plain hj (Universe.preorder.refl _) h, R.plain hj (Universe.preorder.refl _) h⟩
+      ⟨R.plain hj h, R.plain hj h⟩
   · rw [Term.atLevels_rename_subst, Term.atLevels_rename_subst]
     have h := (key τ₁ τ₂ hτ).2 (hnp _ _)
     exact ⟨⟨_, h.1⟩, _, h.2⟩
@@ -887,7 +886,7 @@ theorem Reading.reads_cons (hS : TypingSound sig ι) (hent : sig.ValidEntries ι
       (((Destructors.cons (d := d) p q ς Θ κs B κ₁ ψ ds).rename β).atLevels ρ) @θ₁' @θ₂' := by
   obtain ⟨hΘ₁, hΘ₂⟩ := hsc.nest.telescope_eq fun e x hx => (hpos e x hx).cons_inv.1.substLevels
     fun i => .ofNat (ρ i)
-  have hΘv : ValidEqTelescopeSorts₀ sig ι ⟨.type, ((decl.sort J).atLevels ρ).level⟩
+  have hΘv : ValidEqTelescopeSorts₀ sig ι ((decl.sort J).atLevels ρ).level
       (((Θ.rename β).atLevels ρ).subst θ₁) (((Θ.rename β).atLevels ρ).subst θ₂)
       (κs.map (Universe.atLevels ρ)) := by
     rw [Θ.atLevels_rename_subst ρ @β, Θ.atLevels_rename_subst ρ @β]
@@ -1186,15 +1185,16 @@ theorem WfFields.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : 
         (Universe.substLevels_bounded _ hκ) (hA₁ ▸ hA₂ ▸ hAv)
         (Quality.eq_type_of_not_erased hp) fun t₁ t₂ _ => hrest t₁ t₂
     | false =>
-      refine R.nested_field (e₁.trans (Term.nest_substLevels _ _ _).symm)
+      refine R.nested_field hok (e₁.trans (Term.nest_substLevels _ _ _).symm)
         (e₂.trans (Term.nest_substLevels _ _ _).symm)
         (fun h => by rw [e₁.symm.trans h] at hpl; exact nomatch hpl)
         (fun h => by
           have h' := hpl₂.trans hpl
           rw [e₂.symm.trans h] at h'
-          exact nomatch h') ?_ ?_ hrest
-      · have h := hread hA decl fresh ρ β (fun e x hx => (hpos e x hx).cons_inv.1) hE hNS i
-          (R.plain hok (Universe.substLevels_bounded _ hκ) hAv)
+          exact nomatch h') (Universe.substLevels_bounded _ hκ) (fun j hj => ?_)
+        (Quality.eq_type_of_not_erased hp) ?_ hrest
+      · have h := hread hA decl fresh ρ β (fun e x hx => (hpos e x hx).cons_inv.1) hE hNS j
+          (hj _ _ hAv)
         rw [← e₁, ← e₂] at h
         exact h
       · intro hu

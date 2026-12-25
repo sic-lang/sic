@@ -10,7 +10,6 @@ import Sic.Core.RunTime.Monotonicity
 import Sic.Core.RunTime.Relation.Computation
 import Sic.Core.RunTime.Relation.DeclaredTypes
 import Sic.Core.RunTime.Relation.Recursors.Erasure
-import Sic.Core.RunTime.Relation.Substitution
 import Sic.Core.RunTime.Subsumption
 import Sic.Core.Shape.Results.Fields
 import Sic.Core.Soundness.Closed
@@ -169,20 +168,6 @@ arguments of the recursor, runs as the recursor on the value of its term does. -
 theorem RunsAs.recursor_of_redStar (hd : sig.Distinct) (hv : ValidTypeDeclaration sig ι decl)
     (hadm : decl.constraint hI.inst)
     (hprem : ValidRecursorPremises sig ι ctx decl qs ls ps hI as Cs us κ)
-    (hrec : ∀ j T' C', decl.dataTypes[j]? = some T' →
-      Cs.get j = some ⟨decl.varyingParams.length, C'⟩ → ∀ σ, EqSubst sig ι ctx σ σ →
-      ∀ bs₁ bs₂ : Args 0 [] decl.varyingParams,
-      decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) T'.name
-        (.inst T'.name qs ls ps (((as.subst σ).uniform decl.varying).withVarying bs₁))
-        (.inst T'.name qs ls ps (((as.subst σ).uniform decl.varying).withVarying bs₂)) →
-      ∀ t₁ t₂, ValidEqTerm₀ sig ι t₁ t₂
-        (.inst T'.name qs ls ps (((as.subst σ).uniform decl.varying).withVarying bs₁)) →
-      ValidEqTerm₀ sig ι
-        (.recursor r ς χ' T'.name qs ls ps (((as.subst σ).uniform decl.varying).withVarying bs₁)
-          t₁ κ (Cs.subst σ) (us.subst σ))
-        (.recursor r ς χ' T'.name qs ls ps (((as.subst σ).uniform decl.varying).withVarying bs₂)
-          t₂ κ (Cs.subst σ) (us.subst σ))
-        ((C'.subst (Subst.lift (Subst.append σ bs₁.toSubst))).subst₀ (Subst₀.single t₁)))
     {σ : Subst 0 [] Γ} (hσ : EqSubst sig ι ctx σ σ) {bs : Args 0 [] decl.varyingParams} {j : Nat}
     {T' : DataType decl.sorts decl.grades decl.levels decl.scope}
     {C' : Term 0 ((Γ.extend decl.varyingParams.length).extend 1)}
@@ -203,10 +188,10 @@ theorem RunsAs.recursor_of_redStar (hd : sig.Distinct) (hv : ValidTypeDeclaratio
         (Cs.subst σ) (us.subst σ)) b
       ((C'.subst (Subst.lift (Subst.append σ bs.toSubst))).subst₀ (Subst₀.single t)) := by
   cases hq : κ.quality
-  · have hvv := (ValidEqTerm₀.redStar_iff hd htv).1 hvt
-    have hrv := hrec j T' C' hj hCj σ hσ bs bs hb v v (hvv.trans hvv.symm)
-    have hmot := (hprem.motive hv hadm hσ hj hCj bs hb hvv).1
-    exact (RunsAs.redStar_iff hd (RedStar.recursor htv hq)).2 (hrun.conv hd hrv.2 hmot.2)
+  · have hmot := (hprem.motive hv hadm hσ hj hCj bs hb
+      ((ValidEqTerm₀.redStar_iff hd htv).1 hvt)).1
+    exact (RunsAs.redStar_iff hd (RedStar.recursor htv hq)).2
+      (hrun.conv hd hmot.sortType.2 (hmot.symm.trans hmot))
   · exact .of_computesToProp ((hprem.motive hv hadm hσ hj hCj bs hb hvt).2 hq)
 
 /-- A recursor on a constructor at an instance of the support of the relation between the
@@ -637,9 +622,7 @@ theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataT
   have hrun₁ := (RunsAs.redStar_iff hd
     (.step (Red.iota_subst (D' := T'.name) (qs'' := qs') (ls'' := ls') (ps'' := ps') (as := as')
       ⟨hdecl, hT', rfl⟩ hi σ hI a ts hu' hrsa hq) (.refl _))).2 hrun
-  have hrw := hrec j T' C' hj hC' σ hσ _ _ hb _ _ (by rw [hsplit]; exact hwv)
-  rw [hsplit] at hrw
-  exact hrun₁.conv hd (hrw.conv hmot.1.symm).2 hmot.1.2
+  exact hrun₁.conv hd hmot.1.sortType.2 (hmot.1.symm.trans hmot.1)
 
 end
 

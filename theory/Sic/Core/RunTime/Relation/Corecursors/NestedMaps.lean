@@ -2,7 +2,7 @@ module
 
 public import Sic.Core.RunTime.Relation.Corecursors.NestedMaps.Evaluation
 import Sic.Core.Erasure.Unfolding
-import Sic.Core.Meaning.Levels
+import Sic.Core.Meaning.Levels.Graph
 import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Resumption.Shift
 import Sic.Core.RunTime.Monotonicity

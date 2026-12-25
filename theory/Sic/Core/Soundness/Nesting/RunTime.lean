@@ -1007,16 +1007,22 @@ The relation of run time of its terms is then the same at two substitutions, as 
 nested field of a block asks, for each program and whatever the relations given at its positions.
 -/
 
+/-- The graph of the nestings of run time at the level `n` reads equal types of a sort that bounds
+no sort above this level without position, with the same relation. -/
+theorem RunNestReads.plain {𝒫 : Program} {n : Nat} {κ κ₁ : Universe 0} {A₁ A₂ : Term 0 []}
+    (hn : κ.level.closedValue ≤ n) (hκ : κ₁ ≼ κ) (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) :
+    RunNestReads sig ι 𝒫 n .plain .plain A₁ A₂ := fun _ _ => by
+  obtain ⟨w₁, w₂, R, hc₁, hc₂, hR₁, hR₂⟩ :=
+    h.runFieldRel 𝒫 (Nat.le_trans (hκ.2 Fin.elim0) hn)
+  exact ⟨R, .plain hc₁ hR₁, .plain hc₂ hR₂⟩
+
 /-- The reading of the graph of the nestings of run time at the level `n`, for the program `𝒫`. -/
 def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (𝒫 : Program)
     (n : Nat) : Reading sig ι RunNestLeaf Unit where
   rd _ _ := RunNestReads sig ι 𝒫 n
   dr _ _ := @RunNestDesReads sig ι 𝒫 n
   ok := RunNestReadsOk n
-  plain := fun hn hκ h _ _ => by
-    obtain ⟨w₁, w₂, R, hc₁, hc₂, hR₁, hR₂⟩ :=
-      h.runFieldRel 𝒫 (Nat.le_trans (hκ.2 Fin.elim0) hn)
-    exact ⟨R, .plain hc₁ hR₁, .plain hc₂ hR₂⟩
+  plain := fun hn h => .plain hn (Universe.preorder.refl _) h
   nil := fun _ _ _ _ _ _ => ⟨fun _ _ _ => True, .nil, .nil⟩
   plain_head := RunNestDesReads.of_plain_head hd
   nested_head := RunNestDesReads.of_nested_head hd
@@ -1139,17 +1145,17 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
       rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
       exact hrest a₁ a₂ (hFv a₁ a₂ ha)) fun hp => hA.computesToType (hu hp)
   nested_field := by
-    intro _ m₁ m₂ Γ ps q p A Θ κ₁ κs ν₁ ν₂ θ₁ θ₂ _ _ hn₁ hn₂ hA hc hΘ hm₁ hm₂ hι₁ hι₂
+    intro _ κ κ₁ hn m₁ m₂ Γ ps q p A Θ κs ν₁ ν₂ θ₁ θ₂ _ _ hn₁ hn₂ hκ hA _ hc hΘ hm₁ hm₂ hι₁ hι₂
     have hrest := fun a₁ a₂ =>
       hΘ a₁ a₂ hm₁ hm₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
     exact RunTelRel.nested_both hd 𝒫 hn₁ hn₂
-      (hA (Term.nest_all hm₁ hι₁ A) (Term.nest_all hm₂ hι₂ A)) (fun a₁ a₂ => by
+      (hA () (fun _ _ h => .plain hn hκ h) (Term.nest_all hm₁ hι₁ A) (Term.nest_all hm₂ hι₂ A))
+      (fun a₁ a₂ => by
         rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
         exact hrest a₁ a₂) hc
   recursive_field := by
-    intro _ _ _ m₁ m₂ Γ ps q p D qs ls ps' Δ as Θ κ₁ κs ν₁ ν₂ θ₁ θ₂ y₁ y₂ h₁ h₂ _ ⟨hB, hc₁, hc₂⟩ hΘ
-      hm₁ hm₂
-      hι₁ hι₂
+    intro _ _ _ m₁ m₂ Γ ps q p D qs ls ps' Δ as Θ κs ν₁ ν₂ θ₁ θ₂ y₁ y₂ h₁ h₂ _ ⟨hB, hc₁, hc₂⟩ hΘ
+      hm₁ hm₂ hι₁ hι₂
     have e₁ : (Term.inst D qs ls ps' as).nest m₁ @ν₁ = .direct y₁ := by rw [Term.nest, h₁]
     have e₂ : (Term.inst D qs ls ps' as).nest m₂ @ν₂ = .direct y₂ := by rw [Term.nest, h₂]
     have hrest := fun a₁ a₂ =>

@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Soundness
 import Sic.Core.Meaning.Exactness
+import Sic.Core.Meaning.StructuralEquality.Unfolding
 import Sic.Core.Soundness.Rules
 import Sic.Core.Syntax.Signature
 import Sic.Core.Typing.Presuppositions
@@ -121,8 +122,9 @@ theorem HasType.not_computes_ctor {ι : Interpretation} {sig : Signature} {k : N
     revert hww
     cases levelRel_univ_iff.1 hR with
     | univ =>
-      rintro ⟨⟨_, hw', -⟩, -⟩
-      exact Term.not_isTypeOfSort_ctor (levelRel_univ_iff.1 hw').isTypeOfSort
+      rintro ⟨hw', -⟩
+      have ⟨_, hw'⟩ := (levelRel_struct_iff.1 hw').left
+      exact Term.not_isTypeOfSort_ctor hw'.isTypeOfSort
     | prop =>
       rintro ⟨_, _, hw', -, -⟩
       exact Term.not_isTypeOfSort_ctor (levelRel_prop_iff.1 hw').isTypeOfSort

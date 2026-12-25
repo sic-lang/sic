@@ -10,6 +10,7 @@ import Sic.Core.Soundness.Corecursors.CodataMaps
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Rules
+import Sic.Core.Soundness.StructuralEquality
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature

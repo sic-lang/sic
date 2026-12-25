@@ -3,7 +3,7 @@ module
 public import Sic.Core.Nesting.Binding
 public import Sic.Core.Resumption.Positivity
 public import Sic.Core.Soundness.Corecursors.NestedMaps.Sources
-import Sic.Core.Meaning.Levels
+import Sic.Core.Meaning.Levels.Graph
 import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Positivity.Substitution
 import Sic.Core.Soundness.Closed
