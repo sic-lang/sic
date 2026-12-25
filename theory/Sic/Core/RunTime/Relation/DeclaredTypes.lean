@@ -97,14 +97,19 @@ theorem RunFieldRel.runsAs {n : Nat} {v A t : Term 0 []} {R : RunRel} {H : Heap}
   | prop h' => exact ⟨v, hA, .inl ⟨n, _, levelRel_prop_iff.2 h'⟩⟩
   | propBelow m _ h' => exact ⟨v, hA, .inl ⟨m, _, h'⟩⟩
 
-/-- The relation `Y` at a position reads the relation of run time of each type `A` that it is given:
-it relates what `A` relates at run time, and only that at the terms equal to themselves at `A`.
-The families of a block, which `Y` reads, do not ask that a term be equal to itself, as the relation
-of run time of an instance does. -/
+/-- The relation `Q` reads the relation of run time of the type `A`: it relates what `A` relates at
+run time, and only that at the terms equal to themselves at `A`.
+The family of a block at an instance is such a relation, since it does not ask that a term be equal
+to itself, as the relation of run time of the instance does. -/
+def RunRel.ReadsRunsAs (sig : Signature) (ι : Interpretation) (P : Program) (Q : RunRel)
+    (A : Term 0 []) : Prop :=
+  ∀ H t a, (RunsAs sig ι P H t a A → Q H t a) ∧
+    (ValidEqTerm₀ sig ι t t A → Q H t a → RunsAs sig ι P H t a A)
+
+/-- The relation `Y` at a position reads the relation of run time of each type that it is given. -/
 def RunNestLeaf.ReadsRunsAs (sig : Signature) (ι : Interpretation) (P : Program)
     (Y : RunNestLeaf) : Prop :=
-  ∀ A H t a, (RunsAs sig ι P H t a A → Y A H t a) ∧
-    (ValidEqTerm₀ sig ι t t A → Y A H t a → RunsAs sig ι P H t a A)
+  ∀ A, RunRel.ReadsRunsAs sig ι P (Y A) A
 
 /-- A relation at a position that reads the relation of run time of the types relates what the
 relation of run time that the graph of the nestings gives a type without position relates. -/
@@ -396,8 +401,7 @@ theorem ValidTypeDeclaration.runFieldsRelAt_runsAs (hd : sig.Distinct) {decl : T
       B₁ B₂ → Q D B₁ = Q D B₂)
     (hval : ∀ D ∈ decl.names, ∀ B,
       decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) D B B →
-        ∀ H t a, (RunsAs sig ι P H t a B → Q D B H t a) ∧
-          (ValidEqTerm₀ sig ι t t B → Q D B H t a → RunsAs sig ι P H t a B))
+        RunRel.ReadsRunsAs sig ι P (Q D B) B)
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} (hT : T ∈ decl.dataTypes)
     {c : Constructor decl.sorts decl.grades decl.levels decl.scope} (hc : c ∈ T.constructors)
     {as : InstanceArgs 0 [] decl.scope}
@@ -447,23 +451,19 @@ theorem ValidTypeDeclaration.runFieldsRelAt_runsAs (hd : sig.Distinct) {decl : T
     (RunTelRel.fieldsAt_of_atLevels_equiv hd hinv (Level.ListEquiv.refl _) h₂)
 
 /-- An instance whose relation of run time is `R` at the terms that its equality relates to
-themselves relates at run time only what `R` relates, and all of it at the terms equal to themselves
-at the instance. -/
+themselves has its relation of run time read by `R`, once the terms are computed. -/
 theorem RunUnivRel.runsAs_of_selfEqual (hd : sig.Distinct) {n : Nat} {A : Term 0 []} {F : TermRel}
     {R : RunRel} (hA : Computesι sig ι A A)
     (hF : UnivRel sig ι n (fun m _ => levelRel sig ι m) A F)
-    (hR : RunUnivRel sig ι P n (fun m _ => levelRel sig ι m) A fun H t a => F t t ∧ R H t a)
-    (H : Heap) (t : Term 0 []) (a : Nat) :
-    (RunsAs sig ι P H t a A → R.computed sig ι H t a) ∧
-      (ValidEqTerm₀ sig ι t t A → R.computed sig ι H t a → RunsAs sig ι P H t a A) := by
-  exact ⟨fun h => RunRel.computed_mono (fun _ _ => And.right)
+    (hR : RunUnivRel sig ι P n (fun m _ => levelRel sig ι m) A fun H t a => F t t ∧ R H t a) :
+    RunRel.ReadsRunsAs sig ι P (R.computed sig ι) A := fun _ _ _ =>
+  ⟨fun h => RunRel.computed_mono (fun _ _ => And.right)
       ((RunFieldRel.univ hR).of_runsAs hd hA h),
     fun ht ⟨w, htw, hw⟩ =>
       (RunFieldRel.univ hR).runsAs hA ⟨w, htw, hF.of_validEqTerm hA ht htw htw, hw⟩⟩
 
-/-- The relation of run time of the block at an instance of a data type, read at an instance of
-the support of the relation between the instances: it relates what the instance relates at run time,
-and only that at the terms equal to themselves at the instance. -/
+/-- The relation of the block of a data type, at an instance of the support of the relation between
+the instances, reads the relation of run time of this instance. -/
 theorem ValidTypeDeclaration.runBlockRel_runsAs (hd : sig.Distinct) {decl : TypeDeclaration}
     (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -471,20 +471,15 @@ theorem ValidTypeDeclaration.runBlockRel_runsAs (hd : sig.Distinct) {decl : Type
     (hadm : decl.constraint hI.inst) (hs : (decl.sort hI.inst).quality = .type)
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} (hT : T ∈ decl.dataTypes)
     {B : Term 0 []}
-    (hB : decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) T.name B B)
-    (H : Heap) (t : Term 0 []) (a : Nat) :
-    (RunsAs sig ι P H t a B → RunRel.computed sig ι (DataType.runBlockRel sig hI.inst decl.dataTypes
-        (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
-        (fun X => decl.runFieldsRelAt sig ι hI P (X.leaf sig ι)) T.name B) H t a) ∧
-      (ValidEqTerm₀ sig ι t t B → RunRel.computed sig ι (DataType.runBlockRel sig hI.inst
-        decl.dataTypes (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
-        (fun X => decl.runFieldsRelAt sig ι hI P (X.leaf sig ι)) T.name B) H t a →
-      RunsAs sig ι P H t a B) := by
+    (hB : decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) T.name B B) :
+    RunRel.ReadsRunsAs sig ι P (RunRel.computed sig ι (DataType.runBlockRel sig hI.inst
+      decl.dataTypes (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
+      (fun X => decl.runFieldsRelAt sig ι hI P (X.leaf sig ι)) T.name B)) B := by
   have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hI (hv.params hI.inst hadm _)
   obtain ⟨ls', as', hls', rfl⟩ := hE.support _ _ hB
   exact RunUnivRel.runsAs_of_selfEqual hd (Whnf.inst ..).computes
     (hv.univRel_at hd hdecl hI hadm hs hT hls'.symm hB)
-    (hv.runUnivRel_at hd hdecl hI hadm hs P hT hls'.symm hB) H t a
+    (hv.runUnivRel_at hd hdecl hI hadm hs P hT hls'.symm hB)
 
 /-- The terms of the fields without position that the relation of run time relates to addresses are
 equal to themselves at their fields. -/

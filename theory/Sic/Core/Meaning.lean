@@ -12,10 +12,12 @@ Each judgment of the typing has a meaning, with the same objects: the signatures
 the contexts, the types, the terms, the arguments of the telescopes and of the instances, the
 telescopes in a sort and the destructors in a sort.
 The meaning ignores the modes and the ownerships, as the typing does outside the judgments of usage
-and of ownership that the rule of the constant definitions reads, and it reads the grades only
-through the relations of run time, which the equality of the types compares: two instances of a
-declared type at different grades have the same equality of their terms, but not the same relations
-of run time, and they are not equal types.
+and of ownership that the rule of the constant definitions reads.
+It reads the grades through the relations of run time, which the equality of the types compares: two
+instances of a declared type at different grades have the same equality of their terms, but not the
+same relations of run time, and they are not equal types.
+Otherwise, it reads of the grades only whether run time uses an entry of a telescope or a field that
+is not recursive, to ask that its type compute only to types of sorts of the quality `type`.
 Each entry is meaningful in the whole signature, and a closed judgment requires the names of its
 signature to be distinct, rather than its meaning, so that the soundness proves each entry
 meaningful in the whole signature from its typing in the signature before it.
@@ -943,8 +945,10 @@ whole signature. -/
 
 /-- `Σ ⊨ 𝒟`: the type declaration `𝒟` is meaningful in the signature `Σ`, by `(⊨data)` for a block
 of data types and by `(⊨codata)` for a block of codata types.
-The meaning ignores the grades, and the names of the constructors and of the destructors, distinct,
-are those of the signature.
+Outside the relations of run time, the meaning reads of the grades only whether run time uses a
+field that is not recursive or an argument of a destructor, to ask that its type compute only to
+types of sorts of the quality `type`.
+The names of the constructors and of the destructors, distinct, are those of the signature.
 The Lean also asks that the context of the parameters be meaningful, which the relation between the
 instances of the block that its graph reads needs to be a partial equivalence relation, even for a
 block without constructor.
