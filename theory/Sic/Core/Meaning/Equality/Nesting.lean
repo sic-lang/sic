@@ -280,6 +280,35 @@ theorem NestRel.direct_inv {sig : Signature} {ι : Interpretation} {n : Nat}
   cases h <;> cases hτ
   exact fun _ _ => .rfl
 
+/-- The graph of the types reads destructors as the graph of the nestings, at the nestings of their
+results. -/
+theorem NestDesRel.desRel {sig : Signature} {ι : Interpretation}
+    (hd : sig.Distinct) {n : Nat} {s : Quality}
+    {m : Name → Option NestLeaf} : {Γ : Scope} → {ν : Nesting NestLeaf Γ} → {ns : List Name} →
+      {ds : Destructors 0 Γ ns} → {θ : Subst 0 [] Γ} → {S : ObsRel} →
+      NestDesRel sig ι n (fun m _ => levelRel sig ι m) s m @ν ds @θ S →
+      DesRel sig ι n (fun m _ => levelRel sig ι m) s (ds.nestInAt m @ν) ds @θ S
+  | _, _, _, _, _, _, .nil => .nil
+  | _, _, _, _, _, _, .cons hν hΘ F hF hκ hBresp G hG hresp hκB =>
+    .cons hΘ F (fun ts hts => by cases hF ts hts with | plain h _ => exact ⟨_, h⟩)
+      (fun ts hts v hv => by
+        cases hF ts hts with
+        | plain h hF => exact Computesι.det hd h hv ▸ hF) hκ hBresp G
+      (fun f hf => NestDesRel.desRel hd (hG f hf)) hresp hν hκB
+  | _, ν, _, _, _, _, .nested (ps := ps) (B := B) hν hΘ F hF hκ hBresp G hG hκB => by
+    generalize hτ : B.nest m (Nesting.liftN ps.length @ν) = τ at hν hF
+    cases τ with
+    | plain => exact absurd rfl hν
+    | direct Y =>
+      exact .recursive (Y := Y) hτ hΘ F (fun ts hts => (hF ts hts).direct_inv rfl) hBresp G
+        fun f => NestDesRel.desRel hd (hG f)
+    | inst νs =>
+      refine .nested (νs := νs) hτ hΘ F (fun ts hts => ?_) hBresp G
+        fun f => NestDesRel.desRel hd (hG f)
+      show NestRel _ _ _ _ _ (B.nest m (Nesting.liftN ps.length @ν)) _ _
+      rw [hτ]
+      exact (hF ts hts).inst_qualityLe hκ
+
 /-- `a` implies `b` when `p` holds, and `b` implies `a` when `q` does, so that one proof compares
 two relations one way, the other way or both. -/
 def Directed (p q a b : Prop) : Prop :=

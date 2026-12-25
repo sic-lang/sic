@@ -155,6 +155,10 @@ theorem erased_values :
 theorem oneOne_erased_of_mode_ne {p : Grade} (h : p.mode ≠ .oneOne) : p ∈ oneOne.erased :=
   (by decide : ∀ p : Grade, p.mode ≠ .oneOne → p ∈ oneOne.erased) p h
 
+/-- A grade whose mode is `1₁` is not erased in the mode `1₁`. -/
+theorem oneOne_not_erased_of_mode_eq {p : Grade} (h : p.mode = .oneOne) : p ∉ oneOne.erased :=
+  (by decide : ∀ p : Grade, p.mode = .oneOne → p ∉ oneOne.erased) p h
+
 end Mode
 
 /-- A set `S` of grades erases only what a term checked in the mode `m` does not count. -/

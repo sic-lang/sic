@@ -354,21 +354,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           (fun v b' h' => .inl ((Family.gfp_respects T₃.name _ _
             (hEA (hEp.left hbb) A'' hA'') _).1 h'))
           ((hU T₃ hT₃ (hEp.left hbb) _ _ _).1 h₁)
-    -- The instances at the positions are types of the sort of the block.
-    have hPosV : ∀ D' ∈ decl.names, ∀ B₁ B₂, ((decl.params I).atLevels ρ).positionRel sig ι
-        (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) decl.varying
-        a₁.toSubst a₁.toSubst D' B₁ B₂ →
-        ValidEqTerm₀ sig ι B₁ B₂ (.sort ((decl.sort I).atLevels ρ)) := by
-      intro D' hD' B₁ B₂ hPB
-      obtain ⟨T₃, hT₃, rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT hD'
-      obtain ⟨ls₁', ls₂', b₁, b₂, rfl, rfl, hls₁, hls₂, hbb, -, -⟩ :=
-        decl.positionRel_inv_args hI (hv.params I hadm _) hPB
-      exact (ValidEqTerm₀.codataInst hd ⟨hdecl, hT₃, rfl⟩ hv hI hadm hbb).levelEquiv
-        (.inst _ _ _ hls₁ (InstanceArgs.LevelEquiv.refl _))
-        (.inst _ _ _ hls₂ (InstanceArgs.LevelEquiv.refl _))
-        (.sort _ (Level.subst_equiv
-          (fun i => Level.equivalence.symm (Level.ofNat_closedValue (L i))) _))
-    refine RunDesRel.of_obs hd Lρ hPosV (T₁.body I)
+    refine RunDesRel.of_obs hd Lρ (T₁.body I)
       (hv.destructorsAtClosedLevels hI hadm has₁ T₁ hT₁) hSρ ?_ ?_
     · -- The corecursor is valid in the meaning, so that its observations are equal.
       intro d p q ς ps' Ξ Θ B ψ hpos ts₂ us₂ hτ _ _
@@ -645,7 +631,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
             (fun χ' D A A' x H₄ b' hH₄ hA hx => hleaf hpre' _ χ' D A A' x H₄ b' _
               ((hH₂.trans (hH₂'.trans hH₃)).trans hH₄) hA hx (Multiplicity.le_refl' _))
             (hpl ▸ Term.blockNest_bind_corec decl.names B)
-            (((hnp νs hν).restrict hall hall).levelEquiv hEp hBL.symm hBL.symm) hw
+            (((hnp νs hν).restrict hall hall).levelEquiv hd hEp (.refl _) hBL.symm hBL.symm) hw
             (fun _ => Computesι.red_iff hd hred) (fun _ =>
               hBL.symm.computes_isTypeOfSort hd (hcty νs hν hsd)) hag hcl hrun
             (RunNestRel.levelEquiv hd (levelRel_levelInvariant_lt hd _) (hR νs hν) hBL.symm

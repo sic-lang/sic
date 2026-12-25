@@ -50,7 +50,8 @@ theorem RunNestRel.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
           Term.Alike sig ι y (Term.observed names (some D) r qs ls ps A' Ss gs κ χ x) →
           Q D A H₃ y v)
     {ν ν' : Nest Name} (hν : ν.bind (fun D => .direct (Position.corec D)) = ν.map .corec)
-    {use : NestUse} {A t w y : Term 0 []} (h : NestPos sig ι E use ν ν' A A)
+    {use : NestUse} {κ' : Universe 0} {A t w y : Term 0 []}
+    (h : NestPos sig ι E use κ' ν ν' A A)
     (hw : Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss gs (ν.map .corec) A t w)
     (hy : Term.Alike sig ι y w) (hA : (∃ νs, ν = .inst νs) → A.ComputesToType sig ι)
     {ϰ : ResumedNest} (hag : ϰ.Agrees sig (ResumedNest.positionLeaf names) ν A) (hcl : ϰ.ClosedAt 0)

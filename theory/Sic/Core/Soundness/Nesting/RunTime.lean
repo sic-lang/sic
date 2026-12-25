@@ -1,9 +1,11 @@
 module
 
 public import Sic.Core.Meaning.RunTime.Properties
-public import Sic.Core.Soundness.Nesting.Reading
+public import Sic.Core.Soundness.Nesting.Clauses
 public import Sic.Core.Soundness.Nesting.Varying
 import Sic.Core.Meaning.Equality.Nesting
+import Sic.Core.Meaning.Judgments
+import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.RunTime.Monotonicity
 import Sic.Core.Meaning.RunTime.Nesting
 import Sic.Core.Meaning.Uniqueness
@@ -107,8 +109,8 @@ theorem RunNestDesReads.of_plain_head (hd : sig.Distinct) {n : Nat} :
     levelRel_run_unique_lt hd _
   obtain ⟨i, hi⟩ := hcase d List.mem_cons_self
   have hcase' := fun d' (hd' : d' ∈ ns) => hcase d' (List.mem_cons_of_mem _ hd')
-  obtain ⟨SΘ, hT₁, hT₂⟩ := hΘ.telRel hd
-  obtain ⟨RΘ, hRT₁, hRT₂⟩ := hΘ.runTelRel hd P rfl
+  obtain ⟨SΘ, hT₁, hT₂⟩ := hΘ.validEqTelescope.telRel hd
+  obtain ⟨RΘ, hRT₁, hRT₂⟩ := hΘ.validEqTelescope.runTelRel hd P rfl
   have hSp := TelRel.isPer hd (levelRel_isPer_lt hd κ.level.closedValue)
     (fun _ => .plain) hT₁
   have hκn : κ₁.level.closedValue ≤ n := Nat.le_trans (hκ.2 Fin.elim0) hn
@@ -261,7 +263,7 @@ theorem RunNestDesReads.of_nested_head (hd : sig.Distinct) {n : Nat} :
   obtain ⟨i, hi⟩ := hcase d List.mem_cons_self
   exact RunNestDesReads.of_positioned_head hd hn rfl rfl hν₁ hν₂
     (Term.nest_all hmi₁ (Nesting.liftN_rel₃ _ hι₁) B)
-    (Term.nest_all hmi₂ (Nesting.liftN_rel₃ _ hι₂) B) hΘ hΘ₁ hΘ₂
+    (Term.nest_all hmi₂ (Nesting.liftN_rel₃ _ hι₂) B) hΘ.validEqTelescope hΘ₁ hΘ₂
     (hB () (Nat.le_trans (hκ.2 Fin.elim0) hn)) hq hi fun f₁ f₂ =>
       hds f₁ f₂ hmi₁ hmi₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂) D
         fun d' hd' => hcase d' (List.mem_cons_of_mem _ hd')
@@ -1019,8 +1021,8 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
   plain_head := RunNestDesReads.of_plain_head hd
   nested_head := RunNestDesReads.of_nested_head hd
   blk _ := RunNestBlockReads sig ι 𝒫 n
-  direct := fun _ _ h => h.1
-  ok_of_plain := fun hn _ _ _ => hn
+  direct := fun _ h => h.1
+  ok_of_plain := fun hn _ _ _ _ => hn
   inst := by
     intro _ _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI _ _ _ hadm hctx hargs hr
     obtain ⟨RE, hrE, -⟩ := hr .plain .plain
@@ -1122,10 +1124,10 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
         rwa [show CodataType.runBlockRel decl.codataTypes _ _ D (.inst D qs ls ps as₂') =
             CodataType.runBlockRel decl.codataTypes _ _ D (.inst D qs ls ps as₁') from
           funext fun H => funext fun v => funext fun a => propext (heq (H, v, a)).symm] at h₂
-  tr _ := RunNestTelReads sig ι 𝒫 n
+  tr _ m₁ m₂ _ _ ν₁ ν₂ Θ _ := RunNestTelReads sig ι 𝒫 n m₁ m₂ ν₁ ν₂ Θ
   tr_nil := fun _ _ _ _ => ⟨RunFieldsRel.nil, .nil, .nil⟩
   plain_field := by
-    intro _ κ κ₁ hn m₁ m₂ Γ ps q p A Θ ν₁ ν₂ θ₁ θ₂ h₁ h₂ hκ hA hu hΘ hm₁ hm₂ hι₁ hι₂
+    intro _ κ κ₁ hn m₁ m₂ Γ ps q p A Θ κs ν₁ ν₂ θ₁ θ₂ h₁ h₂ hκ hA hu hΘ hm₁ hm₂ hι₁ hι₂
     have hκn := Nat.le_trans (hκ.2 Fin.elim0) hn
     obtain ⟨w₁, w₂, F, hc₁, hc₂, hF₁, hF₂, hFv⟩ := hA.fieldRel (s := .type) nofun hκn
     obtain ⟨w₁', w₂', R, hc₁', hc₂', hR₁, hR₂⟩ := hA.runFieldRel 𝒫 hκn
@@ -1135,9 +1137,9 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
       hΘ a₁ a₂ ha hm₁ hm₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
     exact RunTelRel.plain_both hd 𝒫 h₁ h₂ hc₁ hc₂ hF₁ hF₂ hR₁ hR₂ (fun a₁ a₂ ha => by
       rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
-      exact hrest a₁ a₂ (hFv a₁ a₂ ha)) hu
+      exact hrest a₁ a₂ (hFv a₁ a₂ ha)) fun hp => hA.computesToType (hu hp)
   nested_field := by
-    intro _ m₁ m₂ Γ ps q p A Θ ν₁ ν₂ θ₁ θ₂ _ _ hn₁ hn₂ hA hc hΘ hm₁ hm₂ hι₁ hι₂
+    intro _ m₁ m₂ Γ ps q p A Θ κ₁ κs ν₁ ν₂ θ₁ θ₂ _ _ hn₁ hn₂ hA hc hΘ hm₁ hm₂ hι₁ hι₂
     have hrest := fun a₁ a₂ =>
       hΘ a₁ a₂ hm₁ hm₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
     exact RunTelRel.nested_both hd 𝒫 hn₁ hn₂
@@ -1145,7 +1147,8 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
         rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
         exact hrest a₁ a₂) hc
   recursive_field := by
-    intro _ m₁ m₂ Γ ps q p D qs ls ps' Δ as Θ ν₁ ν₂ θ₁ θ₂ y₁ y₂ h₁ h₂ ⟨hB, hc₁, hc₂⟩ hΘ hm₁ hm₂
+    intro _ _ _ m₁ m₂ Γ ps q p D qs ls ps' Δ as Θ κ₁ κs ν₁ ν₂ θ₁ θ₂ y₁ y₂ h₁ h₂ _ ⟨hB, hc₁, hc₂⟩ hΘ
+      hm₁ hm₂
       hι₁ hι₂
     have e₁ : (Term.inst D qs ls ps' as).nest m₁ @ν₁ = .direct y₁ := by rw [Term.nest, h₁]
     have e₂ : (Term.inst D qs ls ps' as).nest m₂ @ν₂ = .direct y₂ := by rw [Term.nest, h₂]

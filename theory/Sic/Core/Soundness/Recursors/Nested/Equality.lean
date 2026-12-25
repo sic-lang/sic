@@ -55,7 +55,8 @@ structure NestResultsSound (sig : Signature) (ι : Interpretation) (τ : Nest Ne
     ∀ {a₁ a₂ : ResumeAction β}, a₁.Closed sig ι → a₂.Closed sig ι →
     ∀ {R : β → NestLeaf} {X₁ X₂ : β → Term 0 [] → Term 0 [] → Prop} {ν : Nest Name},
       Nest.Rel (ResultResumedLeaf sig ι v ρ₁ ρ₂ τ₁ τ₂ φ₁ φ₂ E f a₁ a₂ R X₁ X₂) ν τ →
-    ∀ {A₂ : Term 0 []} {use : NestUse}, NestPos sig ι E use ν ν A₁ A₂ → use ≠ .map →
+    ∀ {A₂ : Term 0 []} {use : NestUse} {κ : Universe 0}, NestPos sig ι E use κ ν ν A₁ A₂ →
+      use ≠ .map →
       A₁.SameHeads Level.ListEquiv ν A₂ →
     ∀ A₁' A₂', Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
       (ν.lifted f = .plain → ResultSoundAt sig ι v ρ₁ ρ₂ φ₁ φ₂ ν A₁' A₂' t₁ t₂) ∧
@@ -69,7 +70,7 @@ theorem NestResultsSound.equal {τ : Nest NestLeaf} {A₁ t₁ t₂ : Term 0 []}
       E D A₁' A₂')
     {ρ₁ ρ₂ : Lifting 0 [] []} {φ₁ φ₂ : BlockResults 0 []} (hρ : ρ₁.SameBlockResults ρ₂)
     {ν : Nest Name} (hν : Nest.Rel (ResultLeaf sig ι v ρ₁ ρ₂ φ₁ φ₂ E) ν τ) {A₂ : Term 0 []}
-    {use : NestUse} (hP : NestPos sig ι E use ν ν A₁ A₂) (huse : use ≠ .map)
+    {use : NestUse} {κ : Universe 0} (hP : NestPos sig ι E use κ ν ν A₁ A₂) (huse : use ≠ .map)
     (hh : A₁.SameHeads Level.ListEquiv ν A₂) {A₁' A₂' : Term 0 []}
     (h₁ : Term.LevelEquiv A₁ A₁') (h₂ : Term.LevelEquiv A₂ A₂') :
     ResultSoundAt sig ι v ρ₁ ρ₂ φ₁ φ₂ ν A₁' A₂' t₁ t₂ :=
@@ -86,7 +87,7 @@ theorem NestResultsSound.plain {A t₁ t₂ : Term 0 []} : NestResultsSound sig 
 theorem NestResultsSound.direct {x : NestLeaf} {A t₁ t₂ : Term 0 []} (hx : LeafCongr sig ι x)
     (h : x A t₁ t₂) : NestResultsSound sig ι (.direct x) A t₁ t₂ := by
   refine ⟨?_⟩
-  intro v E hE ρ₁ ρ₂ τ₁ τ₂ φ₁ φ₂ β f hτ a₁ a₂ ha₁ ha₂ R X₁ X₂ ν hν A₂ use hP huse hh A₁' A₂' h₁ h₂
+  intro v E hE ρ₁ ρ₂ τ₁ τ₂ φ₁ φ₂ β f hτ a₁ a₂ ha₁ ha₂ R X₁ X₂ ν hν A₂ use κ hP huse hh A₁' A₂' h₁ h₂
   cases hν with
   | direct hr =>
     cases hP with
@@ -118,8 +119,9 @@ structure DestructorResults (sig : Signature) (ι : Interpretation)
     (θ₁ : Subst 0 [] Γ) (ν' : Nesting NestLeaf Γ) (f₁ f₂ : Observations) : Prop where
   /-- What the observations give at each destructor, whatever the names of the other positions. -/
   apply : ∀ {E : IndexRel (Term 0 [])} {P : Name → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
-    {ν : Nesting Name Γ} {θ₂ : Subst 0 [] Γ}, Nesting.Rel (fun _ _ => True) @ν @ν' →
-    NestDesPos sig ι (Sum.elim E P) use (Nest.marks names .inr) (Nest.marks names .inr)
+    {κ : Universe 0} {ν : Nesting Name Γ} {θ₂ : Subst 0 [] Γ},
+    Nesting.Rel (fun _ _ => True) @ν @ν' →
+    NestDesPos sig ι (Sum.elim E P) use κ (Nest.marks names .inr) (Nest.marks names .inr)
       (Nesting.map .inl @ν) (Nesting.map .inl @ν) ds @θ₁ @θ₂ →
   ∀ {d : Name} {p q ς : Grade} {ps : List Parameter} {Ξ : Scope} {Θ : Telescope 0 Ξ ps}
     {B : Term 0 (Ξ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
@@ -138,7 +140,7 @@ structure DestructorResults (sig : Signature) (ι : Interpretation)
       (∀ y, B.blockNest names = .direct y →
         lf y (B.subst (Subst.append (fun {e} x => σ₁ e x) ts.toSubst))
           ((f₁ d ps).subst ts.toSubst) ((f₂ d ps).subst us.toSubst)) ∧
-      NestPos sig ι (Sum.elim E P) use
+      NestPos sig ι (Sum.elim E P) use hpos.sort
         (B.nest (Nest.marks names .inr) (Nesting.liftN ps.length
           (Nesting.map .inl (hpos.nesting @ν))))
         (B.nest (Nest.marks names .inr) (Nesting.liftN ps.length
@@ -167,7 +169,7 @@ theorem DestructorResults.imp {K K' : Nest NestLeaf → Term 0 [] → Term 0 [] 
     (h : DestructorResults sig ι K n names lf ds @θ₁ @ν' f₁ f₂) :
     DestructorResults sig ι K' n names lf ds @θ₁ @ν' f₁ f₂ := by
   refine ⟨?_⟩
-  intro E P use ν θ₂ hRel hP d p q ς ps Ξ Θ B ψ hpos σ₁ σ₂ h₁ h₂
+  intro E P use κ' ν θ₂ hRel hP d p q ς ps Ξ Θ B ψ hpos σ₁ σ₂ h₁ h₂
   obtain ⟨SΘ, hΘ, hs⟩ := h.apply hRel hP hpos h₁ h₂
   exact ⟨SΘ, hΘ, fun ts us hts => (hs ts us hts).imp_left (hK _ _ _ _)⟩
 
@@ -179,7 +181,8 @@ theorem DestructorResults.pos {K : Nest NestLeaf → Term 0 [] → Term 0 [] →
     (hS : DestructorResults sig ι K n names lf (ds.substLevels L) @θ₁ @ν' f₁ f₂)
     {E : IndexRel (Term 0 [])} {P : Name → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
     {ν : Nesting Name Γ} {θ₂ : Subst 0 [] Γ} (hRel : Nesting.Rel (fun _ _ => True) @ν @ν')
-    (hP : NestDesPos sig ι (Sum.elim E P) use (Nest.marks names .inr) (Nest.marks names .inr)
+    {κ : Universe 0}
+    (hP : NestDesPos sig ι (Sum.elim E P) use κ (Nest.marks names .inr) (Nest.marks names .inr)
       (Nesting.map .inl @ν) (Nesting.map .inl @ν) (ds.substLevels L) @θ₁ @θ₂)
     (hh : ∀ (e : Scope.Entry) (x : Var Γ e), (θ₁ x).SameHeads Level.ListEquiv (ν x) (θ₂ x))
     {d : Name} {p q ς : Grade} {ps : List Parameter} {Ξ : Scope} {Θ : Telescope l Ξ ps}
@@ -195,7 +198,7 @@ theorem DestructorResults.pos {K : Nest NestLeaf → Term 0 [] → Term 0 [] →
       (B.nest (Nest.marks names lf) (Nesting.liftN ps.length (hpos.nesting @ν')) = .plain →
         ValidEqTerm₀ sig ι o₁ ((f₁ d ps).subst us.toSubst) T₁) ∧
       (∀ y, B.blockNest names = .direct y → lf y T₁ o₁ o₂) ∧
-      NestPos sig ι (Sum.elim E P) use
+      NestPos sig ι (Sum.elim E P) use (hpos.sort.substLevels L)
         (B.nest (Nest.marks names .inr) (Nesting.liftN ps.length
           (Nesting.map .inl (hpos.nesting @ν))))
         (B.nest (Nest.marks names .inr) (Nesting.liftN ps.length
@@ -210,7 +213,7 @@ theorem DestructorResults.pos {K : Nest NestLeaf → Term 0 [] → Term 0 [] →
   subst e₁ e₂ e₃ e₄
   obtain ⟨h₁, h₀, h₂, h₃⟩ := hs ts us hts
   rw [Term.nest_substLevels, hpos.nesting_substLevels] at h₁ h₀
-  rw [Term.nest_substLevels, hpos.nesting_substLevels] at h₃
+  rw [Term.nest_substLevels, hpos.nesting_substLevels, hpos.sort_substLevels] at h₃
   refine ⟨h₁, h₀, fun y hy => h₂ y ((Term.blockNest_substLevels _ _ B).trans hy), h₃,
     fun mark => ?_⟩
   have := Term.sameHeads_append (σ := ts.toSubst) (σ' := us.toSubst) mark
@@ -321,7 +324,7 @@ theorem NestDesRel.induction (hd : sig.Distinct)
       DestructorResults sig ι K n names lf ds @θ₁ @ν' f₁ f₂
   | _, _, _, _, _, _, .nil, _, _, _, _, _, _, _, _ => by
     refine ⟨?_⟩
-    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hpos
+    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hpos
     cases hpos
   | _, _, _, ν', θ₁, _, .cons (d := d') (ps := ps') (B := B') (SΘ := SΘ) (κ := κ) hν hΘ F hF hκ
       hBresp G hG hresp _, hAll, o₁, o₂, f₁, f₂, hSo, hf₁, hf₂ => by
@@ -346,7 +349,7 @@ theorem NestDesRel.induction (hd : sig.Distinct)
       · exact .inl h₂
       exact .inr ⟨h₁, h₂⟩
     refine ⟨?_⟩
-    intro E P use ν θ₂ hRel hP d p q ς ps Ξ Θ B ψ hpos σ₁ σ₂ hσ₁ hσ₂
+    intro E P use κ' ν θ₂ hRel hP d p q ς ps Ξ Θ B ψ hpos σ₁ σ₂ hσ₁ hσ₂
     cases hpos with
     | here =>
       subst hσ₁ hσ₂ hmark
@@ -364,7 +367,7 @@ theorem NestDesRel.induction (hd : sig.Distinct)
   | _, _, _, ν', θ₁, _, .nested (d := d') (ps := ps') (B := B') (SΘ := SΘ) hν hΘ F hF hκ _ _ hG _,
       hAll, o₁, o₂, f₁, f₂, hSo, hf₁, hf₂ => by
     refine ⟨?_⟩
-    intro E P use ν θ₂ hRel hP d p q ς ps Ξ Θ B ψ hpos σ₁ σ₂ hσ₁ hσ₂
+    intro E P use κ' ν θ₂ hRel hP d p q ς ps Ξ Θ B ψ hpos σ₁ σ₂ hσ₁ hσ₂
     cases hpos with
     | here =>
       subst hσ₁ hσ₂
@@ -444,13 +447,13 @@ variable {l : Nat} {names : List Name} {D N : Name} {Δ : Scope} {nms : List Nam
 have related positions when a name that the other ones do not hold stands for the type. -/
 theorem NestPos.mark {E : IndexRel (Term 0 [])} {P : Name → Term 0 [] → Term 0 [] → Prop}
     (hD : D ∈ names) (hpos : ds.Pos d p q ς Ξ Θ B ψ) (hB : (B.blockNest names).HoldsOnly D)
-    {νs : List (Nest Name)} (hN : ∀ μ ∈ νs, ¬ μ.Holds N) {T₁ T₂ : Term 0 []}
-    (hP : NestPos sig ι (Sum.elim E P) .below
+    {νs : List (Nest Name)} (hN : ∀ μ ∈ νs, ¬ μ.Holds N) {T₁ T₂ : Term 0 []} {κ : Universe 0}
+    (hP : NestPos sig ι (Sum.elim E P) .below κ
         (B.nest (Nest.marks names .inr) (Nesting.liftN ps.length
           (Nesting.map .inl (hpos.nesting (Nesting.ofArgs νs)))))
         (B.nest (Nest.marks names .inr) (Nesting.liftN ps.length
           (Nesting.map .inl (hpos.nesting (Nesting.ofArgs νs))))) T₁ T₂) :
-    NestPos sig ι (E.mark P D N) .below (B.nest (Nest.marks [D] fun _ => N)
+    NestPos sig ι (E.mark P D N) .below κ (B.nest (Nest.marks [D] fun _ => N)
         (Nesting.liftN ps.length (hpos.nesting (Nesting.ofArgs νs))))
       (B.nest (Nest.marks [D] fun _ => N)
         (Nesting.liftN ps.length (hpos.nesting (Nesting.ofArgs νs)))) T₁ T₂ := by
@@ -519,8 +522,8 @@ theorem NestedResultOracle.of_sound {ρ₁ ρ₂ : Lifting 0 [] []} {φ₁ φ₂
       lf D B₁ s₁ s₂ → V A₁ s₁ A₂ s₂)
     {T₁ T₂ o₁ o₂ : Term 0 []}
     (hs : NestResultsSound sig ι (B.nest (Nest.marks names lf)
-      (Nesting.liftN ps.length (hpos.nesting (Nesting.ofArgs τs)))) T₁ o₁ o₂)
-    (hP : NestPos sig ι (Sum.elim E P) .below
+      (Nesting.liftN ps.length (hpos.nesting (Nesting.ofArgs τs)))) T₁ o₁ o₂) {κ : Universe 0}
+    (hP : NestPos sig ι (Sum.elim E P) .below κ
         (B.nest (Nest.marks names .inr) (Nesting.liftN ps.length
           (Nesting.map .inl (hpos.nesting (Nesting.ofArgs νs)))))
         (B.nest (Nest.marks names .inr) (Nesting.liftN ps.length
@@ -585,7 +588,7 @@ theorem NestResultsSound.codata (he : LiftingPremises sig ι) {n : Nat}
   have hDn : D ∈ decl.names := h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1
   obtain ⟨hdecl, hT, hTn⟩ := id h
   refine ⟨?_⟩
-  intro v E hE ρ₁ ρ₂ τ₁ τ₂ φ₁ φ₂ β f hτ a₁ a₂ ha₁ ha₂ R X₁ X₂ ν hν A₂ use hP huse hh A₁' A₂' h₁ h₂
+  intro v E hE ρ₁ ρ₂ τ₁ τ₂ φ₁ φ₂ β f hτ a₁ a₂ ha₁ ha₂ R X₁ X₂ ν hν A₂ use κ hP huse hh A₁' A₂' h₁ h₂
   cases hν with
   | inst hνs =>
   rename_i νs
@@ -593,7 +596,7 @@ theorem NestResultsSound.codata (he : LiftingPremises sig ι) {n : Nat}
   obtain ⟨ls₁, as₁, rfl, hls₁, -⟩ := h₁.symm.inst_inv_right
   have hI₁ := hI.levelEquiv hls₁.symm
   obtain ⟨ls₂, as₂, hI₂, rfl, hls, hpl, hD, hpre, P, hP', hu, hSP⟩ :=
-    (NestPos.levelEquiv hE hP h₁ h₂).codata_inv hd h hI₁ huse
+    (NestPos.levelEquiv hd hE (.refl _) hP h₁ h₂).codata_inv hd h hI₁ huse
   obtain ⟨_, _, _, _, _, _, _, _, e, e', -, hha⟩ := hh'
   cases e
   cases e'
@@ -690,7 +693,8 @@ theorem NestResultsSound.induction (he : LiftingPremises sig ι) :
   codata := .codata he
   data h := by
     refine ⟨?_⟩
-    intro v E hE ρ₁ ρ₂ τ₁ τ₂ φ₁ φ₂ β f hτ a₁ a₂ ha₁ ha₂ R X₁ X₂ ν hν A₂ use hP huse hh A₁' A₂' h₁ h₂
+    intro v E hE ρ₁ ρ₂ τ₁ τ₂ φ₁ φ₂ β f hτ a₁ a₂ ha₁ ha₂ R X₁ X₂ ν hν A₂ use κ hP huse hh A₁' A₂'
+      h₁ h₂
     cases hν with
     | inst _ =>
       obtain ⟨_, _, rfl, -, -⟩ := h₁.symm.inst_inv_right

@@ -149,15 +149,16 @@ theorem PosInduction.levelEquiv (hM : PosInduction sig ι false M MF) (hd : sig.
     {α : Type} → {E E' : α → Term 0 [] → Term 0 [] → Prop} → {o : α → Prop} →
       (∀ a A₁ A₂ A₁' A₂', o a → E a A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
         E' a A₁' A₂') →
-      {use : NestUse} → {τ₁ τ₂ : Nest α} → {A₁ A₂ A₁' A₂' : Term 0 []} → Nest.All o τ₁ →
-      NestPos sig ι E use τ₁ τ₂ A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
+      {use : NestUse} → {κ : Universe 0} → {τ₁ τ₂ : Nest α} → {A₁ A₂ A₁' A₂' : Term 0 []} →
+      Nest.All o τ₁ → NestPos sig ι E use κ τ₁ τ₂ A₁ A₂ → Term.LevelEquiv A₁ A₁' →
+      Term.LevelEquiv A₂ A₂' →
       M E' τ₁ A₁' A₂'
-  | _, _, _, _, _, _, _, _, _, _, _, _, _, .plain, _, _ => hM.plain
-  | _, _, _, _, hE, _, _, _, _, _, _, _, ho, .direct h, h₁, h₂ => by
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, .plain _ _, _, _ => hM.plain
+  | _, _, _, _, hE, _, _, _, _, _, _, _, _, ho, .direct h _ _ _, h₁, h₂ => by
     cases ho with
     | direct ho => exact hM.direct (hE _ _ _ _ _ ho h h₁ h₂)
-  | α, _, _, o, hE, _, _, _, _, _, _, _, ho, .codata (decl := decl) (D := D) (T := T) (qs := qs)
-      (ps := ps) h hI hadm hls _ _ _ P hP hu hS, h₁, h₂ => by
+  | α, _, _, o, hE, _, _, _, _, _, _, _, _, ho, .codata (decl := decl) (D := D) (T := T)
+      (qs := qs) (ps := ps) h hI hadm hls _ _ _ _ P _ hP hu hS, h₁, h₂ => by
     cases ho with
     | inst ho =>
     cases h₁ with
@@ -209,8 +210,8 @@ theorem PosInduction.levelEquiv (hM : PosInduction sig ι false M MF) (hd : sig.
         rw [hone T₁ h₁ e]
         exact hpl.holdsOnly _).1 hR)
       exact nomatch hpl _ hν ▸ hy
-  | _, _, _, o, hE, _, _, _, _, _, _, _, ho, .data (decl := decl) h hI hls hdir a₁ a₂ hctx ha hS,
-      h₁, h₂ => by
+  | _, _, _, o, hE, _, _, _, _, _, _, _, _, ho, .data (decl := decl) h hI _ hls _ hdir a₁ a₂ hctx
+      ha hS, h₁, h₂ => by
     cases ho with
     | inst ho =>
     cases h₁ with
@@ -248,9 +249,10 @@ theorem PosInduction.destructors (hM : PosInduction sig ι false M MF) (hd : sig
     {α : Type} → {E E' : α → Term 0 [] → Term 0 [] → Prop} → {o : α → Prop} →
       (∀ a A₁ A₂ A₁' A₂', o a → E a A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
         E' a A₁' A₂') →
-      {use : NestUse} → {m₁ m₂ : Name → Option α} → {Γ : Scope} → {ν₁ ν₂ : Nesting α Γ} →
+      {use : NestUse} → {κ : Universe 0} → {m₁ m₂ : Name → Option α} → {Γ : Scope} →
+      {ν₁ ν₂ : Nesting α Γ} →
       {ns : List Name} → {ds ds' : Destructors 0 Γ ns} → {θ₁ θ₂ θ₁' θ₂' : Subst 0 [] Γ} →
-      NestDesPos sig ι E use m₁ m₂ @ν₁ @ν₂ ds @θ₁ @θ₂ →
+      NestDesPos sig ι E use κ m₁ m₂ @ν₁ @ν₂ ds @θ₁ @θ₂ →
       Destructors.LevelEquiv ds ds' → Subst.LevelEquiv θ₁ θ₁' → Subst.LevelEquiv θ₂ θ₂' →
       (∀ {d : Name} {p q ς : Grade} {ps : List Parameter} {Ξ : Scope} {Θ : Telescope 0 Ξ ps}
         {B : Term 0 (Ξ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
@@ -275,9 +277,11 @@ theorem PosInduction.destructors (hM : PosInduction sig ι false M MF) (hd : sig
       M E' (B.nest m₁ (Nesting.liftN ps.length (hpos.nesting @ν₁)))
         (B.subst (Subst.append (hpos.obsSubst f₁ θ₁') ts.toSubst))
         (B.subst (Subst.append (hpos.obsSubst f₂ θ₂') us.toSubst))
-  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .nil, .nil, _, _, _, _, _, _, _, _, _, _,
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .nil, .nil, _, _, _, _,
+      _, _, _, _, _, _,
       _, _, _, _, _, hpos, _, _, _ => nomatch hpos
-  | _, _, _, _, hE, _, _, _, _, _, _, _, _, _, _, _, _, _, .cons (d := d₀) (ps := ps₀) hν₁ _ hG,
+  | _, _, _, _, hE, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
+      .cons (d := d₀) (ps := ps₀) hν₁ _ _ _ _ hG,
       .cons _ _ _ _ _ hΘ _ hB _ hds, h₁, h₂, ho, f₁, f₂, hf, _, _, _, _, _, _,
       _, _, _, hpos, ts, us, hts => by
     cases hpos with
@@ -295,7 +299,8 @@ theorem PosInduction.destructors (hM : PosInduction sig ι false M MF) (hd : sig
         (Context.LevelEquiv.append .empty (hΘ.subst h₁)) hτ)).levelEquiv
           (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
           (hB.subst (Subst.LevelEquiv.append h₁ (Subst.LevelEquiv.refl _))).symm
-  | _, _, _, _, hE, _, _, _, _, _, _, _, _, _, _, _, _, _, .nested (d := d₀) (ps := ps₀) hB' hG,
+  | _, _, _, _, hE, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
+      .nested (d := d₀) (ps := ps₀) _ _ _ _ _ hB' hG,
       .cons _ _ _ _ _ hΘ _ hB _ hds, h₁, h₂, ho, f₁, f₂, hf, _, _, _, _, _, _,
       _, _, _, hpos, ts, us, hts => by
     cases hpos with
@@ -317,19 +322,22 @@ theorem PosInduction.fields (hM : PosInduction sig ι false M MF) (hd : sig.Dist
     {α : Type} → {E E' : α → Term 0 [] → Term 0 [] → Prop} → {o : α → Prop} →
       (∀ a A₁ A₂ A₁' A₂', o a → E a A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
         E' a A₁' A₂') →
-      {use : NestUse} → {m₁ m₂ : Name → Option α} → {Γ : Scope} → {ν₁ ν₂ : Nesting α Γ} →
-      {ps : List Parameter} → {Θ : Telescope 0 Γ ps} → {θ₁ θ₂ θ₁' θ₂' : Subst 0 [] Γ} →
-      NestTelPos sig ι E use m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂ →
+      {use : NestUse} → {κ : Universe 0} → {m₁ m₂ : Name → Option α} → {Γ : Scope} →
+      {ν₁ ν₂ : Nesting α Γ} →
+      {ps : List Parameter} → {Θ : Telescope 0 Γ ps} → {κs : List (Universe 0)} →
+      {θ₁ θ₂ θ₁' θ₂' : Subst 0 [] Γ} → NestTelPos sig ι E use κ m₁ m₂ @ν₁ @ν₂ Θ κs @θ₁ @θ₂ →
       Subst.LevelEquiv θ₁ θ₁' → Subst.LevelEquiv θ₂ θ₂' →
       (∀ D a, m₁ D = some a → o a) → Nesting.All o @ν₁ → MF E' m₁ @ν₁ Θ @θ₁' @θ₂'
-  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .nil, _, _, _, _ => hM.nil
-  | _, _, _, _, hE, _, _, _, _, _, _, _, _, _, _, _, _, .cons (A := A) hν₁ _ hΘ, h₁, h₂, hm, ho =>
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .nil, _, _, _, _ => hM.nil
+  | _, _, _, _, hE, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .cons (A := A) hν₁ _ _ _ _ hΘ, h₁, h₂,
+      hm, ho =>
     hM.cons (hν₁ ▸ hM.plain) fun a₁ a₂ ha => PosInduction.fields hM hd hE
       (hΘ a₁ a₂ ((ha hν₁).levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
         ((Term.LevelEquiv.refl A).subst h₁).symm))
       (h₁.snoc (Term.LevelEquiv.refl a₁)) (h₂.snoc (Term.LevelEquiv.refl a₂)) hm
       (Nesting.lift_rel₃ ho)
-  | _, _, _, _, hE, _, _, _, _, _, _, _, _, _, _, _, _, .nested (A := A) hA hΘ, h₁, h₂, hm, ho =>
+  | _, _, _, _, hE, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .nested (A := A) _ _ hA _ hΘ, h₁, h₂,
+      hm, ho =>
     hM.cons (PosInduction.levelEquiv hM hd hE (Term.nest_all hm ho A) hA
         ((Term.LevelEquiv.refl A).subst h₁) ((Term.LevelEquiv.refl A).subst h₂))
       fun a₁ a₂ _ => PosInduction.fields hM hd hE (hΘ a₁ a₂)
@@ -344,7 +352,8 @@ theorem NestPos.induction (hd : sig.Distinct) (hM : PosInduction sig ι false M 
     {E : α → Term 0 [] → Term 0 [] → Prop}
     (hE : ∀ a A₁ A₂ A₁' A₂', E a A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
       E a A₁' A₂')
-    {use : NestUse} {τ₁ τ₂ : Nest α} {A₁ A₂ : Term 0 []} (h : NestPos sig ι E use τ₁ τ₂ A₁ A₂) :
+    {use : NestUse} {κ : Universe 0} {τ₁ τ₂ : Nest α} {A₁ A₂ : Term 0 []}
+    (h : NestPos sig ι E use κ τ₁ τ₂ A₁ A₂) :
     M E τ₁ A₁ A₂ :=
   hM.levelEquiv hd (o := fun _ => True) (fun a A₁ A₂ A₁' A₂' _ => hE a A₁ A₂ A₁' A₂')
     (Nest.rel₃_refl (fun _ => trivial) _) h (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)

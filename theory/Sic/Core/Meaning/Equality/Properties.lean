@@ -1161,11 +1161,17 @@ theorem Term.IsTypeOfSort.computes {sig : Signature} {ι : Interpretation} {v : 
   | inst _ _ _ hv => subst hv; exact (Whnf.inst ..).computes
   | equality _ hv => subst hv; exact (Whnf.equality ..).computes
 
+/-- A canonical type of a sort computes only to types of this sort. -/
+theorem Term.IsTypeOfSort.of_computes {sig : Signature} {ι : Interpretation}
+    (hd : sig.Distinct) {v w : Term 0 []} {s : Quality} {k : Nat} (h : v.IsTypeOfSort sig s k)
+    (hw : Computesι sig ι v w) : w.IsTypeOfSort sig s k :=
+  Computesι.det hd h.computes hw ▸ h
+
 /-- A canonical type of a sort of the quality `type` computes only to such types. -/
 theorem Term.IsTypeOfSort.computesToType {sig : Signature} {ι : Interpretation}
     (hd : sig.Distinct) {v : Term 0 []} {k : Nat} (h : v.IsTypeOfSort sig .type k) :
     v.ComputesToType sig ι := fun _ hv =>
-  ⟨k, Computesι.det hd h.computes hv ▸ h⟩
+  ⟨k, h.of_computes hd hv⟩
 
 theorem UnivRel.isTypeOfSort {sig : Signature} {ι : Interpretation} {n : Nat}
     {below : LevelRel.Below n} {v : Term 0 []} {R : TermRel} (h : UnivRel sig ι n below v R) :
@@ -1809,6 +1815,21 @@ theorem NestRel.qualityLe {sig : Signature} {ι : Interpretation} {n : Nat}
     {below : LevelRel.Below n} {s₁ s₂ : Quality} (hs : s₁ ≤ s₂) {A : Term 0 []} {F : TermRel} :
     NestRel sig ι n below s₁ .plain A F → NestRel sig ι n below s₂ .plain A F
   | .plain hA hF => .plain hA (hF.qualityLe hs)
+
+/-- An instance of a sort that the sort of a quality bounds is, at a nesting, one of a sort that the
+sort of a quality above it, at the same level, bounds. -/
+theorem NestRel.inst_qualityLe {sig : Signature} {ι : Interpretation}
+    {n : Nat} {below : LevelRel.Below n} {s₁ s₂ : Quality}
+    (hs : s₁ ≤ s₂) {νs : List (Nest NestLeaf)} {A : Term 0 []} {F : TermRel} :
+    NestRel sig ι n below s₁ (.inst νs) A F → NestRel sig ι n below s₂ (.inst νs) A F
+  | .codata h hI hA hadm hq hκ hn E hE hA₀ S hS hr hb hm =>
+    .codata h hI hA hadm (Quality.eq_type_of_le (hq ▸ hs)) hκ hn E hE hA₀ S hS hr hb hm
+  | .codataProp h hI hA hadm hκ hn E hE hA₀ S hS hr hb hm =>
+    .codataProp h hI hA hadm hκ hn E hE hA₀ S hS hr hb hm
+  | .data h hI hA hadm hq hκ hn E hE hA₀ S hS hr hb hm =>
+    .data h hI hA hadm (Quality.eq_type_of_le (hq ▸ hs)) hκ hn E hE hA₀ S hS hr hb hm
+  | .dataProp h hI hA hadm hκ hn E hE hA₀ S hS hr hb hm =>
+    .dataProp h hI hA hadm hκ hn E hE hA₀ S hS hr hb hm
 
 theorem FieldRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality} {v : Term 0 []} {F : TermRel} :

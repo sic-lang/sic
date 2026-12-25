@@ -70,6 +70,11 @@ theorem join_isLeast : ∀ s₁ s₂ : Quality, Math.IsLeastUpperBound (· ≤ �
   intro s₁ s₂
   cases s₁ <;> cases s₂ <;> exact ⟨by decide, by decide, by decide⟩
 
+theorem eq_type_of_le {s : Quality} (h : type ≤ s) : s = type := by
+  cases s with
+  | type => rfl
+  | prop => exact nomatch h rfl
+
 end Quality
 
 /-! ## Sorts
