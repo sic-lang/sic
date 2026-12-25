@@ -207,6 +207,22 @@ theorem TypeDeclaration.IndexData.isTypeOfSort (hdecl : .typeDeclaration decl �
   rw [hκ'] at h
   exact ⟨_, h⟩
 
+/-- A type of a block is structurally equal, as a type of a universe, to each type of the block at
+other levels that is the same, up to the values of its levels, as one structurally equal to it. -/
+theorem StructType.upTo_of_block (hd : sig.Distinct) (hdecl : .typeDeclaration decl ∈ sig)
+    {D : Name} (hD : D ∈ decl.names) (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+    (hκ : hI₁.sort.quality = .type) (hE₁ : decl.IndexData qs ls₁ ps E₁)
+    (hE₂ : decl.IndexData qs ls₂ ps E₂) {A₁ A₂ B : Term 0 []} (hA : StructType sig ι n A₁ A₂)
+    (hB : Term.LevelEquiv A₂ B) (h₁ : E₁ D A₁ A₁) (h₂ : E₂ D B B) : StructUpTo sig ι n A₁ B := by
+  obtain ⟨k, hk⟩ := hE₁.isTypeOfSort hdecl hD hI₁ hκ h₁
+  obtain ⟨l, _, a, rfl⟩ := hE₁.inst hI₁ h₁
+  obtain ⟨l', _, a', rfl⟩ := hE₂.inst hI₂ h₂
+  obtain ⟨l₂, a₂, rfl⟩ : ∃ (l₂ : List (Level 0)) (a₂ : InstanceArgs 0 [] decl.scope),
+      A₂ = .inst D qs l₂ ps a₂ := by
+    cases hB with
+    | inst => exact ⟨_, _, rfl⟩
+  exact ((hA.canonical hd computesι_inst computesι_inst).of_type hd hk).levelEquiv hd (.refl _) hB
+
 /-- Two families of a block of types, the first of which is contained in the graph on its support
 and in the second one at structurally equal instances, are so as relations at the positions. -/
 theorem BlockFamily.leaf_structLe (hd : sig.Distinct) (hdecl : .typeDeclaration decl ∈ sig)
@@ -220,17 +236,8 @@ theorem BlockFamily.leaf_structLe (hd : sig.Distinct) (hdecl : .typeDeclaration 
       (BlockFamily.leaf sig ι (fun D b a => E₂ D b b → Y D b a) D) := by
   refine ⟨fun A₁ A₂ hA t u h B hB => ?_, fun A hA t u h => ?_, fun A k hA t u v w ht hu B hB => ?_⟩
   · obtain ⟨v, w, ht, hu, hx⟩ := h A₁ (.refl _)
-    refine ⟨v, w, ht, hu, fun hE => ?_⟩
-    have hE₁' := hX _ _ hx
-    obtain ⟨k, hk⟩ := hE₁.isTypeOfSort hdecl hD hI₁ hκ hE₁'
-    obtain ⟨l, _, a, rfl⟩ := hE₁.inst hI₁ hE₁'
-    obtain ⟨l', _, a', rfl⟩ := hE₂.inst hI₂ hE
-    obtain ⟨l₂, a₂, rfl⟩ : ∃ (l₂ : List (Level 0)) (a₂ : InstanceArgs 0 [] decl.scope),
-        A₂ = .inst D qs l₂ ps a₂ := by
-      cases hB with
-      | inst => exact ⟨_, _, rfl⟩
-    have hs := (hA.canonical hd computesι_inst computesι_inst).of_type hd hk
-    exact hXY _ _ hE₁' hE (hs.levelEquiv hd (.refl _) hB) _ hx
+    exact ⟨v, w, ht, hu, fun hE => hXY _ _ (hX _ _ hx) hE
+      (hA.upTo_of_block hd hdecl hD hI₁ hI₂ hκ hE₁ hE₂ hB (hX _ _ hx) hE) _ hx⟩
   · obtain ⟨v, w, ht, hu, hx⟩ := h A (.refl _)
     exact hG A (hX _ _ hx) hA t u ⟨v, w, ht, hu, hx⟩
   · refine ⟨v, w, ht, hu, fun hE => ?_⟩
@@ -472,17 +479,23 @@ end Block
 
 /-! ## Destructors after a Destructor -/
 
-theorem StructDes.same_parameters {Γ : Scope} {d : Name} {ns : List Name}
+/-- Two structurally equal destructors have the same parameters, grades and ownerships, whichever
+way they are compared. -/
+theorem StructDes.grades_or {Γ : Scope} {d : Name} {ns : List Name}
     {ps₁ ps₂ : List Parameter} {p₁ q₁ ς₁ p₂ q₂ ς₂ : Grade} {Θ₁ : Telescope 0 Γ ps₁}
     {Θ₂ : Telescope 0 Γ ps₂} {κs₁ κs₂ : List (Universe 0)} {B₁ : Term 0 (Γ.extend ps₁.length)}
     {B₂ : Term 0 (Γ.extend ps₂.length)} {κ₁ κ₂ : Universe 0}
     {ψ₁ : ResultOwnership Grade ps₁.length} {ψ₂ : ResultOwnership Grade ps₂.length}
     {ds₁ : Destructors 0 (.secondOrder ps₁ ψ₁ :: Γ) ns}
-    {ds₂ : Destructors 0 (.secondOrder ps₂ ψ₂ :: Γ) ns} {θ₁ θ₂ : Subst 0 [] Γ}
-    (h : StructDes sig ι n (.cons (d := d) p₁ q₁ ς₁ Θ₁ κs₁ B₁ κ₁ ψ₁ ds₁)
-      (.cons (d := d) p₂ q₂ ς₂ Θ₂ κs₂ B₂ κ₂ ψ₂ ds₂) @θ₁ @θ₂) : ps₁ = ps₂ ∧ ψ₁ ≍ ψ₂ := by
-  cases h
-  exact ⟨rfl, .rfl⟩
+    {ds₂ : Destructors 0 (.secondOrder ps₂ ψ₂ :: Γ) ns} {θ₁ θ₂ : Subst 0 [] Γ} {p q : Prop}
+    (h₁ : p → StructDes sig ι n (.cons (d := d) p₁ q₁ ς₁ Θ₁ κs₁ B₁ κ₁ ψ₁ ds₁)
+      (.cons (d := d) p₂ q₂ ς₂ Θ₂ κs₂ B₂ κ₂ ψ₂ ds₂) @θ₁ @θ₂)
+    (h₂ : q → StructDes sig ι n (.cons (d := d) p₂ q₂ ς₂ Θ₂ κs₂ B₂ κ₂ ψ₂ ds₂)
+      (.cons (d := d) p₁ q₁ ς₁ Θ₁ κs₁ B₁ κ₁ ψ₁ ds₁) @θ₂ @θ₁) (h : p ∨ q) :
+    ps₁ = ps₂ ∧ p₁ = p₂ ∧ q₁ = q₂ ∧ ς₁ = ς₂ ∧ ψ₁ ≍ ψ₂ := by
+  have h := h.imp h₁ h₂
+  clear h₁ h₂
+  rcases h with h | h <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl, .rfl⟩
 
 /-- The abstraction on the first side of two that the relation of a destructor relates is equal to
 itself in the graph, when the relations of the results are contained in the graph. -/
@@ -821,8 +834,7 @@ theorem DesRel.struct (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig �
     cases h' with
     | recursive hrs' | nested hrs' => exact nomatch hrs'.symm.trans ((hR 0).eq_plain.1.2 hrs)
     | cons hΘ' F' hB' hF' _ hBresp' G' hG' _ hrs' _ =>
-      obtain ⟨rfl, hψ⟩ := hpq.elim (fun hp => (h₁ hp).same_parameters)
-        fun hq => (h₂ hq).same_parameters.imp .symm .symm
+      obtain ⟨rfl, -, -, -, hψ⟩ := StructDes.grades_or h₁ h₂ hpq
       cases hψ
       have hSS := TelRel.struct_iff hd hP ih hΘ (fun _ => rfl) hΘ'
         (hpq.imp (fun hp => ((h₁ hp).cons_inv hd hP).1) fun hq => ((h₂ hq).cons_inv hd hP).1)
@@ -852,8 +864,7 @@ theorem DesRel.struct (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig �
     | recursive hrs' hΘ' F' hF' hBresp' G' hG' =>
       rw [hrs'] at hle
       cases hle with | direct hle => ?_
-      obtain ⟨rfl, hψ⟩ := hpq.elim (fun hp => (h₁ hp).same_parameters)
-        fun hq => (h₂ hq).same_parameters.imp .symm .symm
+      obtain ⟨rfl, -, -, -, hψ⟩ := StructDes.grades_or h₁ h₂ hpq
       cases hψ
       have hSS := TelRel.struct_iff hd hP ih hΘ (fun _ => rfl) hΘ'
         (hpq.imp (fun hp => ((h₁ hp).cons_inv hd hP).1) fun hq => ((h₂ hq).cons_inv hd hP).1)
@@ -881,8 +892,7 @@ theorem DesRel.struct (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig �
       rw [hrs, hrs'] at hle
       cases hle
     | nested hrs' hΘ' F' hF' hBresp' G' hG' =>
-      obtain ⟨rfl, hψ⟩ := hpq.elim (fun hp => (h₁ hp).same_parameters)
-        fun hq => (h₂ hq).same_parameters.imp .symm .symm
+      obtain ⟨rfl, -, -, -, hψ⟩ := StructDes.grades_or h₁ h₂ hpq
       cases hψ
       have hSS := TelRel.struct_iff hd hP ih hΘ (fun _ => rfl) hΘ'
         (hpq.imp (fun hp => ((h₁ hp).cons_inv hd hP).1) fun hq => ((h₂ hq).cons_inv hd hP).1)
@@ -918,8 +928,7 @@ theorem NestDesRel.struct (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel s
     cases h' with
     | nested hν' => exact (hν' ((hR 0).eq_plain.1.2 hν)).elim
     | cons hν' hΘ' F' hF' _ hBresp' G' hG' _ _ =>
-      obtain ⟨rfl, hψ⟩ := hpq.elim (fun hp => (h₁ hp).same_parameters)
-        fun hq => (h₂ hq).same_parameters.imp .symm .symm
+      obtain ⟨rfl, -, -, -, hψ⟩ := StructDes.grades_or h₁ h₂ hpq
       cases hψ
       have hSS := TelRel.struct_iff hd hP ih hΘ (fun _ => rfl) hΘ'
         (hpq.imp (fun hp => ((h₁ hp).cons_inv hd hP).1) fun hq => ((h₂ hq).cons_inv hd hP).1)
@@ -942,8 +951,7 @@ theorem NestDesRel.struct (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel s
     cases h' with
     | cons hν' => exact (hν ((hR 0).eq_plain.1.1 hν')).elim
     | nested hν' hΘ' F' hF' _ hBresp' G' hG' _ =>
-      obtain ⟨rfl, hψ⟩ := hpq.elim (fun hp => (h₁ hp).same_parameters)
-        fun hq => (h₂ hq).same_parameters.imp .symm .symm
+      obtain ⟨rfl, -, -, -, hψ⟩ := StructDes.grades_or h₁ h₂ hpq
       cases hψ
       have hSS := TelRel.struct_iff hd hP ih hΘ (fun _ => rfl) hΘ'
         (hpq.imp (fun hp => ((h₁ hp).cons_inv hd hP).1) fun hq => ((h₂ hq).cons_inv hd hP).1)
