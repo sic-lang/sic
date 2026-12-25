@@ -5,6 +5,7 @@ public import Sic.Core.Meaning.Levels.Substitution
 public import Sic.Core.Meaning.RunTime.Properties
 import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Judgments
+import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.RunTime.Monotonicity
 import Sic.Core.Meaning.StructuralEquality.Unfolding
 import Sic.Core.Meaning.StructuralEqualityLaws
@@ -848,6 +849,60 @@ theorem ValidEqTerm₀.computesToType {A₁ A₂ : Term 0 []} {κ₁ : Universe 
   ⟨fun v hv => hs ▸ h.computes_isTypeOfSort v hv,
     fun v hv => hs ▸ h.symm.computes_isTypeOfSort v hv⟩
 
+/-- Two types that `held` relates at a sort compute only to types of exactly this sort. -/
+theorem NestPos.computes_isTypeOfSort (hd : sig.Distinct) {α : Type}
+    {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {κ : Universe 0} {τ₁ τ₂ : Nest α}
+    {A₁ A₂ : Term 0 []} (h : NestPos sig ι E use κ τ₁ τ₂ A₁ A₂) :
+    (∀ v, Computesι sig ι A₁ v → v.IsTypeOfSort sig κ.quality κ.level.closedValue) ∧
+      ∀ v, Computesι sig ι A₂ v → v.IsTypeOfSort sig κ.quality κ.level.closedValue := by
+  have of_type : ∀ {A : Term 0 []}, A.IsTypeOfSort sig κ.quality κ.level.closedValue →
+      ∀ v, Computesι sig ι A v → v.IsTypeOfSort sig κ.quality κ.level.closedValue :=
+    fun h v hv => Computesι.det hd h.computes hv ▸ h
+  have of_inst : ∀ {decl : TypeDeclaration} {D : Name} {qs : List Quality}
+      {ls ls' : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
+      (_ : .typeDeclaration decl ∈ sig) (_ : D ∈ decl.names) (hI : decl.AsMany qs ls ps)
+      (_ : Level.ListEquiv ls ls') (_ : Universe.LevelEquiv hI.sort κ),
+      (Term.inst D qs ls' ps as).IsTypeOfSort sig κ.quality κ.level.closedValue :=
+    fun {_ D qs _ ls' ps as} h hD hI hls hκ => by
+      have hI' := hI.levelEquiv hls
+      have e := Universe.LevelEquiv.trans (hI'.sort_levelEquiv hI rfl hls.symm) hκ
+      exact e.1 ▸ Level.equal_closed_iff.1 e.2 ▸
+        Term.IsTypeOfSort.inst (v := .inst D qs ls' ps as) h hD hI' rfl
+  cases h with
+  | plain h =>
+    obtain ⟨_, h₁, k₁⟩ := h.isTypeOfSort_exact
+    obtain ⟨_, h₂, k₂⟩ := h.symm.isTypeOfSort_exact
+    exact ⟨fun _ hv => Computesι.det hd h₁ hv ▸ k₁, fun _ hv => Computesι.det hd h₂ hv ▸ k₂⟩
+  | direct _ h₁ h₂ => exact ⟨of_type h₁, of_type h₂⟩
+  | codata h hI _ hls hκ =>
+    exact ⟨of_type (of_inst h.1 h.hasDeclaredType.mem_names hI (.refl _) hκ),
+      of_type (of_inst h.1 h.hasDeclaredType.mem_names hI hls hκ)⟩
+  | data h hI _ hls hκ =>
+    exact ⟨of_type (of_inst h.1 h.hasDeclaredType.mem_names hI (.refl _) hκ),
+      of_type (of_inst h.1 h.hasDeclaredType.mem_names hI hls hκ)⟩
+
+/-- Two types that `held` relates at a universe compute only to types of universes. -/
+theorem NestPos.computesToType (hd : sig.Distinct) {α : Type}
+    {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {κ : Universe 0} {τ₁ τ₂ : Nest α}
+    {A₁ A₂ : Term 0 []} (h : NestPos sig ι E use κ τ₁ τ₂ A₁ A₂) (hκ : κ.quality = .type) :
+    A₁.ComputesToType sig ι ∧ A₂.ComputesToType sig ι :=
+  have ⟨h₁, h₂⟩ := h.computes_isTypeOfSort hd
+  ⟨fun v hv => ⟨_, hκ ▸ h₁ v hv⟩, fun v hv => ⟨_, hκ ▸ h₂ v hv⟩⟩
+
+/-- Two types that `held` relates at a sort at nestings with a position are types of exactly this
+sort. -/
+theorem NestPos.isTypeOfSort (hd : sig.Distinct) {α : Type}
+    {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {κ : Universe 0} {τ₁ τ₂ : Nest α}
+    {A₁ A₂ : Term 0 []} (h : NestPos sig ι E use κ τ₁ τ₂ A₁ A₂) (hτ : τ₁ ≠ .plain) :
+    A₁.IsTypeOfSort sig κ.quality κ.level.closedValue ∧
+      A₂.IsTypeOfSort sig κ.quality κ.level.closedValue := by
+  have hs := h.computes_isTypeOfSort hd
+  cases h with
+  | plain => exact absurd rfl hτ
+  | direct _ h₁ h₂ => exact ⟨h₁, h₂⟩
+  | codata | data =>
+    exact ⟨hs.1 _ (Whnf.inst _ _ _ _ _).computes, hs.2 _ (Whnf.inst _ _ _ _ _).computes⟩
+
 theorem ValidEqTerm₀.runFieldRel (P : Program) {A₁ A₂ : Term 0 []} {κ₁ : Universe 0} {n : Nat}
     (hκn : κ₁.level.closedValue ≤ n) (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) :
     ∃ w₁ w₂ R, Computesι sig ι A₁ w₁ ∧ Computesι sig ι A₂ w₂ ∧
@@ -1080,7 +1135,7 @@ theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0}
       · rw [hr, Math.Rel₂.ext_of_iff (hR D _ _ hE)]
         exact .direct hk₂
     · rename_i νs hr
-      obtain ⟨-, -, hN, -, -, -, hΘ⟩ := h
+      obtain ⟨-, hN, -, -, -, hΘ⟩ := h
       exact hnested (fun h => nomatch hr.symm.trans h) (hr ▸ hN R₁ R₂ hR₁ hR₂ hR) hΘ
 
 theorem ValidEqTelescope₀.telRel (hd : sig.Distinct) {κ : Universe 0} :
@@ -1156,9 +1211,9 @@ theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Unive
       · rw [hr, Math.Rel₃.ext_of_iff (hR D _ _ hE)]
         exact .direct
     · rename_i νs hr
-      obtain ⟨-, hA, -, hN, -, hu, hΘ⟩ := h
+      obtain ⟨-, -, hN, hA, hu, hΘ⟩ := h
       exact hnested (fun h => nomatch hr.symm.trans h) (hr ▸ hN hs P R₁ R₂ hI₁ hI₂ hR)
-        (fun hp => ⟨(hu hp ▸ hA.1).computesToType hd, (hu hp ▸ hA.2).computesToType hd⟩) hΘ
+        (fun hp => hA.computesToType hd (hu hp)) hΘ
 
 theorem ValidEqTelescope₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Universe 0}
     (hs : κ.quality = .type) :
@@ -2453,7 +2508,7 @@ theorem ValidEqDestructors₀.desRel (hd : sig.Distinct) {κ : Universe 0}
           NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
             ((rs 0).map R₂) (B.subst (Subst.append θ₂ us.toSubst)) (F ts.terms) :=
           fun ts us h' => by
-        obtain ⟨F', h₁, h₂⟩ := (hB _ _ ((hT ts us).1 h')).2.1 R₁ R₂ hR₁ hR₂ hR
+        obtain ⟨F', h₁, h₂⟩ := (hB _ _ ((hT ts us).1 h')).1 R₁ R₂ hR₁ hR₂ hR
         rw [← hr] at h₁ h₂
         rw [hFeq ts F' h₁]
         exact ⟨h₁, h₂⟩
@@ -2603,7 +2658,7 @@ theorem ValidEqDestructors₀.runDesRel (hd : sig.Distinct) (P : Program) {κ : 
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             ((rs 0).map Q₂) (B.subst (Subst.append θ₂ ts.toSubst)) (R ts.terms) :=
           fun ts h' => by
-        obtain ⟨R', h₁, h₂⟩ := (hB _ _ ((hT ts ts).1 h')).2.2.1 hs P Q₁ Q₂ hQ₁ hQ₂ hQ
+        obtain ⟨R', h₁, h₂⟩ := (hB _ _ ((hT ts ts).1 h')).2.1 hs P Q₁ Q₂ hQ₁ hQ₂ hQ
         rw [← hr] at h₁ h₂
         rw [hReq ts R' h₁]
         exact ⟨h₁, h₂⟩

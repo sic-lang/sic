@@ -314,8 +314,8 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat}
             (fun D'' hD'' => nomatch hr0.symm.trans hD'')
             (fun νs' hνs' => by
               cases hr0.symm.trans hνs'
-              exact (hBn _ _ hτ).2.2.2)
-            (fun _ _ hq _ hv => ⟨_, hq ▸ (hBn _ _ hτ).1.1.of_computes hd hv⟩) _
+              exact (hBn _ _ hτ).2.2)
+            (fun _ _ hq _ hv => ⟨_, hq ▸ ((hBn _ _ hτ).2.2.computes_isTypeOfSort hd).1 _ hv⟩) _
             (fun νs' hνs' => by
               cases hr0.symm.trans hνs'
               exact hR0) ϖ'
@@ -545,11 +545,11 @@ theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p 
         have htt := RunTelRel.fieldsRel hd (levelRel_isPer_lt hd _) hRΘ (fun _ => rfl) _ _ hΘ₁
           (fun _ => rfl) H' ts.terms bs hts
         have hτ := (TelRel.eqSubst_iff_plain hd hΘ₁ ts ts).1 htt
-        have hA := (hBn _ _ hτ).2.2.2.validEqTerm hd hνs hI'
+        have hA := (hBn _ _ hτ).2.2.validEqTerm hd hνs hI'
         have hR0 := hR ts H' bs hts
         simp only [hr] at hR0
         exact ⟨w, H'', tr, hev, (RunNestRel.runsAs_of_agree hd hνs hE hEl hQ hQR hQI
-          ((hBn _ _ hτ).2.2.1 hκ P) ⟨_, hκ ▸ hκ₁.1, hκ₁.2 Fin.elim0, hA⟩ hR0 H'' _ w).2
+          ((hBn _ _ hτ).2.1 hκ P) ⟨_, hκ ▸ hκ₁.1, hκ₁.2 Fin.elim0, hA⟩ hR0 H'' _ w).2
           (hval ts hτ) hw⟩
   | _, _, _, _, _, _, _, .there (ps' := ps') (ψ' := ψ') h, rs, _, θ, hv, hrs, _, _, hS, _, o, _,
       ho, hp, hval => by

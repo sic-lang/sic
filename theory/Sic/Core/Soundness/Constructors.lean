@@ -63,7 +63,7 @@ theorem ValidEqFields₀.nestHeads (hd : sig.Distinct) {κ : Universe 0} {names 
       exact ⟨fun ⟨_, h'⟩ => (nomatch hr.symm.trans h'), fun a _ =>
         ValidEqFields₀.nestHeads hd (h.2.2 a a) (fun i => hrs (i + 1)) hI⟩
     · rename_i νs hr
-      obtain ⟨hκ, hA, -, -, hP, -, hΘ⟩ := h
+      obtain ⟨hκ, -, -, hP, -, hΘ⟩ := h
       have hA := hP.validEqTerm hd (hr ▸ hrs 0) hI
       refine ⟨fun _ => ?_, fun a _ =>
         ValidEqFields₀.nestHeads hd (hΘ a a) (fun i => hrs (i + 1)) hI⟩

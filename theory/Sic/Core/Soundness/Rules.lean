@@ -579,8 +579,7 @@ theorem ValidFieldsΓ.nested {Γ Δ : Scope} {ps : List Parameter} {ctx : Contex
     {as : InstanceArgs 0 Γ Δ} {n : Nat} {rs : Nat → Nest Name} {νs : List (Nest Name)}
     (hr : rs 0 = .inst νs) (hκ : κ₁ ≼ κ)
     (hA : ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
-      ((A.subst σ₁).IsTypeOfSort sig κ₁.quality κ₁.level.closedValue ∧
-        (A.subst σ₂).IsTypeOfSort sig κ₁.quality κ₁.level.closedValue) ∧
+
       (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
         (∀ D, Term.LevelInvariant (R₂ D)) →
         (∀ D B₁ B₂, params.instanceRel sig ι inst D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
@@ -604,8 +603,8 @@ theorem ValidFieldsΓ.nested {Γ Δ : Scope} {ps : List Parameter} {ctx : Contex
       (κ₁ :: κs) κ := by
   refine ⟨hΘ.1, fun σ₁ σ₂ h => ?_⟩
   rw [Telescope.subst, Telescope.subst, ValidEqFields₀, hr]
-  obtain ⟨h₁, h₂, h₃, h₄, h₅⟩ := hA σ₁ σ₂ h
-  refine ⟨hκ, h₁, h₂, h₃, h₄, h₅, fun v₁ v₂ => ?_⟩
+  obtain ⟨h₁, h₂, h₃, h₄⟩ := hA σ₁ σ₂ h
+  refine ⟨hκ, h₁, h₂, h₃, h₄, fun v₁ v₂ => ?_⟩
   have heq : ∀ (σ : Subst 0 [] Γ) (v : Term 0 []),
       (Θ.rename Ren.weaken).subst (Subst.append (n := 1) σ (Subst.closedSingle v)) = Θ.subst σ :=
     fun σ _ => Telescope.subst_rename_of (fun x => Subst.append_weakenN σ _ x) _
@@ -772,8 +771,7 @@ theorem ValidDestructorsΓ.nestedBlock {Γ Δ : Scope} {d : Name} {ns : List Nam
     (hκ : κ₁ ≼ κ)
     (hB : ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
       ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst σ₁)) τ₁ τ₂ →
-        ((B.subst (Subst.append σ₁ τ₁)).IsTypeOfSort sig κ₁.quality κ₁.level.closedValue ∧
-          (B.subst (Subst.append σ₂ τ₂)).IsTypeOfSort sig κ₁.quality κ₁.level.closedValue) ∧
+
         (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
           (∀ D, Term.LevelInvariant (R₂ D)) →
           (∀ D B₁ B₂, params.instanceRel sig ι inst D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →

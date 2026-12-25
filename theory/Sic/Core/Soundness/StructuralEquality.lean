@@ -589,7 +589,7 @@ theorem ValidEqFields₀.telBoth (hd : sig.Distinct) {n : Nat}
       exact .cons hd (.of_closure hd ih hκ h₁.computes h₂.computes hA h₁ h₂)
         fun a₁ a₂ _ => next a₁ a₂ (hΘ a₁ a₂)
     · rename_i hr
-      obtain ⟨hκ₁, -, -, -, hA, -, hΘ⟩ := h
+      obtain ⟨hκ₁, -, -, hA, -, hΘ⟩ := h
       rw [hr] at hrs₀
       exact .cons hd ((hA.restrict hrs₀ hrs₀).structEntry hd ih
           (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) fun D B₁ B₂ h => (hP D h.1 B₁ B₂ h.2).1)
@@ -633,7 +633,7 @@ theorem ValidEqDestructors₀.desBoth (hd : sig.Distinct)
       obtain ⟨hκ₁, hB, hds⟩ := h
       rw [hr] at hrs₀
       exact .cons hd ih hκ hΘ
-        (fun τ₁ τ₂ hτ => ((hB τ₁ τ₂ hτ).2.2.2.restrict hrs₀ hrs₀).structEntry hd ih
+        (fun τ₁ τ₂ hτ => ((hB τ₁ τ₂ hτ).2.2.restrict hrs₀ hrs₀).structEntry hd ih
           (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) fun D B₁ B₂ h => (hP D h.1 B₁ B₂ h.2).1)
         fun f₁ f₂ _ => next (hds f₁ f₂)
 

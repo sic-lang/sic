@@ -361,8 +361,7 @@ theorem Reading.readsFieldType_head {α J : Type} (R : Reading sig ι α J) (hS 
 
 /-- The meaning of a nested field of a block, as annex 21 of RFC 36 gives it, for a type of the
 field that a reading reads at the use `use`: the graphs of the nestings of the equality and of
-run time read it, the relation between the instances of the block reads its positions, and it is a
-type of the sort of the field. -/
+run time read it, and the relation between the instances of the block reads its positions. -/
 theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : sig.Distinct)
     (hent : sig.ValidEntries ι sigT) (hpre : sigT.HasPrelude) {decl : TypeDeclaration}
     (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names) (I : Instance decl.sorts decl.grades)
@@ -412,12 +411,7 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
       use (κ₁.atLevels ρ) ((A₀.subst (decl.blockFamilies I as)).blockNest decl.names)
       ((A₀.subst (decl.blockFamilies I as)).blockNest decl.names)
       (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₁)
-      (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₂) ∧
-    ((A₀.subst (decl.blockFamilies I as)).blockNest decl.names ≠ .plain →
-      (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₁).IsTypeOfSort sig
-        (κ₁.atLevels ρ).quality (κ₁.atLevels ρ).level.closedValue ∧
-      (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₂).IsTypeOfSort sig
-        (κ₁.atLevels ρ).quality (κ₁.atLevels ρ).level.closedValue) := by
+      (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₂) := by
   subst hκI
   have hsort : ∀ D ∈ decl.names, ∀ σ : Subst 0 [] (Γ.extend decl.varyingParams.length),
       ∃ k, (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
@@ -447,12 +441,12 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
   let E := ((decl.params I).atLevels ρ).positionRel sig ι
     (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) decl.varying
     ((as.atLevels ρ).subst σ₁).toSubst ((as.atLevels ρ).subst σ₂).toSubst
-  have hP := key (posReading sig ι hd) E E fun D hD _ s U₁ U₂ hU hUs hr τ₁ τ₂ hτ =>
+  have hP := (key (posReading sig ι hd) E E fun D hD _ s U₁ U₂ hU hUs hr τ₁ τ₂ hτ =>
     (posReading sig ι hd).direct
       ((posReading sig ι hd).ok_of_plain (.refl _) hq hU hUs hr)
       ⟨fun _ => hrelPos D τ₁ τ₂ hτ, decl.blockInstance_isTypeOfSort hdecl I hD _ ρ _,
-        decl.blockInstance_isTypeOfSort hdecl I hD _ ρ _⟩
-  refine ⟨fun R₁ R₂ hR₁ hR₂ hR => ?_, fun P Q₁ Q₂ hQ₁ hQ₂ hQ => ?_, ?_, fun hn => ?_⟩
+        decl.blockInstance_isTypeOfSort hdecl I hD _ ρ _⟩).1
+  refine ⟨fun R₁ R₂ hR₁ hR₂ hR => ?_, fun P Q₁ Q₂ hQ₁ hQ₂ hQ => ?_, ?_⟩
   · have h := (key (nestReading sig ι hd _) R₁ R₂ fun D hD _ s U₁ U₂ hU _ hr τ₁ τ₂ hτ _ _ => by
         obtain rfl := hr.quality_of_univ hq hU
         have heq : R₂ D (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels
@@ -477,14 +471,11 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
         ⟨RunNestReads.plain (Nat.le_refl _) hκρ h, RunNestReads.plain (Nat.le_refl _) hκρ h⟩
     rw [hmap, hmap] at h
     exact h (Nest.map_rel₃ (fun D => hQ₁ D) _) (Nest.map_rel₃ (fun D => hQ₂ D) _)
-  · have h := hP.1 (κ₁.atLevels ρ) fun _ _ h =>
+  · have h := hP (κ₁.atLevels ρ) fun _ _ h =>
       ⟨(posReading sig ι hd).plain (.refl _) h, (posReading sig ι hd).plain (.refl _) h⟩
     exact h rfl E (fun _ _ _ _ _ h h₁ h₂ => Context.positionRel_levelEquiv h h₁ h₂) _
       (Term.nest_marks_rel₃ (Nest.marks_rel₃ (r := fun P b _ => IndexRel.PosLe _ P b) (g := id) _
         fun _ _ _ h => h) (fun _ _ => .plain) _)
-  · exact hP.2 (by
-      rw [hmap]
-      exact Nest.isPlain_eq_false fun h => hn (Nest.map_eq_plain.1 h))
 
 end
 

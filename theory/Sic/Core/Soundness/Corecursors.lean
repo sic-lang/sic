@@ -489,14 +489,14 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
       obtain ⟨hκ₁, hBn, -⟩ := hv
       have hνs : Nest.All (· ∈ names) (.inst νs) := hr ▸ hrs 0
       have hBeq := fun τ₁ τ₂ hτ =>
-        (hBn τ₁ τ₂ hτ).2.2.2.validEqTerm hd hνs hI'
+        (hBn τ₁ τ₂ hτ).2.2.validEqTerm hd hνs hI'
       have hhead := (DesRel.headNested hd hS (νs := Nest.mapList R νs) (by rw [hr]; rfl)
         (fun ts hτ v hv => (hBeq _ _ hτ).computes_isTypeOfSort v hv) ho hf₁ hf₂).1
       refine ⟨⟨_, rfl, fun ts us hτ => hBeq _ _ hτ⟩, fun ts us hτ => ?_⟩
-      obtain ⟨F, hF, -⟩ := (hBn _ _ hτ).2.1 R R hRI hRI hRE
+      obtain ⟨F, hF, -⟩ := (hBn _ _ hτ).1 R R hRI hRI hRE
       have hA := hBeq _ _ hτ
       exact (NestRel.validEqTerm_of_agree hd hνs hE (NestLeaf.agree_of_fieldRel hd hR hRE hI)
-        hRI (hBn _ _ hτ).2.1 ⟨_, hκ₁.1, hκ₁.2 Fin.elim0, hA.trans hA.symm⟩ hF _ _).1
+        hRI (hBn _ _ hτ).1 ⟨_, hκ₁.1, hκ₁.2 Fin.elim0, hA.trans hA.symm⟩ hF _ _).1
         (hhead ts us hτ F hF)
   | _, _, _, _, _, _, _, .there (d' := d') (ps' := ps') (Θ' := Θ') (B' := B') (ψ' := ψ') h, rs,
       _, θ₁, θ₂, hv, hrs, _, hS, _, _, f₁, f₂, ho, hf₁, hf₂ => by
@@ -532,7 +532,7 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
     · rename_i νs hr
       obtain ⟨-, hBn, hds⟩ := hv
       obtain ⟨-, hrest⟩ := DesRel.headNested hd hS (νs := Nest.mapList R νs) (by rw [hr]; rfl)
-        (fun ts hτ v hv => ⟨_, (hBn _ _ hτ).1.1.of_computes hd hv⟩) ho hf₁ hf₂
+        (fun ts hτ v hv => ⟨_, ((hBn _ _ hτ).2.2.computes_isTypeOfSort hd).1 v hv⟩) ho hf₁ hf₂
       obtain ⟨S', hS', ho'⟩ := hrest (f₁ d' ps')
       exact h.sound hd hE hPE hR hRE hRI hI (hds (f₁ d' ps') (f₂ d' ps')) hrs' hS' ho' hf₁.tail
         hf₂.tail
@@ -1373,17 +1373,17 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
             exact hm₁.2.2 _ _) hr'⟩
         have hτ := (hT ts us).1 hts
         have hBeq := fun τ₁ τ₂ h =>
-          (hBn τ₁ τ₂ h).2.2.2.validEqTerm hd hνs hI'
+          (hBn τ₁ τ₂ h).2.2.validEqTerm hd hνs hI'
         have hA := hBeq _ _ hτ
         have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
         rcases hnv d p q ς ps _ Θ B ψ .here ts us hτ νs hr0 hΘ0 hBeq
-            (fun τ₁ τ₂ h => (hBn τ₁ τ₂ h).2.2.2) (fun _ hm₁ => by
+            (fun τ₁ τ₂ h => (hBn τ₁ τ₂ h).2.2) (fun _ hm₁ => by
               have hm₁ := hm₁.cons_inv.2
               simp only [hr0] at hm₁
-              exact (hm₁.2.1 _ _ ((hT ts ts).1 (hSp.left hts))).2.2.2) with he | hF'
-        · obtain ⟨F₀, hF₀, -⟩ := (hBn _ _ hτ).2.1 R₀ R₀ hR₀I hR₀I hR₀E
+              exact (hm₁.2.1 _ _ ((hT ts ts).1 (hSp.left hts))).2.2) with he | hF'
+        · obtain ⟨F₀, hF₀, -⟩ := (hBn _ _ hτ).1 R₀ R₀ hR₀I hR₀I hR₀E
           have hagree := NestRel.validEqTerm_of_agree hd hνs hE
-            (NestLeaf.agree_of_fieldRel hd hR₀ hR₀E hI) hR₀I (hBn _ _ hτ).2.1
+            (NestLeaf.agree_of_fieldRel hd hR₀ hR₀E hI) hR₀I (hBn _ _ hτ).1
             ⟨_, hκ₁.1, hκ₁.2 Fin.elim0, hA.trans hA.symm⟩ hF₀
           subst hn hs
           exact NestRel.mono hd ih hF₀ _ _ _ (hF0 ts (hSp.left hts))
@@ -2344,7 +2344,8 @@ theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Univer
         hf₁.tail hf₂.tail⟩
       have htt := hSp.left hts
       refine (NestRel.congr_computes_inst hd (hrs ▸ hF ts htt)
-        (fun v hv => ⟨_, (hBn _ _ ((hT ts ts).1 htt)).1.1.of_computes hd hv⟩) ?_).1 (hA ts us hts)
+        (fun v hv => ⟨_, ((hBn _ _ ((hT ts ts).1 htt)).2.2.computes_isTypeOfSort hd).1 v hv⟩)
+        ?_).1 (hA ts us hts)
       rcases hf₁.head_or with h₁ | h₁ | h₁
       · exact .inl h₁
       · exact .inr (.inl h₁)

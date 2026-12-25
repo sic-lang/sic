@@ -4,12 +4,10 @@ public import Sic.Core.Meaning
 public import Sic.Core.Meaning.Levels.Substitution
 public import Sic.Core.Nesting.Relation
 import Sic.Core.Meaning.Levels.Results
-import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
-import Sic.Core.Syntax.Signature
 
 /-!
 # Positions of the Nested Types
@@ -244,65 +242,6 @@ theorem NestTelPos.levelEquiv (hd : sig.Distinct) :
         (h₁.snoc (Term.LevelEquiv.refl a₁)) (h₂.snoc (Term.LevelEquiv.refl a₂))
 
 end
-
-/-! ## Sorts
-
-Two types that hold related types at their positions at a sort are types of exactly this sort, or
-compute to types of it when their nestings have no position. -/
-
-/-- Two types that `held` relates at a sort compute only to types of exactly this sort. -/
-theorem NestPos.computes_isTypeOfSort (hd : sig.Distinct) {α : Type}
-    {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {κ : Universe 0} {τ₁ τ₂ : Nest α}
-    {A₁ A₂ : Term 0 []} (h : NestPos sig ι E use κ τ₁ τ₂ A₁ A₂) :
-    (∀ v, Computesι sig ι A₁ v → v.IsTypeOfSort sig κ.quality κ.level.closedValue) ∧
-      ∀ v, Computesι sig ι A₂ v → v.IsTypeOfSort sig κ.quality κ.level.closedValue := by
-  have of_type : ∀ {A : Term 0 []}, A.IsTypeOfSort sig κ.quality κ.level.closedValue →
-      ∀ v, Computesι sig ι A v → v.IsTypeOfSort sig κ.quality κ.level.closedValue :=
-    fun h v hv => Computesι.det hd h.computes hv ▸ h
-  have of_inst : ∀ {decl : TypeDeclaration} {D : Name} {qs : List Quality}
-      {ls ls' : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
-      (_ : .typeDeclaration decl ∈ sig) (_ : D ∈ decl.names) (hI : decl.AsMany qs ls ps)
-      (_ : Level.ListEquiv ls ls') (_ : Universe.LevelEquiv hI.sort κ),
-      (Term.inst D qs ls' ps as).IsTypeOfSort sig κ.quality κ.level.closedValue :=
-    fun {_ D qs _ ls' ps as} h hD hI hls hκ => by
-      have hI' := hI.levelEquiv hls
-      have e := Universe.LevelEquiv.trans (hI'.sort_levelEquiv hI rfl hls.symm) hκ
-      exact e.1 ▸ Level.equal_closed_iff.1 e.2 ▸
-        Term.IsTypeOfSort.inst (v := .inst D qs ls' ps as) h hD hI' rfl
-  cases h with
-  | plain h =>
-    obtain ⟨_, h₁, k₁⟩ := h.isTypeOfSort_exact
-    obtain ⟨_, h₂, k₂⟩ := h.symm.isTypeOfSort_exact
-    exact ⟨fun _ hv => Computesι.det hd h₁ hv ▸ k₁, fun _ hv => Computesι.det hd h₂ hv ▸ k₂⟩
-  | direct _ h₁ h₂ => exact ⟨of_type h₁, of_type h₂⟩
-  | codata h hI _ hls hκ =>
-    exact ⟨of_type (of_inst h.1 h.hasDeclaredType.mem_names hI (.refl _) hκ),
-      of_type (of_inst h.1 h.hasDeclaredType.mem_names hI hls hκ)⟩
-  | data h hI _ hls hκ =>
-    exact ⟨of_type (of_inst h.1 h.hasDeclaredType.mem_names hI (.refl _) hκ),
-      of_type (of_inst h.1 h.hasDeclaredType.mem_names hI hls hκ)⟩
-
-/-- Two types that `held` relates at a universe compute only to types of universes. -/
-theorem NestPos.computesToType (hd : sig.Distinct) {α : Type}
-    {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {κ : Universe 0} {τ₁ τ₂ : Nest α}
-    {A₁ A₂ : Term 0 []} (h : NestPos sig ι E use κ τ₁ τ₂ A₁ A₂) (hκ : κ.quality = .type) :
-    A₁.ComputesToType sig ι ∧ A₂.ComputesToType sig ι :=
-  have ⟨h₁, h₂⟩ := h.computes_isTypeOfSort hd
-  ⟨fun v hv => ⟨_, hκ ▸ h₁ v hv⟩, fun v hv => ⟨_, hκ ▸ h₂ v hv⟩⟩
-
-/-- Two types that `held` relates at a sort at nestings with a position are types of exactly this
-sort. -/
-theorem NestPos.isTypeOfSort (hd : sig.Distinct) {α : Type}
-    {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {κ : Universe 0} {τ₁ τ₂ : Nest α}
-    {A₁ A₂ : Term 0 []} (h : NestPos sig ι E use κ τ₁ τ₂ A₁ A₂) (hτ : τ₁ ≠ .plain) :
-    A₁.IsTypeOfSort sig κ.quality κ.level.closedValue ∧
-      A₂.IsTypeOfSort sig κ.quality κ.level.closedValue := by
-  have hs := h.computes_isTypeOfSort hd
-  cases h with
-  | plain => exact absurd rfl hτ
-  | direct _ h₁ h₂ => exact ⟨h₁, h₂⟩
-  | codata | data =>
-    exact ⟨hs.1 _ (Whnf.inst _ _ _ _ _).computes, hs.2 _ (Whnf.inst _ _ _ _ _).computes⟩
 
 /-! ## Change of the Positions
 

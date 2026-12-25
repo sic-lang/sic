@@ -657,8 +657,8 @@ The arguments of a destructor are equal telescopes at the sorts that it records,
 of the level of `κ` bounds, while the RFC reads them in this universe alone.
 The result of a destructor that is not recursive is a type of the sort that it records, which `κ`
 bounds, and a recursive destructor records `κ`, whose results at equal arguments `P` relates.
-The result of a nested destructor is, at equal arguments, the type of a nested field, as
-`ValidEqFields₀` gives it, of the sort that it records, which `κ` bounds.
+The result of a nested destructor records a sort that `κ` bounds, and is, at equal arguments, the
+type of a nested field, as `ValidEqFields₀` gives it.
 The destructors after a recursive or a nested destructor, or after one whose result has a position,
 do not depend on it.
 The Lean carries the closed substitutions of the scope of the destructors, as the equality of the
@@ -704,8 +704,7 @@ def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
     | .inst νs, _ => κ₁ ≼ κ ∧
       (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
-        ((B.subst (Subst.append θ₁ τ₁)).IsTypeOfSort sig κ₁.quality κ₁.level.closedValue ∧
-          (B.subst (Subst.append θ₂ τ₂)).IsTypeOfSort sig κ₁.quality κ₁.level.closedValue) ∧
+
         (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
           (∀ D, Term.LevelInvariant (R₂ D)) →
           (∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
@@ -733,12 +732,13 @@ The RFC reads each of them in some sort that `κ` bounds, and does not read the 
 A field without position is a type of the sort that it records.
 A recursive field records `κ` and is, at each side, an instance of a type of the block, which the
 relation `P` between the instances at the positions relates to the other.
-A nested field is, at each side, a type of the sort that it records, which the RFC does not ask.
-It has the same equality at both sides whatever the relations given at its positions at each side,
-provided that they are the same at two instances that the relation `E` between the instances of the
-block relates and at two instances equal up to the values of their levels, and holds at its
-positions, at each side, instances that `P` relates to those of the other side, read at the use
-`field`, since the head of its type may be an instance of a recursive codata type.
+A nested field has the same equality at both sides whatever the relations given at its positions at
+each side, provided that they are the same at two instances that the relation `E` between the
+instances of the block relates and at two instances equal up to the values of their levels, and
+holds at its positions, at each side, instances that `P` relates to those of the other side, read at
+the use `field`, since the head of its type may be an instance of a recursive codata type.
+It is, at each side, a type of the sort that it records, which `NestPos.isTypeOfSort` proves from
+the instances at its positions.
 The RFC also asks that it be equal at both sides when the instances that `P` relates are equal,
 which `NestPos.validEqTerm` proves from the rest of the clause.
 The relations need not be the same at both sides, so that one of them may be empty off the support
@@ -770,8 +770,7 @@ def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0)
         (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂)) κs
     /- `(⊨fields_λ)`. -/
     | .inst νs => κ₁ ≼ κ ∧
-      (A₁.IsTypeOfSort sig κ₁.quality κ₁.level.closedValue ∧
-        A₂.IsTypeOfSort sig κ₁.quality κ₁.level.closedValue) ∧
+
       (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
         (∀ D, Term.LevelInvariant (R₂ D)) →
         (∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →

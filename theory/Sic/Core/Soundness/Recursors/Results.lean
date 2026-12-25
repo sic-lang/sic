@@ -106,11 +106,11 @@ theorem ValidEqFields₀.positions {κ : Universe 0} {E P : IndexRel (Term 0 [])
         obtain ⟨s, k, h₁, h₂⟩ := hdir 0 D hr _ _ h.2.1
         have hk : (Level.ofNat (k := 0) k).closedValue = k := Level.value_ofNat _ k
         exact ⟨⟨s, .ofNat k⟩, .direct h.2.1 (hk.symm ▸ h₁) (hk.symm ▸ h₂)⟩
-      | inst νs => exact ⟨_, h.2.2.2.2.1⟩
+      | inst νs => exact ⟨_, h.2.2.2.1⟩
     · cases ν with
       | plain => exact ValidEqFields₀.positions ns hrs' hdir' (h.2.2.2 t₁ t₂ ht) hts
       | direct D => exact ValidEqFields₀.positions ns hrs' hdir' (h.2.2 t₁ t₂) hts
-      | inst νs => exact ValidEqFields₀.positions ns hrs' hdir' (h.2.2.2.2.2.2 t₁ t₂) hts
+      | inst νs => exact ValidEqFields₀.positions ns hrs' hdir' (h.2.2.2.2.2 t₁ t₂) hts
 
 /-- The types `Ā₁` and `Ā₂` of fields one by one, at their nestings `λ̄`, are instances of the same
 declared types down to the positions of their nestings, at levels of the same values. -/
