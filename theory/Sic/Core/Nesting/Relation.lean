@@ -404,14 +404,20 @@ def Nest.MarksRel₃ (r : α → β → γ → Prop) (m₁ : Name → Option α)
   ∀ D, m₁ D = none ∧ m₂ D = none ∧ m₃ D = none ∨
     ∃ a b c, m₁ D = some a ∧ m₂ D = some b ∧ m₃ D = some c ∧ r a b c
 
-theorem Nest.marks_rel₃ {r : α → β → γ → Prop} (names : List Name) {f : Name → α} {g : Name → β}
-    {h : Name → γ} (hr : ∀ D, r (f D) (g D) (h D)) :
+theorem Nest.marks_rel₃_of_mem {r : α → β → γ → Prop} {names : List Name} {f : Name → α}
+    {g : Name → β} {h : Name → γ} (hr : ∀ D ∈ names, r (f D) (g D) (h D)) :
     Nest.MarksRel₃ r (Nest.marks names f) (Nest.marks names g) (Nest.marks names h) :=
   fun D => by
     unfold Nest.marks
     split
-    · exact .inr ⟨_, _, _, rfl, rfl, rfl, hr D⟩
+    · rename_i hD
+      exact .inr ⟨_, _, _, rfl, rfl, rfl, hr D (by simpa using hD)⟩
     · exact .inl ⟨rfl, rfl, rfl⟩
+
+theorem Nest.marks_rel₃ {r : α → β → γ → Prop} (names : List Name) {f : Name → α} {g : Name → β}
+    {h : Name → γ} (hr : ∀ D, r (f D) (g D) (h D)) :
+    Nest.MarksRel₃ r (Nest.marks names f) (Nest.marks names g) (Nest.marks names h) :=
+  Nest.marks_rel₃_of_mem fun D _ => hr D
 
 /-- The objects that the marks `m` give all satisfy `p`. -/
 abbrev Nest.MarksAll (p : α → Prop) (m : Name → Option α) : Prop :=

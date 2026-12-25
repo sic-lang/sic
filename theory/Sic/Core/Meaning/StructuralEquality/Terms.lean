@@ -89,16 +89,6 @@ theorem Nest.Rel₃.holdsOfProps_right {p q : Prop} {τ₁ τ₂ : Nest NestLeaf
     Nest.All (NestLeaf.HoldsOfProps sig ι) τ₂ :=
   h.second fun _ _ _ h => (h.1 hp).2.2
 
-theorem Nest.marks_structDirected {p q : Prop} {names : List Name} {f g : Name → NestLeaf}
-    (h : ∀ D ∈ names, NestLeaf.StructDirected sig ι n p q (f D) (g D)) :
-    Nest.MarksRel₃ (fun x y _ => NestLeaf.StructDirected sig ι n p q x y) (Nest.marks names f)
-      (Nest.marks names g) (Nest.marks names g) := fun D => by
-  unfold Nest.marks
-  split
-  · rename_i hD
-    exact .inr ⟨_, _, _, rfl, rfl, rfl, h D (by simpa using hD)⟩
-  · exact .inl ⟨rfl, rfl, rfl⟩
-
 theorem computesι_inst {D : Name} {Δ : Scope} {qs : List Quality} {ls : List (Level 0)}
     {ps : List Grade} {as : InstanceArgs 0 [] Δ} :
     Computesι sig ι (.inst D qs ls ps as) (.inst D qs ls ps as) :=
@@ -712,7 +702,8 @@ theorem NestRel.struct (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig 
           NestDesRel.struct hd hP ih (hS X hX T hT l₁ h₁ a₁ e₁) (hS₂ Y hY T hT l₂ h₂ a₂ e₂)
             fun i => by
               rw [Destructors.nestInAt_substLevels, Destructors.nestInAt_substLevels]
-              exact Destructors.nestInAt_rel₃ (Nest.marks_structDirected hXY)
+              exact Destructors.nestInAt_rel₃ (Nest.marks_rel₃_of_mem
+                (r := fun x y _ => NestLeaf.StructDirected sig ι n p' q' x y) hXY)
                 (Nesting.ofArgs_rel₃ (hν.imp fun _ _ _ h => h.imp hp hq)) _ i) hA₀ hv₂ hs v w
   | .data (as := as) h hI hA hadm hs hκ hn E hE hA₀ S hS hr hb hm, _, _, _, _, p, q, h', hτ,
       hA₁₂ => by
@@ -736,7 +727,8 @@ theorem NestRel.struct (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig 
             ((Nest.Rel₃.inst hν).withinGraph_right hq) hin) hbb hin)
         (fun p' q' hp hq X Y hX hY hXY T hT c hc l₁ l₂ h₁ h₂ a₁ a₂ e₁ e₂ =>
           TelRel.struct hd hP ih (hS X hX T hT c hc l₁ h₁ a₁ e₁) (hS₂ Y hY T hT c hc l₂ h₂ a₂ e₂)
-            fun i => Telescope.nestInAt_rel₃ (Nest.marks_structDirected hXY)
+            fun i => Telescope.nestInAt_rel₃ (Nest.marks_rel₃_of_mem
+                (r := fun x y _ => NestLeaf.StructDirected sig ι n p' q' x y) hXY)
               (Nesting.ofArgs_rel₃ (hν.imp fun _ _ _ h => h.imp hp hq)) _ i) hA₀ hv₂ hs v w
   | .codataProp (as := as) h hI hA hadm hκ hn E hE hA₀ S hS hr hb hm, _, _, _, _, _, _, h', hτ,
       hs =>
