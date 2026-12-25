@@ -3,7 +3,6 @@ module
 public import Sic.Core.Evaluation
 public import Sic.Core.Meaning.Equality.Indices
 public import Sic.Core.Meaning.Interpretation
-public import Sic.Core.Syntax.LevelEquiv
 
 /-!
 # Equality of the Canonical Terms
