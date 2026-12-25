@@ -7,7 +7,6 @@ import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.StructuralEqualityLaws
-import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.Nesting.Common.Types
