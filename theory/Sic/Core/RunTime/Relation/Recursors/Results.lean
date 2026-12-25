@@ -70,7 +70,7 @@ theorem ValidEqTelescope₀.validSorts {κ : Universe 0} :
   | [], .nil, _ => trivial
   | _ :: _, .cons _ _ _ _, h => by
     rw [ValidEqTelescope₀] at h
-    obtain ⟨⟨κ₁, -, hA⟩, hΘ⟩ := h
+    obtain ⟨⟨κ₁, -, hA, -⟩, hΘ⟩ := h
     exact ⟨⟨κ₁, hA⟩, fun v hv => ValidEqTelescope₀.validSorts (hΘ v v hv)⟩
 
 /-- The form in which the walk of the recursive results reads `Telescope.ValidSorts₀`. -/
@@ -154,7 +154,7 @@ theorem RunTelRel.recAt {n : Nat} {below : LevelRel.Below n}
     cases ns with
     | nil => trivial
     | cons => cases hlen
-  | _, p :: ps, .cons _ _ A Θ, _, .cons _ _ _ G hG hrs0, ns, hlen, es, .cons t ts, hd', hN, hg,
+  | _, p :: ps, .cons _ _ A Θ, _, .cons _ _ _ G hG hrs0 _, ns, hlen, es, .cons t ts, hd', hN, hg,
       bs, hS, hts => by
     cases bs with
     | nil => exact (hS : False).elim

@@ -7,6 +7,7 @@ import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Rules
 import Sic.Core.Soundness.Substitution
+import Sic.Core.Syntax.Signature
 
 /-!
 # Meaning of the Packings
@@ -129,12 +130,12 @@ theorem ValidEqTelescopeSorts₀.of_validEqTelescope {κ κ' : Universe 0} :
       ValidEqTelescope₀ sig ι κ' Θ₁ Θ₂ → ValidEqTelescopeSorts₀ sig ι κ Θ₁ Θ₂ κs
   | [], .nil, .nil, [], h₁, _, _ => h₁
   | _ :: _, .cons .., .cons .., _ :: _, h₁, h₂, h => by
-    obtain ⟨hκ, hp, hA₁, hΘ₁⟩ := h₁
-    obtain ⟨-, -, hA₂, hΘ₂⟩ := h₂
-    obtain ⟨⟨κ₁, -, hA⟩, hΘ⟩ := h
+    obtain ⟨hκ, hA₁, hp, hΘ₁⟩ := h₁
+    obtain ⟨-, hA₂, -, hΘ₂⟩ := h₂
+    obtain ⟨⟨κ₁, -, hA, -⟩, hΘ⟩ := h
     have hAA := hA.sort_transfer hA₁ hA₂
     have hT := hA.ofSort
-    refine ⟨hκ, hp, hAA, fun v₁ v₂ hv => ?_⟩
+    refine ⟨hκ, hAA, hp, fun v₁ v₂ hv => ?_⟩
     exact ValidEqTelescopeSorts₀.of_validEqTelescope (hΘ₁ v₁ v₁ hv.left)
       (hΘ₂ v₂ v₂ (hv.right.conv hT)) (hΘ v₁ v₂ hv)
 
@@ -146,7 +147,7 @@ theorem EqSubst.of_validEqTelescope {κ : Universe 0} :
       EqSubst sig ι (Context.empty.append Θ₂) ts.toSubst us.toSubst
   | [], .nil, .nil, _, .nil, .nil, h => h
   | _ :: _, .cons .., .cons .., hq, .cons t ts, .cons u us, h => by
-    obtain ⟨⟨κ₁, -, hA⟩, hΘ⟩ := hq
+    obtain ⟨⟨κ₁, -, hA, -⟩, hΘ⟩ := hq
     obtain ⟨ht, hts⟩ := EqSubst.args_cons_iff.1 h
     have hT := hA.ofSort
     exact EqSubst.args_cons_iff.2 ⟨ht.conv hT,
@@ -219,10 +220,10 @@ theorem ValidEqTerm₀.pack (hpre : sig.HasPrelude) (hvp : ValidTypeDeclaration 
     ValidEqTerm₀.inst h hpre.unit hvu (qs := []) (ls := [l]) (ps := []) ⟨⟨rfl, rfl⟩, rfl⟩ trivial
       ((EqSubst.empty_iff _ _).2 trivial)
   | _ :: _, .cons _ p A₁ Θ₁, .cons _ _ A₂ Θ₂, κ :: κs, h => by
-    obtain ⟨-, hp, hA, hΘ⟩ := h
+    obtain ⟨-, hA, hp, hΘ⟩ := h
     refine ValidEqTerm₀.inst hA.1.1 hpre.pair hvp (qs := [κ.quality])
       (ls := [κ.level, Telescope.packLevel κs l]) (ps := [p.usage, p.requirement]) ⟨⟨rfl, rfl⟩, rfl⟩
-      hp ?_
+      (Quality.mode_ne_of_eq_type hp) ?_
     exact EqSubst.pairArgs hA fun v₁ v₂ hv => by
       rw [Telescope.pack_subst₀, Telescope.pack_subst₀]
       exact ValidEqTerm₀.pack hpre hvp hvu l (hΘ v₁ v₂ hv)
@@ -244,7 +245,7 @@ theorem ValidEqTerm₀.packArgs (hpre : sig.HasPrelude)
     · exact (EqSubst.empty_iff _ _).2 trivial
     · exact (EqSubst.empty_iff _ _).2 trivial
   | _ :: _, .cons _ p A₁ Θ₁, .cons _ _ A₂ Θ₂, κ :: κs, h, .cons t ts, .cons u us, hts => by
-    obtain ⟨-, hp, hA, hΘ⟩ := h
+    obtain ⟨-, hA, hp, hΘ⟩ := h
     obtain ⟨ht, hts'⟩ := EqSubst.args_cons_iff.1 hts
     have e := ValidEqTerm₀.packArgs hpre hvp hvu l (hΘ t u ht) hts'
     rw [← Telescope.pack_subst₀, ← Prelude.pairSecond (Θ₁.pack κs l)] at e
@@ -252,7 +253,7 @@ theorem ValidEqTerm₀.packArgs (hpre : sig.HasPrelude)
       (List.mem_singleton_self _) (qs := [κ.quality])
       (ls := [κ.level, Telescope.packLevel κs l]) (ps := [p.usage, p.requirement])
       (as₁ := Prelude.pairArgs A₁ (Θ₁.pack κs l)) (as₂ := Prelude.pairArgs A₂ (Θ₂.pack κs l))
-      ⟨⟨rfl, rfl⟩, rfl⟩ hp (EqSubst.pairArgs hA fun v₁ v₂ hv => by
+      ⟨⟨rfl, rfl⟩, rfl⟩ (Quality.mode_ne_of_eq_type hp) (EqSubst.pairArgs hA fun v₁ v₂ hv => by
         rw [Telescope.pack_subst₀, Telescope.pack_subst₀]
         exact ValidEqTerm₀.pack hpre hvp hvu l (hΘ v₁ v₂ hv))
       (ts := .cons t (.cons (ts.pack (Θ₁.subst₀ (Subst₀.single t)) κs l) .nil))
@@ -281,12 +282,12 @@ theorem ValidEqTelescopeSortsΓ.cons {Γ : Scope} {ps : List Parameter} {ctx : C
     (hΘ : ValidEqTelescopeSortsΓ sig ι (ctx.var A₁) Θ₁ Θ₂ κs κ₀) :
     ValidEqTelescopeSortsΓ sig ι ctx (.cons q₁ p A₁ Θ₁) (.cons q₂ p A₂ Θ₂) (κ :: κs) κ₀ := by
   refine ⟨hA.1.1, fun σ₁ σ₂ h => ?_⟩
-  show κ ≼ κ₀ ∧ (κ.quality = .prop → p.usage.mode ≠ .oneOne) ∧
-    ValidEqTerm₀ sig ι (A₁.subst σ₁) (A₂.subst σ₂) (.sort κ) ∧
+  show κ ≼ κ₀ ∧ ValidEqTerm₀ sig ι (A₁.subst σ₁) (A₂.subst σ₂) (.sort κ) ∧
+    (p.usage ∉ Mode.oneOne.erased → κ.quality = .type) ∧
     ∀ v₁ v₂, ValidEqTerm₀ sig ι v₁ v₂ (A₁.subst σ₁) →
       ValidEqTelescopeSorts₀ sig ι κ₀ ((Θ₁.subst (Subst.lift σ₁)).subst₀ (Subst₀.single v₁))
         ((Θ₂.subst (Subst.lift σ₂)).subst₀ (Subst₀.single v₂)) κs
-  refine ⟨hκ, hp, hA.2 σ₁ σ₂ h, fun v₁ v₂ hv => ?_⟩
+  refine ⟨hκ, hA.2 σ₁ σ₂ h, Quality.eq_type_of_not_erased hp, fun v₁ v₂ hv => ?_⟩
   rw [Telescope.subst_lift_single, Telescope.subst_lift_single]
   exact hΘ.2 _ _ ((EqSubst.var_iff ctx A₁ _ _).2 ⟨h, hv⟩)
 

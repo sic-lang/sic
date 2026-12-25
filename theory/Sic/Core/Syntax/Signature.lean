@@ -1005,4 +1005,10 @@ theorem Quality.eq_type_of_not_erased {s : Quality} {p : Grade}
   | type => rfl
   | prop => exact absurd (Mode.oneOne_erased_of_mode_ne (hp rfl)) hu
 
+/-- The quality `prop` asks of a grade a mode other than `1₁`, when a sort of this quality is not
+that of a position that run time uses. -/
+theorem Quality.mode_ne_of_eq_type {s : Quality} {p : Grade}
+    (hu : p ∉ Mode.oneOne.erased → s = .type) (hs : s = .prop) : p.mode ≠ .oneOne :=
+  fun h => nomatch hs.symm.trans (hu (Mode.oneOne_not_erased_of_mode_eq h))
+
 end Sic.Core

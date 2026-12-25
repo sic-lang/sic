@@ -134,8 +134,8 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
   have hasσ := has.2 σ σ hσ
   have hctx₀ := hv.params hI.inst hadm (fun i => (hI.levelSubst i).closedValue)
   have hE₀ := decl.instanceRel_indexData (sig := sig) (ι := ι) hI hctx₀
-  have hm := hv.runBlockMono hd hI hadm hs P
-  obtain ⟨hS, -, hb⟩ := hv.runFieldsRelAt_premises hd hI hadm hs P
+  have hm := hv.runBlockMono hd hdecl hI hadm hs P
+  obtain ⟨hS, -, hb⟩ := hv.runFieldsRelAt_premises hd hdecl hI hadm hs P
   have hsplit := InstanceArgs.withVarying_split decl.varying (as.subst σ)
   have hA₀ : decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) T.name
       (.inst T.name qs ls ps (as.subst σ)) (.inst T.name qs ls ps (as.subst σ)) :=
@@ -179,22 +179,19 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
   have hXinst : ∀ D' A x, X D' A x → ∃ T' ∈ decl.dataTypes, T'.name = D' ∧
       ∃ (ls' : List (Level 0)) (a' : InstanceArgs 0 [] decl.scope),
         Level.ListEquiv ls' ls ∧ A = .inst D' qs ls' ps a' ∧
-        RunUnivRel sig ι P hI.sort.level.closedValue
-          (fun m _ => levelRel sig ι m) A
-          (DataType.runBlockRel sig hI.inst decl.dataTypes
-            (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
-            (fun X => decl.runFieldsRelAt sig ι hI P (X.leaf sig ι)) D' A) :=
+        ∃ R, RunUnivRel sig ι P hI.sort.level.closedValue (fun m _ => levelRel sig ι m) A R :=
       fun D' A x hx => by
     have hA := Family.lfp_support hE₀.isPer hx.1
     obtain ⟨T', hT', rfl, -⟩ := DataType.runBlockRel_inv (H := x.1) (v := x.2.1) (a := x.2.2)
       hE₀.isPer hm hb hA hx.1
     obtain ⟨ls', a', hls', rfl⟩ := hE₀.support _ _ hA
-    exact ⟨T', hT', rfl, ls', a', hls', rfl,
+    exact ⟨T', hT', rfl, ls', a', hls', rfl, _,
       hv.runUnivRel_at hd hdecl hI hadm hs P hT' hls'.symm hA⟩
   have hXmono : ∀ D' A, RunRel.Monotone (fun H v a => X D' A (H, v, a)) := by
     intro D' A H₀ H₀' hH₀ w c hx
-    obtain ⟨_, _, _, _, _, _, _, hU⟩ := hXinst D' A _ hx
-    exact ⟨RunUnivRel.mono hd (levelRel_run_mono_lt hd _) hU hH₀ hx.1,
+    exact ⟨DataType.runBlockRel_monotone hm (fun _ _ hX₁ hX₂ hXX T' hT' c hc A hA _ _ hHH _ _ h =>
+        hv.runFieldsRelAt_mono hd hdecl hI hadm hs P id List.prefix_refl hX₁ hX₂ hXX hT' hc hA hHH
+          h) hH₀ hx.1,
       fun ϖ' H' hH' hHH' => hx.2 ϖ' H' (hH₀.trans hH') hHH'⟩
   -- The recursor at a term that the leaf of the family relates to an address, at an instance of
   -- the support at the uniform arguments of the recursor.
@@ -255,7 +252,7 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
           (hx A' hA'), fun hx A' hA' => (RunRel.computed_leafCongr _ _ _ _ _ h).2 (hx A' hA')⟩
         types := fun B _ _ _ hx w₀ hw₀ => by
           obtain ⟨_, _, hXv⟩ := hx B (Term.LevelEquiv.refl _)
-          obtain ⟨_, _, _, _, _, _, hB, hU⟩ := hXinst _ _ _ hXv
+          obtain ⟨_, _, _, _, _, _, hB, _, hU⟩ := hXinst _ _ _ hXv
           subst hB
           cases Computesι.det hd (Whnf.inst ..).computes hw₀
           exact ⟨_, hU.isTypeOfSort⟩
@@ -314,8 +311,9 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
     obtain ⟨T', hT', rfl, con, hcon, i, fs, cs, hw, hi, hc₀, hSX⟩ := hp
     have he₁ := (hE₀.isPer _).right e
     have hSXa := (hb X hX T' hT' con hcon A _ e H₀ fs cs).1 hSX
-    have hSL := hv.runFieldsRelAt_mono hd hI hadm hs P hX Family.lfp_respects
-      (fun _ _ _ _ h => h.1) hT' hcon he₁ hSXa
+    have hSL := hv.runFieldsRelAt_mono hd hdecl hI hadm hs P id List.prefix_refl hX
+      Family.lfp_respects (fun _ _ _ _ _ hHH _ _ h => (hXmono _ _ hHH h).1) hT' hcon he₁
+      (List.prefix_refl _) hSXa
     have ha : EqSubst sig ι hI.params
         (((as.subst σ).uniform decl.varying).withVarying bs).toSubst
         (((as.subst σ).uniform decl.varying).withVarying bs).toSubst := by
@@ -479,7 +477,7 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
     exact (RunUnivRel.not_prop hd hU₀ (levelRel_prop_iff.1 hp₁)).elim
   · cases Computesι.det hd hv₀ hinst
     rw [HasRun.eq hd hR (.univ _ (levelRel_run_iff.2 hU₀))] at hRw
-    have hXw := Family.lfp_least hX hclosed hRw
+    have hXw := Family.lfp_least hX hclosed hRw.2
     have hwv := (ValidEqTerm₀.redStar_iff hd htw.1).1 htv
     have hCT : Cs.get (decl.names.idxOf T.name) = some ⟨decl.varyingParams.length, C⟩ :=
       (hidx h' T hh).symm ▸ hC

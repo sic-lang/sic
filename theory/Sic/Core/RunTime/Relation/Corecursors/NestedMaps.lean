@@ -266,7 +266,7 @@ theorem RunNestRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
         rw [ite_eq_right fun h => hpu ((Mode.erased_values.1 _).2 h)]
         exact (ϰ.erase_unfold (maps := maps) hleaf 0).symm ▸ hev'
   | .data (decl := decl) (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hI hA hadm hκ
-      _ E hE hA₀ S hS hr' hb hm _,
+      _ E hE hA₀ S hS hr' hb hm,
       β, q, σ, a, Ep, G, Q, ν, ϰ, t, w, hEv, hT, hν, ha, hcl, hp, hr, H, c, hH, hs, H₁, v, H',
       hH₁, hev, H'', hH'' => by
     subst hA
@@ -508,8 +508,8 @@ theorem RunTelRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
     cases hev with
     | nil => trivial
     | cons => exact nomatch he
-  | .cons hA hF hR G hG hrs, β, q, σ, a, E, G₀, Q, mk, Γ, ν, Θ, θ, ts, ws, fs, fse, ks, hEv, hT, hΘ,
-      hν, hr, ha, hcl, hp, he, H, as, hH, hs, H₁, as', H', hH₁, hev, H'', hH'' => by
+  | .cons hA hF hR G hG hrs _, β, q, σ, a, E, G₀, Q, mk, Γ, ν, Θ, θ, ts, ws, fs, fse, ks, hEv, hT,
+      hΘ, hν, hr, ha, hcl, hp, he, H, as, hH, hs, H₁, as', H', hH₁, hev, H'', hH'' => by
     cases Θ with
     | cons _ _ A Θ =>
     simp only [Telescope.subst, Telescope.cons.injEq] at hΘ
