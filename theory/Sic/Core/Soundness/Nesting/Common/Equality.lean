@@ -33,36 +33,32 @@ section
 
 variable {sig : Signature} {ι : Interpretation}
 
-/-- Two canonical types of sorts of the same quality and level have the same equality of their
-terms, in the graph of this sort. -/
+/-- Two types have the same equality of their terms in the graph of each sort of which both are
+canonical types. -/
 def SameEquality (sig : Signature) (ι : Interpretation) (B₁ B₂ : Term 0 []) : Prop :=
-  ∃ q k F, B₁.IsTypeOfSort sig q k ∧ B₂.IsTypeOfSort sig q k ∧
-    FieldRel sig ι k (fun m _ => levelRel sig ι m) q B₁ F ∧
-    FieldRel sig ι k (fun m _ => levelRel sig ι m) q B₂ F
+  ∀ q k, B₁.IsTypeOfSort sig q k → B₂.IsTypeOfSort sig q k →
+    ∃ F, FieldRel sig ι k (fun m _ => levelRel sig ι m) q B₁ F ∧
+      FieldRel sig ι k (fun m _ => levelRel sig ι m) q B₂ F
 
-theorem SameEquality.nestRel {B₁ B₂ : Term 0 []} (hd : sig.Distinct)
-    (h : SameEquality sig ι B₁ B₂) {q : Quality} {k n : Nat} (h₁ : B₁.IsTypeOfSort sig q k)
-    (hn : k ≤ n) :
+theorem SameEquality.nestRel {B₁ B₂ : Term 0 []} (h : SameEquality sig ι B₁ B₂) {q : Quality}
+    {k n : Nat} (h₁ : B₁.IsTypeOfSort sig q k) (h₂ : B₂.IsTypeOfSort sig q k) (hn : k ≤ n) :
     ∃ F, NestRel sig ι n (fun m _ => levelRel sig ι m) q .plain B₁ F ∧
       NestRel sig ι n (fun m _ => levelRel sig ι m) q .plain B₂ F := by
-  obtain ⟨q', k', F, h₁', h₂', hF₁, hF₂⟩ := h
-  obtain ⟨rfl, rfl⟩ := h₁.unique hd h₁'
-  exact ⟨F, .plain h₁'.computes (hF₁.levelLe hn), .plain h₂'.computes (hF₂.levelLe hn)⟩
+  obtain ⟨F, hF₁, hF₂⟩ := h q k h₁ h₂
+  exact ⟨F, .plain h₁.computes (hF₁.levelLe hn), .plain h₂.computes (hF₂.levelLe hn)⟩
 
-/-- Two canonical types equal in a sort have the same equality of their terms. -/
+/-- Two types equal in a sort have the same equality of their terms. -/
 theorem ValidEqTerm₀.sameEquality {B₁ B₂ : Term 0 []} {κ : Universe 0}
-    (h : ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) {q₁ q₂ : Quality} {k₁ k₂ : Nat}
-    (h₁ : B₁.IsTypeOfSort sig q₁ k₁) (h₂ : B₂.IsTypeOfSort sig q₂ k₂) :
-    SameEquality sig ι B₁ B₂ := by
+    (h : ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) : SameEquality sig ι B₁ B₂ := by
+  intro q k h₁ h₂
   have hd := h.1.1
   obtain ⟨w₁, w₂, F, hw₁, hw₂, hF₁, hF₂, -⟩ := h.fieldRel id (Nat.le_refl _)
   obtain ⟨w₁', hw₁', hk₁⟩ := h.isTypeOfSort_exact
-  obtain ⟨w₂', hw₂', hk₂⟩ := h.symm.isTypeOfSort_exact
   cases Computesι.det hd h₁.computes hw₁
   cases Computesι.det hd h₂.computes hw₂
   cases Computesι.det hd h₁.computes hw₁'
-  cases Computesι.det hd h₂.computes hw₂'
-  exact ⟨_, _, F, hk₁, hk₂, hF₁, hF₂⟩
+  obtain ⟨rfl, rfl⟩ := h₁.unique hd hk₁
+  exact ⟨F, hF₁, hF₂⟩
 
 /-! ## Destructors -/
 
@@ -566,7 +562,7 @@ theorem NestPos.nestRel (hd : sig.Distinct) {α : Type} {E : α → Term 0 [] �
     cases ht with
     | plain ha =>
       cases ha with
-      | direct ha => exact (hc.common a ha _ _ h).nestRel hd h₁ hk
+      | direct ha => exact (hc.common a ha _ _ h).nestRel h₁ h₂ hk
     | direct hr => exact ⟨_, .direct ⟨_, h₁⟩, (hc.same a _ _ hr _ _ h).1 ▸ .direct ⟨_, h₂⟩⟩
   | .codata (νs₁ := νs) h hI hadm hls hκ _ _ _ P hF hP _ hS, hτ, _, _, hc, _, _, ht => by
     exact NestRel.codata_of_pairs hd (hI := hI) (νs := νs) h hadm hF hP
@@ -665,15 +661,16 @@ termination_by structural h => h
 end
 
 /-- Two types that `held` relates at a sort have one common equality of their terms in the graph of
-the types of this sort, when the types that `E` relates at a position have the same equality. -/
+the types of this sort, when the types that `E` relates at the positions, which all satisfy `p`,
+have the same equality. -/
 theorem NestPos.nestRel_plain (hd : sig.Distinct) {α : Type}
     {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {κ : Universe 0} {τ : Nest α}
-    {A₁ A₂ : Term 0 []} (hE : ∀ a B₁ B₂, E a B₁ B₂ → SameEquality sig ι B₁ B₂)
+    {A₁ A₂ : Term 0 []} {p : α → Prop} (hτ : Nest.All p τ)
+    (hE : ∀ a, p a → ∀ B₁ B₂, E a B₁ B₂ → SameEquality sig ι B₁ B₂)
     (h : NestPos sig ι E use κ τ τ A₁ A₂) :
     ∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality .plain A₁ F ∧
       NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality .plain A₂ F :=
-  h.nestRel hd rfl (p := fun _ => True) (r := fun _ _ _ => False)
-    ⟨nofun, fun a _ => hE a, nofun⟩ (.plain (Nest.rel₃_refl (fun _ => trivial) τ))
+  h.nestRel hd rfl (r := fun _ _ _ => False) ⟨nofun, hE, nofun⟩ (.plain hτ)
 
 end
 

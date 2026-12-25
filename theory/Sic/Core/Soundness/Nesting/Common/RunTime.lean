@@ -39,36 +39,32 @@ section
 
 variable {sig : Signature} {ι : Interpretation} {𝒫 : Program}
 
-/-- Two canonical types of sorts of the same quality and level have the same equality of their
-terms and, in the program `𝒫`, the same relation of run time of their terms. -/
+/-- Two types have the same equality of their terms and, in the program `𝒫`, the same relation of
+run time of their terms in the graph of each sort of which both are canonical types. -/
 def SameRunTime (sig : Signature) (ι : Interpretation) (𝒫 : Program) (B₁ B₂ : Term 0 []) : Prop :=
-  SameEquality sig ι B₁ B₂ ∧ ∃ q k R, B₁.IsTypeOfSort sig q k ∧ B₂.IsTypeOfSort sig q k ∧
-    RunFieldRel sig ι 𝒫 k (fun m _ => levelRel sig ι m) B₁ R ∧
-    RunFieldRel sig ι 𝒫 k (fun m _ => levelRel sig ι m) B₂ R
+  SameEquality sig ι B₁ B₂ ∧ ∀ q k, B₁.IsTypeOfSort sig q k → B₂.IsTypeOfSort sig q k →
+    ∃ R, RunFieldRel sig ι 𝒫 k (fun m _ => levelRel sig ι m) B₁ R ∧
+      RunFieldRel sig ι 𝒫 k (fun m _ => levelRel sig ι m) B₂ R
 
-theorem SameRunTime.runNestRel {B₁ B₂ : Term 0 []} (hd : sig.Distinct)
-    (h : SameRunTime sig ι 𝒫 B₁ B₂) {q : Quality} {k n : Nat} (h₁ : B₁.IsTypeOfSort sig q k)
-    (hn : k ≤ n) :
+theorem SameRunTime.runNestRel {B₁ B₂ : Term 0 []} (h : SameRunTime sig ι 𝒫 B₁ B₂) {q : Quality}
+    {k n : Nat} (h₁ : B₁.IsTypeOfSort sig q k) (h₂ : B₂.IsTypeOfSort sig q k) (hn : k ≤ n) :
     ∃ R, RunNestRel sig ι 𝒫 n (fun m _ => levelRel sig ι m) .plain B₁ R ∧
       RunNestRel sig ι 𝒫 n (fun m _ => levelRel sig ι m) .plain B₂ R := by
-  obtain ⟨-, q', k', R, h₁', h₂', hR₁, hR₂⟩ := h
-  obtain ⟨rfl, rfl⟩ := h₁.unique hd h₁'
-  exact ⟨R, .plain h₁'.computes (hR₁.levelLe hn), .plain h₂'.computes (hR₂.levelLe hn)⟩
+  obtain ⟨R, hR₁, hR₂⟩ := h.2 q k h₁ h₂
+  exact ⟨R, .plain h₁.computes (hR₁.levelLe hn), .plain h₂.computes (hR₂.levelLe hn)⟩
 
-/-- Two canonical types equal in a sort have the same relation of run time of their terms. -/
+/-- Two types equal in a sort have the same relation of run time of their terms. -/
 theorem ValidEqTerm₀.sameRunTime (𝒫 : Program) {B₁ B₂ : Term 0 []} {κ : Universe 0}
-    (h : ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) {q₁ q₂ : Quality} {k₁ k₂ : Nat}
-    (h₁ : B₁.IsTypeOfSort sig q₁ k₁) (h₂ : B₂.IsTypeOfSort sig q₂ k₂) :
-    SameRunTime sig ι 𝒫 B₁ B₂ := by
+    (h : ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) : SameRunTime sig ι 𝒫 B₁ B₂ := by
+  refine ⟨h.sameEquality, fun q k h₁ h₂ => ?_⟩
   have hd := h.1.1
   obtain ⟨w₁, w₂, R, hw₁, hw₂, hR₁, hR₂⟩ := h.runFieldRel 𝒫 (Nat.le_refl _)
   obtain ⟨w₁', hw₁', hk₁⟩ := h.isTypeOfSort_exact
-  obtain ⟨w₂', hw₂', hk₂⟩ := h.symm.isTypeOfSort_exact
   cases Computesι.det hd h₁.computes hw₁
   cases Computesι.det hd h₂.computes hw₂
   cases Computesι.det hd h₁.computes hw₁'
-  cases Computesι.det hd h₂.computes hw₂'
-  exact ⟨h.sameEquality h₁ h₂, _, _, R, hk₁, hk₂, hR₁, hR₂⟩
+  obtain ⟨rfl, rfl⟩ := h₁.unique hd hk₁
+  exact ⟨R, hR₁, hR₂⟩
 
 /-! ## Destructors -/
 
@@ -694,7 +690,7 @@ theorem NestPos.runNestRel (hd : sig.Distinct) {α : Type}
     cases ht with
     | plain ha =>
       cases ha with
-      | direct ha => exact (hc.common a ha _ _ h).runNestRel hd h₁ hk
+      | direct ha => exact (hc.common a ha _ _ h).runNestRel h₁ h₂ hk
     | direct hr => exact ⟨_, .direct, (hc.same a _ _ hr _ _ h).1 ▸ .direct⟩
   | .codata (νs₁ := νs) h hI hadm hls hκ hrec hlift hpre P hF hP hu hS, hτ, _, _, hc, _, _, ht => by
     exact RunNestRel.codata_of_pairs hd (hI := hI) (νs := νs) h hadm hF hP
@@ -817,16 +813,16 @@ termination_by structural h => h
 end
 
 /-- Two types that `held` relates at a sort have, in the program `𝒫`, one common relation of run
-time of their terms in the graph of the types of this sort, when the types that `E` relates at a
-position have the same equality and the same relation of run time. -/
+time of their terms in the graph of the types of this sort, when the types that `E` relates at the
+positions, which all satisfy `p`, have the same equality and the same relation of run time. -/
 theorem NestPos.runNestRel_plain (hd : sig.Distinct) {α : Type}
     {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {κ : Universe 0} {τ : Nest α}
-    {A₁ A₂ : Term 0 []} (hE : ∀ a B₁ B₂, E a B₁ B₂ → SameRunTime sig ι 𝒫 B₁ B₂)
+    {A₁ A₂ : Term 0 []} {p : α → Prop} (hτ : Nest.All p τ)
+    (hE : ∀ a, p a → ∀ B₁ B₂, E a B₁ B₂ → SameRunTime sig ι 𝒫 B₁ B₂)
     (h : NestPos sig ι E use κ τ τ A₁ A₂) :
     ∃ R, RunNestRel sig ι 𝒫 κ.level.closedValue (fun m _ => levelRel sig ι m) .plain A₁ R ∧
       RunNestRel sig ι 𝒫 κ.level.closedValue (fun m _ => levelRel sig ι m) .plain A₂ R :=
-  h.runNestRel hd rfl (p := fun _ => True) (r := fun _ _ _ => False)
-    ⟨nofun, fun a _ => hE a, nofun⟩ (.plain (Nest.rel₃_refl (fun _ => trivial) τ))
+  h.runNestRel hd rfl (r := fun _ _ _ => False) ⟨nofun, hE, nofun⟩ (.plain hτ)
 
 end
 
