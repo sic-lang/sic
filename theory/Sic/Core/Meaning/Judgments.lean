@@ -22,15 +22,15 @@ open Sic.Grading
 
 A closed type equal to itself computes to a type of a sort, which the closed judgments of the terms
 ask of their type.
-The meaning of the constants reads, as the RFC states it, the closed judgments of their bodies and
-of their interpretations, rather than their clauses. -/
+The meaning of the constants reads, as the RFC states it, the closed judgments of their types, of
+their bodies and of their interpretations, rather than their clauses. -/
 
 /-- The first of two equal closed types computes to a type of a sort. -/
 theorem EqTypeClause.computesToTypeOfSort {sig : Signature} {ι : Interpretation} {A B : Term 0 []} :
     EqTypeClause sig ι A B → ComputesToTypeOfSort sig ι A
   | ⟨v, _, hv, _, h⟩ => have ⟨R, hR⟩ := h.left; ⟨v, R, hv, hR⟩
 
-/-- `(⊨def)`, with the judgment `Σ ⊨ A` of the type, which the RFC reads from that of the body.
+/-- `(⊨def)`, as the RFC states it.
 RFC: `{\vDash}\mathsf{def}` -/
 theorem ValidConstantDefinition.iff {sig : Signature} {ι : Interpretation}
     {d : ConstantDefinition} :
@@ -43,8 +43,7 @@ theorem ValidConstantDefinition.iff {sig : Signature} {ι : Interpretation}
     fun h => ⟨(h ⟨fun _ => .type, fun _ => .zero⟩ fun _ => 0).1.1,
       fun inst ρ => ⟨(h inst ρ).1.2, (h inst ρ).2.2⟩⟩⟩
 
-/-- `(⊨decl)`, with the judgment `Σ ⊨ A` of the type, which the RFC reads from that of the
-interpretation.
+/-- `(⊨decl)`, as the RFC states it.
 RFC: `{\vDash}\mathsf{decl}` -/
 theorem ValidConstantDeclaration.iff {sig : Signature} {ι : Interpretation}
     {c : ConstantDeclaration} :

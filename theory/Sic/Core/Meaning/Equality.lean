@@ -161,9 +161,8 @@ abbrev BlockTruths : Type := Family (Term 0 []) Unit
 
 /-- The relation that a nesting holds at the positions of the type named `D`: at a closed instance
 `A`, the equality `X D A` of its terms, computed.
-The Lean reads it at every instance equal to `A` up to the values of its levels, which the RFC does
-not tell apart, so that the relation at a position does not depend on how its levels are written,
-whatever the family. -/
+It is read at every instance equal to `A` up to the values of its levels, so that the relation at a
+position does not depend on how its levels are written, whatever the family. -/
 def BlockFamily.leaf (sig : Signature) (ι : Interpretation) (X : BlockFamily) (D : Name) :
     NestLeaf :=
   fun A t u => ∀ A', Term.LevelEquiv A A' → TermRel.computed sig ι (fun v w => X D A' (v, w)) t u
@@ -373,8 +372,9 @@ inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   each instance of the support of a relation `E` between the instances of the block, whatever the
   family that respects `E` given at their positions, which they read on the support of `E` only,
   and have the same equalities at two instances that `E` relates.
-  The Lean also asks that `(eq_c)` grow with the family on the support of `E`, which the telescopes
-  in `U_n` imply, so that the uniqueness of the relation needs no induction on a second derivation.
+  The clause also asks that `(eq_c)` grow with the family on the support of `E`, which the
+  telescopes in `U_n` imply, so that the uniqueness of the relation needs no induction on a second
+  derivation.
   RFC: `\mathsf{ty}_D` -/
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -404,7 +404,7 @@ inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   of a relation `E` between the instances of the block, whatever the family that respects `E` given
   at their recursive destructors, which they read on the support of `E` only, and have the same
   equalities at two instances that `E` relates.
-  The Lean also asks that `corecRel` grow with the family on the support of `E`, which the
+  The clause also asks that `corecRel` grow with the family on the support of `E`, which the
   destructors in `U_n` imply, so that the uniqueness of the relation needs no induction on a second
   derivation.
   RFC: `\mathsf{ty}_d` -/
@@ -444,7 +444,7 @@ inductive PropRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   support of a relation `E` between the instances of the block, whatever the truths that respect `E`
   given at their positions, which they read on the support of `E` only, and have the same
   equalities at two instances that `E` relates.
-  The Lean also asks that `(true_D)` grow with the truths on the support of `E`, which the
+  The clause also asks that `(true_D)` grow with the truths on the support of `E`, which the
   telescopes in `Ω_n` imply, so that the uniqueness of the truth needs no induction on a second
   derivation.
   RFC: `\mathsf{ty}_{D\Omega}` -/
@@ -476,7 +476,7 @@ inductive PropRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   between the instances of the block, whatever the truths that respect `E` given at their recursive
   destructors, which they read on the support of `E` only, and have the same equalities at two
   instances that `E` relates.
-  The Lean also asks that `(true_d)` grow with the truths on the support of `E`, which the
+  The clause also asks that `(true_d)` grow with the truths on the support of `E`, which the
   destructors in `Ω_n` imply, so that the uniqueness of the truth needs no induction on a second
   derivation.
   RFC: `\mathsf{ty}_{d\Omega}` -/

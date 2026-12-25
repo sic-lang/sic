@@ -176,8 +176,6 @@ inductive UnivStruct (sig : Signature) (ι : Interpretation) (n : Nat) (below : 
 
 /-- `(struct_ν)`: the structural equality of the types of `U_n`, the greatest symmetric relation
 contained in its unfolding.
-The RFC takes the greatest relation contained in its unfolding, without the symmetry, which the
-header of this module shows to be needed.
 RFC: `\mathsf{struct}_\nu` -/
 def StructRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :
     TermRel :=
