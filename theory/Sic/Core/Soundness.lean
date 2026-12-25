@@ -1054,7 +1054,7 @@ structure DeclarationSoundnessIn : Prop where
         (∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names) → .typeDeclaration decl ∈ sigM →
           κ = decl.sort I → ValidInstanceArgs sigM ι ctx as (decl.params I) →
           WfFields sig decl I @ν as ctx Θ κs κ →
-          ValidFields sigM ι ctx (decl.params I) decl.names
+          ValidFields sigM ι ctx (decl.params I)
             (fun D => decl.blockInstance I D (.identity decl.scope)) as decl.varying
             (Θ.nestAt decl.names) Θ κs κ
   /-- The destructors of a codata type in a sort. -/
@@ -1067,7 +1067,7 @@ structure DeclarationSoundnessIn : Prop where
           κ = decl.sort I → ValidInstanceArgs sigM ι ctx as (decl.params I) →
           WfDestructors sig decl I @ν as ctx ds κ →
           ValidDestructors sigM ι ctx (decl.params I)
-            (fun D => decl.blockInstance I D (.identity decl.scope)) decl.names as decl.varying
+            (fun D => decl.blockInstance I D (.identity decl.scope)) as decl.varying
             (ds.nestAt decl.names) (ds.nestedAt @ν) ds κ
   /-- A well-formed type declaration of `Σ`. -/
   wfTypeDeclaration : ∀ {ι : Interpretation} {sigM sig : Signature} {decl : TypeDeclaration},
@@ -1080,7 +1080,7 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
         sigM.ValidEntries ι sig → (∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names) →
         .typeDeclaration decl ∈ sigM → κ = decl.sort I →
         ValidInstanceArgs sigM ι ctx as (decl.params I) →
-        ValidFields sigM ι ctx (decl.params I) decl.names
+        ValidFields sigM ι ctx (decl.params I)
           (fun D => decl.blockInstance I D (.identity decl.scope)) as decl.varying
           (Θ.nestAt decl.names) Θ κs κ)
       (wfDestructors := fun sig decl I {Γ ns} ν as ctx ds κ _ => ∀ {ι sigM}, WfSig sigM →
@@ -1088,7 +1088,7 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
           .typeDeclaration decl ∈ sigM → κ = decl.sort I →
           ValidInstanceArgs sigM ι ctx as (decl.params I) →
           ValidDestructors sigM ι ctx (decl.params I)
-            (fun D => decl.blockInstance I D (.identity decl.scope)) decl.names as decl.varying
+            (fun D => decl.blockInstance I D (.identity decl.scope)) as decl.varying
             (ds.nestAt decl.names) (ds.nestedAt @ν) ds κ)
       (wfTypeDeclaration := fun sig decl _ => ∀ {ι sigM}, WfSig sigM →
         sigM.ValidEntries ι sig → .typeDeclaration decl ∈ sigM → ValidTypeDeclaration sigM ι decl)
@@ -1118,7 +1118,7 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
     have hA' := soundnessIn.hasType hwf hι hA
     exact fun η => by
       have hΘ' := hΘ_ih hwf hι fresh hmem hκI has η
-      show ValidFieldsΓ sigM ι _ _ _ _ _ _ _
+      show ValidFieldsΓ sigM ι _ _ _ _ _ _
         (.cons _ _ (A.atLevels η) ((Θ.rename Ren.weaken).substLevels fun i => .ofNat (η i)))
         (_ :: _) _
       rw [Telescope.substLevels_rename]
@@ -1136,7 +1136,7 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
     have hbs' := soundnessIn.hasArgs hwf hι hbs
     exact fun η => by
       have hΘ' := hΘ_ih hwf hι fresh hmem hκI has η
-      show ValidFieldsΓ sigM ι _ _ _ _ _ _ _
+      show ValidFieldsΓ sigM ι _ _ _ _ _ _
         (.cons _ _ ((decl.blockInstance I D ((as.uniform decl.varying).withVarying bs)).atLevels η)
           ((Θ.rename Ren.weaken).substLevels fun i => .ofNat (η i))) (_ :: _) _
       rw [Telescope.substLevels_rename]
@@ -1157,7 +1157,7 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
       sigM hwf hι fresh hmem hκI has
     exact fun η => by
       have hΘ' := hΘ_ih hwf hι fresh hmem hκI has η
-      show ValidFieldsΓ sigM ι _ _ _ _ _ _ _
+      show ValidFieldsΓ sigM ι _ _ _ _ _ _
         (.cons _ _ ((A₀.subst (decl.blockFamilies I as)).atLevels η)
           ((Θ.rename Ren.weaken).substLevels fun i => .ofNat (η i))) (_ :: _) _
       rw [Telescope.substLevels_rename]
@@ -1185,8 +1185,8 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
         have h := Term.validBlockNest (soundnessIn.typingSound hwf) hwf.distinct hι hpre fresh I as
           hA₀ hκ hq hmem hκI (fun z => (hpos z).toPositive) η use hread hσ ((has η).2 σ₁ σ₂ hσ)
         rw [hn] at h
-        exact ⟨h.2.2.2.1 nofun, h.1, fun _ => h.2.1, hfield h.2.2.1,
-          Quality.eq_type_of_not_erased hp, h.2.2.2.2⟩
+        exact ⟨h.2.2.2 nofun, h.1, fun _ => h.2.1, hfield h.2.2.1,
+          Quality.eq_type_of_not_erased hp⟩
       · have hr : (fun i => (Telescope.cons q p (A₀.subst (decl.blockFamilies I as))
             (Θ.rename Ren.weaken)).nestAt decl.names (i + 1)) = Θ.nestAt decl.names := by
           funext i
@@ -1223,7 +1223,7 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
       have hB' := soundnessIn.hasType hwf hι hB η
       simp only [Context.atLevels, Context.substLevels_append] at hB'
       have hds' := hds_ih hwf hι fresh hmem hκI has η
-      show ValidDestructorsΓ sigM ι _ _ _ _ _ _ _ _
+      show ValidDestructorsΓ sigM ι _ _ _ _ _ _ _
         (.cons p q ς (Θ.substLevels fun i => .ofNat (η i)) _
         (B.substLevels fun i => .ofNat (η i)) _ ψ
         ((ds.rename Ren.weaken).substLevels fun i => .ofNat (η i))) _
@@ -1253,7 +1253,7 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
     have hbs' := soundnessIn.hasArgs hwf hι hbs
     exact fun η => by
       have hds' := hds_ih hwf hι fresh hmem hκI has η
-      show ValidDestructorsΓ sigM ι _ _ _ _ _ _ _ _
+      show ValidDestructorsΓ sigM ι _ _ _ _ _ _ _
         (.cons p q ς (Θ.substLevels fun i => .ofNat (η i)) _
         ((decl.blockInstance I D (((as.rename (Ren.weakenN ps.length)).uniform
           decl.varying).withVarying bs)).atLevels η) _ ψ
@@ -1301,7 +1301,7 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
       hΘ_ih hA₀_ih hds_ih ι sigM hwf hι fresh hmem hκI has
     exact fun η => by
       have hds' := hds_ih hwf hι fresh hmem hκI has η
-      show ValidDestructorsΓ sigM ι _ _ _ _ _ _ _ _
+      show ValidDestructorsΓ sigM ι _ _ _ _ _ _ _
         (.cons p q ς (Θ.substLevels fun i => .ofNat (η i)) _
         ((A₀.subst (decl.blockFamilies I (as.rename (Ren.weakenN ps.length)))).atLevels η) _ ψ
         ((ds.rename Ren.weaken).substLevels fun i => .ofNat (η i))) _
@@ -1326,7 +1326,7 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
           (by rw [Context.atLevels, Context.substLevels_append]; exact hστ)
           (by rw [e, e]; exact (has η).2 σ₁ σ₂ hσ)
         rw [hn, e, e] at h
-        exact ⟨h.2.2.2.1 nofun, h.1, fun _ => h.2.1, h.2.2.1, h.2.2.2.2⟩
+        exact ⟨h.2.2.2 nofun, h.1, fun _ => h.2.1, h.2.2.1⟩
       have hr : (fun i => (Destructors.cons (d := d) p q ς Θ κs
           (A₀.subst (decl.blockFamilies I (as.rename (Ren.weakenN ps.length)))) κ₁ ψ
           (ds.rename Ren.weaken)).nestAt decl.names (i + 1)) = ds.nestAt decl.names := by
@@ -1504,7 +1504,7 @@ structure Soundness : Prop where
       ValidInterpretation ι sig → WfSig sig → (.typeDeclaration decl :: sig₀) <:+ sig →
         κ = decl.sort I → HasInstanceArgs sig₀ ctx as (decl.params I) →
           WfFields sig₀ decl I @ν as ctx Θ κs κ →
-          ValidFields sig ι ctx (decl.params I) decl.names
+          ValidFields sig ι ctx (decl.params I)
             (fun D => decl.blockInstance I D (.identity decl.scope)) as decl.varying
             (Θ.nestAt decl.names) Θ κs κ
   /-- The destructors of a codata type of a block of a well-formed signature, typed in the signature
@@ -1519,7 +1519,7 @@ structure Soundness : Prop where
         κ = decl.sort I → HasInstanceArgs sig₀ ctx as (decl.params I) →
           WfDestructors sig₀ decl I @ν as ctx ds κ →
           ValidDestructors sig ι ctx (decl.params I)
-            (fun D => decl.blockInstance I D (.identity decl.scope)) decl.names as decl.varying
+            (fun D => decl.blockInstance I D (.identity decl.scope)) as decl.varying
             (ds.nestAt decl.names) (ds.nestedAt @ν) ds κ
   /-- A type declaration of a well-formed signature is meaningful in it.
   RFC: `\mathsf{sound}.\mathsf{data}`
@@ -1548,7 +1548,7 @@ theorem soundness_wfFields {ι : Interpretation} {sig sig₀ : Signature} {decl 
     (hs : (.typeDeclaration decl :: sig₀) <:+ sig) (hκ : κ = decl.sort I)
     (has : HasInstanceArgs sig₀ ctx as (decl.params I))
     (hf : WfFields sig₀ decl I @ν as ctx Θ κs κ) :
-    ValidFields sig ι ctx (decl.params I) decl.names
+    ValidFields sig ι ctx (decl.params I)
       (fun D => decl.blockInstance I D (.identity decl.scope)) as decl.varying
       (Θ.nestAt decl.names) Θ κs κ :=
   have h₀ := h.of_suffix hs
@@ -1568,7 +1568,7 @@ theorem soundness_wfDestructors {ι : Interpretation} {sig sig₀ : Signature}
     (hκ : κ = decl.sort I) (has : HasInstanceArgs sig₀ ctx as (decl.params I))
     (hd : WfDestructors sig₀ decl I @ν as ctx ds κ) :
     ValidDestructors sig ι ctx (decl.params I)
-      (fun D => decl.blockInstance I D (.identity decl.scope)) decl.names as decl.varying
+      (fun D => decl.blockInstance I D (.identity decl.scope)) as decl.varying
       (ds.nestAt decl.names) (ds.nestedAt @ν) ds κ :=
   have h₀ := h.of_suffix hs
   have hent := WfSig.validEntries hι h sig₀

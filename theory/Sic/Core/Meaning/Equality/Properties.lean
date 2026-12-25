@@ -1136,11 +1136,17 @@ theorem Term.IsTypeOfSort.computes {sig : Signature} {ι : Interpretation} {v : 
   | inst _ _ _ hv => subst hv; exact (Whnf.inst ..).computes
   | equality _ hv => subst hv; exact (Whnf.equality ..).computes
 
+/-- A canonical type of a sort computes only to types of this sort. -/
+theorem Term.IsTypeOfSort.of_computes {sig : Signature} {ι : Interpretation}
+    (hd : sig.Distinct) {v w : Term 0 []} {s : Quality} {k : Nat} (h : v.IsTypeOfSort sig s k)
+    (hw : Computesι sig ι v w) : w.IsTypeOfSort sig s k :=
+  Computesι.det hd h.computes hw ▸ h
+
 /-- A canonical type of a sort of the quality `type` computes only to such types. -/
 theorem Term.IsTypeOfSort.computesToType {sig : Signature} {ι : Interpretation}
     (hd : sig.Distinct) {v : Term 0 []} {k : Nat} (h : v.IsTypeOfSort sig .type k) :
     v.ComputesToType sig ι := fun _ hv =>
-  ⟨k, Computesι.det hd h.computes hv ▸ h⟩
+  ⟨k, h.of_computes hd hv⟩
 
 theorem UnivRel.isTypeOfSort {sig : Signature} {ι : Interpretation} {n : Nat}
     {below : LevelRel.Below n} {v : Term 0 []} {R : TermRel} (h : UnivRel sig ι n below v R) :

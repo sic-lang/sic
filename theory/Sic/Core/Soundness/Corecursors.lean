@@ -9,6 +9,7 @@ import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Constructors
 import Sic.Core.Soundness.Levels
+import Sic.Core.Soundness.Nesting.Common.Types
 import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Rules
 import Sic.Core.Soundness.Substitution
@@ -444,7 +445,7 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
       {Θ : Telescope 0 Ξ ps} → {B : Term 0 (Ξ.extend ps.length)} →
       {ψ : ResultOwnership Grade ps.length} → (hpos : Destructors.Pos d p q ς ds Ξ Θ B ψ) →
       {rs : Nat → Nest Name} → {nested : Nat → Bool} → {θ₁ θ₂ : Subst 0 [] Γ} →
-      ValidEqDestructors₀ sig ι κ names E Pos rs nested ds θ₁ θ₂ →
+      ValidEqDestructors₀ sig ι κ E Pos rs nested ds θ₁ θ₂ →
       (∀ i, Nest.All (· ∈ names) (rs i)) → {S : ObsRel} →
       DesRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
         (fun i => (rs i).map R) ds @θ₁ S →
@@ -486,7 +487,8 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
     · rename_i νs hr
       obtain ⟨hκ₁, hBn, -⟩ := hv
       have hνs : Nest.All (· ∈ names) (.inst νs) := hr ▸ hrs 0
-      have hBeq := fun τ₁ τ₂ hτ => (hBn τ₁ τ₂ hτ).2.2.2.2 hI'
+      have hBeq := fun τ₁ τ₂ hτ =>
+        (hBn τ₁ τ₂ hτ).2.2.2.validEqTerm hd (hBn τ₁ τ₂ hτ).1 hνs hI'
       have hhead := (DesRel.headNested hd hS (νs := Nest.mapList R νs) (by rw [hr]; rfl)
         (fun ts hτ v hv => (hBeq _ _ hτ).computes_isTypeOfSort v hv) ho hf₁ hf₂).1
       refine ⟨⟨_, rfl, fun ts us hτ => hBeq _ _ hτ⟩, fun ts us hτ => ?_⟩
@@ -529,7 +531,7 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
     · rename_i νs hr
       obtain ⟨-, hBn, hds⟩ := hv
       obtain ⟨-, hrest⟩ := DesRel.headNested hd hS (νs := Nest.mapList R νs) (by rw [hr]; rfl)
-        (fun ts hτ v hv => ((hBn _ _ hτ).2.2.2.2 hI').computes_isTypeOfSort v hv) ho hf₁ hf₂
+        (fun ts hτ v hv => ⟨_, (hBn _ _ hτ).1.1.of_computes hd hv⟩) ho hf₁ hf₂
       obtain ⟨S', hS', ho'⟩ := hrest (f₁ d' ps')
       exact h.sound hd hE hPE hR hRE hRI hI (hds (f₁ d' ps') (f₂ d' ps')) hrs' hS' ho' hf₁.tail
         hf₂.tail
@@ -1120,7 +1122,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
     (L : Fin k' → Level 0) :
     {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) →
       {rs : Nat → Nest Name} → {nested : Nat → Bool} → {θ θ' : Subst 0 [] Γ} →
-      ValidEqDestructors₀ sig ι κ names E Pos rs nested (ds.substLevels L) θ θ' →
+      ValidEqDestructors₀ sig ι κ E Pos rs nested (ds.substLevels L) θ θ' →
       (∀ i, Nest.All (· ∈ names) (rs i)) → {S : ObsRel} →
       DesRel sig ι n (fun m _ => levelRel sig ι m) s (fun i => (rs i).map R) (ds.substLevels L)
         @θ S →
@@ -1158,7 +1160,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
           NestPos sig ι Pos .map (hpos.sort.substLevels L) (.inst νs) (.inst νs)
             ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₁ θ) τ₁))
             ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₂ θ') τ₂))) →
-        (∀ Pos₁ : IndexRel (Term 0 []), ValidEqDestructors₀ sig ι κ names E Pos₁ rs nested
+        (∀ Pos₁ : IndexRel (Term 0 []), ValidEqDestructors₀ sig ι κ E Pos₁ rs nested
             (ds.substLevels L) θ θ →
           NestPos sig ι Pos₁ .map (hpos.sort.substLevels L) (.inst νs) (.inst νs)
             ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₁ θ) ts.toSubst))
@@ -1220,9 +1222,9 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
             (hpos.obsSubst o₁ (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))) ts.toSubst)) :=
       fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos ts us hτ =>
         hv d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos) ts us hτ
-    have hnv' : (∀ Pos₁ : IndexRel (Term 0 []), ValidEqDestructors₀ sig ι κ names E Pos₁ rs ns
+    have hnv' : (∀ Pos₁ : IndexRel (Term 0 []), ValidEqDestructors₀ sig ι κ E Pos₁ rs ns
           ((Destructors.cons (d := d) p q ς Θ κs B κ₁ ψ ds).substLevels L) θ θ →
-        ValidEqDestructors₀ sig ι κ names E Pos₁ (fun i => rs (i + 1)) (fun i => ns (i + 1))
+        ValidEqDestructors₀ sig ι κ E Pos₁ (fun i => rs (i + 1)) (fun i => ns (i + 1))
           (ds.substLevels L) (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))
           (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))) →
         ∀ (d' : Name) (p' q' ς' : Grade) (ps' : List Parameter) (Ξ' : Scope)
@@ -1250,7 +1252,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
               (hpos.obsSubst o₁ (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))) τ₁))
             ((B'.substLevels L).subst (Subst.append
               (hpos.obsSubst o₂ (Subst.snoc (e := .secondOrder ps ψ) θ' (o₂ d ps))) τ₂))) →
-        (∀ Pos₁ : IndexRel (Term 0 []), ValidEqDestructors₀ sig ι κ names E Pos₁
+        (∀ Pos₁ : IndexRel (Term 0 []), ValidEqDestructors₀ sig ι κ E Pos₁
             (fun i => rs (i + 1)) (fun i => ns (i + 1)) (ds.substLevels L)
             (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))
             (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps)) →
@@ -1369,14 +1371,15 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
             simp only [hr0] at hm₁
             exact hm₁.2.2 _ _) hr'⟩
         have hτ := (hT ts us).1 hts
-        have hBeq := fun τ₁ τ₂ h => (hBn τ₁ τ₂ h).2.2.2.2 hI'
+        have hBeq := fun τ₁ τ₂ h =>
+          (hBn τ₁ τ₂ h).2.2.2.validEqTerm hd (hBn τ₁ τ₂ h).1 hνs hI'
         have hA := hBeq _ _ hτ
         have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
         rcases hnv d p q ς ps _ Θ B ψ .here ts us hτ νs hr0 hΘ0 hBeq
-            (fun τ₁ τ₂ h => (hBn τ₁ τ₂ h).2.2.2.1) (fun _ hm₁ => by
+            (fun τ₁ τ₂ h => (hBn τ₁ τ₂ h).2.2.2) (fun _ hm₁ => by
               have hm₁ := hm₁.cons_inv.2
               simp only [hr0] at hm₁
-              exact (hm₁.2.1 _ _ ((hT ts ts).1 (hSp.left hts))).2.2.2.1) with he | hF'
+              exact (hm₁.2.1 _ _ ((hT ts ts).1 (hSp.left hts))).2.2.2) with he | hF'
         · obtain ⟨F₀, hF₀, -⟩ := (hBn _ _ hτ).2.1 R₀ R₀ hR₀I hR₀I hR₀E
           have hagree := NestRel.validEqTerm_of_agree hd hνs hE
             (NestLeaf.agree_of_fieldRel hd hR₀ hR₀E hI) hR₀I (hBn _ _ hτ).2.1
@@ -1396,7 +1399,7 @@ theorem DesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names : 
     (hI : ∀ D ∈ names, ∀ B₁ B₂, E D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ))
     (L : Fin k' → Level 0) {Γ : Scope} {ns : List Name} (ds : Destructors k' Γ ns)
     {rs : Nat → Nest Name} {nested : Nat → Bool} {θ θ' : Subst 0 [] Γ}
-    (hm : ValidEqDestructors₀ sig ι κ names E Pos rs nested (ds.substLevels L) θ θ')
+    (hm : ValidEqDestructors₀ sig ι κ E Pos rs nested (ds.substLevels L) θ θ')
     (hrsN : ∀ i, Nest.All (· ∈ names) (rs i)) {S : ObsRel}
     (h : DesRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
       (fun i => (rs i).map R) (ds.substLevels L) @θ S) {o₁ o₂ : Observations}
@@ -2220,11 +2223,10 @@ compute alike by each destructor whose result is not a proposition.
 When a destructor is recursive, the equality of the destructors in the sort `κ` gives its sort, that
 of its block, to be a universe when the quality `s` is not that of the propositions. -/
 theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Universe 0}
-    (hsκ : s = .prop ∨ κ.quality = .type) {names : List Name} {E Pos : IndexRel (Term 0 [])}
-    (hI : ∀ D ∈ names, ∀ B₁ B₂, Pos D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) :
+    (hsκ : s = .prop ∨ κ.quality = .type) {E Pos : IndexRel (Term 0 [])} :
     {rs : Nat → Nest NestLeaf} → {Γ : Scope} → {ns : List Name} → {ds : Destructors 0 Γ ns} →
       {θ : Subst 0 [] Γ} → {S : ObsRel} → {rs' : Nat → Nest Name} → {nested : Nat → Bool} →
-      ((∀ i, rs i = .plain) ∨ ValidEqDestructors₀ sig ι κ names E Pos rs' nested ds θ θ ∧
+      ((∀ i, rs i = .plain) ∨ ValidEqDestructors₀ sig ι κ E Pos rs' nested ds θ θ ∧
         ∃ R : Name → NestLeaf, ∀ i, rs i = (rs' i).map R) →
       (∀ i Y, rs i = .direct Y → ∀ A {a a' b b' : Term 0 []},
         (s = .prop ∨ ((∀ w, Computesι sig ι a w ↔ Computesι sig ι a' w) ∧
@@ -2283,7 +2285,7 @@ theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Univer
         obtain ⟨v, hv⟩ := hB ts htt
         exact (hF ts htt v hv).validEqTerm hd hv (hff ts us hts)
       refine ⟨hA', (hresp _ _ hfo o₁ o₂).1
-        (DesRel.obsEquiv hd hsκ hI (E := E)
+        (DesRel.obsEquiv hd hsκ (E := E) (Pos := Pos)
           (rs' := fun i => rs' (i + 1)) (nested := fun i => nst (i + 1)) ?_ hRF' (hG _ hff) hGf
           hf₁.tail hf₂.tail)⟩
       rcases hm with hm | ⟨hm, R, hR⟩
@@ -2315,7 +2317,7 @@ theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Univer
       have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
       refine ⟨fun ts us hts => (hF ts (hSp.left hts) _ _).2 ((hRF 0 Y hrs _ ?_).1
           ((hF ts (hSp.left hts) _ _).1 (hA ts us hts))),
-        DesRel.obsEquiv hd hsκ hI (.inr ⟨hds (o₁ d ps) (o₁ d ps), R, fun i => hR (i + 1)⟩) hRF'
+        DesRel.obsEquiv hd hsκ (.inr ⟨hds (o₁ d ps) (o₁ d ps), R, fun i => hR (i + 1)⟩) hRF'
           (hG (o₁ d ps)) hGf hf₁.tail hf₂.tail⟩
       rcases hc hf₁ with h₁ | h₁
       · exact .inl h₁
@@ -2336,12 +2338,12 @@ theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Univer
       obtain ⟨-, hBn, hds⟩ := hm
       have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
       have hT := TelRel.eqSubst_iff_plain hd hΘ
-      refine ⟨fun ts us hts => ?_, DesRel.obsEquiv hd hsκ hI
+      refine ⟨fun ts us hts => ?_, DesRel.obsEquiv hd hsκ
         (.inr ⟨hds (o₁ d ps) (o₁ d ps), R, fun i => hR (i + 1)⟩) hRF' (hG (o₁ d ps)) hGf
         hf₁.tail hf₂.tail⟩
       have htt := hSp.left hts
-      have hBt := ((hBn _ _ ((hT ts ts).1 htt)).2.2.2.2 hI).computes_isTypeOfSort
-      refine (NestRel.congr_computes_inst hd (hrs ▸ hF ts htt) hBt ?_).1 (hA ts us hts)
+      refine (NestRel.congr_computes_inst hd (hrs ▸ hF ts htt)
+        (fun v hv => ⟨_, (hBn _ _ ((hT ts ts).1 htt)).1.1.of_computes hd hv⟩) ?_).1 (hA ts us hts)
       rcases hf₁.head_or with h₁ | h₁ | h₁
       · exact .inl h₁
       · exact .inr (.inl h₁)
@@ -2454,7 +2456,6 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
       (hv.codataInstanceRel_sort hd hdecl hT hI hadm) Lρ (T.body I) (hDs T hT)
       (Destructors.nestAt_all decl.names _) hDS obs_atLevels
     have hS₂ := DesRel.obsEquiv hd (.inr hs)
-      (fun D hD _ _ hP => hv.codataInstanceRel_sort hd hdecl hT hI hadm D hD _ _ hP.1)
       (.inr ⟨hDs T hT, _, fun _ => rfl⟩)
       (fun i Y hi A a a' b b' hc => by
         rcases hc with hp | ⟨ha, hb⟩

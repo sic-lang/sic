@@ -646,11 +646,11 @@ inductive NestTelPos (sig : Signature) (ι : Interpretation) :
 
 end
 
-/-- `Σ ⊨ d̄[θ₁] ≡ d̄[θ₂] : κ` for the destructors `d̄` of a codata type of a block whose types are
-named `names`: the destructors at the closed substitutions `θ₁` and `θ₂` of their scope are equal in
-the sort `κ`, given the relation `E` between the instances of the block, the relation `P` between
-the instances at the positions of the results, the nestings of the results that `rs` gives and the
-destructors whose results have a position of the parameters that `nested` gives.
+/-- `Σ ⊨ d̄[θ₁] ≡ d̄[θ₂] : κ` for the destructors `d̄` of a codata type of a block: the destructors
+at the closed substitutions `θ₁` and `θ₂` of their scope are equal in the sort `κ`, given the
+relation `E` between the instances of the block, the relation `P` between the instances at the
+positions of the results, the nestings of the results that `rs` gives and the destructors whose
+results have a position of the parameters that `nested` gives.
 The arguments of a destructor are equal telescopes at the sorts that it records, which the universe
 of the level of `κ` bounds, while the RFC reads them in this universe alone.
 The result of a destructor that is not recursive is a type of the sort that it records, which `κ`
@@ -667,7 +667,7 @@ RFC: `{\vDash}\bar d_{\kappa\lambda}`
 RFC: `{\vDash}\bar d_{\kappa\lambda\mathcal{D}}`
 RFC: `{\vDash}\bar d_{\kappa\mathsf{rec}}` -/
 def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0)
-    (names : List Name) (E P : IndexRel (Term 0 [])) :
+    (E P : IndexRel (Term 0 [])) :
     {Γ : Scope} → {ns : List Name} → (Nat → Nest Name) → (Nat → Bool) →
       Destructors 0 Γ ns → Subst 0 [] Γ → Subst 0 [] Γ → Prop
   /- `(⊨d̄_κε)`. -/
@@ -682,7 +682,7 @@ def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe
           (.sort κ₁)) ∧
       ∀ f₁ f₂, (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
           ValidEqTerm₀ sig ι (f₁.subst τ₁) (f₂.subst τ₂) (B.subst (Subst.append θ₁ τ₁))) →
-        ValidEqDestructors₀ sig ι κ names E P (fun i => rs (i + 1))
+        ValidEqDestructors₀ sig ι κ E P (fun i => rs (i + 1))
           (fun i => nested (i + 1)) ds
           (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
     /- `(⊨d̄_κλ)`. -/
@@ -690,14 +690,14 @@ def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe
       (κ₁ ≼ κ ∧ ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
         ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))
           (.sort κ₁)) ∧
-      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ names E P (fun i => rs (i + 1))
+      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ E P (fun i => rs (i + 1))
         (fun i => nested (i + 1)) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
     /- `(⊨d̄_κrec)`. -/
     | .direct D, _ => κ₁ = κ ∧
       (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
         P D (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))) ∧
-      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ names E P (fun i => rs (i + 1))
+      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ E P (fun i => rs (i + 1))
         (fun i => nested (i + 1)) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
     | .inst νs, _ => κ₁ ≼ κ ∧
@@ -719,17 +719,14 @@ def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             (Nest.map Q₂ (.inst νs)) (B.subst (Subst.append θ₂ τ₂)) R) ∧
         NestPos sig ι P .map κ₁ (.inst νs) (.inst νs) (B.subst (Subst.append θ₁ τ₁))
-          (B.subst (Subst.append θ₂ τ₂)) ∧
-        ((∀ D ∈ names, ∀ B₁ B₂, P D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
-          ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))
-            (.sort κ₁))) ∧
-      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ names E P (fun i => rs (i + 1))
+          (B.subst (Subst.append θ₂ τ₂))) ∧
+      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ E P (fun i => rs (i + 1))
         (fun i => nested (i + 1)) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
 
-/-- `Σ ⊨ Θ₁ ≡ Θ₂ : κ̄ ≼ κ` for the fields of two constructors of a block whose types are named
-`names`: the fields, whose nestings `rs` gives, are equal, each at its sort of `κ̄`, the sorts that
-the constructor records, which the sort `κ` of the block bounds.
+/-- `Σ ⊨ Θ₁ ≡ Θ₂ : κ̄ ≼ κ` for the fields of two constructors of a block: the fields, whose
+nestings `rs` gives, are equal, each at its sort of `κ̄`, the sorts that the constructor records,
+which the sort `κ` of the block bounds.
 The RFC reads each of them in some sort that `κ` bounds, and does not read the recorded ones.
 A field without position is a type of the sort that it records.
 A recursive field records `κ` and is, at each side, an instance of a type of the block, which the
@@ -737,11 +734,11 @@ relation `P` between the instances at the positions relates to the other.
 A nested field is, at each side, a type of the sort that it records, which the RFC does not ask.
 It has the same equality at both sides whatever the relations given at its positions at each side,
 provided that they are the same at two instances that the relation `E` between the instances of the
-block relates and at two instances equal up to the values of their levels, and
-holds at its positions, at each side, instances that `P` relates to those of the other side, read
-at the use `field`, since the head of its type may be an instance of a recursive codata type, and is
-equal at both sides in the sort that it records when the instances of the types of the block that
-`P` relates are equal, since it reads the types of the block at its positions only.
+block relates and at two instances equal up to the values of their levels, and holds at its
+positions, at each side, instances that `P` relates to those of the other side, read at the use
+`field`, since the head of its type may be an instance of a recursive codata type.
+The RFC also asks that it be equal at both sides when the instances that `P` relates are equal,
+which `NestPos.validEqTerm` proves from the rest of the clause.
 The relations need not be the same at both sides, so that one of them may be empty off the support
 of `E`.
 The fields after a recursive or a nested field do not depend on it.
@@ -751,7 +748,7 @@ RFC: `{\vDash}\mathsf{fields}_\varepsilon`
 RFC: `{\vDash}\mathsf{fields}_{,}`
 RFC: `{\vDash}\mathsf{fields}_{\mathsf{rec}}`
 RFC: `{\vDash}\mathsf{fields}_\lambda` -/
-def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) (names : List Name)
+def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0)
     (E P : IndexRel (Term 0 [])) :
     {ps : List Parameter} → (Nat → Nest Name) → Telescope 0 [] ps → Telescope 0 [] ps →
       List (Universe 0) → Prop
@@ -763,11 +760,11 @@ def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) (
     | .plain => κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁) ∧
       (p.usage ∉ Mode.oneOne.erased → κ₁.quality = .type) ∧
       ∀ v₁ v₂, ValidEqTerm₀ sig ι v₁ v₂ A₁ →
-        ValidEqFields₀ sig ι κ names E P (fun i => rs (i + 1))
+        ValidEqFields₀ sig ι κ E P (fun i => rs (i + 1))
           (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂)) κs
     /- `(⊨fields_rec)`. -/
     | .direct D => κ₁ = κ ∧ P D A₁ A₂ ∧
-      ∀ v₁ v₂, ValidEqFields₀ sig ι κ names E P (fun i => rs (i + 1))
+      ∀ v₁ v₂, ValidEqFields₀ sig ι κ E P (fun i => rs (i + 1))
         (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂)) κs
     /- `(⊨fields_λ)`. -/
     | .inst νs => κ₁ ≼ κ ∧
@@ -789,9 +786,7 @@ def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) (
           (Nest.map Q₂ (.inst νs)) A₂ R) ∧
       NestPos sig ι P .field κ₁ (.inst νs) (.inst νs) A₁ A₂ ∧
       (p.usage ∉ Mode.oneOne.erased → κ₁.quality = .type) ∧
-      ((∀ D ∈ names, ∀ B₁ B₂, P D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
-        ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) ∧
-      ∀ v₁ v₂, ValidEqFields₀ sig ι κ names E P (fun i => rs (i + 1))
+      ∀ v₁ v₂, ValidEqFields₀ sig ι κ E P (fun i => rs (i + 1))
         (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂)) κs
   | [], _, .nil, .nil, _ :: _ => False
   | _ :: _, _, .cons .., .cons .., [] => False
@@ -832,10 +827,10 @@ the destructors, as the typing of the destructors does.
 RFC: `{\vDash}\Gamma_{\bar d}` -/
 def ValidDestructorsΓ (sig : Signature) (ι : Interpretation) {Γ Δ : Scope} {ns : List Name}
     (ctx : Context 0 Γ) (params : Context 0 Δ) (inst : Name → Term 0 Δ)
-    (names : List Name) (as : InstanceArgs 0 Γ Δ) (n : Nat) (rs : Nat → Nest Name)
+    (as : InstanceArgs 0 Γ Δ) (n : Nat) (rs : Nat → Nest Name)
     (nested : Nat → Bool) (ds : Destructors 0 Γ ns) (κ : Universe 0) : Prop :=
   ValidCtx₀ sig ι ctx ∧
-    ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ → ValidEqDestructors₀ sig ι κ names
+    ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ → ValidEqDestructors₀ sig ι κ
       (params.instanceRel sig ι inst)
       (params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst) rs nested ds
       σ₁ σ₂
@@ -848,11 +843,11 @@ The Lean carries the parameters themselves as the arguments `ā` of the paramete
 the fields, as the typing of the fields does.
 RFC: `{\vDash}\Gamma_{\mathsf{fields}}` -/
 def ValidFieldsΓ (sig : Signature) (ι : Interpretation) {Γ Δ : Scope} {ps : List Parameter}
-    (ctx : Context 0 Γ) (params : Context 0 Δ) (names : List Name) (inst : Name → Term 0 Δ)
+    (ctx : Context 0 Γ) (params : Context 0 Δ) (inst : Name → Term 0 Δ)
     (as : InstanceArgs 0 Γ Δ) (n : Nat) (rs : Nat → Nest Name) (Θ : Telescope 0 Γ ps)
     (κs : List (Universe 0)) (κ : Universe 0) : Prop :=
   ValidCtx₀ sig ι ctx ∧
-    ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ → ValidEqFields₀ sig ι κ names
+    ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ → ValidEqFields₀ sig ι κ
       (params.instanceRel sig ι inst)
       (params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst) rs
       (Θ.subst σ₁) (Θ.subst σ₂) κs
@@ -933,19 +928,19 @@ variables.
 RFC: `\vDash_\eta` -/
 def ValidDestructors (sig : Signature) (ι : Interpretation) {k : Nat} {Γ Δ : Scope}
     {ns : List Name} (ctx : Context k Γ) (params : Context k Δ) (inst : Name → Term k Δ)
-    (names : List Name) (as : InstanceArgs k Γ Δ) (n : Nat) (rs : Nat → Nest Name)
+    (as : InstanceArgs k Γ Δ) (n : Nat) (rs : Nat → Nest Name)
     (nested : Nat → Bool) (ds : Destructors k Γ ns) (κ : Universe k) : Prop :=
   ∀ ρ, ValidDestructorsΓ sig ι (ctx.atLevels ρ) (params.atLevels ρ) (fun D => (inst D).atLevels ρ)
-    names (as.atLevels ρ) n rs nested (ds.atLevels ρ) (κ.atLevels ρ)
+    (as.atLevels ρ) n rs nested (ds.atLevels ρ) (κ.atLevels ρ)
 
 /-- `(⊨_η)`: `Σ; Γ ⊨ Θ : κ̄ ≼ κ` for the fields of a constructor, for every value of the level
 variables.
 RFC: `\vDash_\eta` -/
 def ValidFields (sig : Signature) (ι : Interpretation) {k : Nat} {Γ Δ : Scope}
-    {ps : List Parameter} (ctx : Context k Γ) (params : Context k Δ) (names : List Name)
+    {ps : List Parameter} (ctx : Context k Γ) (params : Context k Δ)
     (inst : Name → Term k Δ) (as : InstanceArgs k Γ Δ) (n : Nat) (rs : Nat → Nest Name)
     (Θ : Telescope k Γ ps) (κs : List (Universe k)) (κ : Universe k) : Prop :=
-  ∀ ρ, ValidFieldsΓ sig ι (ctx.atLevels ρ) (params.atLevels ρ) names (fun D => (inst D).atLevels ρ)
+  ∀ ρ, ValidFieldsΓ sig ι (ctx.atLevels ρ) (params.atLevels ρ) (fun D => (inst D).atLevels ρ)
     (as.atLevels ρ) n rs (Θ.atLevels ρ) (κs.map (Universe.atLevels ρ)) (κ.atLevels ρ)
 
 /-! ## Signatures and Entries
@@ -966,12 +961,12 @@ def ValidTypeDeclaration (sig : Signature) (ι : Interpretation) (decl : TypeDec
   match decl.body with
   | .data Ts => ∀ I, decl.constraint I → ValidCtx sig ι (decl.params I) ∧
       ∀ T ∈ Ts, ∀ c ∈ T.constructors,
-        ValidFields sig ι (decl.params I) (decl.params I) decl.names
+        ValidFields sig ι (decl.params I) (decl.params I)
           (fun D => decl.blockInstance I D (.identity decl.scope)) (.identity decl.scope)
           decl.varying ((c.fields I).nestAt decl.names) (c.fields I) (c.fieldSorts I) (decl.sort I)
   | .codata Ts => ∀ I, decl.constraint I → ValidCtx sig ι (decl.params I) ∧ ∀ T ∈ Ts,
       ValidDestructors sig ι (decl.params I) (decl.params I)
-        (fun D => decl.blockInstance I D (.identity decl.scope)) decl.names (.identity decl.scope)
+        (fun D => decl.blockInstance I D (.identity decl.scope)) (.identity decl.scope)
         decl.varying ((T.body I).nestAt decl.names)
         ((T.body I).nestedAt (Nesting.ofPositive T.positive)) (T.body I) (decl.sort I)
 

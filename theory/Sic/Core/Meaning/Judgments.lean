@@ -126,10 +126,10 @@ theorem ValidEqDestructors₀.cons_inv {sig : Signature} {ι : Interpretation} {
     {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)}
     {B : Term 0 (Γ.extend ps.length)} {κ₁ : Universe 0}
     {ψ : ResultOwnership Grade ps.length}
-    {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {names : List Name}
+    {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns}
     {E P : IndexRel (Term 0 [])}
     {rs : Nat → Nest Name} {nested : Nat → Bool} {θ₁ θ₂ : Subst 0 [] Γ}
-    (h : ValidEqDestructors₀ sig ι κ names E P rs nested (.cons (d := d) p q ς Θ κs B κ₁ ψ ds) θ₁
+    (h : ValidEqDestructors₀ sig ι κ E P rs nested (.cons (d := d) p q ς Θ κs B κ₁ ψ ds) θ₁
       θ₂) :
     ValidEqTelescope₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) ∧
     match rs 0 with
@@ -139,12 +139,12 @@ theorem ValidEqDestructors₀.cons_inv {sig : Signature} {ι : Interpretation} {
           (.sort κ₁)) ∧
       ∀ f₁ f₂, (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
           ValidEqTerm₀ sig ι (f₁.subst τ₁) (f₂.subst τ₂) (B.subst (Subst.append θ₁ τ₁))) →
-        ValidEqDestructors₀ sig ι κ names E P (fun i => rs (i + 1)) (fun i => nested (i + 1)) ds
+        ValidEqDestructors₀ sig ι κ E P (fun i => rs (i + 1)) (fun i => nested (i + 1)) ds
           (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
     | .direct D => κ₁ = κ ∧
       (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
         P D (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))) ∧
-      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ names E P (fun i => rs (i + 1))
+      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ E P (fun i => rs (i + 1))
         (fun i => nested (i + 1)) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁)
         (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
@@ -167,11 +167,8 @@ theorem ValidEqDestructors₀.cons_inv {sig : Signature} {ι : Interpretation} {
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             (Nest.map Q₂ (.inst νs)) (B.subst (Subst.append θ₂ τ₂)) R) ∧
         NestPos sig ι P .map κ₁ (.inst νs) (.inst νs) (B.subst (Subst.append θ₁ τ₁))
-          (B.subst (Subst.append θ₂ τ₂)) ∧
-        ((∀ D ∈ names, ∀ B₁ B₂, P D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
-          ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))
-            (.sort κ₁))) ∧
-      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ names E P (fun i => rs (i + 1))
+          (B.subst (Subst.append θ₂ τ₂))) ∧
+      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ E P (fun i => rs (i + 1))
         (fun i => nested (i + 1)) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁)
         (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂) := by
@@ -205,7 +202,7 @@ theorem ValidTypeDeclaration.fields {sig : Signature} {ι : Interpretation} {dec
     (hadm : decl.constraint I) {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     (hT : T ∈ decl.dataTypes)
     {c : Constructor decl.sorts decl.grades decl.levels decl.scope} (hc : c ∈ T.constructors) :
-    ValidFields sig ι (decl.params I) (decl.params I) decl.names
+    ValidFields sig ι (decl.params I) (decl.params I)
       (fun D => decl.blockInstance I D (.identity decl.scope)) (.identity decl.scope) decl.varying
       ((c.fields I).nestAt decl.names) (c.fields I) (c.fieldSorts I) (decl.sort I) := by
   unfold ValidTypeDeclaration at h
@@ -220,7 +217,7 @@ theorem ValidTypeDeclaration.destructors {sig : Signature} {ι : Interpretation}
     (hadm : decl.constraint I) {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (hT : T ∈ decl.codataTypes) :
     ValidDestructors sig ι (decl.params I) (decl.params I)
-      (fun D => decl.blockInstance I D (.identity decl.scope)) decl.names (.identity decl.scope)
+      (fun D => decl.blockInstance I D (.identity decl.scope)) (.identity decl.scope)
       decl.varying ((T.body I).nestAt decl.names)
       ((T.body I).nestedAt (Nesting.ofPositive T.positive))
       (T.body I) (decl.sort I) := by

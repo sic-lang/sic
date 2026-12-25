@@ -1070,7 +1070,6 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
               j', T'', A'', _, _, z', hj', rfl, hA'', hu', hx'v, hy'v, hz', hv'', hw''⟩⟩)
       exact ⟨o₁, o₂, hc₁, hc₂,
         DesRel.obsEquiv hd (.inr hs)
-          (fun D hD _ _ hP => hv.codataInstanceRel_sort hd hdecl hT' hI hadm D hD _ _ hP.1)
           (.inr ⟨hDs, _, fun _ => rfl⟩)
           (fun i Y hi A a a' b b' hc => by
             rcases hc with hp | ⟨ha, hb'⟩

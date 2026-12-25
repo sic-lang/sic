@@ -6,7 +6,6 @@ public import Sic.Core.Soundness.Nesting.Positions
 public import Sic.Core.Soundness.Nesting.RunTime
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Soundness.DeclaredTypes
-import Sic.Core.Soundness.Substitution
 import Sic.Core.Syntax.Signature
 
 /-!
@@ -16,12 +15,11 @@ This module states the meaning of the nested fields of a block, as annex 21 of R
 A nested field of a block, as annex 15 forms it, has the type `A₀[x̄. D̄(ā_u, x̄) / X̄]`, where
 `A₀` is typed in the signature before the block, with a type variable of `X̄` for each type of the
 block, a second-order variable over the parameters that vary, in which it is strictly positive.
-Its meaning has five parts, proved here from the readings of the nested types, at two equal closed
+Its meaning has four parts, proved here from the readings of the nested types, at two equal closed
 substitutions of the context.
 The graph of the nestings of the equality reads the two types with one equality, that of run time
-with one relation, the relation between the instances of the block reads their positions, the two
-types are types of the sort of the field, and the two types are equal when the
-instances of the types of the block at their positions are.
+with one relation, the relation between the instances of the block reads their positions, and the
+two types are of the sort of the field.
 
 The types of the block have no meaning yet.
 The readings are taken at the substitutions that give the type variables the abstraction of the
@@ -48,7 +46,7 @@ open Sic.Grading
 
 The abstractions of the types of the block, whose instances at equal arguments of the parameters
 that vary are equal, are equal substitutions of the type variables, at which a nested field has the
-five parts of its meaning. -/
+four parts of its meaning. -/
 
 section
 
@@ -392,9 +390,8 @@ theorem Reading.readsFieldType_head {α J : Type} (R : Reading sig ι α J) (hS 
 
 /-- The meaning of a nested field of a block, as annex 21 of RFC 36 gives it, for a type of the
 field that a reading reads at the use `use`: the graphs of the nestings of the equality and of
-run time read it, the relation between the instances of the block reads its positions, it is a type
-of the sort of the field, and it is equal at two substitutions when the instances of the types of
-the block at its positions are. -/
+run time read it, the relation between the instances of the block reads its positions, and it is a
+type of the sort of the field. -/
 theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : sig.Distinct)
     (hent : sig.ValidEntries ι sigT) (hpre : sigT.HasPrelude) {decl : TypeDeclaration}
     (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names) (I : Instance decl.sorts decl.grades)
@@ -449,13 +446,7 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
       (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₁).IsTypeOfSort sig
         (κ₁.atLevels ρ).quality (κ₁.atLevels ρ).level.closedValue ∧
       (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₂).IsTypeOfSort sig
-        (κ₁.atLevels ρ).quality (κ₁.atLevels ρ).level.closedValue) ∧
-    ((∀ D ∈ decl.names, ∀ B₁ B₂, ((decl.params I).atLevels ρ).positionRel sig ι
-        (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) decl.varying
-        ((as.atLevels ρ).subst σ₁).toSubst ((as.atLevels ρ).subst σ₂).toSubst D B₁ B₂ →
-        ValidEqTerm₀ sig ι B₁ B₂ (.sort (κ.atLevels ρ))) →
-      ValidEqTerm₀ sig ι (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₁)
-        (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₂) (.sort (κ₁.atLevels ρ))) := by
+        (κ₁.atLevels ρ).quality (κ₁.atLevels ρ).level.closedValue) := by
   subst hκI
   have hsort : ∀ D ∈ decl.names, ∀ σ : Subst 0 [] (Γ.extend decl.varyingParams.length),
       ∃ k, (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
@@ -490,8 +481,7 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
       ((posReading sig ι hd).ok_of_plain ⟨rfl, Universe.preorder.refl _⟩ hq hU hUs hr)
       ⟨fun _ => hrelPos D τ₁ τ₂ hτ, decl.blockInstance_isTypeOfSort hdecl I hD _ ρ _,
         decl.blockInstance_isTypeOfSort hdecl I hD _ ρ _⟩
-  refine ⟨fun R₁ R₂ hR₁ hR₂ hR => ?_, fun P Q₁ Q₂ hQ₁ hQ₂ hQ => ?_, ?_, fun hn => ?_,
-    fun hinst => ?_⟩
+  refine ⟨fun R₁ R₂ hR₁ hR₂ hR => ?_, fun P Q₁ Q₂ hQ₁ hQ₂ hQ => ?_, ?_, fun hn => ?_⟩
   · have h := (key (nestReading sig ι hd _) R₁ R₂ fun D hD _ s U₁ U₂ hU _ hr τ₁ τ₂ hτ _ _ => by
         obtain rfl := hr.quality_of_univ hq hU
         have heq : R₂ D (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels
@@ -527,22 +517,6 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
   · exact hP.2 (by
       rw [hmap]
       exact Nest.isPlain_eq_false fun h => hn (Nest.map_eq_plain.1 h))
-  · have hE : EqSubst sig ι
-        ((ctx.blockVariables (decl.varyingTelescope I Level.var as) (decl.sort I)
-          decl.names.length).atLevels ρ)
-        (Subst.snocNames (e := .family decl.varyingParams) σ₁
-          (fun D => ((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
-            (Subst.liftN decl.varyingParams.length σ₁)) decl.names)
-        (Subst.snocNames (e := .family decl.varyingParams) σ₂
-          (fun D => ((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
-            (Subst.liftN decl.varyingParams.length σ₂)) decl.names) := by
-      rw [Context.atLevels, Context.blockVariables_substLevels]
-      exact EqSubst.blockVariables hσ decl.names fun D hD τ₁ τ₂ hτ => by
-        rw [Term.subst_append, Term.subst_append]
-        exact hinst D hD _ _ (hrelPos D τ₁ τ₂ hτ)
-    have h := (hS.hasType hent hA₀ ρ).2 _ _ hE
-    rw [← decl.blockFamilies_atLevels_subst, ← decl.blockFamilies_atLevels_subst] at h
-    exact h
 
 end
 

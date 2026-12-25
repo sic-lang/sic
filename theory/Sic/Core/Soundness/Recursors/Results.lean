@@ -78,14 +78,13 @@ theorem Terms.Positions.get {E : IndexRel (Term 0 [])} {use : NestUse} :
 /-- The meaning of the fields of two constructors relates the instances at the positions of their
 types at equal terms of the fields, where the instances of the recursive fields are types of one
 sort. -/
-theorem ValidEqFields₀.positions {κ : Universe 0} {names : List Name}
-    {E P : IndexRel (Term 0 [])} :
+theorem ValidEqFields₀.positions {κ : Universe 0} {E P : IndexRel (Term 0 [])} :
     {ps : List Parameter} → {rs : Nat → Nest Name} → (ns : List (Nest Name)) →
       {Θ₁ Θ₂ : Telescope 0 [] ps} → {ts₁ ts₂ : Args 0 [] ps} →
       (∀ i, rs i = (ns[i]?).getD .plain) →
       (∀ i D, rs i = .direct D → ∀ A₁ A₂, P D A₁ A₂ →
         ∃ s k, A₁.IsTypeOfSort sig s k ∧ A₂.IsTypeOfSort sig s k) →
-      {κs : List (Universe 0)} → ValidEqFields₀ sig ι κ names E P rs Θ₁ Θ₂ κs →
+      {κs : List (Universe 0)} → ValidEqFields₀ sig ι κ E P rs Θ₁ Θ₂ κs →
       EqSubst sig ι (Context.empty.append Θ₁) ts₁.toSubst ts₂.toSubst →
       Terms.Positions sig ι P .field ns (Θ₁.typesAt ts₁) (Θ₂.typesAt ts₂)
   | [], _, ns, .nil, .nil, .nil, .nil, _, _, _, _, _ => by cases ns <;> trivial
@@ -110,7 +109,7 @@ theorem ValidEqFields₀.positions {κ : Universe 0} {names : List Name}
     · cases ν with
       | plain => exact ValidEqFields₀.positions ns hrs' hdir' (h.2.2.2 t₁ t₂ ht) hts
       | direct D => exact ValidEqFields₀.positions ns hrs' hdir' (h.2.2 t₁ t₂) hts
-      | inst νs => exact ValidEqFields₀.positions ns hrs' hdir' (h.2.2.2.2.2.2.2 t₁ t₂) hts
+      | inst νs => exact ValidEqFields₀.positions ns hrs' hdir' (h.2.2.2.2.2.2 t₁ t₂) hts
 
 /-- The types `Ā₁` and `Ā₂` of fields one by one, at their nestings `λ̄`, are instances of the same
 declared types down to the positions of their nestings, at levels of the same values. -/

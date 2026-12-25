@@ -4,6 +4,7 @@ public import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Soundness.Closed
+import Sic.Core.Soundness.Nesting.Common.Types
 import Sic.Core.Syntax.Signature
 import Sic.Core.Meaning.Levels
 
@@ -13,6 +14,9 @@ import Sic.Core.Meaning.Levels
 This module gives the meaning of the constructors of the data types at closed terms, from which
 `Sic/Core/Soundness/Rules.lean` states that the rules of the constructors of annex 15 of RFC 36
 keep the meaning of annex 21.
+The graph gives a nested field the equality of its terms, since the types of the field at both sides
+are equal once the instances of the block are, as `Sic/Core/Soundness/Nesting/Common/Types.lean`
+states.
 
 ADE have no declared types.
 Their constructors are those of the theory.
@@ -36,31 +40,33 @@ of the terms of the instances of the block, is the equality of the substitutions
 
 /-- The types of the fields at a position are types of a sort that the sort of the block bounds,
 when the instances of the types of the block at the positions are equal types of it. -/
-theorem ValidEqFields₀.nestHeads {κ : Universe 0} {names : List Name}
+theorem ValidEqFields₀.nestHeads (hd : sig.Distinct) {κ : Universe 0} {names : List Name}
     {E P : IndexRel (Term 0 [])} :
     {ps : List Parameter} → {rs : Nat → Nest Name} → {Θ₁ Θ₂ : Telescope 0 [] ps} →
-      {κs : List (Universe 0)} → ValidEqFields₀ sig ι κ names E P rs Θ₁ Θ₂ κs →
+      {κs : List (Universe 0)} → ValidEqFields₀ sig ι κ E P rs Θ₁ Θ₂ κs →
+      (∀ i, Nest.All (· ∈ names) (rs i)) →
       (∀ D ∈ names, ∀ B₁ B₂, P D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
       Θ₁.NestHeads sig ι κ.level.closedValue κ.quality (fun i => ∃ νs, rs i = .inst νs)
-  | [], _, .nil, .nil, _, _, _ => trivial
-  | _ :: _, _, .cons _ _ _ _, .cons _ _ _ _, [], h, _ => by
+  | [], _, .nil, .nil, _, _, _, _ => trivial
+  | _ :: _, _, .cons _ _ _ _, .cons _ _ _ _, [], h, _, _ => by
     rw [ValidEqFields₀] at h
     exact h.elim
-  | _ :: _, rs, .cons _ _ A₁ Θ₁, .cons _ _ A₂ Θ₂, κ₁ :: _, h, hI => by
+  | _ :: _, rs, .cons _ _ A₁ Θ₁, .cons _ _ A₂ Θ₂, κ₁ :: _, h, hrs, hI => by
     rw [ValidEqFields₀] at h
     rw [Telescope.NestHeads]
     split at h
     · rename_i hr
       exact ⟨fun ⟨_, h'⟩ => (nomatch hr.symm.trans h'), fun a ha =>
-        ValidEqFields₀.nestHeads (h.2.2.2 a a ha) hI⟩
+        ValidEqFields₀.nestHeads hd (h.2.2.2 a a ha) (fun i => hrs (i + 1)) hI⟩
     · rename_i D hr
       exact ⟨fun ⟨_, h'⟩ => (nomatch hr.symm.trans h'), fun a _ =>
-        ValidEqFields₀.nestHeads (h.2.2 a a) hI⟩
+        ValidEqFields₀.nestHeads hd (h.2.2 a a) (fun i => hrs (i + 1)) hI⟩
     · rename_i νs hr
-      obtain ⟨hκ, -, -, -, -, -, hS, hΘ⟩ := h
-      refine ⟨fun _ => ?_, fun a _ => ValidEqFields₀.nestHeads (hΘ a a) hI⟩
-      exact ⟨κ₁, hκ.1, hκ.2 Fin.elim0, (hS hI).trans (hS hI).symm⟩
-
+      obtain ⟨hκ, hA, -, -, hP, -, hΘ⟩ := h
+      have hA := hP.validEqTerm hd hA (hr ▸ hrs 0) hI
+      refine ⟨fun _ => ?_, fun a _ =>
+        ValidEqFields₀.nestHeads hd (hΘ a a) (fun i => hrs (i + 1)) hI⟩
+      exact ⟨κ₁, hκ.1, hκ.2 Fin.elim0, hA.trans hA.symm⟩
 
 theorem ValidTypeDeclaration.nestHeads (hd : sig.Distinct) {decl : TypeDeclaration}
     (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
@@ -78,7 +84,8 @@ theorem ValidTypeDeclaration.nestHeads (hd : sig.Distinct) {decl : TypeDeclarati
       (fun i => ∃ νs, (c.fields hI.inst).nestAt decl.names i = .inst νs)
       (((c.fields hI.inst).atLevels
         fun i => (hI.levelSubst i).closedValue).subst as₁.toSubst) := by
-  exact (hv.fieldsAtClosedLevels hI hadm has T hT c hc).nestHeads fun D hD B₁ B₂ hP => by
+  exact (hv.fieldsAtClosedLevels hI hadm has T hT c hc).nestHeads hd
+    (Telescope.nestAt_all decl.names _) fun D hD B₁ B₂ hP => by
     obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_dataTypes hT hD
     obtain ⟨ls₁, ls₂, b₁, b₂, rfl, rfl, hls₁, hls₂, hb, -, -⟩ :=
       decl.positionRel_inv_args hI (hv.params hI.inst hadm _) hP

@@ -409,7 +409,7 @@ theorem ValidTypeDeclaration.destructorsAtClosedLevels (hv : ValidTypeDeclaratio
       a₁.toSubst a₂.toSubst) :
     ∀ T ∈ decl.codataTypes,
       ValidEqDestructors₀ sig ι
-        ((decl.sort hI.inst).atLevels fun i => (hI.levelSubst i).closedValue) decl.names
+        ((decl.sort hI.inst).atLevels fun i => (hI.levelSubst i).closedValue)
         (((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue).instanceRel sig ι
           (fun D => (decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
             fun i => (hI.levelSubst i).closedValue))
@@ -432,7 +432,7 @@ theorem ValidTypeDeclaration.fieldsAtClosedLevels (hv : ValidTypeDeclaration sig
     ∀ T ∈ decl.dataTypes, ∀ c ∈ T.constructors,
       ValidEqFields₀ sig ι
         ((decl.sort hI.inst).atLevels fun i => (hI.levelSubst i).closedValue)
-        decl.names (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
+        (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
         (((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue).positionRel sig ι
           (fun D => (decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
             fun i => (hI.levelSubst i).closedValue) decl.varying a₁.toSubst a₂.toSubst)
@@ -1026,7 +1026,7 @@ theorem RunTelRel.nested_both (hd : sig.Distinct) (P : Program) {n : Nat}
     have hSG : S = G := Math.Rel₃.ext_of_iff (RunTelRel.congr hd ihm ih h₁ _ _ h₀₁ (hrr rs₁))
     exact hSG ▸ h₂
 
-theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : List Name}
+theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0}
     {E P : IndexRel (Term 0 [])} (R₁ R₂ : Name → NestLeaf)
     (hR₁ : ∀ D, Term.LevelInvariant (R₁ D)) (hR₂ : ∀ D, Term.LevelInvariant (R₂ D))
     (hR : ∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u)
@@ -1035,7 +1035,7 @@ theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : L
       {κs : List (Universe 0)} →
       (∀ i D, rs i = .direct D → ∀ B₁ B₂, E D B₁ B₂ →
         (∃ k, B₁.IsTypeOfSort sig κ.quality k) ∧ ∃ k, B₂.IsTypeOfSort sig κ.quality k) →
-      ValidEqFields₀ sig ι κ names E P rs Θ₁ Θ₂ κs →
+      ValidEqFields₀ sig ι κ E P rs Θ₁ Θ₂ κs →
       ∃ S, TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
           (fun i => (rs i).map R₁) Θ₁ S ∧
         TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
@@ -1051,7 +1051,7 @@ theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : L
             ((rs 0).map R₁) A₁ F ∧
           NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
             ((rs 0).map R₂) A₂ F) →
-        (∀ v₁ v₂, ValidEqFields₀ sig ι κ names E P (fun i => rs (i + 1))
+        (∀ v₁ v₂, ValidEqFields₀ sig ι κ E P (fun i => rs (i + 1))
           (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂)) κs) →
         ∃ S, TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
             (fun i => (rs i).map R₁) (.cons q₁ p A₁ Θ₁) S ∧
@@ -1078,7 +1078,7 @@ theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : L
       · rw [hr, Math.Rel₂.ext_of_iff (hR D _ _ hE)]
         exact .direct hk₂
     · rename_i νs hr
-      obtain ⟨-, -, hN, -, -, -, -, hΘ⟩ := h
+      obtain ⟨-, -, hN, -, -, -, hΘ⟩ := h
       exact hnested (fun h => nomatch hr.symm.trans h) (hr ▸ hN R₁ R₂ hR₁ hR₂ hR) hΘ
 
 theorem ValidEqTelescope₀.telRel (hd : sig.Distinct) {κ : Universe 0} :
@@ -1096,7 +1096,7 @@ theorem ValidEqTelescope₀.telRel (hd : sig.Distinct) {κ : Universe 0} :
       ValidEqTelescope₀.telRel hd (hΘ a₁ a₂ (hFv a₁ a₂ ha))
 
 theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Universe 0}
-    (hs : κ.quality = .type) {names : List Name} {E P' : IndexRel (Term 0 [])}
+    (hs : κ.quality = .type) {E P' : IndexRel (Term 0 [])}
     (R₁ R₂ : Name → RunNestLeaf)
     (hI₁ : ∀ D, Term.LevelInvariant (R₁ D)) (hI₂ : ∀ D, Term.LevelInvariant (R₂ D))
     (hR : ∀ D B₁ B₂, E D B₁ B₂ → ∀ H t a, R₁ D B₁ H t a ↔ R₂ D B₂ H t a)
@@ -1105,7 +1105,7 @@ theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Unive
       {κs : List (Universe 0)} →
       (∀ i D, rs i = .direct D → ∀ B₁ B₂, E D B₁ B₂ →
         B₁.ComputesToType sig ι ∧ B₂.ComputesToType sig ι) →
-      ValidEqFields₀ sig ι κ names E P' rs Θ₁ Θ₂ κs →
+      ValidEqFields₀ sig ι κ E P' rs Θ₁ Θ₂ κs →
       ∃ S, RunTelRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
           (fun i => (rs i).map R₁) Θ₁ S ∧
         RunTelRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
@@ -1122,7 +1122,7 @@ theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Unive
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             ((rs 0).map R₂) A₂ R) →
         (p.usage ∉ Mode.oneOne.erased → A₁.ComputesToType sig ι ∧ A₂.ComputesToType sig ι) →
-        (∀ v₁ v₂, ValidEqFields₀ sig ι κ names E P' (fun i => rs (i + 1))
+        (∀ v₁ v₂, ValidEqFields₀ sig ι κ E P' (fun i => rs (i + 1))
           (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂)) κs) →
         ∃ S, RunTelRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             (fun i => (rs i).map R₁) (.cons q₁ p A₁ Θ₁) S ∧
@@ -1154,7 +1154,7 @@ theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Unive
       · rw [hr, Math.Rel₃.ext_of_iff (hR D _ _ hE)]
         exact .direct
     · rename_i νs hr
-      obtain ⟨-, hA, -, hN, -, hu, -, hΘ⟩ := h
+      obtain ⟨-, hA, -, hN, -, hu, hΘ⟩ := h
       exact hnested (fun h => nomatch hr.symm.trans h) (hr ▸ hN hs P R₁ R₂ hI₁ hI₂ hR)
         (fun hp => ⟨(hu hp ▸ hA.1).computesToType hd, (hu hp ▸ hA.2).computesToType hd⟩) hΘ
 
@@ -2337,7 +2337,7 @@ equality of its terms in the graph of its sort, or its truth. -/
 positions of their results that are the same at the instances that the relation `E` between the
 instances of the block relates, which relates those that the relation `P` of the positions relates,
 and at the instances equal up to the values of their levels. -/
-theorem ValidEqDestructors₀.desRel (hd : sig.Distinct) {κ : Universe 0} {names : List Name}
+theorem ValidEqDestructors₀.desRel (hd : sig.Distinct) {κ : Universe 0}
     {E P : IndexRel (Term 0 [])} :
     {Γ : Scope} → {ns : List Name} → {rs : Nat → Nest Name} →
       {nested : Nat → Bool} → {ds : Destructors 0 Γ ns} → {θ₁ θ₂ : Subst 0 [] Γ} →
@@ -2345,7 +2345,7 @@ theorem ValidEqDestructors₀.desRel (hd : sig.Distinct) {κ : Universe 0} {name
       (∀ D, Term.LevelInvariant (R₂ D)) →
       (∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
       (∀ D B₁ B₂, P D B₁ B₂ → E D B₁ B₂) →
-      ValidEqDestructors₀ sig ι κ names E P rs nested ds θ₁ θ₂ →
+      ValidEqDestructors₀ sig ι κ E P rs nested ds θ₁ θ₂ →
       ∃ S, DesRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
           (fun i => (rs i).map R₁) ds @θ₁ S ∧
         DesRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
@@ -2472,7 +2472,7 @@ to the positions of their results that are the same at the instances that the re
 the instances of the block relates, which relates those that the relation `Pos` of the positions
 relates, and at the instances equal up to the values of their levels. -/
 theorem ValidEqDestructors₀.runDesRel (hd : sig.Distinct) (P : Program) {κ : Universe 0}
-    (hs : κ.quality = .type) (D : Name) {names : List Name} {E Pos : IndexRel (Term 0 [])} :
+    (hs : κ.quality = .type) (D : Name) {E Pos : IndexRel (Term 0 [])} :
     {Γ : Scope} → {ns : List Name} → {rs : Nat → Nest Name} →
       {nested : Nat → Bool} → {ds : Destructors 0 Γ ns} → {θ₁ θ₂ : Subst 0 [] Γ} →
       (Q₁ Q₂ : Name → RunNestLeaf) → (∀ D, Term.LevelInvariant (Q₁ D)) →
@@ -2480,7 +2480,7 @@ theorem ValidEqDestructors₀.runDesRel (hd : sig.Distinct) (P : Program) {κ : 
       (∀ D' B₁ B₂, E D' B₁ B₂ → ∀ H t a, Q₁ D' B₁ H t a ↔ Q₂ D' B₂ H t a) →
       (∀ D' B₁ B₂, Pos D' B₁ B₂ → E D' B₁ B₂) →
       (∀ d ∈ ns, ∃ i, sig.destructorCase D d = some i) →
-      ValidEqDestructors₀ sig ι κ names E Pos rs nested ds θ₁ θ₂ →
+      ValidEqDestructors₀ sig ι κ E Pos rs nested ds θ₁ θ₂ →
       ∃ S, RunDesRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m) D
           (fun i => (rs i).map Q₁) ds @θ₁ S ∧
         RunDesRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m) D
