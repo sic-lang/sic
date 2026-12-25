@@ -882,7 +882,8 @@ theorem StructClosure.hasStruct (hd : sig.Distinct)
   | prop => exact .prop k ((h.sameEquality hd).propStruct hd h₁ h₂)
 
 /-- Two instances of a type of a meaningful block at equal arguments of its parameters are
-structurally equal. -/
+structurally equal.
+RFC: `\mathsf{struct}.\mathsf{inst}` -/
 theorem ValidTypeDeclaration.hasStruct (hd : sig.Distinct)
     {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
     (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
@@ -894,7 +895,8 @@ theorem ValidTypeDeclaration.hasStruct (hd : sig.Distinct)
     (.inst hdecl hD hI rfl) (.inst hdecl hD hI rfl)
 
 /-- Two types that `held` relates at a sort compute to structurally equal types of exactly this
-sort, when the types that `E` relates at the positions compute to structurally equal types. -/
+sort, when the types that `E` relates at the positions compute to structurally equal types.
+RFC: `\mathsf{struct}.\mathsf{held}` -/
 theorem NestPos.hasStruct (hd : sig.Distinct) {α : Type}
     {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {κ : Universe 0} {τ : Nest α}
     {A₁ A₂ : Term 0 []} {p : α → Prop} (hτ : Nest.All p τ)
