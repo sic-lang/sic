@@ -4,6 +4,7 @@ public import Sic.Core.Soundness.Nesting.Common.Equality
 public import Sic.Core.Soundness.Nesting.RunTime
 import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Judgments
+import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.RunTime.Monotonicity
 import Sic.Core.Meaning.RunTime.Nesting

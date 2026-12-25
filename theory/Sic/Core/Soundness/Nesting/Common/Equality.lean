@@ -4,6 +4,7 @@ public import Sic.Core.Soundness.Nesting.Common
 public import Sic.Core.Soundness.Nesting.Equality
 import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Judgments
+import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Soundness.DeclaredTypes

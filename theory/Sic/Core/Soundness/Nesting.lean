@@ -3,6 +3,7 @@ module
 public import Sic.Core.Soundness.Nesting.BlockVariables
 public import Sic.Core.Soundness.Nesting.Equality
 public import Sic.Core.Soundness.Nesting.Positions
+public import Sic.Core.Soundness.Nesting.Reading
 public import Sic.Core.Soundness.Nesting.RunTime
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Soundness.DeclaredTypes
