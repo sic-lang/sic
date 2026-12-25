@@ -147,6 +147,38 @@ end
 
 mutual
 
+theorem Nest.Rel₃.first {r : α → β → γ → Prop} {p : α → Prop} (hr : ∀ a b c, r a b c → p a)
+    {n : Nest α} {m : Nest β} {o : Nest γ} : Nest.Rel₃ r n m o → Nest.All p n
+  | .plain => .plain
+  | .direct h => .direct (hr _ _ _ h)
+  | .inst h => .inst (Nest.ListRel₃.first hr h)
+
+theorem Nest.ListRel₃.first {r : α → β → γ → Prop} {p : α → Prop}
+    (hr : ∀ a b c, r a b c → p a) {ns : List (Nest α)} {ms : List (Nest β)}
+    {os : List (Nest γ)} : Nest.ListRel₃ r ns ms os → Nest.ListRel₃ (fun a _ _ => p a) ns ns ns
+  | .nil => .nil
+  | .cons h hs => .cons (Nest.Rel₃.first hr h) (Nest.ListRel₃.first hr hs)
+
+end
+
+mutual
+
+theorem Nest.Rel₃.second {r : α → β → γ → Prop} {p : β → Prop} (hr : ∀ a b c, r a b c → p b)
+    {n : Nest α} {m : Nest β} {o : Nest γ} : Nest.Rel₃ r n m o → Nest.All p m
+  | .plain => .plain
+  | .direct h => .direct (hr _ _ _ h)
+  | .inst h => .inst (Nest.ListRel₃.second hr h)
+
+theorem Nest.ListRel₃.second {r : α → β → γ → Prop} {p : β → Prop}
+    (hr : ∀ a b c, r a b c → p b) {ns : List (Nest α)} {ms : List (Nest β)}
+    {os : List (Nest γ)} : Nest.ListRel₃ r ns ms os → Nest.ListRel₃ (fun a _ _ => p a) ms ms ms
+  | .nil => .nil
+  | .cons h hs => .cons (Nest.Rel₃.second hr h) (Nest.ListRel₃.second hr hs)
+
+end
+
+mutual
+
 theorem Nest.rel₃_refl {r : α → α → α → Prop} (hr : ∀ a, r a a a) :
     (n : Nest α) → Nest.Rel₃ r n n n
   | .plain => .plain
@@ -372,14 +404,20 @@ def Nest.MarksRel₃ (r : α → β → γ → Prop) (m₁ : Name → Option α)
   ∀ D, m₁ D = none ∧ m₂ D = none ∧ m₃ D = none ∨
     ∃ a b c, m₁ D = some a ∧ m₂ D = some b ∧ m₃ D = some c ∧ r a b c
 
-theorem Nest.marks_rel₃ {r : α → β → γ → Prop} (names : List Name) {f : Name → α} {g : Name → β}
-    {h : Name → γ} (hr : ∀ D, r (f D) (g D) (h D)) :
+theorem Nest.marks_rel₃_of_mem {r : α → β → γ → Prop} {names : List Name} {f : Name → α}
+    {g : Name → β} {h : Name → γ} (hr : ∀ D ∈ names, r (f D) (g D) (h D)) :
     Nest.MarksRel₃ r (Nest.marks names f) (Nest.marks names g) (Nest.marks names h) :=
   fun D => by
     unfold Nest.marks
     split
-    · exact .inr ⟨_, _, _, rfl, rfl, rfl, hr D⟩
+    · rename_i hD
+      exact .inr ⟨_, _, _, rfl, rfl, rfl, hr D (by simpa using hD)⟩
     · exact .inl ⟨rfl, rfl, rfl⟩
+
+theorem Nest.marks_rel₃ {r : α → β → γ → Prop} (names : List Name) {f : Name → α} {g : Name → β}
+    {h : Name → γ} (hr : ∀ D, r (f D) (g D) (h D)) :
+    Nest.MarksRel₃ r (Nest.marks names f) (Nest.marks names g) (Nest.marks names h) :=
+  Nest.marks_rel₃_of_mem fun D _ => hr D
 
 /-- The objects that the marks `m` give all satisfy `p`. -/
 abbrev Nest.MarksAll (p : α → Prop) (m : Name → Option α) : Prop :=
@@ -465,6 +503,17 @@ theorem Telescope.nestInAt_rel₃ {r : α → β → γ → Prop} {m₁ : Name �
   | _, _, _, _, h, _ :: _, .cons _ _ A _, 0 => Term.nest_marks_rel₃ hm h A
   | _, _, _, _, h, _ :: _, .cons _ _ _ Θ, i + 1 =>
     Telescope.nestInAt_rel₃ hm (Nesting.lift_rel₃ h) Θ i
+
+theorem Destructors.nestInAt_rel₃ {r : α → β → γ → Prop} {m₁ : Name → Option α}
+    {m₂ : Name → Option β} {m₃ : Name → Option γ} (hm : Nest.MarksRel₃ r m₁ m₂ m₃) :
+    {Γ : Scope} → {ν₁ : Nesting α Γ} → {ν₂ : Nesting β Γ} → {ν₃ : Nesting γ Γ} →
+      Nesting.Rel₃ r @ν₁ @ν₂ @ν₃ → {ns : List Name} → (ds : Destructors k Γ ns) → (i : Nat) →
+      Nest.Rel₃ r (ds.nestInAt m₁ @ν₁ i) (ds.nestInAt m₂ @ν₂ i) (ds.nestInAt m₃ @ν₃ i)
+  | _, _, _, _, _, _, .nil, _ => .plain
+  | _, _, _, _, h, _, .cons (ps := ps) _ _ _ _ _ B _ _ _, 0 =>
+    Term.nest_marks_rel₃ hm (Nesting.liftN_rel₃ ps.length h) B
+  | _, _, _, _, h, _, .cons _ _ _ _ _ _ _ _ ds, i + 1 =>
+    Destructors.nestInAt_rel₃ hm (Nesting.lift_rel₃ h) ds i
 
 /-! ## Objects of the Nesting of a Type
 
@@ -658,6 +707,23 @@ variable by variable. -/
 abbrev Nesting.Drop {Γ : Scope} (p : α → Prop) (r : α → β → Prop) (ν : Nesting α Γ)
     (ν' : Nesting β Γ) : Prop :=
   Nesting.Drop₃ p (fun a b _ => r a b) ν ν' ν'
+
+mutual
+
+theorem Nest.Drop₃.imp {p p' : α → Prop} {r r' : α → β → γ → Prop} (hp : ∀ a, p a → p' a)
+    (hr : ∀ a b c, r a b c → r' a b c) {n : Nest α} {m : Nest β} {o : Nest γ} :
+    Nest.Drop₃ p r n m o → Nest.Drop₃ p' r' n m o
+  | .plain h => .plain (h.imp fun a _ _ => hp a)
+  | .direct h => .direct (hr _ _ _ h)
+  | .inst h => .inst (Nest.ListDrop₃.imp hp hr h)
+
+theorem Nest.ListDrop₃.imp {p p' : α → Prop} {r r' : α → β → γ → Prop} (hp : ∀ a, p a → p' a)
+    (hr : ∀ a b c, r a b c → r' a b c) {ns : List (Nest α)} {ms : List (Nest β)}
+    {os : List (Nest γ)} : Nest.ListDrop₃ p r ns ms os → Nest.ListDrop₃ p' r' ns ms os
+  | .nil => .nil
+  | .cons h hs => .cons (Nest.Drop₃.imp hp hr h) (Nest.ListDrop₃.imp hp hr hs)
+
+end
 
 theorem Nest.Drop₃.eq_plain {p : α → Prop} {r : α → β → γ → Prop} {n : Nest α} {m : Nest β}
     {o : Nest γ} (h : Nest.Drop₃ p r n m o) (hn : n = .plain) : m = .plain ∧ o = .plain := by
