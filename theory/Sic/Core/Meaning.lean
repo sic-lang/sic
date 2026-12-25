@@ -604,7 +604,8 @@ inductive NestTelPos (sig : Signature) (ι : Interpretation) :
       {θ₁ θ₂ : Subst 0 [] Γ} :
       NestTelPos sig ι E use κ m₁ m₂ @ν₁ @ν₂ .nil [] @θ₁ @θ₂
   /-- A field whose type has no position: its types are equal in the sort that it records, which `κ`
-  bounds.
+  bounds, and which is a universe when run time uses the field.
+  The RFC does not ask that this sort be a universe.
   RFC: `\mathsf{held}_{\Theta,}` -/
   | cons {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {κ : Universe 0} {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ}
@@ -613,13 +614,18 @@ inductive NestTelPos (sig : Signature) (ι : Interpretation) :
       {κs : List (Universe 0)} {θ₁ θ₂ : Subst 0 [] Γ}
       (hν₁ : A.nest m₁ @ν₁ = .plain) (hν₂ : A.nest m₂ @ν₂ = .plain)
       (hκ : κ₁ ≼ κ) (hA : ValidEqTerm₀ sig ι (A.subst θ₁) (A.subst θ₂) (.sort κ₁))
+      (hu : p.usage ∉ Mode.oneOne.erased → κ₁.quality = .type)
       (hΘ : ∀ a₁ a₂, ValidEqTerm₀ sig ι a₁ a₂ (A.subst θ₁) →
         NestTelPos sig ι E use κ m₁ m₂ (Nesting.lift (e := .var) @ν₁)
           (Nesting.lift (e := .var) @ν₂) Θ κs (Subst.snoc (e := .var) θ₁ a₁)
           (Subst.snoc (e := .var) θ₂ a₂)) :
       NestTelPos sig ι E use κ m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) (κ₁ :: κs) @θ₁ @θ₂
   /-- A field whose type has a position, which is read at the sort `κ`, since the type of the field
-  is one of the types whose nesting the graph reads at the quality of `κ`.
+  is one of the types whose nesting the graph reads at the quality of `κ`, and which computes only
+  to types of universes when run time uses the field.
+  The RFC does not ask this of a field that run time uses.
+  The Lean asks it of the two types themselves, which the clause does not relate to the sort that
+  the constructor records.
   The clause leaves the types without position to the one above, while that of the RFC also covers
   them.
   RFC: `\mathsf{held}_{\Theta\lambda}` -/
@@ -630,6 +636,8 @@ inductive NestTelPos (sig : Signature) (ι : Interpretation) :
       {κs : List (Universe 0)} {θ₁ θ₂ : Subst 0 [] Γ}
       (hν₁ : A.nest m₁ @ν₁ ≠ .plain) (hν₂ : A.nest m₂ @ν₂ ≠ .plain)
       (hA : NestPos sig ι E use κ (A.nest m₁ @ν₁) (A.nest m₂ @ν₂) (A.subst θ₁) (A.subst θ₂))
+      (hu : p.usage ∉ Mode.oneOne.erased →
+        (A.subst θ₁).ComputesToType sig ι ∧ (A.subst θ₂).ComputesToType sig ι)
       (hΘ : ∀ a₁ a₂,
         NestTelPos sig ι E use κ m₁ m₂ (Nesting.lift (e := .var) @ν₁)
           (Nesting.lift (e := .var) @ν₂) Θ κs (Subst.snoc (e := .var) θ₁ a₁)

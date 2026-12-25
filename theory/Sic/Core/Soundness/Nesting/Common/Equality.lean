@@ -662,7 +662,7 @@ theorem NestTelPos.nestTelReads (hd : sig.Distinct) {α : Type}
       Nest.MarksRel₃ r m₁ l₁ l₂ → Nesting.Drop₃ p r @ν₁ @μ₁ @μ₂ →
       NestTelReads sig ι κ.level.closedValue κ.quality l₁ l₂ @μ₁ @μ₂ Θ @θ₁ @θ₂
   | .nil, _, _, _, _, _, _, _, _, _, _, _ => fun _ _ _ _ => ⟨_, .nil, .nil⟩
-  | .cons (A := A) hν _ hκ hA hΘ, hm', hν', _, _, hc, _, _, _, _, hm, hμ => by
+  | .cons (A := A) hν _ hκ hA _ hΘ, hm', hν', _, _, hc, _, _, _, _, hm, hμ => by
     intro hM₁ hM₂ hι₁ hι₂
     obtain ⟨e₁, e₂⟩ := (Term.nest_drop₃ hm hμ A).eq_plain hν
     obtain ⟨w₁, w₂, F, hc₁, hc₂, hF₁, hF₂, hFv⟩ := hA.fieldRel hκ.1 (hκ.2 Fin.elim0)
@@ -670,7 +670,7 @@ theorem NestTelPos.nestTelReads (hd : sig.Distinct) {α : Type}
     rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
     exact NestTelPos.nestTelReads hd (hΘ a₁ a₂ (hFv a₁ a₂ ha)) hm' (by rw [hν']) hc hm
       (Nesting.lift_drop₃ hμ) hM₁ hM₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
-  | .nested (A := A) _ _ hA hΘ, hm', hν', _, _, hc, l₁, _, μ₁, _, hm, hμ => by
+  | .nested (A := A) _ _ hA _ hΘ, hm', hν', _, _, hc, l₁, _, μ₁, _, hm, hμ => by
     intro hM₁ hM₂ hι₁ hι₂
     have hdrop := Term.nest_drop₃ hm hμ A
     have hr : ∀ a₁ a₂, _ := fun a₁ a₂ => NestTelPos.nestTelReads hd (hΘ a₁ a₂) hm' (by rw [hν'])

@@ -47,7 +47,7 @@ def Terms.Positions (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 
 
 /-- The positions of fields stay related when their types change up to the values of their levels,
 as the relation does. -/
-theorem Terms.Positions.levelEquiv {E : IndexRel (Term 0 [])} {use : NestUse}
+theorem Terms.Positions.levelEquiv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {use : NestUse}
     (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
       E D A₁' A₂') :
     {ns : List (Nest Name)} → {As₁ As₂ As₁' As₂' : Terms 0 []} →
@@ -57,8 +57,8 @@ theorem Terms.Positions.levelEquiv {E : IndexRel (Term 0 [])} {use : NestUse}
   | _ :: _, _, _, _, _, _, .nil, _ => trivial
   | _ :: _, _, _, _, _, _, .cons _ _, .nil => trivial
   | _ :: _, _, _, _, _, hP, .cons h₁ hs₁, .cons h₂ hs₂ =>
-    ⟨hP.1.imp fun _ h => h.levelEquiv hE (.refl _) h₁ h₂,
-      Terms.Positions.levelEquiv hE hP.2 hs₁ hs₂⟩
+    ⟨hP.1.imp fun _ h => h.levelEquiv hd hE (.refl _) h₁ h₂,
+      Terms.Positions.levelEquiv hd hE hP.2 hs₁ hs₂⟩
 
 /-- The types of a field hold related instances at its positions. -/
 theorem Terms.Positions.get {E : IndexRel (Term 0 [])} {use : NestUse} :

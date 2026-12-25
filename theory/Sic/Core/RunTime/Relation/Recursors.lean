@@ -374,7 +374,7 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
           (fun l p hl' hgl => (by decide : ∀ r p g x : Grade, r ∉ Mode.oneOne.erased →
             r * p ≤ g + x * r → g ∉ Mode.oneOne.erased → p ∉ Mode.oneOne.erased) r p.usage
             (gs i l) _ hr (hrp.grades ⟨i, j, T', con, hi'⟩ l p hl') hgl) hSL).mono hd hH', ?_⟩
-        have hP := hv.positions hdecl hI hadm hI rfl hT' hcon ha ts ts hts
+        have hP := hv.positions hd hdecl hI hadm hI rfl hT' hcon ha ts ts hts
         refine RunTelRel.recAt (hS X hX T' hT' con hcon ls hI _ he₁) _
           (Telescope.length_nest _ _) _ ts (fun l D hD => ?_)
           (fun l ms hms => ⟨fun h0 => ?_, fun p A t R b hl' hA ht' htA hRn hb' he => ?_⟩)
@@ -810,7 +810,7 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
         refine ⟨RunsAsArgs.of_erased ts' bs' _ (fun l p hl' => (by decide : ∀ r p g x : Grade,
           r ∈ Mode.oneOne.erased → r * p ≤ g + x * r → g ∈ Mode.oneOne.erased) r p.usage
           (gs i l) _ hr (hrp.grades ⟨i, j, T', con, hi⟩ l p hl')) hbl, ?_⟩
-        have hP := hv.positions hdecl hI hadm hI rfl hT' hcon ha ts' ts' hts
+        have hP := hv.positions hd hdecl hI hadm hI rfl hT' hcon ha ts' ts' hts
         have hN := TelRel.nestedRel hd (hS X hX T' hT' con hcon ls hI _ he₁)
           ((con.fields hI.inst).nest decl.names) (fun _ => rfl) _ _ hSXa
         rw [Telescope.recursion_eq_map_nest] at hall

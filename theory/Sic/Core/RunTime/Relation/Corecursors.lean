@@ -645,7 +645,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
             (fun χ' D A A' x H₄ b' hH₄ hA hx => hleaf hpre' _ χ' D A A' x H₄ b' _
               ((hH₂.trans (hH₂'.trans hH₃)).trans hH₄) hA hx (Multiplicity.le_refl' _))
             (hpl ▸ Term.blockNest_bind_corec decl.names B)
-            (((hnp νs hν).restrict hall hall).levelEquiv hEp (.refl _) hBL.symm hBL.symm) hw
+            (((hnp νs hν).restrict hall hall).levelEquiv hd hEp (.refl _) hBL.symm hBL.symm) hw
             (fun _ => Computesι.red_iff hd hred) (fun _ =>
               hBL.symm.computes_isTypeOfSort hd (hcty νs hν hsd)) hag hcl hrun
             (RunNestRel.levelEquiv hd (levelRel_levelInvariant_lt hd _) (hR νs hν) hBL.symm

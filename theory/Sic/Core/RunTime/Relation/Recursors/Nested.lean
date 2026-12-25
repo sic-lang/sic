@@ -162,7 +162,7 @@ theorem Shape.OpenAt.unresumed {ν : Nest Name} (h : Shape.OpenAt f block ν)
 /-- The recursive result of the observation of a nested destructor resumes at run time at the mark
 of a lifting when the results at the mark do, where run time gives the positions of the names of the
 block the relations `lr`. -/
-theorem NestedRunOracle.of_runs
+theorem NestedRunOracle.of_runs (hd : sig.Distinct)
     (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
       E D A₁' A₂')
     (hr : ρ ≠ .zero → v.recursion ∉ Mode.oneOne.erased) {νs : List (Nest Name)}
@@ -249,7 +249,7 @@ theorem NestedRunOracle.of_runs
         split at h <;> cases h
         exact absurd rfl hne
       · exact hop.other F (.inst hν h) rfl m hm
-  have hP₁ := (hP.mark hD hpos hB hN).levelEquiv hE₀ (.refl _) (.refl _) (h₂.trans h₁.symm)
+  have hP₁ := (hP.mark hD hpos hB hN).levelEquiv hd hE₀ (.refl _) (.refl _) (h₂.trans h₁.symm)
   exact (hs.apply hE₀ hb₁ hb hr hτ ha hrel hopN hP₁ nofun hQ A h₁).2.2 rfl
     (hpos.lifted_mark_ne_plain hD hB hne νs) hvq
 
@@ -284,7 +284,7 @@ theorem NestRuns.codata (he : LiftingPremises sig ι) (hprop : sig.ErasesPropDes
   obtain ⟨ls₁, as₁, rfl, hls₁, -⟩ := hA'.symm.inst_inv_right
   have hI₁ := hI.levelEquiv hls₁.symm
   obtain ⟨_, _, _, ⟨⟩, -, hpl, hD, hpre, P', hP', hu, hSP⟩ :=
-    (NestPos.levelEquiv hE (.refl _) hP hA' hA').codata_inv hd h hI₁ huse
+    (NestPos.levelEquiv hd hE (.refl _) hP hA' hA').codata_inv hd h hI₁ huse
   replace ht := ((hlf D).2 _ _ hA') ▸ ht
   have hTrue : Nesting.Rel (fun (_ : Name) (_ : NestLeaf) => True)
       (Nesting.ofArgs (Δ := decl.scope) νs) (Nesting.ofArgs τs) :=
@@ -503,7 +503,8 @@ theorem NestRuns.codata (he : LiftingPremises sig ι) (hprop : sig.ErasesPropDes
           exact fun {_} => (hs₂.apply hE hb₁ hb₁ hr (.unresumed hτ.results) (a := nofun)
             ResumeAction.closed_empty (Rs := nofun) (Y := nofun)
             (Term.nest_rel₃ (Nesting.liftN_rel₃ _ (hpos.nesting_rel₃ (Nesting.ofArgs_rel₃ hνs'))) B)
-            hopB ((hs₃.of_blockNest_plain hB).levelEquiv hE (.refl _) (.refl _) (h₂.trans h₁.symm))
+            hopB ((hs₃.of_blockNest_plain hB).levelEquiv hd hE (.refl _) (.refl _)
+              (h₂.trans h₁.symm))
             nofun hs₅
             A h₁).1 rfl (Nest.lifted_none _)
         · exact NestedResultOracle.of_sound hE (hνs'.left fun _ _ _ h => h.sound rfl) hDn hlf hpos
@@ -512,7 +513,7 @@ theorem NestRuns.codata (he : LiftingPremises sig ι) (hprop : sig.ErasesPropDes
             cases hκ : hI₁.sort.quality with
             | type => rfl
             | prop => exact absurd (hprop h hI.toAsMany hadm hκ hpos) hpu
-          refine NestedRunOracle.of_runs hE hr hνs' hop' hDn hlf
+          refine NestedRunOracle.of_runs hd hE hr hνs' hop' hDn hlf
             (fun hρ => (hinst hρ (hκ hρ)).1.position) hpos (hD.holdsOnly.pos hpos) hne hvq
             (fun B₁ B₂ A s Q hP h₁ h₂ hl hQ => ⟨fun hρ => hQ hρ ▸
               (hinst hρ (hκ hρ)).1.position.mono _, fun hex {_ _ _ _ _} cs e => ?_⟩)
@@ -579,7 +580,7 @@ theorem NestRuns.codata (he : LiftingPremises sig ι) (hprop : sig.ErasesPropDes
       rw [← Nesting.map_liftN] at hs₃
       have := hs₂.apply hE hb₁ hb hr (hτ.map (.inl (β := Name))) (ResumeAction.closed_sum ha hZ)
         ((hνB hpos).imp fun _ _ _ h => h.sum Z Xs X) ((hopB hpos).map _)
-        ((hs₃.of_blockNest_plain hB).levelEquiv hE (.refl _) (.refl _) (h₂.trans h₁.symm))
+        ((hs₃.of_blockNest_plain hB).levelEquiv hd hE (.refl _) (.refl _) (h₂.trans h₁.symm))
         nofun hs₅ _ h₁
       exact ⟨fun hf {_} => this.1 rfl (by rw [Nest.lifted_map, hf]; rfl),
         fun hf => this.2.2 rfl (by rwa [Nest.lifted_map, ne_eq, Nest.map_eq_plain]) hvq⟩)

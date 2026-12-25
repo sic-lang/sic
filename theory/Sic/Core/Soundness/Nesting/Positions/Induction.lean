@@ -329,14 +329,14 @@ theorem PosInduction.fields (hM : PosInduction sig ι false M MF) (hd : sig.Dist
       Subst.LevelEquiv θ₁ θ₁' → Subst.LevelEquiv θ₂ θ₂' →
       (∀ D a, m₁ D = some a → o a) → Nesting.All o @ν₁ → MF E' m₁ @ν₁ Θ @θ₁' @θ₂'
   | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .nil, _, _, _, _ => hM.nil
-  | _, _, _, _, hE, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .cons (A := A) hν₁ _ _ _ hΘ, h₁, h₂,
+  | _, _, _, _, hE, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .cons (A := A) hν₁ _ _ _ _ hΘ, h₁, h₂,
       hm, ho =>
     hM.cons (hν₁ ▸ hM.plain) fun a₁ a₂ ha => PosInduction.fields hM hd hE
       (hΘ a₁ a₂ ((ha hν₁).levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
         ((Term.LevelEquiv.refl A).subst h₁).symm))
       (h₁.snoc (Term.LevelEquiv.refl a₁)) (h₂.snoc (Term.LevelEquiv.refl a₂)) hm
       (Nesting.lift_rel₃ ho)
-  | _, _, _, _, hE, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .nested (A := A) _ _ hA hΘ, h₁, h₂,
+  | _, _, _, _, hE, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .nested (A := A) _ _ hA _ hΘ, h₁, h₂,
       hm, ho =>
     hM.cons (PosInduction.levelEquiv hM hd hE (Term.nest_all hm ho A) hA
         ((Term.LevelEquiv.refl A).subst h₁) ((Term.LevelEquiv.refl A).subst h₂))

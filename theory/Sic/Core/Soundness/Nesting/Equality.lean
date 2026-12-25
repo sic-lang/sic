@@ -1131,8 +1131,8 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
     rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
     exact hΘ a₁ a₂ hm₁ hm₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
   recursive_field := by
-    intro s κ ⟨_, hs⟩ m₁ m₂ Γ ps q p D qs ls ps' Δ as Θ κ₁ κs ν₁ ν₂ θ₁ θ₂ y₁ y₂ h₁ h₂ hB hΘ hm₁ hm₂
-      hι₁ hι₂
+    intro s κ ⟨_, hs⟩ m₁ m₂ Γ ps q p D qs ls ps' Δ as Θ κ₁ κs ν₁ ν₂ θ₁ θ₂ y₁ y₂ h₁ h₂ _ hB hΘ hm₁
+      hm₂ hι₁ hι₂
     have e₁ : (Term.inst D qs ls ps' as).nest m₁ @ν₁ = .direct y₁ := by rw [Term.nest, h₁]
     have e₂ : (Term.inst D qs ls ps' as).nest m₂ @ν₂ = .direct y₂ := by rw [Term.nest, h₂]
     refine TelRel.nested_both hd

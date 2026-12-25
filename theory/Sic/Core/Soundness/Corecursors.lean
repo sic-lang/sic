@@ -1619,12 +1619,12 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
       (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _)).symm
     have hκs : Universe.LevelEquiv (hpos.sort.substLevels Lρ) (hpos.sort.substLevels L) :=
       ⟨rfl, Level.subst_equiv (fun _ => Level.ofNat_closedValue _) _⟩
-    have hnp₁' := fun νs hN => NestPos.levelEquiv
+    have hnp₁' := fun νs hN => NestPos.levelEquiv hd
       (by intro _ _ _ _ _ h h₁ h₂; exact Context.positionRel_levelEquiv h h₁ h₂) hκs
       (hnp₁ νs hN)
       (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _)).symm
       (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _)).symm
-    have hnp' := fun νs hN τ₁ τ₂ hτ₁₂ => NestPos.levelEquiv
+    have hnp' := fun νs hN τ₁ τ₂ hτ₁₂ => NestPos.levelEquiv hd
       (by intro _ _ _ _ _ h h₁ h₂; exact Context.positionRel_levelEquiv h h₁ h₂) hκs
       (hnp νs hN τ₁ τ₂ ((EqSubst.substLevels_iff_atLevels L Θ (Subst.LevelEquiv.refl _)).1 hτ₁₂))
       (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _)).symm

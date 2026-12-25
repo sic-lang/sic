@@ -425,7 +425,7 @@ theorem ValidRecursorPremises.motive {Γ : Scope} {ctx : Context 0 Γ} {decl : T
 /-- The fields of a constructor at two equal arguments of the parameters, at equal terms, are at
 positions of these arguments, at the levels of the first instance and at any levels of the same
 values for the second one. -/
-theorem ValidTypeDeclaration.positions {decl : TypeDeclaration}
+theorem ValidTypeDeclaration.positions (hd : sig.Distinct) {decl : TypeDeclaration}
     (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
     (hI : decl.AsMany qs ls ps)
@@ -455,7 +455,7 @@ theorem ValidTypeDeclaration.positions {decl : TypeDeclaration}
     rw [Telescope.nestAt, hr] at hD
     cases hD with
     | direct hD => exact ⟨_, decl.instanceRel_isTypeOfSort hdecl hI hD hA.1⟩) hF hts'
-  exact hP₀.levelEquiv
+  exact hP₀.levelEquiv hd
     (fun _ _ _ _ _ h h₁ h₂ => by exact Context.positionRel_levelEquiv h h₁ h₂)
     ((Constructor.fields_atLevels_subst con hI a₁).typesAt (Args.LevelEquiv.refl _))
     (h₂.typesAt (Args.LevelEquiv.refl _))
@@ -676,7 +676,7 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
         (hv.fieldsMono hd hdecl hI₁ hadm X _ hX Family.lfp_respects (fun _ _ _ _ h => h.1)
           T' hT' con hcon _ hÂ₁ _ _ hfs)
       have ha := hEinv hÂ
-      have hP := hv.positions hdecl hI₁ hadm hI₂ hρ hT' hcon ha ts₁ ts₂ hts
+      have hP := hv.positions hd hdecl hI₁ hadm hI₂ hρ hT' hcon ha ts₁ ts₂ hts
       have hL : ∀ D'', ResultLeaf sig ι ⟨κ.quality, r, ς⟩
           (Lifting.ofMotives decl.names qs ls₁ ps (decl.varyingTelescope hI₁.inst hI₁.levelSubst
             (((as₁.subst σ₁).uniform decl.varying).withVarying bs₁))
@@ -850,7 +850,7 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
         (hv.truthFieldsMono hd hdecl hI₁ hadm Y _ hY Family.lfp_respects
           (fun _ _ _ _ h => h.1) T' hT' con hcon _ hÂ _ _ hfs)
       have ha := hEinv hÂ
-      have hP := hv.positions hdecl hI₁ hadm hI₁ rfl hT' hcon ha ts ts hts
+      have hP := hv.positions hd hdecl hI₁ hadm hI₁ rfl hT' hcon ha ts ts hts
       have hL : ∀ D'', ResultLeaf sig ι ⟨κ.quality, r, ς⟩
           (Lifting.ofMotives decl.names qs ls₁ ps (decl.varyingTelescope hI₁.inst hI₁.levelSubst
             (((as₁.subst σ₁).uniform decl.varying).withVarying bs))
@@ -1197,7 +1197,7 @@ theorem EqSubst.recursorResults (hlifts : LiftingPremises sig ι) {Γ : Scope}
     decl.instanceRel_inv hI (hv.params hI.inst hadm _) hA
   cases e₁
   cases e₂
-  have hP := hv.positions hdecl hI hadm hI rfl hT hcon ha ts ts hts
+  have hP := hv.positions hd hdecl hI hadm hI rfl hT hcon ha ts ts hts
   -- The substitution of the scope of the branches.
   have hρ := TypeDeclaration.motivesLifting_substitutes_append σ decl hI as
     κ.level χ Cs hu

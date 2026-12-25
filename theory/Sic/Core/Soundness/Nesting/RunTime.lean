@@ -1136,7 +1136,7 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
       hΘ a₁ a₂ ha hm₁ hm₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
     exact RunTelRel.plain_both hd 𝒫 h₁ h₂ hc₁ hc₂ hF₁ hF₂ hR₁ hR₂ (fun a₁ a₂ ha => by
       rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
-      exact hrest a₁ a₂ (hFv a₁ a₂ ha)) hu
+      exact hrest a₁ a₂ (hFv a₁ a₂ ha)) fun hp => hA.computesToType (hu hp)
   nested_field := by
     intro _ m₁ m₂ Γ ps q p A Θ κ₁ κs ν₁ ν₂ θ₁ θ₂ _ _ hn₁ hn₂ hA hc hΘ hm₁ hm₂ hι₁ hι₂
     have hrest := fun a₁ a₂ =>
@@ -1146,7 +1146,7 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
         rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
         exact hrest a₁ a₂) hc
   recursive_field := by
-    intro _ _ _ m₁ m₂ Γ ps q p D qs ls ps' Δ as Θ κ₁ κs ν₁ ν₂ θ₁ θ₂ y₁ y₂ h₁ h₂ ⟨hB, hc₁, hc₂⟩ hΘ
+    intro _ _ _ m₁ m₂ Γ ps q p D qs ls ps' Δ as Θ κ₁ κs ν₁ ν₂ θ₁ θ₂ y₁ y₂ h₁ h₂ _ ⟨hB, hc₁, hc₂⟩ hΘ
       hm₁ hm₂
       hι₁ hι₂
     have e₁ : (Term.inst D qs ls ps' as).nest m₁ @ν₁ = .direct y₁ := by rw [Term.nest, h₁]

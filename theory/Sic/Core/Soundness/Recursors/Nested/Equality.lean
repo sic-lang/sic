@@ -596,7 +596,7 @@ theorem NestResultsSound.codata (he : LiftingPremises sig ι) {n : Nat}
   obtain ⟨ls₁, as₁, rfl, hls₁, -⟩ := h₁.symm.inst_inv_right
   have hI₁ := hI.levelEquiv hls₁.symm
   obtain ⟨ls₂, as₂, hI₂, rfl, hls, hpl, hD, hpre, P, hP', hu, hSP⟩ :=
-    (NestPos.levelEquiv hE (.refl _) hP h₁ h₂).codata_inv hd h hI₁ huse
+    (NestPos.levelEquiv hd hE (.refl _) hP h₁ h₂).codata_inv hd h hI₁ huse
   obtain ⟨_, _, _, _, _, _, _, _, e, e', -, hha⟩ := hh'
   cases e
   cases e'

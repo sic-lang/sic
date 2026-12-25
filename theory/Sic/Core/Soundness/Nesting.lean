@@ -132,7 +132,7 @@ bounds.
 These relations hold of types equal to related ones up to the values of their levels, so that the
 destructors of a codata type, read at the values of the levels of its instance, hold related
 instances at their positions at the levels of the instance, at which `NestPos` reads them. -/
-def posReading (sig : Signature) (ι : Interpretation) :
+def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) :
     Reading sig ι (Term 0 [] → Term 0 [] → Prop) (Universe 0) where
   rd use i τ₁ τ₂ A₁ A₂ := τ₁ = τ₂ → ∀ ⦃β : Type⦄ (E : β → Term 0 [] → Term 0 [] → Prop),
     (∀ b A₁ A₂ A₁' A₂', E b A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
@@ -238,7 +238,7 @@ def posReading (sig : Signature) (ι : Interpretation) :
       (P := (decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').on S)
       (P' := (decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').on S) hE
       fun _ _ _ _ _ h h₁ h₂ => ⟨h.1, h.2.levelEquiv h₁ h₂⟩
-    exact NestDesPos.levelEquiv hE' hsort
+    exact NestDesPos.levelEquiv hd hE' hsort
       (hfin _ _ (fun D' hD' hS bs₁ bs₂ hbs =>
         ⟨fun _ => ⟨⟨hD', hS⟩, bs₁, bs₂, hbs, Term.LevelEquiv.refl _, Term.LevelEquiv.refl _⟩,
           decl.blockInstance_isTypeOfSort hT.1 hI.inst hD' _ _ _,
@@ -258,23 +258,23 @@ def posReading (sig : Signature) (ι : Interpretation) :
       NestTelPos sig ι E .map i m m @ν @ν Θ κs @θ₁ @θ₂
   tr_nil := fun _ _ _ _ _ _ _ _ _ => .nil
   plain_field := by
-    intro i κ _ hi m₁ m₂ Γ ps q p A Θ κs ν₁ ν₂ θ₁ θ₂ hν₁ _ hκ hA _ hΘ hm hν β E hE m ν hmr hνr
+    intro i κ _ hi m₁ m₂ Γ ps q p A Θ κs ν₁ ν₂ θ₁ θ₂ hν₁ _ hκ hA hu hΘ hm hν β E hE m ν hmr hνr
     have hpl := (Term.nest_marks_rel₃ hmr hνr A).eq_plain.1.2 hν₁
-    refine .cons hpl hpl (Universe.preorder.trans hκ hi.2) hA
+    refine .cons hpl hpl (Universe.preorder.trans hκ hi.2) hA hu
       fun a₁ a₂ ha => hΘ a₁ a₂ ha hm ?_ E hE m _ hmr (Nesting.lift_rel₃ hνr)
     obtain rfl : @ν₁ = @ν₂ := hν
     rfl
   nested_field := by
-    intro _ m₁ m₂ Γ ps q p A Θ _ κs ν₁ ν₂ θ₁ θ₂ _ _ hν₁ _ hA _ hΘ hm hν β E hE m ν hmr hνr
+    intro _ m₁ m₂ Γ ps q p A Θ _ κs ν₁ ν₂ θ₁ θ₂ _ _ hν₁ _ hA hu hΘ hm hν β E hE m ν hmr hνr
     subst hm
     obtain rfl : @ν₁ = @ν₂ := hν
     have hrel := Term.nest_marks_rel₃ hmr hνr A
     have hn := fun h => hν₁ (hrel.eq_plain.1.1 h)
-    exact .nested hn hn (hA rfl E hE _ hrel)
+    exact .nested hn hn (hA rfl E hE _ hrel) hu
       fun a₁ a₂ => hΘ a₁ a₂ rfl rfl E hE m _ hmr (Nesting.lift_rel₃ hνr)
   recursive_field := by
-    intro i κ hi m₁ m₂ Γ ps q p D qs ls ps' Δ as Θ _ κs ν₁ ν₂ θ₁ θ₂ P₁ P₂ hP₁ hP₂ hP hΘ hm hν β E
-      hE m ν hmr hνr
+    intro i κ hi m₁ m₂ Γ ps q p D qs ls ps' Δ as Θ _ κs ν₁ ν₂ θ₁ θ₂ P₁ P₂ hP₁ hP₂ hu hP hΘ hm hν β
+      E hE m ν hmr hνr
     subst hm
     obtain rfl : @ν₁ = @ν₂ := hν
     have hr := Term.nest_marks_rel₃ hmr hνr (.inst D qs ls ps' as)
@@ -282,7 +282,9 @@ def posReading (sig : Signature) (ι : Interpretation) :
       rw [Term.nest, hP₁, h] at hr
       cases hr
     rw [Term.nest, hP₁] at hr
-    refine .nested hn hn ?_ fun a₁ a₂ => hΘ a₁ a₂ rfl rfl E hE m _ hmr (Nesting.lift_rel₃ hνr)
+    refine .nested hn hn ?_
+      (fun hp => ⟨(hu hp ▸ hP.2.1).computesToType hd, (hu hp ▸ hP.2.2).computesToType hd⟩)
+      fun a₁ a₂ => hΘ a₁ a₂ rfl rfl E hE m _ hmr (Nesting.lift_rel₃ hνr)
     generalize Term.nest m @ν (.inst D qs ls ps' as) = τ at hr
     cases hr with
     | direct hr =>
@@ -309,7 +311,7 @@ def posReading (sig : Signature) (ι : Interpretation) :
         fun _ _ _ _ _ h h₁ h₂ => TypeDeclaration.EqualInstances.levelEquiv
           (InstanceArgs.LevelEquiv.refl _) (InstanceArgs.LevelEquiv.refl _) h h₁ h₂
       exact .data hT hI hadm (Level.ListEquiv.refl _) hbound hdir _ _ hctx hargs
-        fun T' hT' c hc bs₁ bs₂ hbs => NestTelPos.levelEquiv hE' hsort
+        fun T' hT' c hc bs₁ bs₂ hbs => NestTelPos.levelEquiv hd hE' hsort
           (h _ _ (fun D' hD' bs₁ bs₂ hbs =>
             ⟨fun _ => ⟨bs₁, bs₂, hbs, Term.LevelEquiv.refl _, Term.LevelEquiv.refl _⟩,
               decl.blockInstance_isTypeOfSort hT.1 hI.inst hD' _ _ _,
@@ -483,9 +485,9 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
   let E := ((decl.params I).atLevels ρ).positionRel sig ι
     (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) decl.varying
     ((as.atLevels ρ).subst σ₁).toSubst ((as.atLevels ρ).subst σ₂).toSubst
-  have hP := key (posReading sig ι) E E fun D hD _ s U₁ U₂ hU hUs hr τ₁ τ₂ hτ =>
-    (posReading sig ι).direct
-      ((posReading sig ι).ok_of_plain ⟨rfl, Universe.preorder.refl _⟩ hq hU hUs hr)
+  have hP := key (posReading sig ι hd) E E fun D hD _ s U₁ U₂ hU hUs hr τ₁ τ₂ hτ =>
+    (posReading sig ι hd).direct
+      ((posReading sig ι hd).ok_of_plain ⟨rfl, Universe.preorder.refl _⟩ hq hU hUs hr)
       ⟨fun _ => hrelPos D τ₁ τ₂ hτ, decl.blockInstance_isTypeOfSort hdecl I hD _ ρ _,
         decl.blockInstance_isTypeOfSort hdecl I hD _ ρ _⟩
   refine ⟨fun R₁ R₂ hR₁ hR₂ hR => ?_, fun P Q₁ Q₂ hQ₁ hQ₂ hQ => ?_, ?_, fun hn => ?_,
@@ -517,8 +519,8 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
     rw [hmap, hmap] at h
     exact h (Nest.map_rel₃ (fun D => hQ₁ D) _) (Nest.map_rel₃ (fun D => hQ₂ D) _)
   · have h := hP.1 (κ₁.atLevels ρ) fun _ _ h =>
-      ⟨(posReading sig ι).plain ⟨rfl, Universe.preorder.refl _⟩ (Universe.preorder.refl _) h,
-        (posReading sig ι).plain ⟨rfl, Universe.preorder.refl _⟩ (Universe.preorder.refl _) h⟩
+      ⟨(posReading sig ι hd).plain ⟨rfl, Universe.preorder.refl _⟩ (Universe.preorder.refl _) h,
+        (posReading sig ι hd).plain ⟨rfl, Universe.preorder.refl _⟩ (Universe.preorder.refl _) h⟩
     exact h rfl E (fun _ _ _ _ _ h h₁ h₂ => Context.positionRel_levelEquiv h h₁ h₂) _
       (Term.nest_marks_rel₃ (Nest.marks_rel₃ (r := fun P b _ => IndexRel.PosLe _ P b) (g := id) _
         fun _ _ _ h => h) (fun _ _ => .plain) _)

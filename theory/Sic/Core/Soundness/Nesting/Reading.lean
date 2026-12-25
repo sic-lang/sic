@@ -269,8 +269,8 @@ abbrev Reading.Fields (α I : Type) : Type :=
 
 /-- The clause of a reading for a field whose type has no position, for the property `tr` of the
 fields and the sorts `ok` of the reading: its types are equal types of the sort that it records,
-which a sort of the reading bounds, which compute only to types of sorts of the quality `type` when
-run time uses the field, and the fields after it are read at equal terms of them. -/
+which a sort of the reading bounds and which is a universe when run time uses the field, and the
+fields after it are read at equal terms of them. -/
 def Reading.PlainField (sig : Signature) (ι : Interpretation) {α I : Type}
     (tr : Reading.Fields α I) (ok : I → Universe 0 → Prop) : Prop :=
   ∀ {i : I} {κ κ₁ : Universe 0}, ok i κ → ∀ {m₁ m₂ : Name → Option α} {Γ : Scope}
@@ -279,8 +279,7 @@ def Reading.PlainField (sig : Signature) (ι : Interpretation) {α I : Type}
     {θ₁ θ₂ : Subst 0 [] Γ},
     A.nest m₁ @ν₁ = .plain → A.nest m₂ @ν₂ = .plain → κ₁ ≼ κ →
     ValidEqTerm₀ sig ι (A.subst θ₁) (A.subst θ₂) (.sort κ₁) →
-    (p.usage ∉ Mode.oneOne.erased →
-      (A.subst θ₁).ComputesToType sig ι ∧ (A.subst θ₂).ComputesToType sig ι) →
+    (p.usage ∉ Mode.oneOne.erased → κ₁.quality = .type) →
     (∀ a₁ a₂, ValidEqTerm₀ sig ι a₁ a₂ (A.subst θ₁) →
       tr i m₁ m₂ (Nesting.lift (e := .var) @ν₁) (Nesting.lift (e := .var) @ν₂) Θ κs
         (Subst.snoc (e := .var) θ₁ a₁) (Subst.snoc (e := .var) θ₂ a₂)) →
@@ -307,8 +306,8 @@ def Reading.NestedField (sig : Signature) (ι : Interpretation) {α I : Type}
 /-- The clause of a reading for a recursive field, for the property `blk` of the positions of the
 block, the property `tr` of the fields and the sorts `ok` of the reading: its type is an instance of
 a marked type of the block, whose instances are read at the marks by `blk` in a sort of the reading,
-and the fields after it, which do not depend on it,
-are read at any terms. -/
+a universe when run time uses the field, and the fields after it, which do not depend on it, are
+read at any terms. -/
 def Reading.RecursiveField {α I : Type}
     (blk : Universe 0 → α → α → Term 0 [] → Term 0 [] → Prop) (tr : Reading.Fields α I)
     (ok : I → Universe 0 → Prop) : Prop :=
@@ -318,6 +317,7 @@ def Reading.RecursiveField {α I : Type}
     {Δ : Scope} {as : InstanceArgs 0 Γ Δ} {Θ : Telescope 0 (.var :: Γ) ps}
     {κ₁ : Universe 0} {κs : List (Universe 0)} {ν₁ ν₂ : Nesting α Γ} {θ₁ θ₂ : Subst 0 [] Γ}
     {y₁ y₂ : α}, m₁ D = some y₁ → m₂ D = some y₂ →
+    (p.usage ∉ Mode.oneOne.erased → κ.quality = .type) →
     blk κ y₁ y₂ ((Term.inst D qs ls ps' as).subst θ₁) ((Term.inst D qs ls ps' as).subst θ₂) →
     (∀ a₁ a₂, tr i m₁ m₂ (Nesting.lift (e := .var) @ν₁) (Nesting.lift (e := .var) @ν₂) Θ κs
       (Subst.snoc (e := .var) θ₁ a₁) (Subst.snoc (e := .var) θ₂ a₂)) →
@@ -1387,8 +1387,7 @@ theorem WfFields.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : 
     refine R.plain_field hok ((Term.nest_substLevels _ _ _).trans (hplain m₁ ν₁ hν₀))
       ((Term.nest_substLevels _ _ _).trans (hplain m₂ ν₂ hν₂))
       (Universe.substLevels_bounded _ hκ) (hA₁ ▸ hA₂ ▸ hAv)
-      (fun hu => (hA₁ ▸ hA₂ ▸ hAv).computesToType (Quality.eq_type_of_not_erased hp hu))
-      fun t₁ t₂ ht => ?_
+      (Quality.eq_type_of_not_erased hp) fun t₁ t₂ ht => ?_
     change ValidEqTerm₀ sig ι t₁ t₂ (((A.rename β).atLevels ρ).subst θ₁') at ht
     rw [hA₁, A.atLevels_rename_subst ρ @β] at ht
     exact hΘ_ih hent hread fresh hu ρ m₁ m₂ ha hblock (β := Ren.lift @β)
@@ -1452,8 +1451,7 @@ theorem WfFields.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : 
       exact R.plain_field hok (e₁.trans (Nest.isPlain_iff.1 hpl))
         (e₂.trans (Nest.isPlain_iff.1 (hpl₂.trans hpl)))
         (Universe.substLevels_bounded _ hκ) (hA₁ ▸ hA₂ ▸ hAv)
-        (fun hu => (hA₁ ▸ hA₂ ▸ hAv).computesToType (Quality.eq_type_of_not_erased hp hu))
-        fun t₁ t₂ _ => hrest t₁ t₂
+        (Quality.eq_type_of_not_erased hp) fun t₁ t₂ _ => hrest t₁ t₂
     | false =>
       refine R.nested_field (e₁.trans (Term.nest_substLevels _ _ _).symm)
         (e₂.trans (Term.nest_substLevels _ _ _).symm)
@@ -1512,7 +1510,7 @@ theorem WfFields.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : 
     have hm : ∀ m : Name → α, Nest.marks decl.names m D = some (m D) := fun m => by
       simp [Nest.marks, hD]
     rw [Telescope.rename]
-    refine R.recursive_field hok (hm m₁) (hm m₂) ?_ hrest
+    refine R.recursive_field hok (hm m₁) (hm m₂) (Quality.eq_type_of_not_erased hp) ?_ hrest
     change R.blk (κ.atLevels ρ) (m₁ D) (m₂ D)
       ((((decl.blockInstance J D ((as.uniform decl.varying).withVarying bs)).rename β).atLevels
         ρ).subst θ₁')
