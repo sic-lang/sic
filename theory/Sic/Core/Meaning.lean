@@ -518,8 +518,8 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
 block are marked by `m₁` and `m₂`: the arguments of each destructor are equal telescopes at the
 sorts that it records, which the universe of the level of `κ` bounds, its result holds related types
 at its positions, at equal arguments and at the sort that it records, which `κ` bounds, and the
-destructors after it do at the abstractions for it that are equal when its result has no position, or
-at any abstractions.
+destructors after it do at the abstractions for it that are equal when its result has no position,
+or at any abstractions.
 The RFC asks neither that the arguments be equal telescopes nor that the results be types of the
 sorts that the destructors record.
 The results with a position are read at the use of the destructors. -/
@@ -616,9 +616,9 @@ inductive NestTelPos (sig : Signature) (ι : Interpretation) :
           (Nesting.lift (e := .var) @ν₂) Θ κs (Subst.snoc (e := .var) θ₁ a₁)
           (Subst.snoc (e := .var) θ₂ a₂)) :
       NestTelPos sig ι E use κ m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) (κ₁ :: κs) @θ₁ @θ₂
-  /-- A field whose type may have a position, which is read at the sort `κ`, since the type of the field
-  is one of the types whose nesting the graph reads at the quality of `κ`, and which computes only
-  to types of universes when run time uses the field.
+  /-- A field whose type may have a position, which is read at the sort `κ`, since the type of the
+  field is one of the types whose nesting the graph reads at the quality of `κ`, and which computes
+  only to types of universes when run time uses the field.
   The RFC does not ask this of a field that run time uses.
   The Lean asks it of the two types themselves, which the clause does not relate to the sort that
   the constructor records.
