@@ -2,10 +2,10 @@ module
 
 public import Sic.Core.Soundness.Corecursors.NestedMaps
 public import Sic.Core.Soundness.Corecursors.NestedMaps.ReadsAs
+import Sic.Core.Meaning.Levels.Graph
 import Sic.Core.Positivity.Nesting
 import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.Substitution
-import Sic.Core.Meaning.Levels.Graph
 
 /-!
 # Resumption of the Fields of a Constructor by the Reduction

@@ -4,12 +4,12 @@ public import Sic.Core.Meaning
 public import Sic.Core.Meaning.Levels.Substitution
 public import Sic.Core.Nesting.Relation
 import Sic.Core.Meaning.Equality.Properties
+import Sic.Core.Meaning.Levels.Positions
 import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.RunTime.Properties
 import Sic.Core.Nesting.Reaches
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
-import Sic.Core.Meaning.Levels.Positions
 
 /-!
 # Levels by Their Values in the Graphs

@@ -2,12 +2,12 @@ module
 
 public import Sic.Core.Soundness.Corecursors.NestedMaps
 public import Sic.Core.Substitution.Heads
+import Sic.Core.Meaning.Levels.Graph
 import Sic.Core.Positivity.Substitution
 import Sic.Core.Resumption.Positions
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
-import Sic.Core.Meaning.Levels.Graph
 
 /-!
 # Mapped Types

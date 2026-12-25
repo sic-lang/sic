@@ -4,11 +4,11 @@ public import Sic.Core.Meaning.Equality
 public import Sic.Core.Meaning.Levels.Substitution
 public import Sic.Core.Resumption.Agreement
 import Sic.Core.Meaning.Equality.Properties
+import Sic.Core.Meaning.Levels.Graph
 import Sic.Core.Meaning.Levels.Results
 import Sic.Core.RunTime.Relation.Recursors.Erasure
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
-import Sic.Core.Meaning.Levels.Graph
 
 /-!
 # Agreement of the Resumed Nestings at the Instances of a Resumption

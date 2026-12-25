@@ -3,6 +3,7 @@ module
 public import Sic.Core.Nesting.Binding
 public import Sic.Core.Resumption.Positivity
 public import Sic.Core.Soundness.Corecursors.NestedMaps.Sources
+import Sic.Core.Meaning.Levels.Graph
 import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Positivity.Substitution
 import Sic.Core.Soundness.Closed
@@ -11,7 +12,6 @@ import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
-import Sic.Core.Meaning.Levels.Graph
 
 /-!
 # Composed Resumption Along a Nesting
