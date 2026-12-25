@@ -130,35 +130,6 @@ variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level 0)} {ps 
   {E : α → Term 0 [] → Term 0 [] → Prop} {p : α → Prop} {r : α → NestLeaf → NestLeaf → Prop}
   {νs : List (Nest α)}
 
-/-- The nestings `v₁` and `v₂` of the arguments of an instance are the nestings `νs` at common
-relations of their positions. -/
-def Nest.CommonArgs (sig : Signature) (ι : Interpretation) (E : α → Term 0 [] → Term 0 [] → Prop)
-    (νs : List (Nest α)) (v₁ v₂ : List (Nest NestLeaf)) : Prop :=
-  ∃ p r, Nest.CommonRelations (SameEquality sig ι) E p r ∧ Nest.ListDrop₃ p r νs v₁ v₂
-
-theorem Nest.CommonArgs.left {v₁ v₂ : List (Nest NestLeaf)} :
-    Nest.CommonArgs sig ι E νs v₁ v₂ → Nest.CommonArgs sig ι E νs v₁ v₁ :=
-  fun ⟨_, _, h, hν⟩ => ⟨_, _, h.left, hν.double_left fun _ _ _ hr => ⟨rfl, _, hr⟩⟩
-
-theorem Nest.CommonArgs.right {v₁ v₂ : List (Nest NestLeaf)} :
-    Nest.CommonArgs sig ι E νs v₁ v₂ → Nest.CommonArgs sig ι E νs v₂ v₂ :=
-  fun ⟨_, _, h, hν⟩ => ⟨_, _, h.right, hν.double_last fun _ _ _ hr => ⟨rfl, _, hr⟩⟩
-
-theorem Nest.CommonArgs.levelInvariant {v₁ v₂ : List (Nest NestLeaf)} :
-    Nest.CommonArgs sig ι E νs v₁ v₂ →
-      Nest.ListRel₃ (fun a _ _ => Term.LevelInvariant a) v₁ v₁ v₁ :=
-  fun ⟨_, _, h, hν⟩ => hν.all_left (q := Term.LevelInvariant)
-    fun a L₁ L₂ hr => (h.levelInvariant a L₁ L₂ hr).1
-
-theorem Nest.marks_levelInvariant {names : List Name} {f : Name → NestLeaf}
-    (hf : ∀ D, Term.LevelInvariant (f D)) :
-    ∀ D Y, Nest.marks names f D = some Y → Term.LevelInvariant Y := fun D Y h => by
-  unfold Nest.marks at h
-  split at h
-  · cases h
-    exact hf D
-  · cases h
-
 /-! ### Codata Types -/
 
 /-- The graph reads the destructors of the codata type `T` of a block at its instance `B` with the
@@ -210,7 +181,7 @@ theorem NestRel.codata_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps} 
   have hA₁ := (hE.isPer D).left hA₀
   have hA₂ := (hE.isPer D).right hA₀
   obtain ⟨v₁, v₂, hv, ht₁, ht₂⟩ := ht.inst_args
-  have hv : Nest.CommonArgs sig ι E νs v₁ v₂ := ⟨p, r, hc, hv⟩
+  have hv : Nest.CommonArgs (SameEquality sig ι) E νs v₁ v₂ := ⟨p, r, hc, hv⟩
   -- The premises of the clauses for the relations and for the truths.
   have premises : ∀ {β : Type} {leaf : Family (Term 0 []) β → Name → NestLeaf},
       Family.CommonLeaves leaf →
@@ -234,7 +205,7 @@ theorem NestRel.codata_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps} 
     obtain ⟨S, hS, hr, hb⟩ := IndexRel.generated.premises (P := P)
       (R := TypeDeclaration.ReadsDestructors sig ι hI leaf)
       (valid := fun D T => T ∈ decl.codataTypes ∧ D = T.name)
-      (C := Nest.CommonArgs sig ι E νs) (pick := fun Q o₁ o₂ => ∃ S, Q S ∧ S o₁ o₂)
+      (C := Nest.CommonArgs (SameEquality sig ι) E νs) (pick := fun Q o₁ o₂ => ∃ S, Q S ∧ S o₁ o₂)
       (fun Q S hS hu => Math.Rel₂.ext_of_iff fun _ _ =>
         ⟨fun ⟨S', h', ho⟩ => hu S' h' ▸ ho, fun ho => ⟨S, hS, ho⟩⟩)
       (fun _ _ _ _ _ _ h h' => h.unique hd h') (fun _ _ h => h.left) (fun _ _ h => h.right)
@@ -423,7 +394,7 @@ theorem NestRel.data_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps} {D
   have hA₁ := (hE.isPer D).left hA₀
   have hA₂ := (hE.isPer D).right hA₀
   obtain ⟨v₁, v₂, hv, ht₁, ht₂⟩ := ht.inst_args
-  have hv : Nest.CommonArgs sig ι E νs v₁ v₂ := ⟨p, r, hc, hv⟩
+  have hv : Nest.CommonArgs (SameEquality sig ι) E νs v₁ v₂ := ⟨p, r, hc, hv⟩
   -- The premises of the clauses for the relations and for the truths.
   have premises : ∀ {β : Type} {leaf : Family (Term 0 []) β → Name → NestLeaf},
       Family.CommonLeaves leaf →
@@ -446,7 +417,7 @@ theorem NestRel.data_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps} {D
     obtain ⟨S, hS, hr, hb⟩ := IndexRel.generated.premises (P := P)
       (R := TypeDeclaration.ReadsFields sig ι hI leaf)
       (valid := fun D c => ∃ T ∈ decl.dataTypes, D = T.name ∧ c ∈ T.constructors)
-      (C := Nest.CommonArgs sig ι E νs) (pick := fun Q o₁ o₂ => ∃ S, Q S ∧ S o₁ o₂)
+      (C := Nest.CommonArgs (SameEquality sig ι) E νs) (pick := fun Q o₁ o₂ => ∃ S, Q S ∧ S o₁ o₂)
       (fun Q S hS hu => Math.Rel₂.ext_of_iff fun _ _ =>
         ⟨fun ⟨S', h', ho⟩ => hu S' h' ▸ ho, fun ho => ⟨S, hS, ho⟩⟩)
       (fun _ _ _ _ _ _ h h' => h.unique hd h') (fun _ _ h => h.left) (fun _ _ h => h.right)

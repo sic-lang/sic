@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Meaning.Equality
+public import Sic.Core.Nesting.Relation
 import Sic.Core.Meaning.Equality.Properties
 
 /-!
@@ -67,6 +68,35 @@ theorem Nest.CommonRelations.right (h : Nest.CommonRelations C E p r) :
   same := fun a _ _ ⟨e, _, hr⟩ B₁ B₂ hE =>
     have := (h.same a _ _ hr B₁ B₂ hE).2.2
     e ▸ ⟨this, this, this⟩
+
+variable {νs : List (Nest α)} {v₁ v₂ : List (Nest (Term 0 [] → ρ))}
+
+/-- The nestings `v₁` and `v₂` of the arguments of an instance are the nestings `νs` at common
+relations of their positions. -/
+def Nest.CommonArgs (C : Term 0 [] → Term 0 [] → Prop) (E : α → Term 0 [] → Term 0 [] → Prop)
+    (νs : List (Nest α)) (v₁ v₂ : List (Nest (Term 0 [] → ρ))) : Prop :=
+  ∃ p r, Nest.CommonRelations C E p r ∧ Nest.ListDrop₃ p r νs v₁ v₂
+
+theorem Nest.CommonArgs.left : Nest.CommonArgs C E νs v₁ v₂ → Nest.CommonArgs C E νs v₁ v₁ :=
+  fun ⟨_, _, h, hν⟩ => ⟨_, _, h.left, hν.double_left fun _ _ _ hr => ⟨rfl, _, hr⟩⟩
+
+theorem Nest.CommonArgs.right : Nest.CommonArgs C E νs v₁ v₂ → Nest.CommonArgs C E νs v₂ v₂ :=
+  fun ⟨_, _, h, hν⟩ => ⟨_, _, h.right, hν.double_last fun _ _ _ hr => ⟨rfl, _, hr⟩⟩
+
+theorem Nest.CommonArgs.levelInvariant :
+    Nest.CommonArgs C E νs v₁ v₂ →
+      Nest.ListRel₃ (fun a _ _ => Term.LevelInvariant a) v₁ v₁ v₁ :=
+  fun ⟨_, _, h, hν⟩ => hν.all_left (q := Term.LevelInvariant)
+    fun a L₁ L₂ hr => (h.levelInvariant a L₁ L₂ hr).1
+
+theorem Nest.marks_levelInvariant {names : List Name} {f : Name → Term 0 [] → ρ}
+    (hf : ∀ D, Term.LevelInvariant (f D)) :
+    ∀ D Y, Nest.marks names f D = some Y → Term.LevelInvariant Y := fun D Y h => by
+  unfold Nest.marks at h
+  split at h
+  · cases h
+    exact hf D
+  · cases h
 
 end
 
