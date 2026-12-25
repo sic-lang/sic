@@ -255,10 +255,6 @@ theorem Universe.LevelEquiv.of_level {k : Nat} (s : Quality) {l₁ l₂ : Level 
     LevelEquiv ⟨s, l₁⟩ ⟨s, l₂⟩ :=
   ⟨rfl, h⟩
 
-theorem Universe.LevelEquiv.symm {k : Nat} {κ₁ κ₂ : Universe k} (h : LevelEquiv κ₁ κ₂) :
-    LevelEquiv κ₂ κ₁ :=
-  ⟨h.1.symm, Level.equivalence.symm h.2⟩
-
 /-- A sort bounds another one when they are equal up to their levels to sorts of which the one
 bounds the other. -/
 theorem Universe.LevelEquiv.bounded {k : Nat} {κ₁ κ₂ κ₁' κ₂' : Universe k}
