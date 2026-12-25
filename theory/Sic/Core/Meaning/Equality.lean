@@ -3,7 +3,6 @@ module
 public import Sic.Core.Evaluation
 public import Sic.Core.Meaning.Equality.Indices
 public import Sic.Core.Meaning.Interpretation
-public import Sic.Core.Syntax.LevelEquiv
 
 /-!
 # Equality of the Canonical Terms
@@ -38,8 +37,9 @@ level is given by the relations of all the levels below it, defined before it.
 The levels of a closed term need not be numerals, since an instance of a definition may give `l ⊔ 0`
 to its body, so that the sorts and the instances are related by the values of their levels.
 Each level also gives each of its types a relation of run time, which
-`Sic/Core/Meaning/RunTime.lean` defines on the graph of the same level, so that the relations of a
-level, `LevelRel`, gather the three of them.
+`Sic/Core/Meaning/RunTime.lean` defines on the graph of the same level, and relates its types by
+their structural equality, which `Sic/Core/Meaning/StructuralEquality.lean` defines on this graph
+too, so that the relations of a level, `LevelRel`, gather the four of them.
 
 A type below which the types of a block are nested, such as a type of functions to a type of the
 block, has no equality before the block does: its equality is given from the relations of these
@@ -102,6 +102,8 @@ structure LevelRel where
   /-- `(v, Q) ∈ rt(U_n)`: `v` is a type of `U_n`, whose terms are related at run time by `Q` to the
   addresses of the values that the program `𝒫` computes. -/
   run : Program → Term 0 [] → RunRel → Prop
+  /-- `(v, w) ∈ struct(U_n)`: `v` and `w` are two types of `U_n` that have the same structure. -/
+  struct : TermRel
 
 /-- The relations of the sorts of the levels below `n`.
 

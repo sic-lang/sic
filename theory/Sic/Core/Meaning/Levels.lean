@@ -17,7 +17,8 @@ import Sic.Math.Nat
 # Levels by Their Values
 
 This module states that the relations of the levels of `Sic/Core/Meaning.lean` read the levels by
-their values.
+their values, except the structural equality, for which
+`Sic/Core/Meaning/StructuralEquality/Unfolding.lean` states it.
 
 The meaning reads the levels of a closed term by their values, while the reduction copies them as
 they are written: an instance `f.{0 ⊔ 0}` of a definition unfolds to its body at `0 ⊔ 0`, which is

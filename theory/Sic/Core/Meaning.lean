@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Meaning.RunTime
+public import Sic.Core.Meaning.StructuralEquality
 
 /-!
 # Meaning
@@ -22,12 +23,14 @@ Each entry is meaningful in the whole signature, and a closed judgment requires 
 signature to be distinct, rather than its meaning, so that the soundness proves each entry
 meaningful in the whole signature from its typing in the signature before it.
 
-The relations of each level, the equality of the terms of its types, the truth of its propositions
-and the relations of run time of its types, are defined together, after those of the levels below
-it, by `levelRel`, which ties the graphs of `Sic/Core/Meaning/Equality.lean` and of
-`Sic/Core/Meaning/RunTime.lean`.
+The relations of each level, the equality of the terms of its types, the truth of its propositions,
+the relations of run time of its types and their structural equality, are defined together, after
+those of the levels below it, by `levelRel`, which ties the graphs of
+`Sic/Core/Meaning/Equality.lean` and of `Sic/Core/Meaning/RunTime.lean`, and the greatest relation
+of `Sic/Core/Meaning/StructuralEquality.lean`.
 These relations read the levels of the closed terms by their values, so that they do not tell apart
-types whose levels have the same values, which `Sic/Core/Meaning/Levels.lean` proves.
+types whose levels have the same values, which `Sic/Core/Meaning/Levels.lean` proves, and
+`Sic/Core/Meaning/StructuralEquality/Unfolding.lean` for the structural equality.
 
 ADE give no meaning to the judgments: their logical relation is defined on the typed reduction, for
 the decidability of the conversion, and it is not a model of the type theory in the computations.
@@ -47,7 +50,8 @@ open Sic.Math (IsPer)
 /-! ## Relations of the Levels
 
 The relations of all the levels, which `levelRel` ties, give the closed canonical types the equality
-of their terms and their relations of run time, and tell which of them are propositions. -/
+of their terms and their relations of run time, tell which of them are propositions, and relate
+those that are structurally equal. -/
 
 /-- The relations of the sorts of the level `n`, defined after those of the levels below it.
 
@@ -56,7 +60,8 @@ Pujet: [`kit`][Pujet], in `Definition/LogicalRelation.agda`.
 Pujet: [`logRelRec`][Pujet], in `Definition/LogicalRelation.agda`. -/
 def levelRel (sig : Signature) (ι : Interpretation) (n : Nat) : LevelRel :=
   ⟨UnivRel sig ι n fun m _ => levelRel sig ι m, PropRel sig ι n fun m _ => levelRel sig ι m,
-    fun P => RunUnivRel sig ι P n fun m _ => levelRel sig ι m⟩
+    fun P => RunUnivRel sig ι P n fun m _ => levelRel sig ι m,
+    StructRel sig ι n fun m _ => levelRel sig ι m⟩
 termination_by n
 decreasing_by all_goals assumption
 
@@ -80,6 +85,14 @@ inductive HasRun (sig : Signature) (ι : Interpretation) (P : Program) (v : Term
   /-- A proposition of `Ω_n`, whose closed terms are related to every address.
   RFC: `\circledR_{\mathsf{prop}}` -/
   | prop (n : Nat) (b : Prop) (h : (levelRel sig ι n).prop v b) (hR : ∀ H t a, Q H t a)
+
+/-- `(v, w) ∈ struct(s_n)`, for the universe `s_n` of `v` and `w`: the closed canonical types `v`
+and `w` are structurally equal. -/
+inductive HasStruct (sig : Signature) (ι : Interpretation) (v w : Term 0 []) : Prop where
+  /-- Two types of the universe `U_n`. -/
+  | univ (n : Nat) (h : (levelRel sig ι n).struct v w)
+  /-- Two propositions of `Ω_n`. -/
+  | prop (n : Nat) (h : PropStruct (levelRel sig ι n).prop v w)
 
 /-- `(prop_v)`: `v` is a proposition, a term of a universe of propositions.
 RFC: `\mathsf{prop}_v` -/

@@ -438,6 +438,31 @@ theorem Family.lfp_rel_at {E₁ E₂ : IndexRel Idx} {F₁ F₂ : Family Idx α 
         ((hE₁ D).right hbb') hc a a' ((hb₁ X hX D b b' hbb' a).1 hFX) ha))⟩
   exact hx.2 b₀ hx.1 c₀ h₀ a' ha
 
+/-- `Family.lfp_rel_at` for families the first of which is contained in the first fixed point. -/
+theorem Family.lfp_rel_within {E₁ E₂ : IndexRel Idx} {F₁ F₂ : Family Idx α → Family Idx α}
+    (ρ : Name → Idx → Idx → α → α → Prop) (hE₁ : ∀ D, IsPer (E₁ D))
+    (hm₁ : Family.Mono E₁ F₁) (hb₁ : Family.Bisim E₁ F₁) (hm₂ : Family.Mono E₂ F₂)
+    (hF : ∀ X Y : Family Idx α, X.Respects E₁ → Y.Respects E₂ →
+      (∀ D b a, X D b a → Family.lfp E₁ F₁ D b a) →
+      (∀ D b c a a', E₁ D b b → E₂ D c c → X D b a → ρ D b c a a' → Y D c a') →
+      ∀ D b c, E₁ D b b → E₂ D c c → ∀ a a', F₁ X D b a → ρ D b c a a' → F₂ Y D c a')
+    {D : Name} {b₀ c₀ : Idx} (h₀ : E₂ D c₀ c₀) {a a' : α} (h : Family.lfp E₁ F₁ D b₀ a)
+    (ha : ρ D b₀ c₀ a a') : Family.lfp E₂ F₂ D c₀ a' := by
+  let X : Family Idx α := fun D b a => E₁ D b b ∧ Family.lfp E₁ F₁ D b a ∧
+    ∀ b', E₁ D b b' → ∀ c, E₂ D c c → ∀ a', ρ D b' c a a' → Family.lfp E₂ F₂ D c a'
+  have hX : X.Respects E₁ := fun D b b' hb a =>
+    ⟨fun h => ⟨(hE₁ D).right hb, (Family.lfp_respects D b b' hb a).1 h.2.1,
+        fun b'' h₁ => h.2.2 b'' ((hE₁ D).trans hb h₁)⟩,
+      fun h => ⟨(hE₁ D).left hb, (Family.lfp_respects D b b' hb a).2 h.2.1,
+        fun b'' h₁ => h.2.2 b'' ((hE₁ D).trans ((hE₁ D).symm hb) h₁)⟩⟩
+  have hx := h X hX fun D b hb a hFX => ⟨hb, Family.lfp_closed hm₁ D b hb a
+      (hm₁ X _ hX Family.lfp_respects (fun _ _ _ _ h => h.2.1) D b hb a hFX),
+    fun b' hbb' c hc a' ha => Family.lfp_closed hm₂ D c hc a'
+      (hF X _ hX Family.lfp_respects (fun _ _ _ h => h.2.1)
+        (fun _ b c _ _ hb hc h hρ => h.2.2 b hb c hc _ hρ) D b' c ((hE₁ D).right hbb') hc a a'
+        ((hb₁ X hX D b b' hbb' a).1 hFX) ha)⟩
+  exact hx.2.2 b₀ hx.1 c₀ h₀ a' ha
+
 /-- An element of the least fixed point satisfies a predicate `C` at each argument of the support
 of `E` related to its own, when the step does so for families whose elements do so: the induction
 on the least fixed point, read at the arguments that `E` relates. -/
@@ -616,6 +641,29 @@ theorem Family.gfp_rel {E₁ E₂ : IndexRel Idx} {F₁ F₂ : Family Idx α →
   exact hF X Y hX hY (fun D b a a' hx hρ => ⟨b, a, hx.1, hx.2, hρ, .inl rfl⟩) D b hb hb₂' a a'
     (hm₁ _ X Family.gfp_respects hX (fun _ _ hb _ h => ⟨hb, h⟩) D b hb a
       (Family.gfp_consistent hm₁ D b hb a hg)) hρ
+
+/-- `Family.lfp_rel_within` for the greatest fixed points.
+The proof is a coinduction: at each argument, what `ρ` relates, at an argument that the second datum
+relates to it, to what the first fixed point holds of. -/
+theorem Family.gfp_rel_within {E₁ E₂ : IndexRel Idx} {F₁ F₂ : Family Idx α → Family Idx α}
+    (ρ : Name → Idx → Idx → α → α → Prop) (hE₂ : ∀ D, IsPer (E₂ D))
+    (hm₁ : Family.Mono E₁ F₁) (hb₂ : Family.Bisim E₂ F₂)
+    (hF : ∀ X Y : Family Idx α, X.Respects E₁ → Y.Respects E₂ →
+      (∀ D b a, X D b a → Family.gfp E₁ F₁ D b a) →
+      (∀ D b c a a', E₁ D b b → E₂ D c c → X D b a → ρ D b c a a' → Y D c a') →
+      ∀ D b c, E₁ D b b → E₂ D c c → ∀ a a', F₁ X D b a → ρ D b c a a' → F₂ Y D c a')
+    {D : Name} {b₀ c₀ : Idx} (h₁ : E₁ D b₀ b₀) (h₂ : E₂ D c₀ c₀) {a a' : α}
+    (h : Family.gfp E₁ F₁ D b₀ a) (ha : ρ D b₀ c₀ a a') : Family.gfp E₂ F₂ D c₀ a' := by
+  let Y : Family Idx α := fun D c a' =>
+    ∃ b c' a, E₂ D c' c ∧ E₁ D b b ∧ ρ D b c' a a' ∧ Family.gfp E₁ F₁ D b a
+  have hY : Y.Respects E₂ := fun D c c' hc a =>
+    ⟨fun ⟨b, d, a, h₁, h⟩ => ⟨b, d, a, (hE₂ D).trans h₁ hc, h⟩,
+      fun ⟨b, d, a, h₁, h⟩ => ⟨b, d, a, (hE₂ D).trans h₁ ((hE₂ D).symm hc), h⟩⟩
+  refine Family.gfp_greatest hY (fun D c hc a' ⟨b, c', a, h₁, h₂, hρ, h⟩ => ?_)
+    ⟨b₀, c₀, a, h₂, h₁, ha, h⟩
+  exact (hb₂ Y hY D c' c h₁ a').1 (hF _ Y Family.gfp_respects hY (fun _ _ _ h => h)
+    (fun _ b c a _ hb hc h hρ => ⟨b, c, a, hc, hb, hρ, h⟩) D b c' h₂ ((hE₂ D).left h₁) a a'
+    (Family.gfp_consistent hm₁ D b h₂ a h) hρ)
 
 /-- The greatest fixed points given by two data compose into the one that a third datum gives, at
 an argument of the three supports, when the steps compose so at an argument of the three supports

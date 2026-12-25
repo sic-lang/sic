@@ -613,6 +613,20 @@ theorem DataType.blockRel_trans_of (hE₃ : ∀ D, IsPer (E₃ D))
         (hD ▸ hA₁) (hD ▸ hA₂) (hD ▸ hA₃) ts us vs hs hs'⟩) h₃ h h'
 
 include hE₁ hE₂ in
+theorem DataType.blockTruth_mono_of_exists
+    {G₁ G₂ : BlockTruths → Constructor j g k Δ → Term 0 [] → FieldsRel}
+    (hb₁ : DataType.BlockBisim Ts E₁ G₁) (hm₂ : Family.Mono E₂ (DataType.blockTruthStep Ts G₂))
+    (hG : ∀ X Y : BlockTruths, X.Respects E₁ → Y.Respects E₂ → (∀ D b a, X D b a → Y D b a) →
+      ∀ T ∈ Ts, ∀ c ∈ T.constructors, ∀ A, E₁ T.name A A → E₂ T.name A A →
+        (∃ ts, G₁ X c A ts ts) → ∃ ts, G₂ Y c A ts ts)
+    {D : Name} {A : Term 0 []} (h₂ : E₂ D A A) (h : DataType.blockTruth Ts E₁ G₁ D A) :
+    DataType.blockTruth Ts E₂ G₂ D A :=
+  Family.lfp_rel (fun a a' => a' = a) hE₁ hE₂ hb₁.truthStep hm₂
+    (fun X Y hX hY hXY _ A hA₁ hA₂ _ _ ⟨T, hT, hD, c, hc, h⟩ ha => ha ▸
+      ⟨T, hT, hD, c, hc, hG X Y hX hY (fun D b a h => hXY D b a a h rfl) T hT c hc A
+        (hD ▸ hA₁) (hD ▸ hA₂) h⟩) h₂ h rfl
+
+include hE₁ hE₂ in
 theorem DataType.blockTruth_mono_of
     {G₁ G₂ : BlockTruths → Constructor j g k Δ → Term 0 [] → FieldsRel}
     (hb₁ : DataType.BlockBisim Ts E₁ G₁) (hm₂ : Family.Mono E₂ (DataType.blockTruthStep Ts G₂))
@@ -621,10 +635,9 @@ theorem DataType.blockTruth_mono_of
         G₁ X c A ts ts → G₂ Y c A ts ts)
     {D : Name} {A : Term 0 []} (h₂ : E₂ D A A) (h : DataType.blockTruth Ts E₁ G₁ D A) :
     DataType.blockTruth Ts E₂ G₂ D A :=
-  Family.lfp_rel (fun a a' => a' = a) hE₁ hE₂ hb₁.truthStep hm₂
-    (fun X Y hX hY hXY _ A hA₁ hA₂ _ _ ⟨T, hT, hD, c, hc, ts, hs⟩ ha => ha ▸
-      ⟨T, hT, hD, c, hc, ts, hG X Y hX hY (fun D b a h => hXY D b a a h rfl) T hT c hc A
-        (hD ▸ hA₁) (hD ▸ hA₂) ts hs⟩) h₂ h rfl
+  DataType.blockTruth_mono_of_exists hE₁ hE₂ hb₁ hm₂
+    (fun X Y hX hY hXY T hT c hc A hA₁ hA₂ ⟨ts, hs⟩ =>
+      ⟨ts, hG X Y hX hY hXY T hT c hc A hA₁ hA₂ ts hs⟩) h₂ h
 
 include hE₁ hE₂ in
 /-- `(eq_μ)` given by a datum relates terms equal up to the values of their levels to those that it
@@ -1088,6 +1101,20 @@ theorem CodataType.blockRel_trans_of (hE₃ : ∀ D, IsPer (E₃ D))
         (hD ▸ hA₂) (hD ▸ hA₃)) _ _ _ hc hc'⟩) h₁ h₂ h h'
 
 include hE₁ hE₂ in
+theorem CodataType.blockTruth_mono_of_truth
+    {G₁ G₂ : BlockTruths → CodataType j g k Δ → Term 0 [] → ObsRel}
+    (hm₁ : Family.Mono E₁ (CodataType.blockTruthStep Ts G₁))
+    (hb₂ : CodataType.BlockBisim Ts E₂ G₂)
+    (hG : ∀ X Y : BlockTruths, X.Respects E₁ → Y.Respects E₂ → (∀ D b a, X D b a → Y D b a) →
+      ∀ T ∈ Ts, ∀ A, E₁ T.name A A → E₂ T.name A A → (G₁ X T A).truth → (G₂ Y T A).truth)
+    {D : Name} {A : Term 0 []} (h₁ : E₁ D A A)
+    (h : CodataType.blockTruth Ts E₁ G₁ D A) : CodataType.blockTruth Ts E₂ G₂ D A :=
+  Family.gfp_rel (fun a a' => a' = a) hE₁ hE₂ hm₁ hb₂.truthStep
+    (fun X Y hX hY hXY _ A hA₁ hA₂ _ _ ⟨T, hT, hD, h⟩ ha => ha ▸
+      ⟨T, hT, hD, hG X Y hX hY (fun D b a h => hXY D b a a h rfl) T hT A (hD ▸ hA₁)
+        (hD ▸ hA₂) h⟩) h₁ h rfl
+
+include hE₁ hE₂ in
 theorem CodataType.blockTruth_mono_of
     {G₁ G₂ : BlockTruths → CodataType j g k Δ → Term 0 [] → ObsRel}
     (hm₁ : Family.Mono E₁ (CodataType.blockTruthStep Ts G₁))
@@ -1096,10 +1123,8 @@ theorem CodataType.blockTruth_mono_of
       ∀ T ∈ Ts, ∀ A, E₁ T.name A A → E₂ T.name A A → ∀ o, G₁ X T A o o → G₂ Y T A o o)
     {D : Name} {A : Term 0 []} (h₁ : E₁ D A A)
     (h : CodataType.blockTruth Ts E₁ G₁ D A) : CodataType.blockTruth Ts E₂ G₂ D A :=
-  Family.gfp_rel (fun a a' => a' = a) hE₁ hE₂ hm₁ hb₂.truthStep
-    (fun X Y hX hY hXY _ A hA₁ hA₂ _ _ ⟨T, hT, hD, o, ho⟩ ha => ha ▸
-      ⟨T, hT, hD, o, hG X Y hX hY (fun D b a h => hXY D b a a h rfl) T hT A (hD ▸ hA₁)
-        (hD ▸ hA₂) o ho⟩) h₁ h rfl
+  CodataType.blockTruth_mono_of_truth hE₁ hE₂ hm₁ hb₂
+    (fun X Y hX hY hXY T hT A hA₁ hA₂ ⟨o, ho⟩ => ⟨o, hG X Y hX hY hXY T hT A hA₁ hA₂ o ho⟩) h₁ h
 
 end Compared
 
