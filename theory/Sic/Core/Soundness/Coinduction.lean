@@ -178,10 +178,9 @@ theorem CoindBranch.closed_differ (hd : sig.Distinct) {Γ : Scope} {ps : List Pa
       Telescope.subst_rename_of (θ' := Subst.append (Subst.snoc (e := .var) σ z) ts.toSubst)
         (fun v => Subst.append_weakenN _ _ v), eΘ₂]
   have hT : ValidEqTerm₀ sig ι
-      (.transp (.sort ⟨.type, (Telescope.packLevel κs .zero)⟩)
+      (.cast ⟨.type, (Telescope.packLevel κs .zero)⟩
       ((Θ₁.subst σ).pack κs (Telescope.packLevel κs .zero))
-      ((Θ₂.subst σ).pack κs (Telescope.packLevel κs .zero)) (.var₀ .zero)
-          ⟨.type, (Telescope.packLevel κs .zero)⟩ (.sort ⟨.type, .zero⟩)
+      ((Θ₂.subst σ).pack κs (Telescope.packLevel κs .zero)) (.sort ⟨.type, .zero⟩)
           (ts.pack (Θ₁.subst σ) κs (Telescope.packLevel κs .zero)))
       (ts.pack (Θ₂.subst σ) κs (Telescope.packLevel κs .zero))
           ((Θ₂.subst σ).pack κs (Telescope.packLevel κs .zero)) :=
@@ -238,7 +237,7 @@ theorem CoindBranch.closed_differ (hd : sig.Distinct) {Γ : Scope} {ps : List Pa
           (Subst.snoc (e := .var)
               (Subst.append (Subst.append (Subst.snoc (e := .var) σ z) ts.toSubst) ts.toSubst)
               (.sort ⟨.type, .zero⟩)))
-      (.transp (.sort ⟨.type, (Telescope.packLevel κs .zero)⟩)
+      (.cast ⟨.type, (Telescope.packLevel κs .zero)⟩
         (((((Θ₁.rename Ren.weaken).pack κs (Telescope.packLevel κs .zero)).rename
           (fun x => (x.weakenN (ps.length)).weakenN (ps.length))).rename Ren.weaken).subst
             (Subst.snoc (e := .var)
@@ -249,7 +248,7 @@ theorem CoindBranch.closed_differ (hd : sig.Distinct) {Γ : Scope} {ps : List Pa
             (Subst.snoc (e := .var)
                 (Subst.append (Subst.append (Subst.snoc (e := .var) σ z) ts.toSubst) ts.toSubst)
                 (.sort ⟨.type, .zero⟩)))
-        (.var₀ .zero) ⟨.type, (Telescope.packLevel κs .zero)⟩ (.sort ⟨.type, .zero⟩)
+        (.sort ⟨.type, .zero⟩)
         (((((Args.bound ps).pack ((Θ₁.rename Ren.weaken).rename (Ren.weakenN (ps.length))) κs
             (Telescope.packLevel κs .zero)).rename
           (Ren.weakenN (ps.length))).rename Ren.weaken).subst
@@ -819,11 +818,11 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
                   (.equality (κs i).quality (κs i).level
                   ((B.substLevels L).subst
                 (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ y) ts.toSubst))
-                  (.transp (.sort (κs i)) ((B.substLevels L).subst
+                  (.cast (κs i) ((B.substLevels L).subst
                 (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ x) ts.toSubst))
                     ((B.substLevels L).subst
                 (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ y) ts.toSubst))
-                    (.var₀ .zero) (κs i) (.sort ⟨.type, .zero⟩)
+                    (.sort ⟨.type, .zero⟩)
                     (.obs T'.name qs ls ps a₁ x d ts.terms))
                   (.obs T'.name qs ls ps a₁ y d ts.terms)) := by
                 have hw : ∀ t : Term 0 cb.scope, (t.rename Ren.weaken).subst

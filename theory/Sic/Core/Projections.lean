@@ -21,7 +21,7 @@ variable {k : Nat}
 /-- `transp(κ, A, B, x. x : κ, e, u)`: the cast of the term `u` of the type `A` to the type `B`,
 along the proof `e` of the equality of these two types of the sort `κ`. -/
 abbrev Term.cast {Γ : Scope} (κ : Universe k) (A B e u : Term k Γ) : Term k Γ :=
-  .transp (.sort κ) A B (.var .zero .nil) κ e u
+  .transp (.sort κ) A B (.var₀ .zero) κ e u
 
 /-! ## Entries of a Telescope -/
 

@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Prelude
+public import Sic.Core.Projections
 
 /-!
 # Coinduction
@@ -116,8 +117,8 @@ def Context.coindDiffer {Γ : Scope} {ps : List Parameter} (ctx : Context k (Γ.
         ((Θ₂.rename Ren.weaken).rename (Ren.weakenN n))).var
         (.equality .type (.succ l) (.sort ⟨.type, l⟩) P₁ P₂)).var
       (.equality .type l (P₂.rename Ren.weaken)
-        (.transp (.sort ⟨.type, l⟩) (P₁.rename Ren.weaken) (P₂.rename Ren.weaken) (.var₀ .zero)
-          ⟨.type, l⟩ (.var₀ .zero) (t₁.rename Ren.weaken))
+        (.cast ⟨.type, l⟩ (P₁.rename Ren.weaken) (P₂.rename Ren.weaken) (.var₀ .zero)
+          (t₁.rename Ren.weaken))
         (t₂.rename Ren.weaken))
     arity := 2 + (n + n)
     ren := fun x => Ren.liftN 2 (Ren.extendAdd n n) (Ren.extendAdd 2 (n + n) x)
@@ -175,9 +176,8 @@ terms, types of the sort `κ = s_l`, differ, in the context extended by `y_B`, w
 def castEq (cb : CoindBranch k Γ n) (κ : Universe k)
     (B₁ B₂ o₁ o₂ : Term k ((Γ.extend 2).extend n)) : Term k (cb.scope.extend 1) :=
   .equality κ.quality κ.level ((B₂.rename cb.emb₂).rename Ren.weaken)
-    (.transp (.sort κ) ((B₁.rename cb.emb₁).rename Ren.weaken)
-      ((B₂.rename cb.emb₂).rename Ren.weaken) (.var₀ .zero) κ (.var₀ .zero)
-      ((o₁.rename cb.emb₁).rename Ren.weaken))
+    (.cast κ ((B₁.rename cb.emb₁).rename Ren.weaken) ((B₂.rename cb.emb₂).rename Ren.weaken)
+      (.var₀ .zero) ((o₁.rename cb.emb₁).rename Ren.weaken))
     ((o₂.rename cb.emb₂).rename Ren.weaken)
 
 /-- The renaming of a branch that also binds the hypothesis `y_B` into the scope of the context
@@ -208,9 +208,8 @@ def castRel {Δ : Scope} {ps : List Parameter} (cb : CoindBranch k Γ n) (κ : U
     Term k (cb.scope.extend 1) :=
   (A.rename (Ren.liftN 2 (Ren.liftN ps.length (fun x => Ren.weaken (cb.outer (ρ x)))))).relationAt
     ((bs.rename cb.emb₂).rename Ren.weaken)
-    (.transp (.sort κ) ((B₁.rename cb.emb₁).rename Ren.weaken)
-      ((B₂.rename cb.emb₂).rename Ren.weaken) (.var₀ .zero) κ (.var₀ .zero)
-      ((o₁.rename cb.emb₁).rename Ren.weaken))
+    (.cast κ ((B₁.rename cb.emb₁).rename Ren.weaken) ((B₂.rename cb.emb₂).rename Ren.weaken)
+      (.var₀ .zero) ((o₁.rename cb.emb₁).rename Ren.weaken))
     ((o₂.rename cb.emb₂).rename Ren.weaken)
 
 end CoindBranch
