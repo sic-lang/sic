@@ -20,7 +20,7 @@ Its meaning has five parts, proved here from the readings of the nested types, a
 substitutions of the context.
 The graph of the nestings of the equality reads the two types with one equality, that of run time
 with one relation, the relation between the instances of the block reads their positions, the two
-types are of sorts of the quality of the sort of the field, and the two types are equal when the
+types are types of the sort of the field, and the two types are equal when the
 instances of the types of the block at their positions are.
 
 The types of the block have no meaning yet.
@@ -392,9 +392,9 @@ theorem Reading.readsFieldType_head {α J : Type} (R : Reading sig ι α J) (hS 
 
 /-- The meaning of a nested field of a block, as annex 21 of RFC 36 gives it, for a type of the
 field that a reading reads at the use `use`: the graphs of the nestings of the equality and of
-run time read it, the relation between the instances of the block reads its positions, it is of a
-sort of the quality of the sort of the field, and it is equal at two substitutions when the
-instances of the types of the block at its positions are. -/
+run time read it, the relation between the instances of the block reads its positions, it is a type
+of the sort of the field, and it is equal at two substitutions when the instances of the types of
+the block at its positions are. -/
 theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : sig.Distinct)
     (hent : sig.ValidEntries ι sigT) (hpre : sigT.HasPrelude) {decl : TypeDeclaration}
     (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names) (I : Instance decl.sorts decl.grades)
@@ -446,10 +446,10 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
       (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₁)
       (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₂) ∧
     ((A₀.subst (decl.blockFamilies I as)).blockNest decl.names ≠ .plain →
-      (∃ k, (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₁).IsTypeOfSort sig
-        (κ₁.atLevels ρ).quality k) ∧
-      ∃ k, (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₂).IsTypeOfSort sig
-        (κ₁.atLevels ρ).quality k) ∧
+      (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₁).IsTypeOfSort sig
+        (κ₁.atLevels ρ).quality (κ₁.atLevels ρ).level.closedValue ∧
+      (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₂).IsTypeOfSort sig
+        (κ₁.atLevels ρ).quality (κ₁.atLevels ρ).level.closedValue) ∧
     ((∀ D ∈ decl.names, ∀ B₁ B₂, ((decl.params I).atLevels ρ).positionRel sig ι
         (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) decl.varying
         ((as.atLevels ρ).subst σ₁).toSubst ((as.atLevels ρ).subst σ₂).toSubst D B₁ B₂ →

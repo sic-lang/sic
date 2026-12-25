@@ -64,21 +64,21 @@ structure NestSubst {α I : Type} (sig : Signature) (ι : Interpretation)
       EqSubst sig ι (Context.empty.append (Θ.subst fun x => θ₁ (β x))) τ₁ τ₂ →
       rd s .plain .plain ((θ₁ (β X)).subst τ₁) ((θ₂ (β X)).subst τ₂) →
         rd s (Λ₁ (β X)) (Λ₂ (β X)) ((θ₁' (β X)).subst τ₁) ((θ₂' (β X)).subst τ₂)
-  /-- A variable with a position is given types of sorts of the quality of the sort of the type to
-  which the first substitution at which the judgments are meaningful computes. -/
-  varQuality : ∀ (x : Var Γ' .var), (Λ₁ x).isPlain = false → ∀ q v k,
+  /-- A variable with a position is given types of the sort of the type to which the first
+  substitution at which the judgments are meaningful computes. -/
+  varSort : ∀ (x : Var Γ' .var), (Λ₁ x).isPlain = false → ∀ q v k,
     Computesι sig ι (θ₁ x) v → v.IsTypeOfSort sig q k →
-      (∃ k, (θ₁' x).IsTypeOfSort sig q k) ∧ ∃ k, (θ₂' x).IsTypeOfSort sig q k
+      (θ₁' x).IsTypeOfSort sig q k ∧ (θ₂' x).IsTypeOfSort sig q k
   /-- A second-order variable of the context with a position is given abstractions whose instances
-  at equal arguments of its telescope are types of sorts of the quality of the sort of the type to
-  which the instance of the first abstraction at which the judgments are meaningful computes. -/
-  secondOrderQuality : ∀ {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
+  at equal arguments of its telescope are types of the sort of the type to which the instance of the
+  first abstraction at which the judgments are meaningful computes. -/
+  secondOrderSort : ∀ {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
     (X : Var Γ (.secondOrder ps ψ)) {Θ : Telescope 0 Γ ps} {A : Term 0 (Γ.extend ps.length)},
     ctx.SecondOrderIn X Θ A → (Λ₁ (β X)).isPlain = false → ∀ τ₁ τ₂,
       EqSubst sig ι (Context.empty.append (Θ.subst fun x => θ₁ (β x))) τ₁ τ₂ → ∀ q v k,
       Computesι sig ι ((θ₁ (β X)).subst τ₁) v → v.IsTypeOfSort sig q k →
-        (∃ k, ((θ₁' (β X)).subst τ₁).IsTypeOfSort sig q k) ∧
-          ∃ k, ((θ₂' (β X)).subst τ₂).IsTypeOfSort sig q k
+        ((θ₁' (β X)).subst τ₁).IsTypeOfSort sig q k ∧
+          ((θ₂' (β X)).subst τ₂).IsTypeOfSort sig q k
 
 theorem Context.SecondOrderIn.of_append {k : Nat} :
     {Γ : Scope} → {ps : List Parameter} → {ctx : Context k Γ} → (Θ : Telescope k Γ ps) →
@@ -147,10 +147,10 @@ theorem NestSubst.levelEquiv {ctx' : Context 0 Γ} (hctx : Context.LevelEquiv ct
       (EqSubst.levelEquiv
         (Context.LevelEquiv.empty.append
           (hΘ.symm.subst (Subst.LevelEquiv.refl fun x => σ₁ (β x)))) hτ) hr
-  varQuality := h.varQuality
-  secondOrderQuality X _ _ hX hp τ₁ τ₂ hτ := by
+  varSort := h.varSort
+  secondOrderSort X _ _ hX hp τ₁ τ₂ hτ := by
     obtain ⟨Θ, A, hX', hΘ⟩ := hX.levelEquiv hctx
-    exact h.secondOrderQuality X hX' hp τ₁ τ₂
+    exact h.secondOrderSort X hX' hp τ₁ τ₂
       (EqSubst.levelEquiv
         (Context.LevelEquiv.empty.append
           (hΘ.symm.subst (Subst.LevelEquiv.refl fun x => σ₁ (β x)))) hτ)
@@ -176,7 +176,7 @@ theorem NestSubst.snocSecondOrder (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂
     (hsoq : (Λ₁ .zero).isPlain = false → ∀ τ₁ τ₂,
       EqSubst sig ι (Context.empty.append (Θ.subst fun x => σ₁ (β x))) τ₁ τ₂ →
       ∀ q v k, Computesι sig ι (f₁.subst τ₁) v → v.IsTypeOfSort sig q k →
-        (∃ k, (f₁'.subst τ₁).IsTypeOfSort sig q k) ∧ ∃ k, (f₂'.subst τ₂).IsTypeOfSort sig q k) :
+        (f₁'.subst τ₁).IsTypeOfSort sig q k ∧ (f₂'.subst τ₂).IsTypeOfSort sig q k) :
     NestSubst sig ι rd (ctx.secondOrder Θ B ψ) @β' @Λ₁ @Λ₂
       (Subst.snoc (e := .secondOrder ps ψ) σ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) σ₂ f₂)
       (Subst.snoc (e := .secondOrder ps ψ) σ₁' f₁')
@@ -210,10 +210,10 @@ theorem NestSubst.snocSecondOrder (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂
       rw [Telescope.subst_rename_of (θ := fun x => Subst.snoc (e := .secondOrder ps ψ) σ₁ f₁ (β' x))
         (α := Ren.weaken) (θ' := fun x => σ₁ (β x)) (fun x => by rw [Ren.weaken, hβ]; rfl)] at hτ
       exact h.secondOrder _ hX hp s τ₁ τ₂ hτ hr
-  varQuality x hx := by
+  varSort x hx := by
     cases x with
-    | succ x => exact h.varQuality x (hΛ₁ x ▸ hx)
-  secondOrderQuality X _ _ hX hp τ₁ τ₂ hτ := by
+    | succ x => exact h.varSort x (hΛ₁ x ▸ hx)
+  secondOrderSort X _ _ hX hp τ₁ τ₂ hτ := by
     cases hX with
     | zero =>
       rw [hβ₀] at hp ⊢
@@ -225,7 +225,7 @@ theorem NestSubst.snocSecondOrder (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂
       rw [hβ]
       rw [Telescope.subst_rename_of (θ := fun x => Subst.snoc (e := .secondOrder ps ψ) σ₁ f₁ (β' x))
         (α := Ren.weaken) (θ' := fun x => σ₁ (β x)) (fun x => by rw [Ren.weaken, hβ]; rfl)] at hτ
-      exact h.secondOrderQuality _ hX hp τ₁ τ₂ hτ
+      exact h.secondOrderSort _ hX hp τ₁ τ₂ hτ
 
 theorem NestSubst.lift (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
     {ps : List Parameter} (Θ : Telescope 0 Γ ps) (B : Term 0 (Γ.extend ps.length))
@@ -261,11 +261,11 @@ theorem NestSubst.skip (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ
     | zero => exact nomatch hx
     | succ x => exact h.var x hx
   secondOrder X _ _ hX hp s τ₁ τ₂ hτ hr := h.secondOrder X hX hp s τ₁ τ₂ hτ hr
-  varQuality x hx := by
+  varSort x hx := by
     cases x with
     | zero => exact nomatch hx
-    | succ x => exact h.varQuality x hx
-  secondOrderQuality X _ _ hX hp τ₁ τ₂ hτ := h.secondOrderQuality X hX hp τ₁ τ₂ hτ
+    | succ x => exact h.varSort x hx
+  secondOrderSort X _ _ hX hp τ₁ τ₂ hτ := h.secondOrderSort X hX hp τ₁ τ₂ hτ
 
 theorem NestSubst.liftVar (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
     (A : Term 0 Γ) (a₁ a₂ : Term 0 []) :
@@ -296,17 +296,17 @@ theorem NestSubst.liftVar (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ 
         (θ := fun x => Subst.snoc (e := .var) σ₁ a₁ (Ren.lift @β x))
         (α := Ren.weaken) (θ' := fun x => σ₁ (β x)) (fun _ => rfl)] at hτ
       exact h.secondOrder _ hX hp s τ₁ τ₂ hτ hr
-  varQuality x hx := by
+  varSort x hx := by
     cases x with
     | zero => exact nomatch hx
-    | succ x => exact h.varQuality x hx
-  secondOrderQuality X _ _ hX hp τ₁ τ₂ hτ := by
+    | succ x => exact h.varSort x hx
+  secondOrderSort X _ _ hX hp τ₁ τ₂ hτ := by
     cases hX with
     | succVar hX =>
       rw [Telescope.subst_rename_of
         (θ := fun x => Subst.snoc (e := .var) σ₁ a₁ (Ren.lift @β x))
         (α := Ren.weaken) (θ' := fun x => σ₁ (β x)) (fun _ => rfl)] at hτ
-      exact h.secondOrderQuality _ hX hp τ₁ τ₂ hτ
+      exact h.secondOrderSort _ hX hp τ₁ τ₂ hτ
 
 theorem NestSubst.append (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
     {ps : List Parameter} (Θ : Telescope 0 Γ ps) (τ₁ τ₂ : Subst 0 [] (Scope.extend [] ps.length)) :
@@ -351,15 +351,15 @@ theorem NestSubst.append (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @
     · rw [Ren.liftN_comp_of ps.length (α₃ := Ren.empty) (fun y => nomatch y) z,
         Nesting.liftN_empty] at hp
       exact nomatch hp
-  varQuality x hx q v k hv := by
+  varSort x hx q v k hv := by
     rcases Var.cases_extend _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
     · rw [Nesting.liftN_weakenN] at hx
       rw [Subst.append_weakenN] at hv
       rw [Subst.append_weakenN, Subst.append_weakenN]
-      exact h.varQuality y hx q v k hv
+      exact h.varSort y hx q v k hv
     · rw [Nesting.liftN_empty] at hx
       exact nomatch hx
-  secondOrderQuality X _ _ hX hp υ₁ υ₂ hυ q v k hv := by
+  secondOrderSort X _ _ hX hp υ₁ υ₂ hυ q v k hv := by
     rcases Var.cases_extend _ X with ⟨Y, rfl⟩ | ⟨z, rfl⟩
     · obtain ⟨Θ₀, A₀, hY, rfl⟩ := hX.of_append Θ
       rw [Ren.liftN_weakenN, Nesting.liftN_weakenN] at hp
@@ -367,7 +367,7 @@ theorem NestSubst.append (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @
       rw [Ren.liftN_weakenN, Subst.append_weakenN, Subst.append_weakenN]
       rw [Telescope.subst_rename_of (α := Ren.weakenN ps.length) (θ' := fun x => σ₁ (β x))
         (fun y => by rw [Ren.weakenN, Ren.liftN_weakenN, Subst.append_weakenN])] at hυ
-      exact h.secondOrderQuality Y hY hp υ₁ υ₂ hυ q v k hv
+      exact h.secondOrderSort Y hY hp υ₁ υ₂ hυ q v k hv
     · rw [Ren.liftN_comp_of ps.length (α₃ := Ren.empty) (fun y => nomatch y) z,
         Nesting.liftN_empty] at hp
       exact nomatch hp
@@ -381,8 +381,8 @@ theorem NestSubst.refl {α I : Type} {rd : I → Nest α → Nest α → Term 0 
   right _ _ := rfl
   var _ h := nomatch h
   secondOrder _ _ _ _ h := nomatch h
-  varQuality _ h := nomatch h
-  secondOrderQuality _ _ _ _ h := nomatch h
+  varSort _ h := nomatch h
+  secondOrderSort _ _ _ _ h := nomatch h
 
 /-- The substitutions read at nestings in a scope that a renaming reaches are read, composed with
 the renaming, at the nestings composed with it. -/
@@ -394,8 +394,8 @@ theorem NestSubst.comp (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ
   right x := h.right (β x)
   var x := h.var (β x)
   secondOrder := h.secondOrder
-  varQuality x := h.varQuality (β x)
-  secondOrderQuality := h.secondOrderQuality
+  varSort x := h.varSort (β x)
+  secondOrderSort := h.secondOrderSort
 
 theorem NestSubst.telescope_eq (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
     {ps : List Parameter} {Θ : Telescope 0 Γ' ps}
@@ -464,17 +464,17 @@ theorem NestSubst.of_agree (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁
     rw [e₁, e₂] at hr
     rw [e₁', e₂']
     exact h.secondOrder X hX hp s τ₁ τ₂ hτ hr
-  varQuality x hx q v k hv := by
+  varSort x hx q v k hv := by
     obtain ⟨e₁, -, e₁', e₂'⟩ := hpos x hx
     rw [e₁] at hv
     rw [e₁', e₂']
-    exact h.varQuality x hx q v k hv
-  secondOrderQuality X _ _ hX hp τ₁ τ₂ hτ q v k hv := by
+    exact h.varSort x hx q v k hv
+  secondOrderSort X _ _ hX hp τ₁ τ₂ hτ q v k hv := by
     obtain ⟨e₁, -, e₁', e₂'⟩ := hpos (β X) hp
     rw [htel X hX hp] at hτ
     rw [e₁] at hv
     rw [e₁', e₂']
-    exact h.secondOrderQuality X hX hp τ₁ τ₂ hτ q v k hv
+    exact h.secondOrderSort X hX hp τ₁ τ₂ hτ q v k hv
 
 end
 
@@ -507,15 +507,15 @@ theorem NestSubst.congr_subst (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ
     rw [e₁ (β X), e₂ (β X)] at hr
     rw [Subst.ext (σ := fun x => τ₁ (β x)) (σ' := fun x => σ₁ (β x)) fun x => e₁ (β x)] at hυ
     exact h.secondOrder X hX hp s υ₁ υ₂ hυ hr
-  varQuality x hx q v k hv := by
+  varSort x hx q v k hv := by
     rw [e₁' x, e₂' x]
     rw [e₁ x] at hv
-    exact h.varQuality x hx q v k hv
-  secondOrderQuality X _ _ hX hp υ₁ υ₂ hυ q v k hv := by
+    exact h.varSort x hx q v k hv
+  secondOrderSort X _ _ hX hp υ₁ υ₂ hυ q v k hv := by
     rw [e₁' (β X), e₂' (β X)]
     rw [e₁ (β X)] at hv
     rw [Subst.ext (σ := fun x => τ₁ (β x)) (σ' := fun x => σ₁ (β x)) fun x => e₁ (β x)] at hυ
-    exact h.secondOrderQuality X hX hp υ₁ υ₂ hυ q v k hv
+    exact h.secondOrderSort X hX hp υ₁ υ₂ hυ q v k hv
 
 theorem NestSubst.plain_eq (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂') {k : Nat}
     {marks : Name → Nat → Prop} {A : Term k Γ'} (ρ : Fin k → Nat)
@@ -593,7 +593,7 @@ theorem NestSubst.params_var
     (hv : l₁.isPlain = false → ∀ s, rd s .plain .plain t₁ t₂ →
       rd s l₁ l₂ t₁' t₂')
     (hq : l₁.isPlain = false → ∀ q v k, Computesι sig ι t₁ v → v.IsTypeOfSort sig q k →
-      (∃ k, t₁'.IsTypeOfSort sig q k) ∧ ∃ k, t₂'.IsTypeOfSort sig q k) :
+      t₁'.IsTypeOfSort sig q k ∧ t₂'.IsTypeOfSort sig q k) :
     NestSubst sig ι rd (pctx.var A₀) (fun x => x) (Nesting.ofArgs (l₁ :: ns₁))
       (Nesting.ofArgs (l₂ :: ns₂)) (Subst.snoc (e := .var) θ₁ t₁) (Subst.snoc (e := .var) θ₂ t₂)
       (Subst.snoc (e := .var) θ₁' t₁') (Subst.snoc (e := .var) θ₂' t₂') where
@@ -619,16 +619,16 @@ theorem NestSubst.params_var
       rw [Telescope.subst_rename_of (θ := fun x => Subst.snoc (e := .var) θ₁ t₁ x)
         (α := Ren.weaken) (θ' := fun x => θ₁ x) (fun _ => rfl)] at hτ
       exact ih.secondOrder _ hX hp s τ₁ τ₂ hτ hr
-  varQuality x hx := by
+  varSort x hx := by
     cases x with
     | zero => exact hq hx
-    | succ x => exact ih.varQuality x hx
-  secondOrderQuality X _ _ hX hp τ₁ τ₂ hτ := by
+    | succ x => exact ih.varSort x hx
+  secondOrderSort X _ _ hX hp τ₁ τ₂ hτ := by
     cases hX with
     | succVar hX =>
       rw [Telescope.subst_rename_of (θ := fun x => Subst.snoc (e := .var) θ₁ t₁ x)
         (α := Ren.weaken) (θ' := fun x => θ₁ x) (fun _ => rfl)] at hτ
-      exact ih.secondOrderQuality _ hX hp τ₁ τ₂ hτ
+      exact ih.secondOrderSort _ hX hp τ₁ τ₂ hτ
 
 theorem NestSubst.params_secondOrder
     (ih : NestSubst sig ι rd pctx (fun x => x) (Nesting.ofArgs ns₁) (Nesting.ofArgs ns₂) @θ₁ @θ₂
@@ -645,7 +645,7 @@ theorem NestSubst.params_secondOrder
     (hsoq : l₁.isPlain = false → ∀ τ₁ τ₂,
       EqSubst sig ι (Context.empty.append (Θ₀.subst fun x => θ₁ x)) τ₁ τ₂ →
       ∀ q v k, Computesι sig ι (f₁.subst τ₁) v → v.IsTypeOfSort sig q k →
-        (∃ k, (f₁'.subst τ₁).IsTypeOfSort sig q k) ∧ ∃ k, (f₂'.subst τ₂).IsTypeOfSort sig q k) :
+        (f₁'.subst τ₁).IsTypeOfSort sig q k ∧ (f₂'.subst τ₂).IsTypeOfSort sig q k) :
     NestSubst sig ι rd (pctx.secondOrder Θ₀ A₀ ψ) (fun x => x) (Nesting.ofArgs (l₁ :: ns₁))
       (Nesting.ofArgs (l₂ :: ns₂)) (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁)
       (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂) (Subst.snoc (e := .secondOrder ps ψ) θ₁' f₁')

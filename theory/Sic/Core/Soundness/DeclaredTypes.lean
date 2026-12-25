@@ -1078,7 +1078,7 @@ theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : L
       · rw [hr, Math.Rel₂.ext_of_iff (hR D _ _ hE)]
         exact .direct hk₂
     · rename_i νs hr
-      obtain ⟨-, hN, -, -, -, -, hΘ⟩ := h
+      obtain ⟨-, -, hN, -, -, -, -, hΘ⟩ := h
       exact hnested (fun h => nomatch hr.symm.trans h) (hr ▸ hN R₁ R₂ hR₁ hR₂ hR) hΘ
 
 theorem ValidEqTelescope₀.telRel (hd : sig.Distinct) {κ : Universe 0} :
@@ -1154,9 +1154,9 @@ theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Unive
       · rw [hr, Math.Rel₃.ext_of_iff (hR D _ _ hE)]
         exact .direct
     · rename_i νs hr
-      obtain ⟨-, -, hN, -, hc, -, hΘ⟩ := h
+      obtain ⟨-, hA, -, hN, -, hu, -, hΘ⟩ := h
       exact hnested (fun h => nomatch hr.symm.trans h) (hr ▸ hN hs P R₁ R₂ hI₁ hI₂ hR)
-        (fun hu => (hc hu).2) hΘ
+        (fun hp => ⟨(hu hp ▸ hA.1).computesToType hd, (hu hp ▸ hA.2).computesToType hd⟩) hΘ
 
 theorem ValidEqTelescope₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Universe 0}
     (hs : κ.quality = .type) :
@@ -1229,7 +1229,7 @@ theorem ValidEqFields₀.nestHeads {κ : Universe 0} {names : List Name}
       exact ⟨fun ⟨_, h'⟩ => (nomatch hr.symm.trans h'), fun a _ =>
         ValidEqFields₀.nestHeads (h.2.2 a a) hI⟩
     · rename_i νs hr
-      obtain ⟨hκ, -, -, -, -, hS, hΘ⟩ := h
+      obtain ⟨hκ, -, -, -, -, -, hS, hΘ⟩ := h
       refine ⟨fun _ => ?_, fun a _ => ValidEqFields₀.nestHeads (hΘ a a) hI⟩
       exact ⟨κ₁, hκ.1, hκ.2 Fin.elim0, (hS hI).trans (hS hI).symm⟩
 
@@ -2474,7 +2474,7 @@ theorem ValidEqDestructors₀.desRel (hd : sig.Distinct) {κ : Universe 0} {name
           NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
             ((rs 0).map R₂) (B.subst (Subst.append θ₂ us.toSubst)) (F ts.terms) :=
           fun ts us h' => by
-        obtain ⟨F', h₁, h₂⟩ := (hB _ _ ((hT ts us).1 h')).1 R₁ R₂ hR₁ hR₂ hR
+        obtain ⟨F', h₁, h₂⟩ := (hB _ _ ((hT ts us).1 h')).2.1 R₁ R₂ hR₁ hR₂ hR
         rw [← hr] at h₁ h₂
         rw [hFeq ts F' h₁]
         exact ⟨h₁, h₂⟩
@@ -2624,7 +2624,7 @@ theorem ValidEqDestructors₀.runDesRel (hd : sig.Distinct) (P : Program) {κ : 
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             ((rs 0).map Q₂) (B.subst (Subst.append θ₂ ts.toSubst)) (R ts.terms) :=
           fun ts h' => by
-        obtain ⟨R', h₁, h₂⟩ := (hB _ _ ((hT ts ts).1 h')).2.1 hs P Q₁ Q₂ hQ₁ hQ₂ hQ
+        obtain ⟨R', h₁, h₂⟩ := (hB _ _ ((hT ts ts).1 h')).2.2.1 hs P Q₁ Q₂ hQ₁ hQ₂ hQ
         rw [← hr] at h₁ h₂
         rw [hReq ts R' h₁]
         exact ⟨h₁, h₂⟩

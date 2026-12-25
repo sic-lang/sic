@@ -1185,11 +1185,8 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
         have h := Term.validBlockNest (soundnessIn.typingSound hwf) hwf.distinct hι hpre fresh I as
           hA₀ hκ hq hmem hκI (fun z => (hpos z).toPositive) η use hread hσ ((has η).2 σ₁ σ₂ hσ)
         rw [hn] at h
-        refine ⟨h.1, fun _ => h.2.1, hfield h.2.2.1, fun hu => ?_, h.2.2.2.2⟩
-        have hs : (κ₁.atLevels η).quality = .type := Quality.eq_type_of_not_erased hp hu
-        obtain ⟨⟨k₁, h₁⟩, ⟨k₂, h₂⟩⟩ := h.2.2.2.1 nofun
-        rw [hs] at h₁ h₂
-        exact ⟨hs, h₁.computesToType hwf.distinct, h₂.computesToType hwf.distinct⟩
+        exact ⟨h.2.2.2.1 nofun, h.1, fun _ => h.2.1, hfield h.2.2.1,
+          Quality.eq_type_of_not_erased hp, h.2.2.2.2⟩
       · have hr : (fun i => (Telescope.cons q p (A₀.subst (decl.blockFamilies I as))
             (Θ.rename Ren.weaken)).nestAt decl.names (i + 1)) = Θ.nestAt decl.names := by
           funext i
@@ -1329,7 +1326,7 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
           (by rw [Context.atLevels, Context.substLevels_append]; exact hστ)
           (by rw [e, e]; exact (has η).2 σ₁ σ₂ hσ)
         rw [hn, e, e] at h
-        exact ⟨h.1, fun _ => h.2.1, h.2.2.1, h.2.2.2.2⟩
+        exact ⟨h.2.2.2.1 nofun, h.1, fun _ => h.2.1, h.2.2.1, h.2.2.2.2⟩
       have hr : (fun i => (Destructors.cons (d := d) p q ς Θ κs
           (A₀.subst (decl.blockFamilies I (as.rename (Ren.weakenN ps.length)))) κ₁ ψ
           (ds.rename Ren.weaken)).nestAt decl.names (i + 1)) = ds.nestAt decl.names := by

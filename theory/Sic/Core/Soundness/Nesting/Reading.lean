@@ -463,12 +463,12 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
               ((as₂'.uniform decl.varying).withVarying bs₂).toSubst) →
         rd .map i (.inst νs₁) (.inst νs₂) (.inst D qs ls ps as₁') (.inst D qs ls ps as₂'))
 
-/-! ## Quality of a Type at a Position
+/-! ## Sort of a Type at a Position
 
 A type with a position is a variable with a position or an instance whose arguments have positions,
-so that, at the substitutions that give the variables with a position types of the quality of the
+so that, at the substitutions that give the variables with a position types of the sorts of the
 types to which the first substitution at which the judgments are meaningful computes, it is a type
-of a sort of the quality of the type to which it computes at that substitution. -/
+of the sort of the type to which it computes at that substitution. -/
 
 theorem Computes.inst_inv {sig' : Signature} {Δ : Scope} {D : Name} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] Δ} {v : Term 0 []} :
@@ -476,7 +476,7 @@ theorem Computes.inst_inv {sig' : Signature} {Δ : Scope} {D : Name} {qs : List 
   | ⟨.refl _, _⟩ => rfl
   | ⟨.step h _, _⟩ => nomatch h
 
-theorem Term.nestQuality (hS : TypingSound sig ι) {sigT : Signature}
+theorem Term.nestSort (hS : TypingSound sig ι) {sigT : Signature}
     (hent : sig.ValidEntries ι sigT) {marks : Name → Nat → Prop} {k : Nat} (ρ : Fin k → Nat)
     {Γ : Scope} {ctx : Context k Γ} {T : Term k Γ} {Γ' : Scope} (β : Ren Γ' Γ)
     {ν₁ ν₂ : Nesting α Γ'} {σ₁ σ₂ σ₁' σ₂' : Subst 0 [] Γ'} :
@@ -487,10 +487,10 @@ theorem Term.nestQuality (hS : TypingSound sig ι) {sigT : Signature}
       NestSubst sig ι rd (ctx.atLevels ρ) @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂' →
       ((A.rename β).nest (fun _ => none) @ν₁).isPlain = false → ∀ q v n,
       Computesι sig ι (((A.rename β).atLevels ρ).subst σ₁) v → v.IsTypeOfSort sig q n →
-      (∃ k, (((A.rename β).atLevels ρ).subst σ₁').IsTypeOfSort sig q k) ∧
-        ∃ k, (((A.rename β).atLevels ρ).subst σ₂').IsTypeOfSort sig q k
+      (((A.rename β).atLevels ρ).subst σ₁').IsTypeOfSort sig q n ∧
+        (((A.rename β).atLevels ρ).subst σ₂').IsTypeOfSort sig q n
   | .var (e := .var) x .nil, _, _, _, hNS, hpl, q, v, n, hv, hq =>
-    hNS.varQuality (β x) hpl q v n hv hq
+    hNS.varSort (β x) hpl q v n hv hq
   | .var (e := .secondOrder ps ψ) X ts, hA, hpos, hE, hNS, hpl, q, v, n, hv, hq => by
     obtain ⟨Θ, A', hX, hts⟩ := hA.secondOrder_inv
     have hfree : ∀ (e : Scope.Entry) (y : Var Γ' e), (ν₁ y).isPlain = false →
@@ -512,11 +512,11 @@ theorem Term.nestQuality (hS : TypingSound sig ι) {sigT : Signature}
     rw [hnest] at hpl
     rw [hsub, ets] at hv
     rw [hsub, hsub, et₁, et₂, ets, ets]
-    exact hNS.secondOrderQuality X (hX.substLevels _) hpl _ _ ((hS.hasArgs hent hts ρ).2 _ _ hE)
+    exact hNS.secondOrderSort X (hX.substLevels _) hpl _ _ ((hS.hasArgs hent hts ρ).2 _ _ hE)
       q v n hv hq
   | .inst D qs ls ps as, _, _, _, _, _, q, v, n, hv, hq => by
     obtain rfl := Computes.inst_inv hv
-    exact ⟨⟨n, hq.inst_args⟩, ⟨n, hq.inst_args⟩⟩
+    exact ⟨hq.inst_args, hq.inst_args⟩
   | .sort _, _, _, _, _, hpl, _, _, _, _, _ | .const _ _ _ _, _, _, _, _, hpl, _, _, _, _, _
   | .ctor _ _ _ _ _ _ _, _, _, _, _, hpl, _, _, _, _, _
   | .recursor _ _ _ _ _ _ _ _ _ _ _ _, _, _, _, _, hpl, _, _, _, _, _
@@ -613,10 +613,10 @@ theorem Term.reads_blockFamilies {rd rdH : I → Nest α → Nest α → Term 0 
         (((A₀.subst (decl.blockFamilies J as)).atLevels ρ).subst σ₁')
         (((A₀.subst (decl.blockFamilies J as)).atLevels ρ).subst σ₂')) ∧
       (((A₀.subst (decl.blockFamilies J as)).nest (Nest.marks decl.names f₁) @ν₁).isPlain = false →
-        (∃ k, (((A₀.subst (decl.blockFamilies J as)).atLevels ρ).subst σ₁').IsTypeOfSort sig
-          (κ₁.atLevels ρ).quality k) ∧
-        ∃ k, (((A₀.subst (decl.blockFamilies J as)).atLevels ρ).subst σ₂').IsTypeOfSort sig
-          (κ₁.atLevels ρ).quality k) := by
+        (((A₀.subst (decl.blockFamilies J as)).atLevels ρ).subst σ₁').IsTypeOfSort sig
+          (κ₁.atLevels ρ).quality (κ₁.atLevels ρ).level.closedValue ∧
+        (((A₀.subst (decl.blockFamilies J as)).atLevels ρ).subst σ₂').IsTypeOfSort sig
+          (κ₁.atLevels ρ).quality (κ₁.atLevels ρ).level.closedValue) := by
   let held : Name → Prop :=
     fun D => ((A₀.subst (decl.blockFamilies J as)).blockNest decl.names).Holds D
   letI : DecidablePred held := fun D => inferInstanceAs (Decidable
@@ -672,10 +672,9 @@ theorem Term.reads_blockFamilies {rd rdH : I → Nest α → Nest α → Term 0 
       · simp only [n, g', hh, ↓reduceIte, g]
         rw [Term.subst_append, Term.subst_append]
         refine ⟨fun s hr => hdir D hD hh s _ _ hU hUs hr τ₁ τ₂ hτ, fun q v k hv hk => ?_⟩
-        obtain ⟨w, hw, k', hk'⟩ := hU.isTypeOfSort
-        cases Computesι.det hd hw hv
-        obtain ⟨rfl, -⟩ := hk.unique hd hk'
-        exact ⟨⟨_, decl.blockInstance_isTypeOfSort hdecl J hD _ ρ _⟩, _,
+        cases Computesι.det hd hUs.computes hv
+        obtain ⟨rfl, rfl⟩ := hk.unique hd hUs
+        exact ⟨decl.blockInstance_isTypeOfSort hdecl J hD _ ρ _,
           decl.blockInstance_isTypeOfSort hdecl J hD _ ρ _⟩
       · simp only [n, hh, ↓reduceIte] at h
         exact nomatch h
@@ -739,10 +738,10 @@ theorem Term.reads_blockFamilies {rd rdH : I → Nest α → Nest α → Term 0 
   | false =>
     refine ⟨fun j hpl => hread (fun y => Nesting.snocNames_weakenBy _ _ _ _ y) hE hNSb hn j
       (hpl _ _ hval).1, fun _ => ?_⟩
-    obtain ⟨w, hw, k, hk⟩ := hval.isTypeOfSort
-    have h := Term.nestQuality hS hent ρ (fun x => x) A₀ hA₀
+    obtain ⟨w, hw, hk⟩ := hval.isTypeOfSort_exact
+    have h := Term.nestSort hS hent ρ (fun x => x) A₀ hA₀
       (fun e x hx => by rw [Term.rename_id]; exact hposA e x hx) hE hNSb
-      (by rw [Term.rename_id]; exact hn) _ w k (by rw [Term.rename_id]; exact hw) hk
+      (by rw [Term.rename_id]; exact hn) _ w _ (by rw [Term.rename_id]; exact hw) hk
     rwa [Term.rename_id] at h
 
 end
@@ -979,8 +978,9 @@ theorem Reading.readsResults (hS : TypingSound sig ι) (hent : sig.ValidEntries 
       exact hread hB decl fresh ρ (Ren.liftN ps.length @β) hpos (hsc.append Θ hτ).eqSubst
         (hsc.append Θ hτ).nest j (R.plain hj (Universe.preorder.refl _) (hBv τ₁ τ₂ hτ))
     · obtain ⟨w, hw, k, hk⟩ := (hBv τ₁ τ₂ hτ).isTypeOfSort
-      exact Term.nestQuality hS hent ρ (Ren.liftN ps.length @β) B hB hpos
+      have h := Term.nestSort hS hent ρ (Ren.liftN ps.length @β) B hB hpos
         (hsc.append Θ hτ).eqSubst (hsc.append Θ hτ).nest hpl _ w k hw hk
+      exact ⟨⟨k, h.1⟩, k, h.2⟩
 
 /-- The result of a recursive destructor, an instance of a type of the block at the uniform
 parameters and at typed arguments of the parameters that vary, is read. -/
@@ -1123,7 +1123,8 @@ theorem Reading.readsResults_nestedBlock (hS : TypingSound sig ι) (hd : sig.Dis
     exact (key τ₁ τ₂ hτ).1 j fun _ _ h =>
       ⟨R.plain hj (Universe.preorder.refl _) h, R.plain hj (Universe.preorder.refl _) h⟩
   · rw [Term.atLevels_rename_subst, Term.atLevels_rename_subst]
-    exact (key τ₁ τ₂ hτ).2 (hnp _ _)
+    have h := (key τ₁ τ₂ hτ).2 (hnp _ _)
+    exact ⟨⟨_, h.1⟩, _, h.2⟩
 
 /-- A destructor whose result is read is read with the destructors after it, which are read at
 abstractions that are equal when the result has no position. -/
@@ -1467,7 +1468,7 @@ theorem WfFields.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : 
       · intro hu
         have hs : (κ₁.atLevels ρ).quality = .type := Quality.eq_type_of_not_erased hp hu
         obtain ⟨w, hw, k, hk⟩ := hAv.isTypeOfSort
-        obtain ⟨⟨k₁, h₁⟩, ⟨k₂, h₂⟩⟩ := Term.nestQuality hS hent ρ β A hA
+        obtain ⟨h₁, h₂⟩ := Term.nestSort hS hent ρ β A hA
           (fun e x hx => (hpos e x hx).cons_inv.1) hE hNS hpl _ w k hw hk
         rw [hs] at h₁ h₂
         exact ⟨h₁.computesToType hAv.1.1, h₂.computesToType hAv.1.1⟩
@@ -1678,7 +1679,7 @@ theorem InstanceArgs.nestSubst (hS : TypingSound sig ι) {sigT : Signature}
   | _, .nil, _, .nil _, _, _, _ =>
     { isPlain := fun x => (nomatch x), left := fun x => (nomatch x), right := fun x => (nomatch x),
       var := fun x => (nomatch x), secondOrder := fun X => (nomatch X),
-      varQuality := fun x => (nomatch x), secondOrderQuality := fun X => (nomatch X) }
+      varSort := fun x => (nomatch x), secondOrderSort := fun X => (nomatch X) }
   | _, .snoc (e := .var) as a, _, .var (A := A₀) has ha, hpos, hE, hNS => by
     have hposas : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
         InstanceArgs.Positive (marks decl) head x
@@ -1704,7 +1705,7 @@ theorem InstanceArgs.nestSubst (hS : TypingSound sig ι) {sigT : Signature}
       (fun h => (hNS.plain_eq ρ hposa h).1) (fun h => (hNS.plain_eq ρ hposa h).2)
       (fun _ s hr => Term.nestReads hS hent hinst decl fresh ρ β a ha hposa hE hNS s
         hr)
-      (fun hpl => Term.nestQuality hS hent ρ β a ha hposa hE hNS hpl)).congr_subst
+      (fun hpl => Term.nestSort hS hent ρ β a ha hposa hE hNS hpl)).congr_subst
       (fun x => by cases x <;> rfl) (fun x => by cases x <;> rfl) (fun x => by cases x <;> rfl)
       (fun x => by cases x <;> rfl)
   | _, .snoc (e := .secondOrder ps ψ) as B, _, .secondOrder (Θ := Θ₀) (A := A₀) has hB, hpos, hE,
@@ -1775,7 +1776,7 @@ theorem InstanceArgs.nestSubst (hS : TypingSound sig ι) {sigT : Signature}
         exact hNS.append _ τ₁ τ₂
     · rw [Term.subst_append] at hv
       rw [Term.subst_append, Term.subst_append]
-      refine Term.nestQuality (rd := rd) (ν₂ := Nesting.liftN ps.length @ν₂)
+      refine Term.nestSort (rd := rd) (ν₂ := Nesting.liftN ps.length @ν₂)
         (σ₂ := Subst.append σ₂ τ₂) hS hent ρ (Ren.liftN ps.length @β) B hB hposB' ?_ ?_ hpl q v n
         hv
       · rw [Context.atLevels, Context.substLevels_append]

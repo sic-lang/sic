@@ -702,6 +702,8 @@ def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
     | .inst νs, _ => κ₁ ≼ κ ∧
       (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
+        ((B.subst (Subst.append θ₁ τ₁)).IsTypeOfSort sig κ₁.quality κ₁.level.closedValue ∧
+          (B.subst (Subst.append θ₂ τ₂)).IsTypeOfSort sig κ₁.quality κ₁.level.closedValue) ∧
         (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
           (∀ D, Term.LevelInvariant (R₂ D)) →
           (∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
@@ -732,9 +734,10 @@ The RFC reads each of them in some sort that `κ` bounds, and does not read the 
 A field without position is a type of the sort that it records.
 A recursive field records `κ` and is, at each side, an instance of a type of the block, which the
 relation `P` between the instances at the positions relates to the other.
-A nested field has the same equality at both sides whatever the relations given at its positions at
-each side, provided that they are the same at two instances that the relation `E` between the
-instances of the block relates and at two instances equal up to the values of their levels, and
+A nested field is, at each side, a type of the sort that it records, which the RFC does not ask.
+It has the same equality at both sides whatever the relations given at its positions at each side,
+provided that they are the same at two instances that the relation `E` between the instances of the
+block relates and at two instances equal up to the values of their levels, and
 holds at its positions, at each side, instances that `P` relates to those of the other side, read
 at the use `field`, since the head of its type may be an instance of a recursive codata type, and is
 equal at both sides in the sort that it records when the instances of the types of the block that
@@ -743,8 +746,7 @@ The relations need not be the same at both sides, so that one of them may be emp
 of `E`.
 The fields after a recursive or a nested field do not depend on it.
 The meaning reads the grade of a field that is not recursive only to ask, when run time uses the
-field, that the sort that it records be a universe, and that the type of a nested field, which has
-no equality in this sort alone, compute only to types of universes.
+field, that the sort that it records be a universe.
 RFC: `{\vDash}\mathsf{fields}_\varepsilon`
 RFC: `{\vDash}\mathsf{fields}_{,}`
 RFC: `{\vDash}\mathsf{fields}_{\mathsf{rec}}`
@@ -769,6 +771,8 @@ def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) (
         (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂)) κs
     /- `(⊨fields_λ)`. -/
     | .inst νs => κ₁ ≼ κ ∧
+      (A₁.IsTypeOfSort sig κ₁.quality κ₁.level.closedValue ∧
+        A₂.IsTypeOfSort sig κ₁.quality κ₁.level.closedValue) ∧
       (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
         (∀ D, Term.LevelInvariant (R₂ D)) →
         (∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
@@ -784,8 +788,7 @@ def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) (
         RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
           (Nest.map Q₂ (.inst νs)) A₂ R) ∧
       NestPos sig ι P .field κ₁ (.inst νs) (.inst νs) A₁ A₂ ∧
-      (p.usage ∉ Mode.oneOne.erased →
-        κ₁.quality = .type ∧ A₁.ComputesToType sig ι ∧ A₂.ComputesToType sig ι) ∧
+      (p.usage ∉ Mode.oneOne.erased → κ₁.quality = .type) ∧
       ((∀ D ∈ names, ∀ B₁ B₂, P D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
         ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) ∧
       ∀ v₁ v₂, ValidEqFields₀ sig ι κ names E P (fun i => rs (i + 1))

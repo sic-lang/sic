@@ -316,7 +316,7 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
         have hbs := RunsAsArgs.of_runTelRel_plain hRΘ _ hgr ts hτ bs hts
         -- The result type is of the sort of the destructor, as the meaning of the destructors
         -- gives it when the positions are types of the sort of the block.
-        obtain ⟨w₀, hw₀, k, hk⟩ := ((hBn _ _ hτ).2.2.2 hPos).isTypeOfSort
+        obtain ⟨w₀, hw₀, k, hk⟩ := ((hBn _ _ hτ).2.2.2.2 hPos).isTypeOfSort
         have hR0 := hR ts H' bs hts
         simp only [hr0] at hR0
         obtain ⟨w, H'', tr, hev, -, hw, -⟩ :=
@@ -324,7 +324,7 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
             (fun D'' hD'' => nomatch hr0.symm.trans hD'')
             (fun νs' hνs' => by
               cases hr0.symm.trans hνs'
-              exact (hBn _ _ hτ).2.2.1)
+              exact (hBn _ _ hτ).2.2.2.1)
             (fun νs' _ hq v hv => ⟨k, Computesι.det hd hw₀ hv ▸ (hq ▸ hk :)⟩) _
             (fun νs' hνs' => by
               cases hr0.symm.trans hνs'
@@ -556,11 +556,11 @@ theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p 
         have htt := RunTelRel.fieldsRel hd (levelRel_isPer_lt hd _) hRΘ (fun _ => rfl) _ _ hΘ₁
           (fun _ => rfl) H' ts.terms bs hts
         have hτ := (TelRel.eqSubst_iff_plain hd hΘ₁ ts ts).1 htt
-        have hA := (hBn _ _ hτ).2.2.2 hI'
+        have hA := (hBn _ _ hτ).2.2.2.2 hI'
         have hR0 := hR ts H' bs hts
         simp only [hr] at hR0
         exact ⟨w, H'', tr, hev, (RunNestRel.runsAs_of_agree hd hνs hE hEl hQ hQR hQI
-          ((hBn _ _ hτ).2.1 hκ P) ⟨_, hκ ▸ hκ₁.1, hκ₁.2 Fin.elim0, hA⟩ hR0 H'' _ w).1
+          ((hBn _ _ hτ).2.2.1 hκ P) ⟨_, hκ ▸ hκ₁.1, hκ₁.2 Fin.elim0, hA⟩ hR0 H'' _ w).1
           (hval ts hτ) hw⟩
   | _, _, _, _, _, _, _, .there (ps' := ps') (ψ' := ψ') h, rs, _, θ, hv, hrs, _, _, hS, _, o, _,
       ho, hp, hval => by

@@ -150,6 +150,8 @@ theorem ValidEqDestructors₀.cons_inv {sig : Signature} {ι : Interpretation} {
         (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
     | .inst νs => κ₁ ≼ κ ∧
       (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
+        ((B.subst (Subst.append θ₁ τ₁)).IsTypeOfSort sig κ₁.quality κ₁.level.closedValue ∧
+          (B.subst (Subst.append θ₂ τ₂)).IsTypeOfSort sig κ₁.quality κ₁.level.closedValue) ∧
         (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
           (∀ D, Term.LevelInvariant (R₂ D)) →
           (∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
