@@ -938,6 +938,43 @@ termination_by structural h _ _ _ _ _ _ => h
 
 end
 
+/-- The graph of the types of run time reads destructors as the graph of the nestings of run time,
+at the nestings of their results. -/
+theorem RunNestDesRel.runDesRel {sig : Signature} {ι : Interpretation} {P : Program}
+    {n : Nat} (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer) {D : Name}
+    {m : Name → Option RunNestLeaf} :
+    {Γ : Scope} → {ν : Nesting RunNestLeaf Γ} → {ns : List Name} → {ds : Destructors 0 Γ ns} →
+      {θ : Subst 0 [] Γ} → {S : RunObsRel} →
+      RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D m @ν ds @θ S →
+      RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D (ds.nestInAt m @ν) ds @θ S
+  | _, _, _, _, _, _, .nil => .nil
+  | _, _, _, _, _, _, .cons hi hν hΘ hRΘ F R hF hR G hG hresp hκB =>
+    .cons hi hΘ hRΘ F R (fun ts hts => by cases hF ts hts with | plain h _ => exact ⟨_, h⟩)
+      (fun ts hts v hv => by
+        cases hF ts hts with
+        | plain h hF => exact Computesι.det hd h hv ▸ hF)
+      (fun ts hts v hv => by
+        cases hR ts hts with
+        | plain h hR => exact Computesι.det hd h hv ▸ hR) G
+      (fun f hf => RunNestDesRel.runDesRel hd ihm (hG f hf)) hresp hν hκB
+  | _, ν, _, _, _, _, .nested (ps := ps) (B := B) hi hν hΘ hRΘ R hR G hG _ => by
+    have hts := fun H (ts : Args 0 [] ps) bs hts =>
+      RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H
+        ts.terms bs hts
+    generalize hτ : B.nest m (Nesting.liftN ps.length @ν) = τ at hν hR
+    cases τ with
+    | plain => exact absurd rfl hν
+    | direct Y =>
+      exact .recursive (Y := Y) hi hτ hRΘ R
+        (fun ts H bs h => (hR ts (hts H ts bs h)).direct_inv rfl) G
+        fun f => RunNestDesRel.runDesRel hd ihm (hG f)
+    | inst νs =>
+      refine .nested (νs := νs) hi hτ hRΘ R (fun ts H bs h => ?_) G
+        fun f => RunNestDesRel.runDesRel hd ihm (hG f)
+      show RunNestRel _ _ _ _ _ (B.nest m (Nesting.liftN ps.length @ν)) _ _
+      rw [hτ]
+      exact hR ts (hts H ts bs h)
+
 /-! ## Codata Types Without Recursive Destructors
 
 The destructors of a codata type none of which is recursive or nested are read at the marks of its
