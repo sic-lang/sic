@@ -135,7 +135,8 @@ def Telescope.entry : {Γ : Scope} → {ps : List Parameter} → Telescope k Γ 
 /-- `t̄'`: the terms `t̄` of the telescope `Θ` cast to the telescope `Θ'`, each term `t_j` along the
 proof that `e` gives from the terms `t̄_{<j}` before it, at the sort that the list gives for its
 entry.
-The type of an entry is read in `Θ` at the terms before it, and in `Θ'` at their casts. -/
+The type of an entry is read in `Θ` at the terms before it, and in `Θ'` at their casts.
+The terms whose sort the list does not give stay as they are. -/
 def Args.cast {Γ : Scope} : {ps : List Parameter} → (e : Terms k Γ → Term k Γ) →
     Telescope k Γ ps → Telescope k Γ ps → List (Universe k) → Args k Γ ps → Args k Γ ps
   | _ :: _, e, .cons _ _ A Θ, .cons _ _ A' Θ', κ :: κs, .cons t ts =>
