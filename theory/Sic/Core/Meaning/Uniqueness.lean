@@ -121,8 +121,6 @@ theorem levelRel_runNest_unique {sig : Signature} {ι : Interpretation} {P : Pro
 
 /-- The agreement of `rt(U_n)[λ]` with the graph of run time, on what the graph relates, when each
 position relates at least what the graph of run time relates at the type of the position.
-The RFC asks that the position relate exactly what the graph relates, of which the proof reads one
-direction only.
 RFC: `\mathsf{agree}_{\circledR\lambda}.\lambda` -/
 theorem levelRel_runNest_agree_nest {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     {τ : Nest RunNestLeaf} {A : Term 0 []} {R R' : RunRel} (hd : sig.Distinct)
@@ -137,8 +135,8 @@ theorem levelRel_runNest_agree_nest {sig : Signature} {ι : Interpretation} {P :
 /-- The agreement of the graph of run time with `rt(U_n)[λ]`, on the terms that the equality relates
 to themselves, when each position relates at most what the graph of run time relates at the type of
 the position, on the terms that the equality of this type relates to themselves.
-The RFC asks that the position relate exactly what the graph relates, which the relation of a block
-at a position does not, since it relates also terms that the equality does not relate to themselves.
+The relation of a block at a position relates also terms that the equality does not relate to
+themselves.
 RFC: `\mathsf{agree}_{\circledR\lambda}.\bot` -/
 theorem levelRel_runNest_agree_plain {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     {s : Quality} {τ : Nest RunNestLeaf} {A : Term 0 []} {R R' : RunRel} {E : TermRel}

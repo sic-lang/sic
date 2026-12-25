@@ -40,7 +40,7 @@ def Reading.PlainHead (sig : Signature) (ι : Interpretation) {α I : Type}
     {ν₁ ν₂ : Nesting α Γ} {θ₁ θ₂ θ₁' θ₂' : Subst 0 [] Γ},
     B.nest m₁ (Nesting.liftN ps.length @ν₁) = .plain →
     B.nest m₂ (Nesting.liftN ps.length @ν₂) = .plain →
-    ValidEqTelescopeSorts₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) κs →
+    ValidEqTelescopeSorts₀ sig ι κ.level (Θ.subst θ₁) (Θ.subst θ₂) κs →
     Θ.subst θ₁' = Θ.subst θ₁ → Θ.subst θ₂' = Θ.subst θ₂ → κ₁ ≼ κ →
     (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
       ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))
@@ -70,7 +70,7 @@ def Reading.NestedHead (sig : Signature) (ι : Interpretation) {α I : Type}
     {ν₁ ν₂ : Nesting α Γ} {θ₁ θ₂ θ₁' θ₂' : Subst 0 [] Γ},
     B.nest m₁ (Nesting.liftN ps.length @ν₁) ≠ .plain →
     B.nest m₂ (Nesting.liftN ps.length @ν₂) ≠ .plain →
-    ValidEqTelescopeSorts₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) κs →
+    ValidEqTelescopeSorts₀ sig ι κ.level (Θ.subst θ₁) (Θ.subst θ₂) κs →
     Θ.subst θ₁' = Θ.subst θ₁ → Θ.subst θ₂' = Θ.subst θ₂ → κ₁ ≼ κ →
     (∀ j, ok j κ₁ → ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
       rd j (B.nest m₁ (Nesting.liftN ps.length @ν₁)) (B.nest m₂ (Nesting.liftN ps.length @ν₂))

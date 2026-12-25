@@ -22,15 +22,15 @@ open Sic.Grading
 
 A closed type equal to itself computes to a type of a sort, which the closed judgments of the terms
 ask of their type.
-The meaning of the constants reads, as the RFC states it, the closed judgments of their bodies and
-of their interpretations, rather than their clauses. -/
+The meaning of the constants reads, as the RFC states it, the closed judgments of their types, of
+their bodies and of their interpretations, rather than their clauses. -/
 
 /-- The first of two equal closed types computes to a type of a sort. -/
 theorem EqTypeClause.computesToTypeOfSort {sig : Signature} {ι : Interpretation} {A B : Term 0 []} :
     EqTypeClause sig ι A B → ComputesToTypeOfSort sig ι A
   | ⟨v, _, hv, _, h⟩ => have ⟨R, hR⟩ := h.left; ⟨v, R, hv, hR⟩
 
-/-- `(⊨def)`, with the judgment `Σ ⊨ A` of the type, which the RFC reads from that of the body.
+/-- `(⊨def)`, as the RFC states it.
 RFC: `{\vDash}\mathsf{def}` -/
 theorem ValidConstantDefinition.iff {sig : Signature} {ι : Interpretation}
     {d : ConstantDefinition} :
@@ -43,8 +43,7 @@ theorem ValidConstantDefinition.iff {sig : Signature} {ι : Interpretation}
     fun h => ⟨(h ⟨fun _ => .type, fun _ => .zero⟩ fun _ => 0).1.1,
       fun inst ρ => ⟨(h inst ρ).1.2, (h inst ρ).2.2⟩⟩⟩
 
-/-- `(⊨decl)`, with the judgment `Σ ⊨ A` of the type, which the RFC reads from that of the
-interpretation.
+/-- `(⊨decl)`, as the RFC states it.
 RFC: `{\vDash}\mathsf{decl}` -/
 theorem ValidConstantDeclaration.iff {sig : Signature} {ι : Interpretation}
     {c : ConstantDeclaration} :
@@ -81,11 +80,11 @@ theorem validCtx₀_secondOrder {sig : Signature} {ι : Interpretation} {Γ : Sc
 The destructors of a codata type are meaningful by clauses that the proofs may read without the
 nestings. -/
 
-/-- Two telescopes equal at given sorts are equal in the sort that bounds them. -/
+/-- Two telescopes equal at given sorts below a level are equal in the universe of this level. -/
 theorem ValidEqTelescopeSorts₀.validEqTelescope {sig : Signature} {ι : Interpretation}
-    {κ : Universe 0} : {ps : List Parameter} → {Θ₁ Θ₂ : Telescope 0 [] ps} →
-      {κs : List (Universe 0)} → ValidEqTelescopeSorts₀ sig ι κ Θ₁ Θ₂ κs →
-      ValidEqTelescope₀ sig ι κ Θ₁ Θ₂
+    {l : Level 0} : {ps : List Parameter} → {Θ₁ Θ₂ : Telescope 0 [] ps} →
+      {κs : List (Universe 0)} → ValidEqTelescopeSorts₀ sig ι l Θ₁ Θ₂ κs →
+      ValidEqTelescope₀ sig ι ⟨.type, l⟩ Θ₁ Θ₂
   | [], .nil, .nil, [], h => by
     rw [ValidEqTelescopeSorts₀] at h
     rw [ValidEqTelescope₀]
@@ -102,11 +101,12 @@ theorem ValidEqTelescopeSorts₀.validEqTelescope {sig : Signature} {ι : Interp
     rw [ValidEqTelescope₀]
     exact ⟨⟨κ₁, hκ, hA, hu⟩, fun v₁ v₂ hv => (hΘ v₁ v₂ hv).validEqTelescope⟩
 
-/-- Two telescopes equal at given sorts stay so when a greater sort bounds these sorts. -/
+/-- Two telescopes equal at given sorts below a level are equal at these sorts below a greater
+one. -/
 theorem ValidEqTelescopeSorts₀.mono {sig : Signature} {ι : Interpretation}
-    {κ κ' : Universe 0} (h : κ ≼ κ') : {ps : List Parameter} → {Θ₁ Θ₂ : Telescope 0 [] ps} →
-      {κs : List (Universe 0)} → ValidEqTelescopeSorts₀ sig ι κ Θ₁ Θ₂ κs →
-      ValidEqTelescopeSorts₀ sig ι κ' Θ₁ Θ₂ κs
+    {l l' : Level 0} (h : l ≤ l') : {ps : List Parameter} → {Θ₁ Θ₂ : Telescope 0 [] ps} →
+      {κs : List (Universe 0)} → ValidEqTelescopeSorts₀ sig ι l Θ₁ Θ₂ κs →
+      ValidEqTelescopeSorts₀ sig ι l' Θ₁ Θ₂ κs
   | [], .nil, .nil, [], hΘ => by rw [ValidEqTelescopeSorts₀] at hΘ ⊢; exact hΘ
   | [], .nil, .nil, _ :: _, hΘ => by
     rw [ValidEqTelescopeSorts₀] at hΘ
@@ -117,7 +117,7 @@ theorem ValidEqTelescopeSorts₀.mono {sig : Signature} {ι : Interpretation}
   | _ :: _, .cons _ _ _ _, .cons _ _ _ _, κ₁ :: _, hΘ => by
     rw [ValidEqTelescopeSorts₀] at hΘ ⊢
     obtain ⟨hκ, hA, hp, hΘ⟩ := hΘ
-    exact ⟨Universe.preorder.trans hκ h, hA, hp, fun v₁ v₂ hv => (hΘ v₁ v₂ hv).mono h⟩
+    exact ⟨Universe.preorder.trans hκ ⟨id, h⟩, hA, hp, fun v₁ v₂ hv => (hΘ v₁ v₂ hv).mono h⟩
 
 /-- Reads the two clauses of the destructors that are neither recursive nor nested as one, and
 their arguments as telescopes of the universe that bounds their sorts, for the proofs that read

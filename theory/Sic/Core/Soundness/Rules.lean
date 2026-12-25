@@ -688,7 +688,7 @@ theorem ValidDestructorsΓ.cons {Γ Δ : Scope} {d : Name} {ns : List Name} {ps 
     {as : InstanceArgs 0 Γ Δ} {n : Nat} {rs : Nat → Nest Name}
     {nested : Nat → Bool}
     (hr : rs 0 = .plain) (hn : nested 0 = false)
-    (hΘ : ValidEqTelescopeSortsΓ sig ι ctx Θ Θ κs ⟨.type, κ.level⟩)
+    (hΘ : ValidTelescopeSortsΓ sig ι ctx Θ κs κ.level)
     (hB : ValidTermΓ sig ι (ctx.append Θ) B (.sort κ₁)) (hκ : κ₁ ≼ κ)
     (hds : ValidDestructorsΓ sig ι (ctx.secondOrder Θ B ψ) params inst
       (as.rename Ren.weaken) n
@@ -720,7 +720,7 @@ theorem ValidDestructorsΓ.nested {Γ Δ : Scope} {d : Name} {ns : List Name} {p
     {as : InstanceArgs 0 Γ Δ} {n : Nat} {rs : Nat → Nest Name}
     {nested : Nat → Bool}
     (hr : rs 0 = .plain) (hn : nested 0 = true)
-    (hΘ : ValidEqTelescopeSortsΓ sig ι ctx Θ Θ κs ⟨.type, κ.level⟩)
+    (hΘ : ValidTelescopeSortsΓ sig ι ctx Θ κs κ.level)
     (hB : ValidTermΓ sig ι (ctx.append Θ) B (.sort κ₁)) (hκ : κ₁ ≼ κ)
     (hds : ValidDestructorsΓ sig ι ctx params inst as n (fun i => rs (i + 1))
       (fun i => nested (i + 1)) ds κ) :
@@ -742,7 +742,7 @@ theorem ValidDestructorsΓ.recursive {Γ Δ : Scope} {d : Name} {ns : List Name}
     {as : InstanceArgs 0 Γ Δ} {n : Nat} {rs : Nat → Nest Name}
     {nested : Nat → Bool}
     {D : Name} (hr : rs 0 = .direct D)
-    (hΘ : ValidEqTelescopeSortsΓ sig ι ctx Θ Θ κs ⟨.type, κ.level⟩)
+    (hΘ : ValidTelescopeSortsΓ sig ι ctx Θ κs κ.level)
     (hB : ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
       ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst σ₁)) τ₁ τ₂ →
         params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst D
@@ -766,7 +766,7 @@ theorem ValidDestructorsΓ.nestedBlock {Γ Δ : Scope} {d : Name} {ns : List Nam
     {ds : Destructors 0 Γ ns} {κ₁ κ : Universe 0} {params : Context 0 Δ}
     {inst : Name → Term 0 Δ} {as : InstanceArgs 0 Γ Δ} {n : Nat}
     {rs : Nat → Nest Name} {nested : Nat → Bool} {νs : List (Nest Name)}
-    (hr : rs 0 = .inst νs) (hΘ : ValidEqTelescopeSortsΓ sig ι ctx Θ Θ κs ⟨.type, κ.level⟩)
+    (hr : rs 0 = .inst νs) (hΘ : ValidTelescopeSortsΓ sig ι ctx Θ κs κ.level)
     (hκ : κ₁ ≼ κ)
     (hB : ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
       ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst σ₁)) τ₁ τ₂ →

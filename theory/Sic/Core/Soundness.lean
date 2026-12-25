@@ -125,14 +125,12 @@ structure SoundnessIn : Prop where
     {ps : List Parameter} {ctx : Context k Γ} {Θ : Telescope k Γ ps} {κ : Universe k},
       WfSig sigM → sigM.ValidEntries ι sig → WfTelescope sig ctx Θ κ →
         ValidTelescope sigM ι ctx Θ κ
-  /-- A telescope whose entries live in given sorts, below a universe. -/
+  /-- A telescope whose entries live in given sorts, below a level. -/
   wfTelescopeSorts : ∀ {ι : Interpretation} {sigM sig : Signature} {k : Nat} {Γ : Scope}
     {ps : List Parameter} {ctx : Context k Γ} {Θ : Telescope k Γ ps} {κs : List (Universe k)}
     {l : Level k},
       WfSig sigM → sigM.ValidEntries ι sig → WfTelescopeSorts sig ctx Θ κs l →
-        ∀ η : Fin k → Nat, ValidEqTelescopeSortsΓ sigM ι (ctx.atLevels η) (Θ.atLevels η)
-          (Θ.atLevels η) (κs.map (Universe.atLevels η))
-          ⟨.type, l.subst fun i => .ofNat (η i)⟩
+        ValidTelescopeSorts sigM ι ctx Θ κs l
   /-- An equality of telescopes in a sort. -/
   eqTelescope : ∀ {ι : Interpretation} {sigM sig : Signature} {k : Nat} {Γ : Scope}
     {ps : List Parameter} {ctx : Context k Γ} {Θ₁ Θ₂ : Telescope k Γ ps} {κ : Universe k},
@@ -321,9 +319,7 @@ theorem soundnessIn : SoundnessIn := by
       (wfTelescope := fun sig {k Γ ps} ctx Θ κ _ => ∀ {ι sigM}, WfSig sigM →
         sigM.ValidEntries ι sig → ValidTelescope sigM ι ctx Θ κ)
       (wfTelescopeSorts := fun sig {k Γ ps} ctx Θ κs l _ => ∀ {ι sigM}, WfSig sigM →
-        sigM.ValidEntries ι sig → ∀ η : Fin k → Nat,
-          ValidEqTelescopeSortsΓ sigM ι (ctx.atLevels η) (Θ.atLevels η) (Θ.atLevels η)
-            (κs.map (Universe.atLevels η)) ⟨.type, l.subst fun i => .ofNat (η i)⟩)
+        sigM.ValidEntries ι sig → ValidTelescopeSorts sigM ι ctx Θ κs l)
       (eqTelescope := fun sig {k Γ ps} ctx Θ₁ Θ₂ κ _ => ∀ {ι sigM}, WfSig sigM →
         sigM.ValidEntries ι sig → ValidEqTelescope sigM ι ctx Θ₁ Θ₂ κ) from
     ⟨fun hwf hι h => H.wfConstantDefinition h hwf hι,
@@ -474,7 +470,7 @@ theorem soundnessIn : SoundnessIn := by
           (fun e => hne ((eΘ c _).symm.trans ((congrArg _ e).trans (eΘ c _)))) hwf hι η
         rw [show (Universe.atLevels η : Universe k → Universe 0) = Universe.substLevels L from rfl]
           at ih
-        simp only [Context.atLevels, Telescope.atLevels, Telescope.packLevel_subst,
+        simp only [Context.atLevels, Telescope.atLevels, Level.atLevels, Telescope.packLevel_subst,
           hI.coindContext_substLevels, hI.coindSorts_substLevels] at ih
         exact (eΘ c _) ▸ ih
       all_goals intro b'; induction b' using CoindBranchAt.substLevels_cases with | h b => ?_
@@ -1486,6 +1482,13 @@ structure Soundness : Prop where
   wfTelescope : ∀ {ι : Interpretation} {sig : Signature} {k : Nat} {Γ : Scope}
     {ps : List Parameter} {ctx : Context k Γ} {Θ : Telescope k Γ ps} {κ : Universe k},
       ValidInterpretation ι sig → WfTelescope sig ctx Θ κ → ValidTelescope sig ι ctx Θ κ
+  /-- A telescope whose entries live in given sorts, below a level, is meaningful.
+  RFC: `\mathsf{sound}.\Theta_{\bar\kappa}` -/
+  wfTelescopeSorts : ∀ {ι : Interpretation} {sig : Signature} {k : Nat} {Γ : Scope}
+    {ps : List Parameter} {ctx : Context k Γ} {Θ : Telescope k Γ ps} {κs : List (Universe k)}
+    {l : Level k},
+      ValidInterpretation ι sig → WfTelescopeSorts sig ctx Θ κs l →
+        ValidTelescopeSorts sig ι ctx Θ κs l
   /-- An equality of telescopes in a sort is meaningful.
   RFC: `\mathsf{sound}.\Theta_\equiv` -/
   eqTelescope : ∀ {ι : Interpretation} {sig : Signature} {k : Nat} {Γ : Scope}
@@ -1623,6 +1626,9 @@ theorem soundness : Soundness where
   wfTelescope hι h :=
     have hw := presuppositions.wfTelescope h
     soundnessIn.wfTelescope hw (hw.validEntries_self hι) h
+  wfTelescopeSorts hι h :=
+    have hw := presuppositions.wfTelescopeSorts h
+    soundnessIn.wfTelescopeSorts hw (hw.validEntries_self hι) h
   eqTelescope hι h :=
     have hw := presuppositions.eqTelescope h
     soundnessIn.eqTelescope hw (hw.validEntries_self hι) h

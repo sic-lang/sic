@@ -215,10 +215,10 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   the support of a relation `E` between the instances of the block, whatever the family that
   respects `E` given at their positions, which they read on the support of `E` only, and have the
   same relations at two instances that `E` relates.
-  The RFC gives the instance `(®_μ)` alone, without the condition on the equality of the term, which
-  `(®_μ)` and `(®_ν)` themselves, the families of the block and the graph of the nestings do not
-  have here either: at a position they read the type of the position, and not its equality.
-  The Lean also asks that `(®_c)` grow with the family on the support of `E`, which the telescopes
+  The relations `(®_μ)` and `(®_ν)` themselves, the families of the block and the graph of the
+  nestings do not ask that the equality relate the term to itself: at a position they read the type
+  of the position, and not its equality.
+  The clause also asks that `(®_c)` grow with the family on the support of `E`, which the telescopes
   of run time in `U_n` imply, so that the uniqueness of the relation needs no induction on a second
   derivation.
   RFC: `\mathsf{rt}_D` -/
@@ -253,8 +253,7 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   relation `E` between the instances of the block, whatever the family that respects `E` given at
   their recursive destructors, which they read on the support of `E` only, and have the same
   relations at two instances that `E` relates.
-  The RFC gives the instance `(®_ν)` alone, without the condition on the equality of the term.
-  The Lean also asks that `runCorecRel` grow with the family on the support of `E`, which the
+  The clause also asks that `runCorecRel` grow with the family on the support of `E`, which the
   destructors of run time in `U_n` imply, so that the uniqueness of the relation needs no induction
   on a second derivation.
   RFC: `\mathsf{rt}_d` -/

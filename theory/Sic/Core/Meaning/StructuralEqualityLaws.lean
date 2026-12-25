@@ -104,10 +104,10 @@ theorem HasStruct.eq (hd : sig.Distinct) (h : HasStruct sig ι v₁ v₂) (R : T
 
 /-! ## Run Time -/
 
-/-- Two structurally equal types have the same relation of run time.
-The RFC states that the relation of the one is that of the other, while the two relations are given
-here: the structural equality compares what follows an entry at the equal terms of this entry only,
-so that it says nothing of the types after an entry without term, which may have no relation.
+/-- The relations of run time of two structurally equal types are the same when both types have one.
+The structural equality does not give one to a type from that of the other: it compares what follows
+an entry at the equal terms of this entry only, so that it says nothing of the types after an entry
+without term, which may have no relation.
 RFC: `\mathsf{struct}.\circledR` -/
 theorem HasStruct.run (hd : sig.Distinct) {P : Program} {Q₁ Q₂ : RunRel}
     (h : HasStruct sig ι v₁ v₂) (h₁ : HasRun sig ι P v₁ Q₁) (h₂ : HasRun sig ι P v₂ Q₂) :
