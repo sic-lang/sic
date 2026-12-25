@@ -2116,7 +2116,7 @@ theorem ValidTypeDeclaration.univRel_at (hd : sig.Distinct)
     (fun X D _ _ h => BlockFamily.leaf_levelEquiv X D h)
     (fun X hX D B hB => funext fun t => funext fun u =>
       propext (BlockFamily.leaf_iff hE.keepsSupport hX hB t u))
-  exact .data ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hs
+  exact .data ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hadm hs
     (decl.sortAt_closedValue_listEquiv hI hls) _
     (hE.listEquiv hls) hA _ (fun X hX => hs ▸ hS X hX) hr hb (hv.blockMono hd hdecl hI hadm)
 
@@ -2140,7 +2140,7 @@ theorem ValidTypeDeclaration.propRel_at (hd : sig.Distinct)
     (fun B D _ _ h => BlockTruths.leaf_levelEquiv B D h)
     (fun B hB D C hC => funext fun t => funext fun u =>
       propext (BlockTruths.leaf_iff hE.keepsSupport hB hC t u))
-  exact .data ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hs
+  exact .data ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hadm hs
     (decl.sortAt_closedValue_listEquiv hI hls) _
     (hE.listEquiv hls) hA _ (fun B hB => hs ▸ hS B hB) hr hb
     (hv.blockTruthMono hd hdecl hI hadm)
@@ -2276,7 +2276,7 @@ theorem ValidTypeDeclaration.runUnivRel_at (hd : sig.Distinct)
           (.inst T.name qs ls' ps as) H t a) := by
   have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hI (hv.params hI.inst hadm _)
   obtain ⟨hS, hr, hb⟩ := hv.runFieldsRelAt_premises hd hdecl hI hadm hs P
-  exact .data ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hs
+  exact .data ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hadm hs
     (decl.sortAt_closedValue_listEquiv hI hls) _
     (hE.listEquiv hls) hA _ hS hr hb (hv.runBlockMono hd hdecl hI hadm hs P)
     (hv.univRel_at hd hdecl hI hadm hs hT hls hA)
@@ -2986,7 +2986,7 @@ theorem ValidTypeDeclaration.codataUnivRel_at (hd : sig.Distinct)
     (fun X D _ _ h => BlockFamily.leaf_levelEquiv X D h)
     (fun X hX D B hB => funext fun t => funext fun u =>
       propext (BlockFamily.leaf_iff hE.keepsSupport hX hB t u))
-  exact .codata ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hs
+  exact .codata ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hadm hs
     (decl.sortAt_closedValue_listEquiv hI hls) _ (hE.listEquiv hls) hA _
     (fun X hX => hs ▸ hS X hX) hr hb (hv.codataBlockMono hd hI hadm)
 
@@ -3010,7 +3010,7 @@ theorem ValidTypeDeclaration.codataPropRel_at (hd : sig.Distinct)
     (fun B D _ _ h => BlockTruths.leaf_levelEquiv B D h)
     (fun B hB D C hC => funext fun t => funext fun u =>
       propext (BlockTruths.leaf_iff hE.keepsSupport hB hC t u))
-  exact .codata ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hs
+  exact .codata ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hadm hs
     (decl.sortAt_closedValue_listEquiv hI hls) _ (hE.listEquiv hls) hA _
     (fun B hB => hs ▸ hS B hB) hr hb (hv.codataBlockTruthMono hd hI hadm)
 
@@ -3210,7 +3210,7 @@ theorem ValidTypeDeclaration.codataRunUnivRel_at (hd : sig.Distinct)
           (.inst T.name qs ls' ps as) H t a) := by
   have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hI (hv.params hI.inst hadm _)
   obtain ⟨hS, hr, hb, hm⟩ := hv.codataRunPremises hd hdecl hI hadm hs P
-  exact .codata ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hs
+  exact .codata ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hadm hs
     (decl.sortAt_closedValue_listEquiv hI hls) _ (hE.listEquiv hls) hA _ hS hr hb hm
     (hv.codataUnivRel_at hd hdecl hI hadm hs hT hls hA)
 

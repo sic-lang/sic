@@ -487,12 +487,12 @@ theorem RunUnivRel.struct (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel s
     cases h' with
     | prop => exact fun _ _ _ => .rfl
     | data _ _ hv | codata _ _ hv => cases hv
-  | .codata h hI hv hκ hn E hE hv₀ S hS hr hb hm hF, _, _, h', hs => by
+  | .codata h hI hv _ hκ hn E hE hv₀ S hS hr hb hm hF, _, _, h', hs => by
     subst hv
     obtain ⟨ls', hI', as', rfl, -⟩ := hs.codata hd h hI
     cases h' with
     | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-    | codata h' hI₂ hv' hκ₂ hn₂ E₂ hE₂ hv₂ S₂ hS₂ hr₂ hb₂ hm₂ hF₂ =>
+    | codata h' hI₂ hv' _ hκ₂ hn₂ E₂ hE₂ hv₂ S₂ hS₂ hr₂ hb₂ hm₂ hF₂ =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
       refine fun H t a => Directed.and_iff
         (UnivRel.struct hd hP (structEqBelow hd n hP) hF hF₂ hs t t) fun ht ht₂ => ?_
@@ -504,12 +504,12 @@ theorem RunUnivRel.struct (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel s
               (r := fun x y _ => RunNestLeaf.StructDirected sig ι n p' q' x y)
               hXY (Destructors.nestAt_all _ _ i)) hv₀ hv₂ hs
         (hF.graphEq_inst ht) (hF₂.graphEq_inst ht₂)
-  | .data h hI hv hκ hn E hE hv₀ S hS hr hb hm hF, _, _, h', hs => by
+  | .data h hI hv _ hκ hn E hE hv₀ S hS hr hb hm hF, _, _, h', hs => by
     subst hv
     obtain ⟨ls', hI', as', rfl, -⟩ := hs.data hd h hI
     cases h' with
     | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim
-    | data h' hI₂ hv' hκ₂ hn₂ E₂ hE₂ hv₂ S₂ hS₂ hr₂ hb₂ hm₂ hF₂ =>
+    | data h' hI₂ hv' _ hκ₂ hn₂ E₂ hE₂ hv₂ S₂ hS₂ hr₂ hb₂ hm₂ hF₂ =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
       refine fun H t a => Directed.and_iff
         (UnivRel.struct hd hP (structEqBelow hd n hP) hF hF₂ hs t t) fun ht ht₂ => ?_

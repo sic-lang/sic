@@ -154,13 +154,13 @@ theorem RunFieldRel.codata_type {sig : Signature} {ι : Interpretation} {P : Pro
   | prop hu =>
     cases hu with
     | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-    | codata h' _ hv' hs' =>
+    | codata h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv'
       exact nomatch hκ.symm.trans hs'
   | propBelow m hm hu =>
     cases levelRel_prop_iff.1 hu with
     | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-    | codata h' _ hv' hs' =>
+    | codata h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv'
       exact nomatch hκ.symm.trans hs'
 
@@ -176,13 +176,13 @@ theorem RunFieldRel.codata_prop {sig : Signature} {ι : Interpretation} {P : Pro
   | univ hu =>
     cases hu with
     | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-    | codata h' _ hv' hs' =>
+    | codata h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv'
       exact nomatch hκ.symm.trans hs'
   | univBelow m hm hu =>
     cases levelRel_run_iff.1 hu with
     | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-    | codata h' _ hv' hs' =>
+    | codata h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv'
       exact nomatch hκ.symm.trans hs'
   | prop _ => exact fun _ _ _ => trivial
@@ -210,13 +210,13 @@ theorem RunFieldRel.data_type {sig : Signature} {ι : Interpretation} {P : Progr
   | prop hu =>
     cases hu with
     | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim
-    | data h' _ hv' hs' =>
+    | data h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hv'
       exact nomatch hκ.symm.trans hs'
   | propBelow m hm hu =>
     cases levelRel_prop_iff.1 hu with
     | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim
-    | data h' _ hv' hs' =>
+    | data h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hv'
       exact nomatch hκ.symm.trans hs'
 
@@ -232,13 +232,13 @@ theorem RunFieldRel.data_prop {sig : Signature} {ι : Interpretation} {P : Progr
   | univ hu =>
     cases hu with
     | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim
-    | data h' _ hv' hs' =>
+    | data h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hv'
       exact nomatch hκ.symm.trans hs'
   | univBelow m hm hu =>
     cases levelRel_run_iff.1 hu with
     | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim
-    | data h' _ hv' hs' =>
+    | data h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hv'
       exact nomatch hκ.symm.trans hs'
   | prop _ => exact fun _ _ _ => trivial
@@ -302,7 +302,7 @@ theorem RunNestRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program
         obtain ⟨m, hm', _, hu, rfl⟩ := RunFieldRel.codata_type hd h hI.toAsMany hκ hR'
         cases hu with
         | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-        | codata h' _ hv' _ _ E' hE' hv₀' S' hS' _ _ hmr =>
+        | codata h' _ hv' _ _ _ E' hE' hv₀' S' hS' _ _ hmr =>
           obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
           exact fun H _ a ⟨v, ht, _, hx⟩ => ⟨v, ht, CodataType.runBlockRel_mono_of hE'.isPer
             hE.isPer hmr hb (fun X Y hX hY hXY T hT A hA₁ hA₂ H o a => by
@@ -336,7 +336,7 @@ theorem RunNestRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program
         obtain ⟨m, hm', _, hu, rfl⟩ := RunFieldRel.data_type hd h hI.toAsMany hκ hR'
         cases hu with
         | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim
-        | data h' _ hv' _ _ E' hE' _ S' hS' _ hb' _ =>
+        | data h' _ hv' _ _ _ E' hE' _ S' hS' _ hb' _ =>
           obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
           exact fun H _ a ⟨v, ht, _, hx⟩ => ⟨v, ht, DataType.runBlockRel_mono_of hE'.isPer hE.isPer
             hb' hm (fun X Y hX hY hXY T hT c hc A hA₁ hA₂ H ts as => by
@@ -593,13 +593,13 @@ theorem RunNestRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program
           obtain ⟨m', hm'', _, hue, rfl⟩ := FieldRel.codata_type hd h hI.toAsMany hκ hF
           cases hu with
           | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-          | codata h' _ hv' _ _ Er hEr _ Sr hS' _ hb' _ hFr =>
+          | codata h' _ hv' _ _ _ Er hEr _ Sr hS' _ hb' _ hFr =>
             obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
             cases UnivRel.level hd hue hFr
             have hee := UnivRel.unique hd (fun k hk => ihm k (Nat.lt_of_lt_of_le hk hm')) hue _ hFr
             cases hue with
             | data h'' _ hv'' => exact (hd.inst_data_codata h'' h hv''.symm).elim
-            | codata h'' _ hv'' _ _ Ee hEe hvE Se hSE _ _ hme =>
+            | codata h'' _ hv'' _ _ _ Ee hEe hvE Se hSE _ _ hme =>
               obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h'' hv''
               exact fun H t a ⟨v, w, hv, hw, hxe⟩ ⟨v', hv', hx⟩ => by
                 cases Computesι.det hd hv hw
@@ -663,13 +663,13 @@ theorem RunNestRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program
           obtain ⟨m', hm', _, hue, rfl⟩ := FieldRel.data_type hd h hI.toAsMany hκ hF
           cases hu with
           | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim
-          | data h' _ hv' _ _ E' hE' hv₀ S' hS' _ _ hmr hFr =>
+          | data h' _ hv' _ _ _ E' hE' hv₀ S' hS' _ _ hmr hFr =>
             obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
             cases UnivRel.level hd hue hFr
             have hee := UnivRel.unique hd (fun k hk => ihm k (Nat.lt_of_lt_of_le hk hm)) hue _ hFr
             cases hue with
             | codata h'' _ hv'' => exact (hd.inst_data_codata h h'' hv'').elim
-            | data h'' _ hv'' _ _ Ee hEe _ Se hSe _ hbe hme =>
+            | data h'' _ hv'' _ _ _ Ee hEe _ Se hSe _ hbe hme =>
               obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h'' hv''
               exact fun H t a ⟨v, w, hv, hw, hxe⟩ ⟨v', hv', hx⟩ => by
                 cases Computesι.det hd hv hw

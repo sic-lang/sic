@@ -1185,18 +1185,18 @@ theorem UnivRel.isTypeOfSort {sig : Signature} {ι : Interpretation} {n : Nat}
   cases h with
   | univ hl hk => subst hk; exact .univ _ hl rfl
   | prop hl hk => subst hk; exact .univ _ hl rfl
-  | data h hI hv hs hn =>
+  | data h hI hv _ hs hn =>
     exact hs ▸ hn ▸ .inst h.1 (h.2.2 ▸ TypeDeclaration.name_mem_names h.2.1) hI hv
-  | codata h hI hv hs hn =>
+  | codata h hI hv _ hs hn =>
     exact hs ▸ hn ▸ .inst h.1 (h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1) hI hv
 
 theorem PropRel.isTypeOfSort {sig : Signature} {ι : Interpretation} {n : Nat}
     {below : LevelRel.Below n} {v : Term 0 []} {b : Prop} (h : PropRel sig ι n below v b) :
     v.IsTypeOfSort sig .prop n := by
   cases h with
-  | data h hI hv hs hn =>
+  | data h hI hv _ hs hn =>
     exact hs ▸ hn ▸ .inst h.1 (h.2.2 ▸ TypeDeclaration.name_mem_names h.2.1) hI hv
-  | codata h hI hv hs hn =>
+  | codata h hI hv _ hs hn =>
     exact hs ▸ hn ▸ .inst h.1 (h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1) hI hv
   | equalityUniv hl => exact hl ▸ .equality _ rfl
   | equalityProp hl => exact hl ▸ .equality _ rfl
@@ -1517,7 +1517,7 @@ theorem UnivRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
     ⟨fun ⟨b₁, b₂, h₁, h₂, hb⟩ => ⟨b₂, b₁, h₂, h₁, hb.symm⟩,
       fun ⟨b₁, _, h₁, h₂, hb⟩ ⟨_, b₃, h₂', h₃, hb'⟩ =>
         ⟨b₁, b₃, h₁, h₃, hb.trans ((hL.prop_unique h₂ h₂').trans hb')⟩⟩
-  | .data h hI _ _ _ _ hE _ _ hS hr hb hm =>
+  | .data h hI _ _ _ _ _ hE _ _ hS hr hb hm =>
     DataType.blockRel_isPer hE.isPer hm hb
       (DataType.BlockSymm.of_restrict hE.isPer hr fun X Y hX hY hXY T hT c hc A hA ts us hs => by
         obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
@@ -1539,7 +1539,7 @@ theorem UnivRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
             ts us vs hs hs')
       (TypeDeclaration.dataTypes_nodup (hd.nodup h.1))
       (fun _ hT => hd.constructors_nodup ⟨h.1, hT, rfl⟩) _ _
-  | .codata h hI _ _ _ _ hE _ _ hS hr _ hm =>
+  | .codata h hI _ _ _ _ _ hE _ _ hS hr _ hm =>
     CodataType.blockRel_isPer
       (CodataType.BlockSymm.of_restrict hE.isPer hr fun X Y hX hY hXY T hT A hA o₁ o₂ hs => by
         obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
@@ -1979,11 +1979,11 @@ theorem UnivRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
     | prop hl' _ => subst hl; subst hl'; exact fun _ _ => .rfl
     | data _ _ hv => cases hv
     | codata _ _ hv => cases hv
-  | .data h hI hv _ _ _ hE hv₀ _ hS _ hb hm, _, h' => by
+  | .data h hI hv _ _ _ _ hE hv₀ _ hS _ hb hm, _, h' => by
     cases h' with
     | univ => cases hv
     | prop => cases hv
-    | data h' _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' =>
+    | data h' _ hv' _ _ _ _ hE' hv₀' _ hS' _ hb' hm' =>
       subst hv
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
       exact DataType.blockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
@@ -1994,12 +1994,12 @@ theorem UnivRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
             ts us)
         hv₀ hv₀'
     | codata h' _ hv' => subst hv; exact (hd.inst_data_codata h h' hv').elim
-  | .codata h hI hv _ _ _ hE hv₀ _ hS _ hb hm, _, h' => by
+  | .codata h hI hv _ _ _ _ hE hv₀ _ hS _ hb hm, _, h' => by
     cases h' with
     | univ => cases hv
     | prop => cases hv
     | data h' _ hv' => subst hv; exact (hd.inst_data_codata h' h hv'.symm).elim
-    | codata h' _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' =>
+    | codata h' _ hv' _ _ _ _ hE' hv₀' _ hS' _ hb' hm' =>
       subst hv
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
       exact CodataType.blockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
@@ -2015,9 +2015,9 @@ theorem PropRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {v : Term 0 []} {b : Prop} :
     PropRel sig ι n (fun m _ => levelRel sig ι m) v b →
       ∀ (b' : Prop), PropRel sig ι n (fun m _ => levelRel sig ι m) v b' → (b ↔ b')
-  | .data h hI hv _ _ _ hE hv₀ _ hS _ hb hm, _, h' => by
+  | .data h hI hv _ _ _ _ hE hv₀ _ hS _ hb hm, _, h' => by
     cases h' with
-    | data h' _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' =>
+    | data h' _ hv' _ _ _ _ hE' hv₀' _ hS' _ hb' hm' =>
       subst hv
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
       exact DataType.blockTruth_iff hE.isPer hE'.isPer hm hm' hb hb'
@@ -2029,10 +2029,10 @@ theorem PropRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
         hv₀ hv₀'
     | codata h' _ hv' => subst hv; exact (hd.inst_data_codata h h' hv').elim
     | equalityUniv | equalityProp => cases hv
-  | .codata h hI hv _ _ _ hE hv₀ _ hS _ hb hm, _, h' => by
+  | .codata h hI hv _ _ _ _ hE hv₀ _ hS _ hb hm, _, h' => by
     cases h' with
     | data h' _ hv' => subst hv; exact (hd.inst_data_codata h' h hv'.symm).elim
-    | codata h' _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' =>
+    | codata h' _ hv' _ _ _ _ hE' hv₀' _ hS' _ hb' hm' =>
       subst hv
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
       exact CodataType.blockTruth_iff hE.isPer hE'.isPer hm hm' hb hb'

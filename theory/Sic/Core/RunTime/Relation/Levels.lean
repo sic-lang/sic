@@ -109,7 +109,7 @@ theorem RunUnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
     RunUnivRel sig ι P n (fun m _ => levelRel sig ι m) v R → R.LevelInvariant
   | .univ _ _ => fun _ _ => trivial
   | .prop _ _ => fun _ _ => trivial
-  | .data (decl := decl) _ hI _ _ _ E hE _ S hS _ _ hm hF => fun ⟨htt, h⟩ ht => by
+  | .data (decl := decl) _ hI _ _ _ _ E hE _ S hS _ _ hm hF => fun ⟨htt, h⟩ ht => by
     refine ⟨hF.rel_levelEquiv hd (levelRel_levelInvariant_lt hd _) htt ht ht, ?_⟩
     let X : RunBlockFamily := fun D A x => ∀ w', Term.LevelEquiv x.2.1 w' →
       DataType.runBlockRel sig hI.inst decl.dataTypes E S D A x.1 w' x.2.2
@@ -137,7 +137,7 @@ theorem RunUnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
             (r := fun (x y _ : RunNestLeaf) => ∀ B B', Term.LevelEquiv B B' → x B = y B')
             (fun D _ _ hB => RunBlockFamily.leaf_levelEquiv _ D hB) _)
           H _ _ as hs hts⟩
-  | .codata (decl := decl) _ hI _ _ _ E hE _ S hS _ _ hm hF => fun ⟨htt, h⟩ ht => by
+  | .codata (decl := decl) _ hI _ _ _ _ E hE _ S hS _ _ hm hF => fun ⟨htt, h⟩ ht => by
     refine ⟨hF.rel_levelEquiv hd (levelRel_levelInvariant_lt hd _) htt ht ht, ?_⟩
     let Y : RunBlockFamily := fun D A x => ∃ w, Term.LevelEquiv w x.2.1 ∧
       CodataType.runBlockRel decl.codataTypes E S D A x.1 w x.2.2

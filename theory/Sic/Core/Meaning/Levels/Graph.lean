@@ -905,7 +905,7 @@ theorem UnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
   | .prop (k := k) _ hk, ⟨b₁, b₂, h₁, h₂, hb⟩, ht, hu =>
     have hL := ih k (hk ▸ Nat.lt_succ_self k)
     ⟨b₁, b₂, hL.prop h₁ ht, hL.prop h₂ hu, hb⟩
-  | .data (decl := decl) h hI _ _ _ E hE _ S hS _ _ hm, hR, ht, hu => by
+  | .data (decl := decl) h hI _ _ _ _ E hE _ S hS _ _ hm, hR, ht, hu => by
     let X : BlockFamily := fun D A a => ∀ v' w', Term.LevelEquiv a.1 v' →
       Term.LevelEquiv a.2 w' → DataType.blockRel decl.dataTypes E S D A v' w'
     have hX : X.Respects E := fun D A A' hA a =>
@@ -934,7 +934,7 @@ theorem UnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
                 obtain ⟨w₂, hc₂', hw₂⟩ := Computes.levelEquiv hd.interpret hc₂ hu
                 exact ⟨v₂, w₂, hc₁', hc₂', hX _ _ hv₂ hw₂⟩) _)
             hcS hts hus⟩
-  | .codata (decl := decl) h hI _ _ _ E hE _ S hS _ _ hm, hR, ht, hu => by
+  | .codata (decl := decl) h hI _ _ _ _ E hE _ S hS _ _ hm, hR, ht, hu => by
     let Y : BlockFamily := fun D A a => ∃ a₁ a₂,
       CodataType.blockRel decl.codataTypes E S D A a₁ a₂ ∧
       Term.LevelEquiv a₁ a.1 ∧ Term.LevelEquiv a₂ a.2
@@ -1232,7 +1232,7 @@ theorem UnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
   | .prop hl hk, h => by
     obtain ⟨_, rfl, hl'⟩ := h.sort_value hl
     exact .prop hl' hk
-  | .data hD hI hv hs hn E hE hv₀ S hS hr hb hm, h => by
+  | .data hD hI hv hadm hs hn E hE hv₀ S hS hr hb hm, h => by
     subst hv
     have hvv := hE.levelEquiv _ _ _ _ hv₀ h
     cases h with
@@ -1240,10 +1240,10 @@ theorem UnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       have hI' := hI.levelEquiv hls
       have hls' := hls.getFin hI.levels hI'.levels
       rw [DataType.blockRel_eq hvv]
-      exact .data hD hI' rfl hs
+      exact .data hD hI' rfl hadm hs
         ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
         (hE.ofListEquiv hls) ((hE.isPer _).right hvv) S hS hr hb hm
-  | .codata hD hI hv hs hn E hE hv₀ S hS hr hb hm, h => by
+  | .codata hD hI hv hadm hs hn E hE hv₀ S hS hr hb hm, h => by
     subst hv
     have hvv := hE.levelEquiv _ _ _ _ hv₀ h
     cases h with
@@ -1251,7 +1251,7 @@ theorem UnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       have hI' := hI.levelEquiv hls
       have hls' := hls.getFin hI.levels hI'.levels
       rw [CodataType.blockRel_eq hvv]
-      exact .codata hD hI' rfl hs
+      exact .codata hD hI' rfl hadm hs
         ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
         (hE.ofListEquiv hls) ((hE.isPer _).right hvv) S hS hr hb hm
 
@@ -1262,7 +1262,7 @@ theorem PropRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     {v v' : Term 0 []} {b : Prop} :
     PropRel sig ι n (fun m _ => levelRel sig ι m) v b → Term.LevelEquiv v v' →
       PropRel sig ι n (fun m _ => levelRel sig ι m) v' b
-  | .data hD hI hv hs hn E hE hv₀ S hS hr hb hm, h => by
+  | .data hD hI hv hadm hs hn E hE hv₀ S hS hr hb hm, h => by
     subst hv
     have hvv := hE.levelEquiv _ _ _ _ hv₀ h
     cases h with
@@ -1270,10 +1270,10 @@ theorem PropRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       have hI' := hI.levelEquiv hls
       have hls' := hls.getFin hI.levels hI'.levels
       rw [DataType.blockTruth_eq hvv]
-      exact .data hD hI' rfl hs
+      exact .data hD hI' rfl hadm hs
         ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
         (hE.ofListEquiv hls) ((hE.isPer _).right hvv) S hS hr hb hm
-  | .codata hD hI hv hs hn E hE hv₀ S hS hr hb hm, h => by
+  | .codata hD hI hv hadm hs hn E hE hv₀ S hS hr hb hm, h => by
     subst hv
     have hvv := hE.levelEquiv _ _ _ _ hv₀ h
     cases h with
@@ -1281,7 +1281,7 @@ theorem PropRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       have hI' := hI.levelEquiv hls
       have hls' := hls.getFin hI.levels hI'.levels
       rw [CodataType.blockTruth_eq hvv]
-      exact .codata hD hI' rfl hs
+      exact .codata hD hI' rfl hadm hs
         ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
         (hE.ofListEquiv hls) ((hE.isPer _).right hvv) S hS hr hb hm
   -- The truth `R.computed sig ι t u` of the case is a pattern of its index only once `R` is named:
@@ -1531,7 +1531,7 @@ theorem RunUnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
   | .prop hl hk, h => by
     obtain ⟨_, rfl, hl'⟩ := h.sort_value hl
     exact .prop hl' hk
-  | .data hD hI hv hs hn E hE hv₀ S hS hr hb hm hF, h => by
+  | .data hD hI hv hadm hs hn E hE hv₀ S hS hr hb hm hF, h => by
     subst hv
     have hvv := hE.levelEquiv _ _ _ _ hv₀ h
     have hF' := hF.levelEquiv h
@@ -1540,10 +1540,10 @@ theorem RunUnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
       have hI' := hI.levelEquiv hls
       have hls' := hls.getFin hI.levels hI'.levels
       rw [DataType.runBlockRel_eq hvv]
-      exact .data hD hI' rfl hs
+      exact .data hD hI' rfl hadm hs
         ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
         (hE.ofListEquiv hls) ((hE.isPer _).right hvv) S hS hr hb hm hF'
-  | .codata hD hI hv hs hn E hE hv₀ S hS hr hb hm hF, h => by
+  | .codata hD hI hv hadm hs hn E hE hv₀ S hS hr hb hm hF, h => by
     subst hv
     have hvv := hE.levelEquiv _ _ _ _ hv₀ h
     have hF' := hF.levelEquiv h
@@ -1552,7 +1552,7 @@ theorem RunUnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
       have hI' := hI.levelEquiv hls
       have hls' := hls.getFin hI.levels hI'.levels
       rw [CodataType.runBlockRel_eq hvv]
-      exact .codata hD hI' rfl hs
+      exact .codata hD hI' rfl hadm hs
         ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
         (hE.ofListEquiv hls) ((hE.isPer _).right hvv) S hS hr hb hm hF'
 

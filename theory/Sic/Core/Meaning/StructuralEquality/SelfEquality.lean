@@ -252,7 +252,7 @@ theorem GraphEq.graphEqDes (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel 
     obtain ⟨m, hm, _, hu, rfl⟩ := FieldRel.codata_type hd hT hI.toAsMany hκ hF
     cases hu with
     | data h' _ hv' => exact (hd.inst_data_codata h' hT hv'.symm).elim
-    | codata h' hI₂ hv' hκ₂ hn₂ E hE hv₂ S hS hr hb hm' =>
+    | codata h' hI₂ hv' hadm hκ₂ hn₂ E hE hv₂ S hS hr hb hm' =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique hT h' hv'
       obtain ⟨v₁, v₂, h₁, h₂, hx⟩ := hx
       obtain ⟨hdecl, hTm, rfl⟩ := hT
@@ -267,7 +267,7 @@ theorem GraphEq.graphEqDes (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel 
       obtain ⟨v, w, ht, hu, hx⟩ := h A (.refl _)
       exact CodataType.blockRel_graphEq hdecl hI hE
         (fun hT hI'' hl hE' hbb _ t u hx => ⟨.type, _, .plain computesι_inst ((FieldRel.univ rfl
-          (.codata hT hI'' rfl hκ (hl.trans hn₂) E hE' hbb S hS hr hb hm')).levelLe hm), hx⟩)
+          (.codata hT hI'' rfl hadm hκ (hl.trans hn₂) E hE' hbb S hS hr hb hm')).levelLe hm), hx⟩)
         hx.1 hA ⟨v, w, ht, hu, hx.2⟩
 
 /-- The observations of a term equal to itself in an instance of a codata type are equal to
@@ -304,7 +304,7 @@ theorem GraphEq.selfTel (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig
     obtain ⟨m, hm, _, hu, rfl⟩ := FieldRel.data_type hd hT hI.toAsMany hκ hF
     cases hu with
     | codata h' _ hv' => exact (hd.inst_data_codata hT h' hv').elim
-    | data h' hI₂ hv' hκ₂ hn₂ E hE hv₂ S hS hr hb hm' =>
+    | data h' hI₂ hv' hadm hκ₂ hn₂ E hE hv₂ S hS hr hb hm' =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique hT h' hv'
       have hc' : Computesι sig ι v v := by
         obtain ⟨_, _, _, _, _, rfl⟩ := ho
@@ -329,7 +329,7 @@ theorem GraphEq.selfTel (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig
       obtain ⟨v, w, ht, hu, hx⟩ := h A (.refl _)
       exact DataType.blockRel_graphEq hdecl hI hE hm' hb
         (fun hT hI'' hl hE' hbb _ t u hx => ⟨.type, _, .plain computesι_inst ((FieldRel.univ rfl
-          (.data hT hI'' rfl hκ (hl.trans hn₂) E hE' hbb S hS hr hb hm')).levelLe hm), hx⟩)
+          (.data hT hI'' rfl hadm hκ (hl.trans hn₂) E hE' hbb S hS hr hb hm')).levelLe hm), hx⟩)
         hx.1 hA ⟨v, w, ht, hu, hx.2⟩
 
 end Instances
@@ -345,11 +345,11 @@ theorem UnivRel.graphEq_inst {D : Name} {Δ : Scope} {qs : List Quality} {ls : L
   generalize hv : Term.inst D qs ls ps as = v at h
   cases h with
   | univ | prop => cases hv
-  | data _ _ _ _ _ E hE hv₀ S _ _ hb hm =>
+  | data _ _ _ _ _ _ E hE hv₀ S _ _ hb hm =>
     obtain ⟨_, _, _, _, _, _, _, ⟨_, _, _, _, _, rfl⟩, _⟩ :=
       DataType.blockRel_inv hE.isPer hm hb hv₀ ht
     exact (Whnf.ctor _ _ _ _ _ _ _).computes
-  | codata _ _ _ _ _ E hE hv₀ S _ _ hb hm =>
+  | codata _ _ _ _ _ _ E hE hv₀ S _ _ hb hm =>
     obtain ⟨_, _, _, _, _, ⟨_, _, _, _, _, _, _, _, _, rfl, _⟩, _⟩ :=
       Family.gfp_consistent hm _ _ hv₀ _ ht
     exact (Whnf.corec _ _ _ _ _ _ _ _ _).computes

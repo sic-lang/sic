@@ -93,7 +93,7 @@ theorem HasEq.canonical {sig : Signature} {ι : Interpretation} {v w₁ w₂ : T
       obtain ⟨_, _, h₁, h₂, -⟩ := hvw
       exact ⟨(levelRel_prop_iff.1 h₁).whnf, (levelRel_prop_iff.1 h₂).whnf⟩
     | data => exact DataType.blockRel_whnf hvw
-    | codata _ _ _ _ _ _ _ hv₀ => exact CodataType.blockRel_whnf hv₀ hvw
+    | codata _ _ _ _ _ _ _ _ hv₀ => exact CodataType.blockRel_whnf hv₀ hvw
   | .prop k b h _, hn, _ => absurd ⟨k, b, h⟩ hn
 
 /-- A closed term that is no head normal form of the empty signature. -/

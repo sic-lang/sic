@@ -200,7 +200,7 @@ theorem NestedRunsAt.inst_coind (he : LiftingPremises sig ι)
   have hs : (declL.sort I').quality = .type := by
     cases levelRel_run_iff.1 hR₀ with
     | data hc _ hv' => exact (hd.inst_data_codata hc hTL hv'.symm).elim
-    | codata h' _ hv' hs' =>
+    | codata h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique hTL h' hv'
       exact hs'
   have hvq : v.quality = .type := (hI.lifted_sort_quality D nms body v has₁.length_eq).symm.trans hs

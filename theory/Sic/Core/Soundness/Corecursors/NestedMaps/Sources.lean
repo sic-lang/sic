@@ -422,7 +422,7 @@ theorem NestEq.codata_inv (hd : sig.Distinct)
   · obtain ⟨m, hm', _, hu, rfl⟩ := FieldRel.codata_type hd h hI.toAsMany hκ hF
     cases hu with
     | data h' _ hA' => exact (hd.inst_data_codata h' h hA'.symm).elim
-    | codata h' _ hA' _ _ E hE hA₀ S hS hr hb hm =>
+    | codata h' _ hA' _ _ _ E hE hA₀ S hS hr hb hm =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
       refine .of_blockRel hE hA₀ (fun X hX T' hT' ls' hI' as' hE' o₁ o₂ => ?_) hr hm htu
       refine DesRel.source hd (hS X hX T' hT' ls' hI' as' hE') fun i => ?_
@@ -449,7 +449,7 @@ theorem NestEq.codataProp_inv (hd : sig.Distinct)
   · obtain ⟨m, hm', _, hu, rfl⟩ := FieldRel.codata_prop hd h hI.toAsMany hκ hF
     cases hu with
     | data h' _ hA' => exact (hd.inst_data_codata h' h hA'.symm).elim
-    | codata h' _ hA' _ _ E hE hA₀ S hS hr hb hm =>
+    | codata h' _ hA' _ _ _ E hE hA₀ S hS hr hb hm =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
       refine .of_blockTruth hE hA₀ (fun X hX T' hT' ls' hI' as' hE' o₁ o₂ => ?_) hr hm htu
       refine DesRel.source hd (hS X hX T' hT' ls' hI' as' hE') fun i => ?_
@@ -476,7 +476,7 @@ theorem NestEq.data_inv (hd : sig.Distinct)
   · obtain ⟨m, hm', _, hu, rfl⟩ := FieldRel.data_type hd h hI.toAsMany hκ hF
     cases hu with
     | codata h' _ hA' => exact (hd.inst_data_codata h h' hA').elim
-    | data h' _ hA' _ _ E hE hA₀ S hS hr hb hm =>
+    | data h' _ hA' _ _ _ E hE hA₀ S hS hr hb hm =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hA'
       refine .of_blockRel hE hA₀ (fun X hX T' hT' c hc ls' hI' as' hE' ts us => ?_) hb htu
       refine TelRel.source hd _ (hS X hX T' hT' c hc ls' hI' as' hE') fun i => ?_
@@ -504,7 +504,7 @@ theorem NestEq.dataProp_inv (hd : sig.Distinct)
   · obtain ⟨m, hm', _, hu, rfl⟩ := FieldRel.data_prop hd h hI.toAsMany hκ hF
     cases hu with
     | codata h' _ hA' => exact (hd.inst_data_codata h h' hA').elim
-    | data h' _ hA' _ _ E hE hA₀ S hS hr hb hm =>
+    | data h' _ hA' _ _ _ E hE hA₀ S hS hr hb hm =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hA'
       refine .of_blockTruth hE hA₀ (fun X hX T' hT' c hc ls' hI' as' hE' ts us => ?_) hb htu
       refine TelRel.source hd _ (hS X hX T' hT' c hc ls' hI' as' hE') fun i => ?_

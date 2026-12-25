@@ -319,14 +319,14 @@ theorem HasEq.dataInst (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   | univ n hU =>
     rw [levelRel_univ_iff] at hU
     cases hU with
-    | data h' _ hv _ _ E hE hv₀ S hS _ hb hm =>
+    | data h' _ hv _ _ _ E hE hv₀ S hS _ hb hm =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv
       exact ⟨n, E, S, hE, hv₀, hS, hb, hm, fun _ _ => .rfl⟩
     | codata h' _ hv => exact (hd.inst_data_codata h h' hv).elim
   | prop n b hP _ =>
     rw [levelRel_prop_iff] at hP
     cases hP with
-    | data h' _ hv hs' =>
+    | data h' _ hv _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hv
       exact nomatch hs.symm.trans hs'
     | codata h' _ hv => exact (hd.inst_data_codata h h' hv).elim
@@ -340,7 +340,7 @@ theorem PropRel.dataInst_quality (hd : sig.Distinct) {decl : TypeDeclaration} {D
     (decl.sort hqp.inst).quality = .prop := by
   rw [levelRel_prop_iff] at hP
   cases hP with
-  | data h' _ hv hs' =>
+  | data h' _ hv _ hs' =>
     obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hv
     exact hs'
   | codata h' _ hv => exact (hd.inst_data_codata h h' hv).elim

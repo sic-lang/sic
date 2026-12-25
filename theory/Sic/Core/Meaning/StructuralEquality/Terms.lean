@@ -609,40 +609,42 @@ theorem UnivRel.struct (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig 
     cases h' with
     | prop hl' _ => cases hl.symm.trans (he.trans hl'); exact fun _ _ => .rfl
     | data _ _ hv | codata _ _ hv => cases hv
-  | .codata h hI hv hκ hn E hE hv₀ S hS hr hb hm, _, _, h', hs => by
+  | .codata h hI hv hadm hκ hn E hE hv₀ S hS hr hb hm, _, _, h', hs => by
     subst hv
     obtain ⟨ls', hI', as', rfl, -⟩ := hs.codata hd h hI
     cases h' with
     | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-    | codata h' hI₂ hv' hκ₂ hn₂ E₂ hE₂ hv₂ S₂ hS₂ hr₂ hb₂ hm₂ =>
+    | codata h' hI₂ hv' hadm₂ hκ₂ hn₂ E₂ hE₂ hv₂ S₂ hS₂ hr₂ hb₂ hm₂ =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
       exact fun t u => (CodataType.blockRel_structDirected hd hP (p := True) (q := True) h.1 hI hI₂
         hκ hE hE₂ hr hr₂ hm hm₂ hb hb₂
         (fun _ D b hbb hin t u => CodataType.blockRel_graphEq h.1 hI hE
           (fun hT hI'' hl hE' hbb _ t u hx => ⟨.type, _, .plain computesι_inst (.univ rfl
-            (.codata hT hI'' rfl hκ (hl.trans hn) E hE' hbb S hS hr hb hm)), hx⟩) hbb hin)
+            (.codata hT hI'' rfl hadm hκ (hl.trans hn) E hE' hbb S hS hr hb hm)), hx⟩) hbb hin)
         (fun _ D b hbb hin t u => CodataType.blockRel_graphEq h.1 hI₂ hE₂
           (fun hT hI'' hl hE' hbb _ t u hx => ⟨.type, _, .plain computesι_inst (.univ rfl
-            (.codata hT hI'' rfl hκ₂ (hl.trans hn₂) E₂ hE' hbb S₂ hS₂ hr₂ hb₂ hm₂)), hx⟩) hbb hin)
+            (.codata hT hI'' rfl hadm₂ hκ₂ (hl.trans hn₂) E₂ hE' hbb S₂ hS₂ hr₂ hb₂ hm₂)), hx⟩)
+          hbb hin)
         (fun p' q' _ _ X Y hX hY hXY T hT l₁ l₂ h₁ h₂ a₁ a₂ e₁ e₂ =>
           DesRel.struct hd hP ih (hS X hX T hT l₁ h₁ a₁ e₁) (hS₂ Y hY T hT l₂ h₂ a₂ e₂)
             fun i => Nest.All.map_rel₃ (r := fun x y _ => NestLeaf.StructDirected sig ι n p' q' x y)
               hXY (Destructors.nestAt_all _ _ i)) hv₀ hv₂ hs t u).iff
-  | .data h hI hv hκ hn E hE hv₀ S hS hr hb hm, _, _, h', hs => by
+  | .data h hI hv hadm hκ hn E hE hv₀ S hS hr hb hm, _, _, h', hs => by
     subst hv
     obtain ⟨ls', hI', as', rfl, -⟩ := hs.data hd h hI
     cases h' with
     | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim
-    | data h' hI₂ hv' hκ₂ hn₂ E₂ hE₂ hv₂ S₂ hS₂ hr₂ hb₂ hm₂ =>
+    | data h' hI₂ hv' hadm₂ hκ₂ hn₂ E₂ hE₂ hv₂ S₂ hS₂ hr₂ hb₂ hm₂ =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
       exact fun t u => (DataType.blockRel_structDirected hd hP (p := True) (q := True) h.1 hI hI₂ hκ
         hE hE₂ hr hr₂ hm hm₂ hb hb₂
         (fun _ D b hbb hin t u => DataType.blockRel_graphEq h.1 hI hE hm hb
           (fun hT hI'' hl hE' hbb _ t u hx => ⟨.type, _, .plain computesι_inst (.univ rfl
-            (.data hT hI'' rfl hκ (hl.trans hn) E hE' hbb S hS hr hb hm)), hx⟩) hbb hin)
+            (.data hT hI'' rfl hadm hκ (hl.trans hn) E hE' hbb S hS hr hb hm)), hx⟩) hbb hin)
         (fun _ D b hbb hin t u => DataType.blockRel_graphEq h.1 hI₂ hE₂ hm₂ hb₂
           (fun hT hI'' hl hE' hbb _ t u hx => ⟨.type, _, .plain computesι_inst (.univ rfl
-            (.data hT hI'' rfl hκ₂ (hl.trans hn₂) E₂ hE' hbb S₂ hS₂ hr₂ hb₂ hm₂)), hx⟩) hbb hin)
+            (.data hT hI'' rfl hadm₂ hκ₂ (hl.trans hn₂) E₂ hE' hbb S₂ hS₂ hr₂ hb₂ hm₂)), hx⟩)
+          hbb hin)
         (fun p' q' _ _ X Y hX hY hXY T hT c hc l₁ l₂ h₁ h₂ a₁ a₂ e₁ e₂ =>
           TelRel.struct hd hP ih (hS X hX T hT c hc l₁ h₁ a₁ e₁) (hS₂ Y hY T hT c hc l₂ h₂ a₂ e₂)
             fun i => Nest.All.map_rel₃ (r := fun x y _ => NestLeaf.StructDirected sig ι n p' q' x y)

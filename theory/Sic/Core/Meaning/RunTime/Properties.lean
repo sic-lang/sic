@@ -489,9 +489,9 @@ theorem RunUnivRel.isTypeOfSort {sig : Signature} {ι : Interpretation} {P : Pro
   cases h with
   | univ hl hk => subst hk; exact .univ _ hl rfl
   | prop hl hk => subst hk; exact .univ _ hl rfl
-  | data h hI hv hs hn =>
+  | data h hI hv _ hs hn =>
     exact hs ▸ hn ▸ .inst h.1 (h.2.2 ▸ TypeDeclaration.name_mem_names h.2.1) hI hv
-  | codata h hI hv hs hn =>
+  | codata h hI hv _ hs hn =>
     exact hs ▸ hn ▸ .inst h.1 (h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1) hI hv
 
 theorem RunUnivRel.level {sig : Signature} {ι : Interpretation} {P : Program} {n m : Nat}
@@ -779,11 +779,11 @@ theorem RunUnivRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
     | prop => exact fun _ _ _ => .rfl
     | data _ _ hv => cases hv
     | codata _ _ hv => cases hv
-  | .data h hI hv _ _ _ hE hv₀ _ hS _ hb hm hF, _, h' => by
+  | .data h hI hv _ _ _ _ hE hv₀ _ hS _ hb hm hF, _, h' => by
     cases h' with
     | univ => cases hv
     | prop => cases hv
-    | data h' _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' hF' =>
+    | data h' _ hv' _ _ _ _ hE' hv₀' _ hS' _ hb' hm' hF' =>
       subst hv
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
       exact fun H t a => and_congr (UnivRel.unique hd ihm hF _ hF' t t)
@@ -795,12 +795,12 @@ theorem RunUnivRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
             (fun _ => Nest.rel₃_refl (fun _ _ _ _ _ => .rfl) _) H ts as)
         hv₀ hv₀' H t a)
     | codata h' _ hv' => subst hv; exact (hd.inst_data_codata h h' hv').elim
-  | .codata h hI hv _ _ _ hE hv₀ _ hS _ hb hm hF, _, h' => by
+  | .codata h hI hv _ _ _ _ hE hv₀ _ hS _ hb hm hF, _, h' => by
     cases h' with
     | univ => cases hv
     | prop => cases hv
     | data h' _ hv' => subst hv; exact (hd.inst_data_codata h' h hv'.symm).elim
-    | codata h' _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' hF' =>
+    | codata h' _ hv' _ _ _ _ hE' hv₀' _ hS' _ hb' hm' hF' =>
       subst hv
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
       exact fun H t a => and_congr (UnivRel.unique hd ihm hF _ hF' t t)

@@ -48,8 +48,8 @@ theorem RunUnivRel.inst_canonical (hd : sig.Distinct) {𝒫 : Program} {n : Nat}
     (h : RunUnivRel sig ι 𝒫 n (fun m _ => levelRel sig ι m) (.inst D qs ls ps as) R)
     (ht : R H t a) : Computesι sig ι t t := by
   cases h with
-  | data _ _ _ _ _ _ _ _ _ _ _ _ _ hF => exact (hF.canonical hd ht.1).1
-  | codata _ _ _ _ _ _ _ _ _ _ _ _ _ hF => exact (hF.canonical hd ht.1).1
+  | data _ _ _ _ _ _ _ _ _ _ _ _ _ _ hF => exact (hF.canonical hd ht.1).1
+  | codata _ _ _ _ _ _ _ _ _ _ _ _ _ _ hF => exact (hF.canonical hd ht.1).1
 
 /-- Two instances of declared types of a universe have the same relation of run time of their
 canonical terms when they have the same relation of run time of their terms. -/

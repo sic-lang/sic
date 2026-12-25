@@ -511,7 +511,7 @@ theorem RunNestAs.codata_inv (hd : sig.Distinct)
   · obtain ⟨m, hm', _, hu, rfl⟩ := RunFieldRel.codata_type hd h hI.toAsMany hκ hR
     cases hu with
     | data h' _ hA' => exact (hd.inst_data_codata h' h hA'.symm).elim
-    | codata h' _ hA' _ _ E hE hA₀ S hS hr hb hm _ =>
+    | codata h' _ hA' _ _ _ E hE hA₀ S hS hr hb hm _ =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
       refine .of_runBlockRel hE hA₀ (fun X hX T' hT' ls' hI' as' hE' H o a => ?_) hr hm
         (have ⟨v, hv, hx⟩ := ht; ⟨v, hv, hx.2⟩)
@@ -538,7 +538,7 @@ theorem RunNestAs.data_inv (hd : sig.Distinct)
   · obtain ⟨m, hm', _, hu, rfl⟩ := RunFieldRel.data_type hd h hI.toAsMany hκ hR
     cases hu with
     | codata h' _ hA' => exact (hd.inst_data_codata h h' hA').elim
-    | data h' _ hA' _ _ E hE hA₀ S hS hr hb hm _ =>
+    | data h' _ hA' _ _ _ E hE hA₀ S hS hr hb hm _ =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hA'
       refine .of_runBlockRel hE hA₀ (fun X hX T' hT' c hc ls' hI' as' hE' H ts as h => ?_) hb
         (have ⟨v, hv, hx⟩ := ht; ⟨v, hv, hx.2⟩)

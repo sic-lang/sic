@@ -221,12 +221,14 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   The clause also asks that `(®_c)` grow with the family on the support of `E`, which the telescopes
   of run time in `U_n` imply, so that the uniqueness of the relation needs no induction on a second
   derivation.
+  The clause also asks that the constraint of the block admit the instance, which the RFC does not
+  write.
   RFC: `\mathsf{rt}_D` -/
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope} {v : Term 0 []}
       (h : sig.HasDataType D decl T) (hI : decl.AsMany qs ls ps)
-      (hv : v = .inst D qs ls ps as)
+      (hv : v = .inst D qs ls ps as) (hadm : decl.constraint hI.inst)
       (hs : hI.sort.quality = .type)
       (hn : hI.sort.level.closedValue = n)
       (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hv₀ : E D v v)
@@ -256,12 +258,14 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   The clause also asks that `runCorecRel` grow with the family on the support of `E`, which the
   destructors of run time in `U_n` imply, so that the uniqueness of the relation needs no induction
   on a second derivation.
+  The clause also asks that the constraint of the block admit the instance, which the RFC does not
+  write.
   RFC: `\mathsf{rt}_d` -/
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope} {v : Term 0 []}
       (h : sig.HasCodataType D decl T) (hI : decl.AsMany qs ls ps)
-      (hv : v = .inst D qs ls ps as)
+      (hv : v = .inst D qs ls ps as) (hadm : decl.constraint hI.inst)
       (hs : hI.sort.quality = .type)
       (hn : hI.sort.level.closedValue = n)
       (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hv₀ : E D v v)

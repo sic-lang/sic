@@ -96,7 +96,7 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
     {R : RunRel} : RunUnivRel sig ι P n (fun m _ => levelRel sig ι m) v R → R.Monotone
   | .univ _ _ => fun _ {_ _} _ => trivial
   | .prop _ _ => fun _ {_ _} _ => trivial
-  | .data (decl := decl) _ hI _ _ _ E hE _ S hS hr _ hm _ => fun hH {_ _} ⟨htt, h⟩ => by
+  | .data (decl := decl) _ hI _ _ _ _ E hE _ S hS hr _ hm _ => fun hH {_ _} ⟨htt, h⟩ => by
     refine ⟨htt, DataType.runBlockRel_monotone hm
       (fun X Y hX hY hXY T hT c hc A hA {H H'} hHH ts as hs => ?_) hH h⟩
     obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
@@ -106,7 +106,7 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
       (fun _ => Nest.map_rel₃ (fun D' _ _ _ hH₁ _ _ h B hB' => RunRel.computed_mono
         (fun v a ⟨hB, hx⟩ => ⟨hB, hXY D' B hB hH₁ v a hx⟩) (h B hB')) _)
       H H' hHH ts as ((hr X hX T hT c hc _ hA H ts as).1 hs))
-  | .codata (decl := decl) _ hI _ _ _ E hE _ S hS _ _ hm _ => fun hH {_ _} ⟨htt, h⟩ => by
+  | .codata (decl := decl) _ hI _ _ _ _ E hE _ S hS _ _ hm _ => fun hH {_ _} ⟨htt, h⟩ => by
     refine ⟨htt, ?_⟩
     let Y : RunBlockFamily := fun D B x =>
       ∃ H, H.Extends x.1 ∧ CodataType.runBlockRel decl.codataTypes E S D B H x.2.1 x.2.2

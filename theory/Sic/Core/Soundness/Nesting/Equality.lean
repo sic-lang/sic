@@ -286,7 +286,7 @@ theorem FieldRel.codata_inv (hd : sig.Distinct) {n : Nat} {decl : TypeDeclaratio
     fun m R hu => by
       cases hu with
       | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-      | codata h' _ hv' _ hn' =>
+      | codata h' _ hv' _ _ hn' =>
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv'
         exact hn'
   have hb : ∀ m b, PropRel sig ι m (fun k _ => levelRel sig ι k) (.inst D qs ls ps as) b →
@@ -295,7 +295,7 @@ theorem FieldRel.codata_inv (hd : sig.Distinct) {n : Nat} {decl : TypeDeclaratio
     fun m b hb => by
       cases hb with
       | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-      | codata h' _ hv' hs' hn' =>
+      | codata h' _ hv' _ hs' hn' =>
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv'
         exact ⟨hn',
           hs'⟩
@@ -323,7 +323,7 @@ theorem FieldRel.data_inv (hd : sig.Distinct) {n : Nat} {decl : TypeDeclaration}
       hI.sort.level.closedValue = m :=
     fun m R hu => by
       cases hu with
-      | data h' _ hv' _ hn' =>
+      | data h' _ hv' _ _ hn' =>
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hv'
         exact hn'
       | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim
@@ -332,7 +332,7 @@ theorem FieldRel.data_inv (hd : sig.Distinct) {n : Nat} {decl : TypeDeclaration}
         (decl.sort hI.inst).quality = .prop :=
     fun m b hb => by
       cases hb with
-      | data h' _ hv' hs' hn' =>
+      | data h' _ hv' _ hs' hn' =>
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hv'
         exact ⟨hn', hs'⟩
       | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim

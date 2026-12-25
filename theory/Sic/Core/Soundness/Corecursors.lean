@@ -575,14 +575,14 @@ theorem HasEq.instCodata_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : N
   | univ n hU =>
     cases levelRel_univ_iff.1 hU with
     | data h' _ hv => exact (hd.inst_data_codata h' h hv.symm).elim
-    | codata h' _ hv hs hn E hE hv₀ S hS hr hb hm =>
+    | codata h' _ hv _ hs hn E hE hv₀ S hS hr hb hm =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv
       subst hn
       exact ⟨E, hE, hv₀, .inl ⟨hs, S, fun X hX T' hT' => hs ▸ hS X hX T' hT', hr, hb, hm, rfl⟩⟩
   | prop n b hP hRb =>
     cases levelRel_prop_iff.1 hP with
     | data h' _ hv => exact (hd.inst_data_codata h' h hv.symm).elim
-    | codata h' _ hv hs hn E hE hv₀ S hS hr hb hm =>
+    | codata h' _ hv _ hs hn E hE hv₀ S hS hr hb hm =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv
       subst hn
       exact ⟨E, hE, hv₀, .inr ⟨hs, S, fun B hB T' hT' => hs ▸ hS B hB T' hT', hr, hb, hm, hRb⟩⟩

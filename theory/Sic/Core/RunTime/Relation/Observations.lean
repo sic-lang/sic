@@ -675,7 +675,7 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   rcases hrun with ⟨k, b, hk⟩ | ⟨R, hR, htR⟩
   · cases levelRel_prop_iff.1 hk with
     | data hc _ hv' => exact (hd.inst_data_codata hc h hv'.symm).elim
-    | codata h' _ hv' hs' =>
+    | codata h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv'
       exact nomatch hs.symm.trans hs'
   have hn := TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)

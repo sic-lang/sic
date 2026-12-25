@@ -388,8 +388,8 @@ theorem RunNestRel.codata_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls p
       have hE' := hE.ofListEquiv hl.symm
       refine ⟨.levelLe hn (.codata h hI' rfl hadm hκ' (Nat.le_of_eq hle) _ hE' hA S
         (hS' v hv) hr' hb' hm), fun hp F' hF' => ?_⟩
-      refine .codata h hI' rfl hκ' hle _ hE' hA S (fun X hX T' hT' l hI'' a hA' => ?_) hr' hb' hm
-        hF'
+      refine .codata h hI' rfl hadm hκ' hle _ hE' hA S (fun X hX T' hT' l hI'' a hA' => ?_) hr' hb'
+        hm hF'
       refine Eq.mp ?_ ((hS' v hv X hX T' hT' l hI'' a hA').runDesRel hd
         (levelRel_isPer_lt hd _))
       congr 1
@@ -617,8 +617,8 @@ theorem RunNestRel.data_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps}
       have hE' := hE.ofListEquiv hl.symm
       refine ⟨.levelLe hn (.data h hI' rfl hadm hκ' (Nat.le_of_eq hle) _ hE' hA S
         (hS' v hv) hr' hb' hm), fun hp F' hF' => ?_⟩
-      refine .data h hI' rfl hκ' hle _ hE' hA S (fun X hX T' hT' c hct l hI'' a hA' => ?_) hr' hb'
-        hm hF'
+      refine .data h hI' rfl hadm hκ' hle _ hE' hA S (fun X hX T' hT' c hct l hI'' a hA' => ?_) hr'
+        hb' hm hF'
       have hi : (c.fields hI.inst).nestInAt (Nest.marks decl.names (X.leaf sig ι))
           (Nesting.ofArgs v) = fun i => ((c.fields hI.inst).nestAt decl.names i).map
             (X.leaf sig ι) :=

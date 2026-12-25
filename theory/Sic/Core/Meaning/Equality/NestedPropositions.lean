@@ -170,7 +170,7 @@ theorem NestRel.provable {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
         obtain ⟨m, hm', _, hu, rfl⟩ := FieldRel.codata_prop hd h hI.toAsMany hκ hF'
         cases hu with
         | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-        | codata h' _ hv' _ _ E' hE' hv₀' _ hS' _ hb' hmr =>
+        | codata h' _ hv' _ _ _ E' hE' hv₀' _ hS' _ hb' hmr =>
         obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
         exact CodataType.blockTruth_mono_of_truth hE'.isPer hE.isPer hmr hb
           (fun Y X hY hX hXY T hT A hA₂ hA₁ ⟨o, ho⟩ => by
@@ -208,7 +208,7 @@ theorem NestRel.provable {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
         obtain ⟨m, hm', _, hu, rfl⟩ := FieldRel.data_prop hd h hI.toAsMany hκ hF'
         cases hu with
         | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim
-        | data h' _ hv' _ _ E' hE' hv₀' _ hS' _ hb' hmr =>
+        | data h' _ hv' _ _ _ E' hE' hv₀' _ hS' _ hb' hmr =>
         obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
         exact DataType.blockTruth_mono_of_exists hE'.isPer hE.isPer hb' hm
           (fun Y X hY hX hXY T hT c hc A hA₂ hA₁ ⟨ts, hts⟩ => by
