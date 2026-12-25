@@ -8,7 +8,6 @@ import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.RunTime.Monotonicity
 import Sic.Core.Meaning.RunTime.Nesting
 import Sic.Core.Meaning.Uniqueness
-import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Substitution

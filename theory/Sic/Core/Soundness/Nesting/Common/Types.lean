@@ -2,11 +2,9 @@ module
 
 public import Sic.Core.Meaning
 public import Sic.Core.Nesting.Relation
-import Sic.Core.Meaning.RunTime.Properties
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.DeclaredTypes
-import Sic.Core.Soundness.Nesting.Common.Equality
 import Sic.Core.Soundness.Nesting.Common.RunTime
 
 /-!
