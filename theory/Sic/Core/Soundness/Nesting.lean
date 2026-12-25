@@ -161,14 +161,13 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) :
     obtain rfl : @ν₁ = @ν₂ := hν
     rfl
   nested_head := by
-    intro _ i κ hi m₁ m₂ Γ d ns ps p q ς Θ κs B κ₁ ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ _ hΘ hΘ₁ hΘ₂ hκ hrd
+    intro _ i κ hi m₁ m₂ Γ d ns ps p q ς Θ κs B κ₁ ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' _ _ hΘ hΘ₁ hΘ₂ hκ hrd
       hq hds hm hν β E hE m ν hmr hνr
     subst hm
     obtain rfl : @ν₁ = @ν₂ := hν
     have hΘ' := hΘ.mono (κ := ⟨.type, κ.level⟩) (κ' := ⟨.type, i.level⟩) ⟨id, hi.2.2⟩
     have hrel := Term.nest_marks_rel₃ hmr (Nesting.liftN_rel₃ ps.length hνr) B
-    have hn := fun h => hν₁ (hrel.eq_plain.1.1 h)
-    exact .nested hn hn (hΘ₁ ▸ hΘ₂ ▸ hΘ')
+    exact .nested (hΘ₁ ▸ hΘ₂ ▸ hΘ')
       (Universe.preorder.trans hκ hi.2) (fun τ₁ τ₂ hτ => hq τ₁ τ₂ (hΘ₁ ▸ hτ))
       (fun τ₁ τ₂ hτ => hrd κ₁ ⟨rfl, Universe.preorder.refl _⟩ τ₁ τ₂ (hΘ₁ ▸ hτ) rfl E hE _ hrel)
       fun f₁ f₂ => hds f₁ f₂ rfl rfl E hE m _ hmr (Nesting.lift_rel₃ hνr)
@@ -264,12 +263,10 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) :
     obtain rfl : @ν₁ = @ν₂ := hν
     rfl
   nested_field := by
-    intro _ m₁ m₂ Γ ps q p A Θ _ κs ν₁ ν₂ θ₁ θ₂ _ _ hν₁ _ hA hu hΘ hm hν β E hE m ν hmr hνr
+    intro _ m₁ m₂ Γ ps q p A Θ _ κs ν₁ ν₂ θ₁ θ₂ _ _ _ _ hA hu hΘ hm hν β E hE m ν hmr hνr
     subst hm
     obtain rfl : @ν₁ = @ν₂ := hν
-    have hrel := Term.nest_marks_rel₃ hmr hνr A
-    have hn := fun h => hν₁ (hrel.eq_plain.1.1 h)
-    exact .nested hn hn (hA rfl E hE _ hrel) hu
+    exact .nested (hA rfl E hE _ (Term.nest_marks_rel₃ hmr hνr A)) hu
       fun a₁ a₂ => hΘ a₁ a₂ rfl rfl E hE m _ hmr (Nesting.lift_rel₃ hνr)
   recursive_field := by
     intro i κ hi m₁ m₂ Γ ps q p D qs ls ps' Δ as Θ _ κs ν₁ ν₂ θ₁ θ₂ P₁ P₂ hP₁ hP₂ hu hP hΘ hm hν β
@@ -277,11 +274,8 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) :
     subst hm
     obtain rfl : @ν₁ = @ν₂ := hν
     have hr := Term.nest_marks_rel₃ hmr hνr (.inst D qs ls ps' as)
-    have hn : ∀ h, False := fun h : Term.nest m @ν (.inst D qs ls ps' as) = .plain => by
-      rw [Term.nest, hP₁, h] at hr
-      cases hr
     rw [Term.nest, hP₁] at hr
-    refine .nested hn hn ?_
+    refine .nested ?_
       (fun hp => ⟨(hu hp ▸ hP.2.1).computesToType hd, (hu hp ▸ hP.2.2).computesToType hd⟩)
       fun a₁ a₂ => hΘ a₁ a₂ rfl rfl E hE m _ hmr (Nesting.lift_rel₃ hνr)
     generalize Term.nest m @ν (.inst D qs ls ps' as) = τ at hr

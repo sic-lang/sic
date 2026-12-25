@@ -518,8 +518,8 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
 block are marked by `m₁` and `m₂`: the arguments of each destructor are equal telescopes at the
 sorts that it records, which the universe of the level of `κ` bounds, its result holds related types
 at its positions, at equal arguments and at the sort that it records, which `κ` bounds, and the
-destructors after it do at the abstractions for it that are equal, or at any abstractions after a
-result with a position.
+destructors after it do at the abstractions for it that are equal when its result has no position, or
+at any abstractions.
 The RFC asks neither that the arguments be equal telescopes nor that the results be types of the
 sorts that the destructors record.
 The results with a position are read at the use of the destructors. -/
@@ -557,10 +557,8 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) :
           (Nesting.lift (e := .secondOrder ps ψ) @ν₂) ds
           (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)) :
       NestDesPos sig ι E use κ m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ κs B κ₁ ψ ds) @θ₁ @θ₂
-  /-- A destructor whose result has a position: the results at equal arguments are types of sorts of
-  the quality of the sort that it records, and hold related types at this sort.
-  The clause leaves the results without position to the one above, while that of the RFC also covers
-  them.
+  /-- A destructor whose result may have a position: the results at equal arguments are types of
+  sorts of the quality of the sort that it records, and hold related types at this sort.
   RFC: `\mathsf{held}_\lambda` -/
   | nested {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {κ : Universe 0} {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {d : Name}
@@ -569,8 +567,6 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) :
       {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
       {κ₁ : Universe 0} {ς : Grade}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ₁ θ₂ : Subst 0 [] Γ}
-      (hν₁ : B.nest m₁ (Nesting.liftN ps.length @ν₁) ≠ .plain)
-      (hν₂ : B.nest m₂ (Nesting.liftN ps.length @ν₂) ≠ .plain)
       (hΘ : ValidEqTelescopeSorts₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) κs)
       (hκ : κ₁ ≼ κ)
       (hκB : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
@@ -588,8 +584,8 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) :
 /-- `held(E)[m₁, m₂; Λ₁, Λ₂]` at the sort `κ` for the fields `Θ` of a constructor, which records the
 sorts `κ̄`, at the closed substitutions `θ₁` and `θ₂` of their scope, whose variables have the
 nestings `Λ₁` and `Λ₂` and whose types of the block are marked by `m₁` and `m₂`: the type of each
-field holds related types at its positions, and the fields after it do at equal terms of it, or at
-any terms after a field with a position.
+field holds related types at its positions, and the fields after it do at equal terms of it when it
+has no position, or at any terms.
 The RFC gives this relation neither the sort nor the sorts that the constructor records.
 The types with a position are read at the use of the fields. -/
 inductive NestTelPos (sig : Signature) (ι : Interpretation) :
@@ -620,21 +616,18 @@ inductive NestTelPos (sig : Signature) (ι : Interpretation) :
           (Nesting.lift (e := .var) @ν₂) Θ κs (Subst.snoc (e := .var) θ₁ a₁)
           (Subst.snoc (e := .var) θ₂ a₂)) :
       NestTelPos sig ι E use κ m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) (κ₁ :: κs) @θ₁ @θ₂
-  /-- A field whose type has a position, which is read at the sort `κ`, since the type of the field
+  /-- A field whose type may have a position, which is read at the sort `κ`, since the type of the field
   is one of the types whose nesting the graph reads at the quality of `κ`, and which computes only
   to types of universes when run time uses the field.
   The RFC does not ask this of a field that run time uses.
   The Lean asks it of the two types themselves, which the clause does not relate to the sort that
   the constructor records.
-  The clause leaves the types without position to the one above, while that of the RFC also covers
-  them.
   RFC: `\mathsf{held}_{\Theta\lambda}` -/
   | nested {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {κ : Universe 0} {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ}
       {ps : List Parameter} {q : Grade} {p : Parameter}
       {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {κ₁ : Universe 0}
       {κs : List (Universe 0)} {θ₁ θ₂ : Subst 0 [] Γ}
-      (hν₁ : A.nest m₁ @ν₁ ≠ .plain) (hν₂ : A.nest m₂ @ν₂ ≠ .plain)
       (hA : NestPos sig ι E use κ (A.nest m₁ @ν₁) (A.nest m₂ @ν₂) (A.subst θ₁) (A.subst θ₂))
       (hu : p.usage ∉ Mode.oneOne.erased →
         (A.subst θ₁).ComputesToType sig ι ∧ (A.subst θ₂).ComputesToType sig ι)

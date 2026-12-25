@@ -300,7 +300,7 @@ theorem PosInduction.destructors (hM : PosInduction sig ι false M MF) (hd : sig
           (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
           (hB.subst (Subst.LevelEquiv.append h₁ (Subst.LevelEquiv.refl _))).symm
   | _, _, _, _, hE, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
-      .nested (d := d₀) (ps := ps₀) _ _ _ _ _ hB' hG,
+      .nested (d := d₀) (ps := ps₀) _ _ _ hB' hG,
       .cons _ _ _ _ _ hΘ _ hB _ hds, h₁, h₂, ho, f₁, f₂, hf, _, _, _, _, _, _,
       _, _, _, hpos, ts, us, hts => by
     cases hpos with
@@ -336,7 +336,7 @@ theorem PosInduction.fields (hM : PosInduction sig ι false M MF) (hd : sig.Dist
         ((Term.LevelEquiv.refl A).subst h₁).symm))
       (h₁.snoc (Term.LevelEquiv.refl a₁)) (h₂.snoc (Term.LevelEquiv.refl a₂)) hm
       (Nesting.lift_rel₃ ho)
-  | _, _, _, _, hE, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .nested (A := A) _ _ hA _ hΘ, h₁, h₂,
+  | _, _, _, _, hE, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .nested (A := A) hA _ hΘ, h₁, h₂,
       hm, ho =>
     hM.cons (PosInduction.levelEquiv hM hd hE (Term.nest_all hm ho A) hA
         ((Term.LevelEquiv.refl A).subst h₁) ((Term.LevelEquiv.refl A).subst h₂))
