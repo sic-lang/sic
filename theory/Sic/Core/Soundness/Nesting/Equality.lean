@@ -954,17 +954,22 @@ these variables, when the graph reads them at their nestings.
 The equality of its terms is then the same at two substitutions, as the meaning of a nested field of
 a block asks, whatever the relations given at its positions. -/
 
+/-- The graph of the nestings at the level `n` reads equal types of a sort that bounds no sort above
+this level without position, with the same equality. -/
+theorem NestReads.plain {n : Nat} {κ κ₁ : Universe 0} {A₁ A₂ : Term 0 []}
+    (hn : κ.level.closedValue ≤ n) (hκ : κ₁ ≼ κ) (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) :
+    NestReads sig ι n κ.quality .plain .plain A₁ A₂ := fun _ _ => by
+  obtain ⟨w₁, w₂, F, hc₁, hc₂, hF₁, hF₂, -⟩ :=
+    h.fieldRel hκ.1 (Nat.le_trans (hκ.2 Fin.elim0) hn)
+  exact ⟨F, .plain hc₁ hF₁, .plain hc₂ hF₂⟩
+
 /-- The reading of the graph of the nestings of the equality at the level `n`. -/
 def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n : Nat) :
     Reading sig ι NestLeaf Quality where
   rd _ := NestReads sig ι n
   dr _ := NestDesReads sig ι n
   ok := NestReadsOk n
-  plain := fun ⟨hn, hs⟩ hκ h _ _ => by
-    subst hs
-    obtain ⟨w₁, w₂, F, hc₁, hc₂, hF₁, hF₂, -⟩ :=
-      h.fieldRel hκ.1 (Nat.le_trans (hκ.2 Fin.elim0) hn)
-    exact ⟨F, .plain hc₁ hF₁, .plain hc₂ hF₂⟩
+  plain := fun ⟨hn, hs⟩ h => hs ▸ .plain hn (Universe.preorder.refl _) h
   nil := fun _ _ _ _ => ⟨fun _ _ => True, .nil, .nil⟩
   plain_head := NestDesRel.of_plain_head hd
   nested_head := NestDesRel.of_nested_head hd
@@ -1126,13 +1131,14 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
     rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
     exact hΘ a₁ a₂ (hFv a₁ a₂ ha) hm₁ hm₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
   nested_field := by
-    intro s m₁ m₂ Γ ps q p A Θ κ₁ κs ν₁ ν₂ θ₁ θ₂ _ _ hn₁ hn₂ hA _ hΘ hm₁ hm₂ hι₁ hι₂
-    refine TelRel.nested_both hd hn₁ hn₂
-      (hA (Term.nest_all hm₁ hι₁ A) (Term.nest_all hm₂ hι₂ A)) fun a₁ a₂ => ?_
+    intro s κ κ₁ ⟨hn, hs⟩ m₁ m₂ Γ ps q p A Θ κs ν₁ ν₂ θ₁ θ₂ _ _ hn₁ hn₂ hκ hA _ _ hΘ hm₁ hm₂
+      hι₁ hι₂
+    refine TelRel.nested_both hd hn₁ hn₂ (hA s (fun _ _ h => hs ▸ .plain hn hκ h)
+      (Term.nest_all hm₁ hι₁ A) (Term.nest_all hm₂ hι₂ A)) fun a₁ a₂ => ?_
     rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
     exact hΘ a₁ a₂ hm₁ hm₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
   recursive_field := by
-    intro s κ ⟨_, hs⟩ m₁ m₂ Γ ps q p D qs ls ps' Δ as Θ κ₁ κs ν₁ ν₂ θ₁ θ₂ y₁ y₂ h₁ h₂ _ hB hΘ hm₁
+    intro s κ ⟨_, hs⟩ m₁ m₂ Γ ps q p D qs ls ps' Δ as Θ κs ν₁ ν₂ θ₁ θ₂ y₁ y₂ h₁ h₂ _ hB hΘ hm₁
       hm₂ hι₁ hι₂
     have e₁ : (Term.inst D qs ls ps' as).nest m₁ @ν₁ = .direct y₁ := by rw [Term.nest, h₁]
     have e₂ : (Term.inst D qs ls ps' as).nest m₂ @ν₂ = .direct y₂ := by rw [Term.nest, h₂]

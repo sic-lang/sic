@@ -411,9 +411,10 @@ mutual
 are, along their nestings, instances of the same declared type, at levels of the same values, whose
 destructors hold such types in their results at equal arguments, or whose fields hold them at equal
 arguments of the parameters that vary.
-Where their nestings have no position, they are equal types of a sort that `κ` bounds, and so are
-the types of the arguments of the destructors, the results of the destructors and the types of the
-fields that have no position, at the sorts that the declaration records.
+Where their nestings have a position, they are types of exactly the sort `κ`, and where they have
+none, they are equal types of this sort, and so are the types of the arguments of the destructors,
+the results of the destructors and the types of the fields, at the sorts that the declaration
+records.
 The graph of the nestings reads each type alone, and this relation tells what it does not: the types
 at the positions of one type are related to those at the positions of the other, and the types that
 have no position are equal to those of the other.
@@ -429,26 +430,26 @@ the inner use.
 inductive NestPos (sig : Signature) (ι : Interpretation) :
     {α : Type} → (α → Term 0 [] → Term 0 [] → Prop) → NestUse → Universe 0 → Nest α → Nest α →
       Term 0 [] → Term 0 [] → Prop where
-  /-- No position: the types are equal in a sort that `κ` bounds, while the RFC relates any types.
+  /-- No position: the types are equal in `κ`, while the RFC relates any types.
   RFC: `\mathsf{held}_\bot` -/
   | plain {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
-      {κ κ₁ : Universe 0} {A₁ A₂ : Term 0 []} (hκ : κ₁ ≼ κ)
-      (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) : NestPos sig ι E use κ .plain .plain A₁ A₂
-  /-- A position, which holds types that `E` relates, and that are types of sorts of the quality of
-  `κ`, at one level that the level of `κ` bounds, while the RFC asks nothing of their sorts.
+      {κ : Universe 0} {A₁ A₂ : Term 0 []}
+      (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ)) : NestPos sig ι E use κ .plain .plain A₁ A₂
+  /-- A position, which holds types that `E` relates, and that are types of the sort `κ`, while the
+  RFC asks nothing of their sorts.
   RFC: `\mathsf{held}_T` -/
   | direct {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
-      {κ : Universe 0} {a : α} {A₁ A₂ : Term 0 []} {k : Nat} (h : E a A₁ A₂)
-      (hk : k ≤ κ.level.closedValue) (h₁ : A₁.IsTypeOfSort sig κ.quality k)
-      (h₂ : A₂.IsTypeOfSort sig κ.quality k) :
+      {κ : Universe 0} {a : α} {A₁ A₂ : Term 0 []} (h : E a A₁ A₂)
+      (h₁ : A₁.IsTypeOfSort sig κ.quality κ.level.closedValue)
+      (h₂ : A₂.IsTypeOfSort sig κ.quality κ.level.closedValue) :
       NestPos sig ι E use κ (.direct a) (.direct a) A₁ A₂
   /-- Admissible instances of a codata type of the signature at levels of the same values, related
-  by a family `P` of the instances of its block, whose sort `κ` bounds and whose destructors, at
+  by a family `P` of the instances of its block, whose sort is `κ` and whose destructors, at
   each pair of instances that `P` relates, hold related types at their positions, those of the
   nestings of the arguments and those of the block, which `P` relates, at the sort of the block.
   The family relates only instances of the types of the block at the sorts and the grades of the two
   instances and at levels of the same values.
-  The RFC asks neither this of the family nor the bound on the sort of the block.
+  The RFC asks neither this of the family nor the sort of the block.
   A map resumes the results of any destructor, while at the other uses the destructors hold no other
   type of the block than `D`, and hold it below plain codata types only, and none of them holds a
   type of the block at the use `below`.
@@ -467,7 +468,7 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
       {νs₁ νs₂ : List (Nest α)} (h : sig.HasCodataType D decl T)
       (hI : decl.AsMany qs ls₁ ps)
       (hadm : decl.constraint hI.inst)
-      (hls : Level.ListEquiv ls₁ ls₂) (hκ : hI.sort ≼ κ)
+      (hls : Level.ListEquiv ls₁ ls₂) (hκ : Universe.LevelEquiv hI.sort κ)
       (hrec : use = .below → (T.body hI.inst).Plain decl.names)
       (hlift : use ≠ .map → (T.body hI.inst).Liftable sig decl.names D)
       (hpre : ¬ (T.body hI.inst).Plain decl.names → sig.HasPrelude)
@@ -486,11 +487,11 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
       NestPos sig ι E use κ (.inst νs₁) (.inst νs₂) (.inst D qs ls₁ ps as₁)
         (.inst D qs ls₂ ps as₂)
   /-- Admissible instances of a data type of the signature at levels of the same values, whose sort
-  `κ` bounds and no constructor of whose block has a nested field, whose fields hold related types
+  is `κ` and no constructor of whose block has a nested field, whose fields hold related types
   at their positions, those of the nestings of the arguments and those of the block, at the sort of
   the block and at the arguments of the parameters that vary that are equal beside the uniform
   arguments `a₁` and `a₂`, among which those of the instances.
-  The RFC asks neither that the instances be admissible nor the bound on the sort of the block. -/
+  The RFC asks neither that the instances be admissible nor the sort of the block. -/
   | data {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {κ : Universe 0} {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -498,7 +499,7 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
       {νs₁ νs₂ : List (Nest α)} (h : sig.HasDataType D decl T)
       (hI : decl.AsMany qs ls₁ ps)
       (hadm : decl.constraint hI.inst)
-      (hls : Level.ListEquiv ls₁ ls₂) (hκ : hI.sort ≼ κ)
+      (hls : Level.ListEquiv ls₁ ls₂) (hκ : Universe.LevelEquiv hI.sort κ)
       (hdir : ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ ν ∈ (c.fields hI.inst).nest decl.names, ∀ νs, ν ≠ .inst νs)
       (a₁ a₂ : InstanceArgs 0 [] decl.scope)
@@ -567,8 +568,8 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) :
           (Nesting.lift (e := .secondOrder ps ψ) @ν₂) ds
           (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)) :
       NestDesPos sig ι E use κ m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ κs B κ₁ ψ ds) @θ₁ @θ₂
-  /-- A destructor whose result has a position: the results at equal arguments are types of sorts of
-  the quality of the sort that it records, and hold related types at this sort.
+  /-- A destructor whose result has a position: the results at equal arguments hold related types at
+  the sort that it records.
   The clause leaves the results without position to the one above, while that of the RFC also covers
   them.
   RFC: `\mathsf{held}_\lambda` -/
@@ -583,9 +584,6 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) :
       (hν₂ : B.nest m₂ (Nesting.liftN ps.length @ν₂) ≠ .plain)
       (hΘ : ValidEqTelescopeSorts₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) κs)
       (hκ : κ₁ ≼ κ)
-      (hκB : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
-        (∃ k, (B.subst (Subst.append θ₁ τ₁)).IsTypeOfSort sig κ₁.quality k) ∧
-          ∃ k, (B.subst (Subst.append θ₂ τ₂)).IsTypeOfSort sig κ₁.quality k)
       (hB : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
         NestPos sig ι E use κ₁ (B.nest m₁ (Nesting.liftN ps.length @ν₁))
           (B.nest m₂ (Nesting.liftN ps.length @ν₂))
@@ -598,8 +596,8 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) :
 /-- `held(E)[m₁, m₂; Λ₁, Λ₂]` at the sort `κ` for the fields `Θ` of a constructor, which records the
 sorts `κ̄`, at the closed substitutions `θ₁` and `θ₂` of their scope, whose variables have the
 nestings `Λ₁` and `Λ₂` and whose types of the block are marked by `m₁` and `m₂`: the type of each
-field holds related types at its positions, and the fields after it do at equal terms of it, or at
-any terms after a field with a position.
+field holds related types at its positions, at the sort that it records, which `κ` bounds, and the
+fields after it do at equal terms of it, or at any terms after a field with a position.
 The RFC gives this relation neither the sort nor the sorts that the constructor records.
 The types with a position are read at the use of the fields. -/
 inductive NestTelPos (sig : Signature) (ι : Interpretation) :
@@ -630,12 +628,9 @@ inductive NestTelPos (sig : Signature) (ι : Interpretation) :
           (Nesting.lift (e := .var) @ν₂) Θ κs (Subst.snoc (e := .var) θ₁ a₁)
           (Subst.snoc (e := .var) θ₂ a₂)) :
       NestTelPos sig ι E use κ m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) (κ₁ :: κs) @θ₁ @θ₂
-  /-- A field whose type has a position, which is read at the sort `κ`, since the type of the field
-  is one of the types whose nesting the graph reads at the quality of `κ`, and which computes only
-  to types of universes when run time uses the field.
-  The RFC does not ask this of a field that run time uses.
-  The Lean asks it of the two types themselves, which the clause does not relate to the sort that
-  the constructor records.
+  /-- A field whose type has a position: its types hold related types at the sort that it records,
+  which `κ` bounds, and which is a universe when run time uses the field.
+  The RFC does not ask that this sort be a universe.
   The clause leaves the types without position to the one above, while that of the RFC also covers
   them.
   RFC: `\mathsf{held}_{\Theta\lambda}` -/
@@ -645,9 +640,9 @@ inductive NestTelPos (sig : Signature) (ι : Interpretation) :
       {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {κ₁ : Universe 0}
       {κs : List (Universe 0)} {θ₁ θ₂ : Subst 0 [] Γ}
       (hν₁ : A.nest m₁ @ν₁ ≠ .plain) (hν₂ : A.nest m₂ @ν₂ ≠ .plain)
-      (hA : NestPos sig ι E use κ (A.nest m₁ @ν₁) (A.nest m₂ @ν₂) (A.subst θ₁) (A.subst θ₂))
-      (hu : p.usage ∉ Mode.oneOne.erased →
-        (A.subst θ₁).ComputesToType sig ι ∧ (A.subst θ₂).ComputesToType sig ι)
+      (hκ : κ₁ ≼ κ)
+      (hA : NestPos sig ι E use κ₁ (A.nest m₁ @ν₁) (A.nest m₂ @ν₂) (A.subst θ₁) (A.subst θ₂))
+      (hu : p.usage ∉ Mode.oneOne.erased → κ₁.quality = .type)
       (hΘ : ∀ a₁ a₂,
         NestTelPos sig ι E use κ m₁ m₂ (Nesting.lift (e := .var) @ν₁)
           (Nesting.lift (e := .var) @ν₂) Θ κs (Subst.snoc (e := .var) θ₁ a₁)

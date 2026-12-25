@@ -101,10 +101,11 @@ theorem ValidEqFields₀.positions {κ : Universe 0} {E P : IndexRel (Term 0 [])
     rw [ValidEqFields₀, hr] at h
     refine ⟨?_, ?_⟩
     · cases ν with
-      | plain => exact ⟨_, .plain (Universe.preorder.refl _) h.2.1⟩
+      | plain => exact ⟨_, .plain h.2.1⟩
       | direct D =>
         obtain ⟨s, k, h₁, h₂⟩ := hdir 0 D hr _ _ h.2.1
-        exact ⟨⟨s, .ofNat k⟩, .direct h.2.1 (Nat.le_of_eq (Level.value_ofNat _ k).symm) h₁ h₂⟩
+        have hk : (Level.ofNat (k := 0) k).closedValue = k := Level.value_ofNat _ k
+        exact ⟨⟨s, .ofNat k⟩, .direct h.2.1 (hk.symm ▸ h₁) (hk.symm ▸ h₂)⟩
       | inst νs => exact ⟨_, h.2.2.2.2.1⟩
     · cases ν with
       | plain => exact ValidEqFields₀.positions ns hrs' hdir' (h.2.2.2 t₁ t₂ ht) hts

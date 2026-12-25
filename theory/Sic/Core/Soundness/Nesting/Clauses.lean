@@ -109,17 +109,23 @@ def Reading.PlainField (sig : Signature) (ι : Interpretation) {α I : Type}
     tr i m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) (κ₁ :: κs) θ₁ θ₂
 
 /-- The clause of a reading for a field whose type has a position, for the property `rd` of the
-types and the property `tr` of the fields: its types, which no mark reaches, are read at their
-nestings, compute only to types of sorts of the quality `type` when run time uses the field, and
-the fields after it, which do not depend on it, are read at any terms. -/
+types, the property `tr` of the fields and the sorts `ok` of the reading: its types, which no mark
+reaches, are read at their nestings wherever the equal types of the sort that it records are read
+without position, a sort of the reading bounds the sort that it records, which is a universe when
+run time uses the field, so that its types compute only to types of universes, and the fields after
+it, which do not depend on it, are read at any terms. -/
 def Reading.NestedField (sig : Signature) (ι : Interpretation) {α I : Type}
-    (rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop) (tr : Reading.Fields α I) : Prop :=
-  ∀ {i : I} {m₁ m₂ : Name → Option α} {Γ : Scope} {ps : List Parameter} {q : Grade}
-    {p : Parameter} {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {κ₁ : Universe 0}
-    {κs : List (Universe 0)} {ν₁ ν₂ : Nesting α Γ} {θ₁ θ₂ : Subst 0 [] Γ},
+    (rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop) (tr : Reading.Fields α I)
+    (ok : I → Universe 0 → Prop) : Prop :=
+  ∀ {i : I} {κ κ₁ : Universe 0}, ok i κ → ∀ {m₁ m₂ : Name → Option α} {Γ : Scope}
+    {ps : List Parameter} {q : Grade} {p : Parameter} {A : Term 0 Γ}
+    {Θ : Telescope 0 (.var :: Γ) ps} {κs : List (Universe 0)} {ν₁ ν₂ : Nesting α Γ}
+    {θ₁ θ₂ : Subst 0 [] Γ},
     A.nest m₁ @ν₁ = A.nest (fun _ => none) @ν₁ → A.nest m₂ @ν₂ = A.nest (fun _ => none) @ν₂ →
-    A.nest m₁ @ν₁ ≠ .plain → A.nest m₂ @ν₂ ≠ .plain →
-    rd i (A.nest m₁ @ν₁) (A.nest m₂ @ν₂) (A.subst θ₁) (A.subst θ₂) →
+    A.nest m₁ @ν₁ ≠ .plain → A.nest m₂ @ν₂ ≠ .plain → κ₁ ≼ κ →
+    (∀ j, (∀ A₁ A₂, ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁) → rd j .plain .plain A₁ A₂) →
+      rd j (A.nest m₁ @ν₁) (A.nest m₂ @ν₂) (A.subst θ₁) (A.subst θ₂)) →
+    (p.usage ∉ Mode.oneOne.erased → κ₁.quality = .type) →
     (p.usage ∉ Mode.oneOne.erased →
       (A.subst θ₁).ComputesToType sig ι ∧ (A.subst θ₂).ComputesToType sig ι) →
     (∀ a₁ a₂, tr i m₁ m₂ (Nesting.lift (e := .var) @ν₁) (Nesting.lift (e := .var) @ν₂) Θ κs
@@ -129,8 +135,8 @@ def Reading.NestedField (sig : Signature) (ι : Interpretation) {α I : Type}
 /-- The clause of a reading for a recursive field, for the property `blk` of the positions of the
 block, the property `tr` of the fields and the sorts `ok` of the reading: its type is an instance of
 a marked type of the block, whose instances are read at the marks by `blk` in a sort of the reading,
-a universe when run time uses the field, and the fields after it, which do not depend on it, are
-read at any terms. -/
+which the field records and which is a universe when run time uses the field, and the fields after
+it, which do not depend on it, are read at any terms. -/
 def Reading.RecursiveField {α I : Type}
     (blk : Universe 0 → α → α → Term 0 [] → Term 0 [] → Prop) (tr : Reading.Fields α I)
     (ok : I → Universe 0 → Prop) : Prop :=
@@ -138,13 +144,13 @@ def Reading.RecursiveField {α I : Type}
     {ps : List Parameter} {q : Grade} {p : Parameter} {D : Name} {qs : List Quality}
     {ls : List (Level 0)} {ps' : List Grade}
     {Δ : Scope} {as : InstanceArgs 0 Γ Δ} {Θ : Telescope 0 (.var :: Γ) ps}
-    {κ₁ : Universe 0} {κs : List (Universe 0)} {ν₁ ν₂ : Nesting α Γ} {θ₁ θ₂ : Subst 0 [] Γ}
+    {κs : List (Universe 0)} {ν₁ ν₂ : Nesting α Γ} {θ₁ θ₂ : Subst 0 [] Γ}
     {y₁ y₂ : α}, m₁ D = some y₁ → m₂ D = some y₂ →
     (p.usage ∉ Mode.oneOne.erased → κ.quality = .type) →
     blk κ y₁ y₂ ((Term.inst D qs ls ps' as).subst θ₁) ((Term.inst D qs ls ps' as).subst θ₂) →
     (∀ a₁ a₂, tr i m₁ m₂ (Nesting.lift (e := .var) @ν₁) (Nesting.lift (e := .var) @ν₂) Θ κs
       (Subst.snoc (e := .var) θ₁ a₁) (Subst.snoc (e := .var) θ₂ a₂)) →
-    tr i m₁ m₂ @ν₁ @ν₂ (.cons q p (.inst D qs ls ps' as) Θ) (κ₁ :: κs) θ₁ θ₂
+    tr i m₁ m₂ @ν₁ @ν₂ (.cons q p (.inst D qs ls ps' as) Θ) (κ :: κs) θ₁ θ₂
 
 /-- A reading of the nested types: a property of two closed types and of their nestings, such as the
 graph of the nestings of the equality, or that of run time, reading both types with one relation,
@@ -158,9 +164,9 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
   dr : NestUse → Reading.Codata α I
   /-- The sorts in which the destructors are read. -/
   ok : I → Universe 0 → Prop
-  /-- Equal types of a sort that a sort of the reading bounds are read without position. -/
-  plain : ∀ {use : NestUse} {i : I} {κ κ₁ : Universe 0} {A₁ A₂ : Term 0 []}, ok i κ → κ₁ ≼ κ →
-    ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁) → rd use i .plain .plain A₁ A₂
+  /-- Equal types of a sort of the reading are read without position. -/
+  plain : ∀ {use : NestUse} {i : I} {κ : Universe 0} {A₁ A₂ : Term 0 []}, ok i κ →
+    ValidEqTerm₀ sig ι A₁ A₂ (.sort κ) → rd use i .plain .plain A₁ A₂
   /-- No destructor is read. -/
   nil : ∀ {use : NestUse} {i : I} {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ}
     {θ₁ θ₂ : Subst 0 [] Γ}, dr use i m₁ m₂ @ν₁ @ν₂ .nil @θ₁ @θ₂
@@ -238,7 +244,7 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
   /-- A field whose type has no position is read with the fields after it. -/
   plain_field : Reading.PlainField sig ι tr ok
   /-- A field whose type has a position is read with the fields after it. -/
-  nested_field : Reading.NestedField sig ι (rd .map) tr
+  nested_field : Reading.NestedField sig ι (rd .map) tr ok
   /-- A recursive field is read with the fields after it. -/
   recursive_field : Reading.RecursiveField blk tr ok
   /-- An instance of a data type none of whose fields is nested is read at the nestings of its

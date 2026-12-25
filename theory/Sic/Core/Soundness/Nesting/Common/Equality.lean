@@ -40,6 +40,24 @@ def SameEquality (sig : Signature) (ι : Interpretation) (B₁ B₂ : Term 0 [])
     ∃ F, FieldRel sig ι k (fun m _ => levelRel sig ι m) q B₁ F ∧
       FieldRel sig ι k (fun m _ => levelRel sig ι m) q B₂ F
 
+/-- The quality `s` is at most that of each sort of which `B` is a type. -/
+def Term.QualityAtLeast (sig : Signature) (s : Quality) (B : Term 0 []) : Prop :=
+  ∀ q k, B.IsTypeOfSort sig q k → s ≤ q
+
+theorem Term.QualityAtLeast.mono {s s' : Quality} (hs : s' ≤ s) {B : Term 0 []}
+    (h : B.QualityAtLeast sig s) : B.QualityAtLeast sig s' := fun q k hB hq => hs (h q k hB hq)
+
+/-- The quality of the sort of an instance of a declared type is at most that of each sort of which
+the instance is a type. -/
+theorem Term.QualityAtLeast.inst (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
+    {qs : List Quality} {ls ls' : List (Level 0)} {ps : List Grade}
+    {as : InstanceArgs 0 [] decl.scope} (h : .typeDeclaration decl ∈ sig) (hD : D ∈ decl.names)
+    (hI : decl.AsMany qs ls ps) (hls : Level.ListEquiv ls' ls) :
+    (Term.inst D qs ls' ps as).QualityAtLeast sig hI.sort.quality := fun _ _ hB => by
+  have hI' := hI.levelEquiv hls.symm
+  obtain ⟨rfl, -⟩ := (Term.IsTypeOfSort.inst h hD hI' rfl).unique hd hB
+  exact id
+
 theorem SameEquality.nestRel {B₁ B₂ : Term 0 []} (h : SameEquality sig ι B₁ B₂) {q : Quality}
     {k n : Nat} (h₁ : B₁.IsTypeOfSort sig q k) (h₂ : B₂.IsTypeOfSort sig q k) (hn : k ≤ n) :
     ∃ F, NestRel sig ι n (fun m _ => levelRel sig ι m) q .plain B₁ F ∧
@@ -78,8 +96,10 @@ theorem NestDesRel.of_dropped_head (hd : sig.Distinct) {n : Nat} {κ : Universe 
       NestReads sig ι n κ₁.quality .plain .plain (B.subst (Subst.append θ₁ τ₁))
         (B.subst (Subst.append θ₂ τ₂)))
     (hq : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
-      (∃ k, (B.subst (Subst.append θ₁ τ₁)).IsTypeOfSort sig κ₁.quality k) ∧
-        ∃ k, (B.subst (Subst.append θ₂ τ₂)).IsTypeOfSort sig κ₁.quality k)
+      (∀ v, Computesι sig ι (B.subst (Subst.append θ₁ τ₁)) v →
+          v.IsTypeOfSort sig κ₁.quality κ₁.level.closedValue) ∧
+        ∀ v, Computesι sig ι (B.subst (Subst.append θ₂ τ₂)) v →
+          v.IsTypeOfSort sig κ₁.quality κ₁.level.closedValue)
     (hds : ∀ f₁ f₂, ∃ S,
       NestDesRel sig ι n (fun m _ => levelRel sig ι m) κ.quality m₁
         (Nesting.lift (e := .secondOrder ps ψ) @ν₁) ds (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁)
@@ -97,15 +117,13 @@ theorem NestDesRel.of_dropped_head (hd : sig.Distinct) {n : Nat} {κ : Universe 
   obtain ⟨hF₁, hF₂, hBresp⟩ := NestRel.atArgs_head hd hT₁ .plain .plain hB
   let f₀ : Term 0 (Scope.extend [] ps.length) := .sort ⟨.type, .zero⟩
   obtain ⟨G, h₀₁, h₀₂⟩ := hds f₀ f₀
-  have hdet : ∀ {A : Term 0 []} {q k}, A.IsTypeOfSort sig q k → ∀ v, Computesι sig ι A v →
-      ∃ k, v.IsTypeOfSort sig q k := fun h v hv =>
-    ⟨_, Computesι.det hd h.computes hv ▸ h⟩
+
   refine ⟨_, .cons hν₁ (hT₁.levelLe hn) _ hF₁ hκ.1 hBresp (fun _ => G) (fun f _ => ?_)
       (fun _ _ _ _ _ => .rfl)
-      fun ts hts v hv => let ⟨_, h⟩ := (hq _ _ ((hT ts ts).1 hts)).1; hdet h v hv,
+      fun ts hts v hv => ⟨_, (hq _ _ ((hT ts ts).1 hts)).1 v hv⟩,
     .cons hν₂ (hT₂.levelLe hn) _ hF₂ hκ.1 hBresp (fun _ => G) (fun f _ => ?_)
       (fun _ _ _ _ _ => .rfl)
-      fun ts hts v hv => let ⟨_, h⟩ := (hq _ _ ((hT ts ts).1 hts)).2; hdet h v hv⟩
+      fun ts hts v hv => ⟨_, (hq _ _ ((hT ts ts).1 hts)).2 v hv⟩⟩
   · obtain ⟨S, h₁, h₂⟩ := hds f f₀
     have hSG : S = G := Math.Rel₂.ext_of_iff (NestDesRel.unique hd ih h₂ _ _ h₀₂)
     exact hSG ▸ h₁
@@ -161,23 +179,29 @@ theorem NestRel.codata_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps} 
     (hS : ∀ T' ∈ decl.codataTypes, ∀ (ls₁ ls₂ : List (Level 0)) (hI' : decl.AsMany qs ls₁ ps)
       (as₁ as₂ : InstanceArgs 0 [] decl.scope),
       P T'.name (.inst T'.name qs ls₁ ps as₁) (.inst T'.name qs ls₂ ps as₂) →
-      ∀ p r, Nest.CommonRelations (SameEquality sig ι) (Sum.elim E P) p r →
+      ∀ p r, Nest.CommonRelations (SameEquality sig ι) (Term.QualityAtLeast sig hI.sort.quality)
+        (Sum.elim E P) p r →
       ∀ (m₁ m₂ : Name → Option NestLeaf) (ν₁ ν₂ : Nesting NestLeaf decl.scope),
         Nest.MarksRel₃ r (Nest.marks decl.names .inr) m₁ m₂ →
         Nesting.Drop₃ p r (innerNesting νs) @ν₁ @ν₂ →
         NestDesReads sig ι hI.sort.level.closedValue hI.sort.quality m₁ m₂ @ν₁ @ν₂
           ((T'.body hI.inst).substLevels hI'.levelSubst) as₁.toSubst as₂.toSubst)
     {s : Quality} {n : Nat} (hq : hI.sort.quality ≤ s) (hn : hI.sort.level.closedValue ≤ n)
-    (hc : Nest.CommonRelations (SameEquality sig ι) E p r) {t₁ t₂ : Nest NestLeaf}
-    (ht : Nest.Drop₃ p r (.inst νs) t₁ t₂) :
+    (hc : Nest.CommonRelations (SameEquality sig ι) (Term.QualityAtLeast sig hI.sort.quality) E p r)
+    {t₁ t₂ : Nest NestLeaf} (ht : Nest.Drop₃ p r (.inst νs) t₁ t₂) :
     ∃ F, NestRel sig ι n (fun m _ => levelRel sig ι m) s t₁ A₁ F ∧
       NestRel sig ι n (fun m _ => levelRel sig ι m) s t₂ A₂ F := by
   have hE := IndexRel.generated.indexData (decl := decl) fun D B₁ B₂ h => (hP D B₁ B₂ h).2
+  have hQ : ∀ D ∈ decl.names, ∀ B₁ B₂, P D B₁ B₂ → B₁.QualityAtLeast sig hI.sort.quality :=
+    fun D hD B₁ B₂ hB => by
+      obtain ⟨-, _, _, _, _, hl, -, rfl, -⟩ := hP D B₁ B₂ hB
+      exact .inst hd h.1 hD hI hl
   have hA₀ : IndexRel.generated P D A₁ A₂ := .of_pair hA (.refl _) (.refl _)
   have hA₁ := (hE.isPer D).left hA₀
   have hA₂ := (hE.isPer D).right hA₀
   obtain ⟨v₁, v₂, hv, ht₁, ht₂⟩ := ht.inst_args
-  have hv : Nest.CommonArgs (SameEquality sig ι) E νs v₁ v₂ := ⟨p, r, hc, hv⟩
+  have hv : Nest.CommonArgs (SameEquality sig ι) (Term.QualityAtLeast sig hI.sort.quality) E νs
+      v₁ v₂ := ⟨p, r, hc, hv⟩
   -- The premises of the clauses for the relations and for the truths.
   have premises : ∀ {β : Type} {leaf : Family (Term 0 []) β → Name → NestLeaf},
       Family.CommonLeaves leaf →
@@ -201,7 +225,8 @@ theorem NestRel.codata_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps} 
     obtain ⟨S, hS, hr, hb⟩ := IndexRel.generated.premises (P := P)
       (R := TypeDeclaration.ReadsDestructors sig ι hI leaf)
       (valid := fun D T => T ∈ decl.codataTypes ∧ D = T.name)
-      (C := Nest.CommonArgs (SameEquality sig ι) E νs) (pick := fun Q o₁ o₂ => ∃ S, Q S ∧ S o₁ o₂)
+      (C := Nest.CommonArgs (SameEquality sig ι) (Term.QualityAtLeast sig hI.sort.quality) E νs)
+      (pick := fun Q o₁ o₂ => ∃ S, Q S ∧ S o₁ o₂)
       (fun Q S hS hu => Math.Rel₂.ext_of_iff fun _ _ =>
         ⟨fun ⟨S', h', ho⟩ => hu S' h' ▸ ho, fun ho => ⟨S, hS, ho⟩⟩)
       (fun _ _ _ _ _ _ h h' => h.unique hd h') (fun _ _ h => h.left) (fun _ _ h => h.right)
@@ -212,10 +237,10 @@ theorem NestRel.codata_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps} 
         have hi₁ := hv.levelInvariant
         have hi₂ := hv.right.levelInvariant
         obtain ⟨p, r, hc, hν⟩ := hv
-        obtain ⟨S, hS₁, hS₂⟩ := hS T' hT' l₁ l₂ hI' a₁ a₂ hp _ _ (hc.block hleaf h₁ h₂ h)
+        obtain ⟨S, hS₁, hS₂⟩ := hS T' hT' l₁ l₂ hI' a₁ a₂ hp _ _ (hc.block hQ hleaf h₁ h₂ h)
           (Nest.marks decl.names (leaf X₁)) (Nest.marks decl.names (leaf X₂))
           (Nesting.ofArgs v₁) (Nesting.ofArgs v₂)
-          (Nest.marks_rel₃ _ fun _ => ⟨rfl, rfl⟩) (innerNesting_drop₃ hν)
+          (Nest.marks_rel₃_of_mem fun _ hD => ⟨hD, rfl, rfl⟩) (innerNesting_drop₃ hν)
           (Nest.marks_levelInvariant (hleaf.levelInvariant X₁))
           (Nest.marks_levelInvariant (hleaf.levelInvariant X₂))
           (Nesting.ofArgs_rel₃ hi₁) (Nesting.ofArgs_rel₃ hi₂)
@@ -364,7 +389,7 @@ theorem NestRel.data_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps} {D
       EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
         ((a₁.uniform decl.varying).withVarying bs₁).toSubst
         ((a₂.uniform decl.varying).withVarying bs₂).toSubst →
-      ∀ p r, Nest.CommonRelations (SameEquality sig ι)
+      ∀ p r, Nest.CommonRelations (SameEquality sig ι) (Term.QualityAtLeast sig hI.sort.quality)
         (Sum.elim E (decl.EqualInstances sig ι hI.toAsMany
           (fun x => (hI.levelSubst x).closedValue) as₁ as₂ a₁ a₂)) p r →
       ∀ (m₁ m₂ : Name → Option NestLeaf) (ν₁ ν₂ : Nesting NestLeaf decl.scope),
@@ -375,8 +400,8 @@ theorem NestRel.data_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps} {D
           ((as₁.uniform decl.varying).withVarying bs₁).toSubst
           ((as₂.uniform decl.varying).withVarying bs₂).toSubst)
     {s : Quality} {n : Nat} (hq : hI.sort.quality ≤ s) (hn : hI.sort.level.closedValue ≤ n)
-    (hc : Nest.CommonRelations (SameEquality sig ι) E p r) {t₁ t₂ : Nest NestLeaf}
-    (ht : Nest.Drop₃ p r (.inst νs) t₁ t₂) :
+    (hc : Nest.CommonRelations (SameEquality sig ι) (Term.QualityAtLeast sig hI.sort.quality) E p r)
+    {t₁ t₂ : Nest NestLeaf} (ht : Nest.Drop₃ p r (.inst νs) t₁ t₂) :
     ∃ F, NestRel sig ι n (fun m _ => levelRel sig ι m) s t₁ A₁ F ∧
       NestRel sig ι n (fun m _ => levelRel sig ι m) s t₂ A₂ F := by
   let P := decl.EqualInstances sig ι hI.toAsMany (fun x => (hI.levelSubst x).closedValue)
@@ -386,11 +411,16 @@ theorem NestRel.data_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps} {D
       obtain ⟨l₁, a₁, rfl, hl₁, -⟩ := decl.blockInstance_atLevels_subst_inv hI e₁.symm
       obtain ⟨l₂, a₂, rfl, hl₂, -⟩ := decl.blockInstance_atLevels_subst_inv hI e₂.symm
       exact ⟨l₁, l₂, a₁, a₂, hl₁.symm, hl₂.symm, rfl, rfl⟩
+  have hQ : ∀ D ∈ decl.names, ∀ B₁ B₂, P D B₁ B₂ → B₁.QualityAtLeast sig hI.sort.quality :=
+    fun D hD B₁ B₂ ⟨_, _, _, e, _⟩ => by
+      obtain ⟨_, _, rfl, hl, -⟩ := decl.blockInstance_atLevels_subst_inv hI e.symm
+      exact .inst hd h.1 hD hI hl.symm
   have hA₀ : IndexRel.generated P D A₁ A₂ := .of_pair hA (.refl _) (.refl _)
   have hA₁ := (hE.isPer D).left hA₀
   have hA₂ := (hE.isPer D).right hA₀
   obtain ⟨v₁, v₂, hv, ht₁, ht₂⟩ := ht.inst_args
-  have hv : Nest.CommonArgs (SameEquality sig ι) E νs v₁ v₂ := ⟨p, r, hc, hv⟩
+  have hv : Nest.CommonArgs (SameEquality sig ι) (Term.QualityAtLeast sig hI.sort.quality) E νs
+      v₁ v₂ := ⟨p, r, hc, hv⟩
   -- The premises of the clauses for the relations and for the truths.
   have premises : ∀ {β : Type} {leaf : Family (Term 0 []) β → Name → NestLeaf},
       Family.CommonLeaves leaf →
@@ -413,7 +443,8 @@ theorem NestRel.data_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps} {D
     obtain ⟨S, hS, hr, hb⟩ := IndexRel.generated.premises (P := P)
       (R := TypeDeclaration.ReadsFields sig ι hI leaf)
       (valid := fun D c => ∃ T ∈ decl.dataTypes, D = T.name ∧ c ∈ T.constructors)
-      (C := Nest.CommonArgs (SameEquality sig ι) E νs) (pick := fun Q o₁ o₂ => ∃ S, Q S ∧ S o₁ o₂)
+      (C := Nest.CommonArgs (SameEquality sig ι) (Term.QualityAtLeast sig hI.sort.quality) E νs)
+      (pick := fun Q o₁ o₂ => ∃ S, Q S ∧ S o₁ o₂)
       (fun Q S hS hu => Math.Rel₂.ext_of_iff fun _ _ =>
         ⟨fun ⟨S', h', ho⟩ => hu S' h' ▸ ho, fun ho => ⟨S, hS, ho⟩⟩)
       (fun _ _ _ _ _ _ h h' => h.unique hd h') (fun _ _ h => h.left) (fun _ _ h => h.right)
@@ -423,10 +454,11 @@ theorem NestRel.data_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps} {D
         have hi₁ := hv.levelInvariant
         have hi₂ := hv.right.levelInvariant
         obtain ⟨p, r, hc, hν⟩ := hv
-        obtain ⟨S, hS₁, hS₂⟩ := hS T' hT' c hct bs₁ bs₂ hbs _ _ (hc.block hleaf h₁ h₂ h)
+
+        obtain ⟨S, hS₁, hS₂⟩ := hS T' hT' c hct bs₁ bs₂ hbs _ _ (hc.block hQ hleaf h₁ h₂ h)
           (Nest.marks decl.names (leaf X₁)) (Nest.marks decl.names (leaf X₂))
           (Nesting.ofArgs v₁) (Nesting.ofArgs v₂)
-          (Nest.marks_rel₃ _ fun _ => ⟨rfl, rfl⟩) (innerNesting_drop₃ hν)
+          (Nest.marks_rel₃_of_mem fun _ hD => ⟨hD, rfl, rfl⟩) (innerNesting_drop₃ hν)
           (Nest.marks_levelInvariant (hleaf.levelInvariant X₁))
           (Nest.marks_levelInvariant (hleaf.levelInvariant X₂))
           (Nesting.ofArgs_rel₃ hi₁) (Nesting.ofArgs_rel₃ hi₂)
@@ -543,51 +575,62 @@ end
 mutual
 
 /-- Two types that `held` relates at a sort have one common equality of their terms in the graph of
-the nestings of this sort, at the nestings `t₁` and `t₂`, which give the positions relations that
-are the same at the types that `E` relates at them.
+the nestings of a sort of its level and of a quality that bounds its own, at the nestings `t₁` and
+`t₂`, which give the positions relations that are the same at the types that `E` relates at them,
+the first of which is a type of a sort of this quality.
 A position may also be left without relation, when the types that `E` relates at it have the same
 equality in the graph of the types, which reads both types when no position has a relation. -/
 theorem NestPos.nestRel (hd : sig.Distinct) {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop}
     {use : NestUse} {κ : Universe 0} {τ₁ τ₂ : Nest α} {A₁ A₂ : Term 0 []} :
-    NestPos sig ι E use κ τ₁ τ₂ A₁ A₂ → τ₁ = τ₂ →
-    ∀ {p r}, Nest.CommonRelations (SameEquality sig ι) E p r →
+    NestPos sig ι E use κ τ₁ τ₂ A₁ A₂ → τ₁ = τ₂ → ∀ {s : Quality}, κ.quality ≤ s →
+    ∀ {p r}, Nest.CommonRelations (SameEquality sig ι) (Term.QualityAtLeast sig s) E p r →
     ∀ {t₁ t₂ : Nest NestLeaf}, Nest.Drop₃ p r τ₁ t₁ t₂ →
-    ∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality t₁ A₁ F ∧
-      NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality t₂ A₂ F
-  | .plain hκ h, _, _, _, _, _, _, ht => by
-    obtain ⟨w₁, w₂, F, h₁, h₂, hF₁, hF₂, -⟩ := h.fieldRel hκ.1 (hκ.2 Fin.elim0)
+    ∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) s t₁ A₁ F ∧
+      NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) s t₂ A₂ F
+  | .plain h, _, _, hs, _, _, _, _, _, ht => by
+    obtain ⟨w₁, w₂, F, h₁, h₂, hF₁, hF₂, -⟩ := h.fieldRel hs (Nat.le_refl _)
     obtain ⟨rfl, rfl⟩ := ht.eq_plain rfl
     exact ⟨F, .plain h₁ hF₁, .plain h₂ hF₂⟩
-  | .direct (a := a) h hk h₁ h₂, _, _, _, hc, _, _, ht => by
+  | .direct (a := a) h h₁ h₂, _, s, hs, _, _, hc, _, _, ht => by
     cases ht with
     | plain ha =>
       cases ha with
-      | direct ha => exact (hc.common a ha _ _ h).nestRel h₁ h₂ hk
-    | direct hr => exact ⟨_, .direct ⟨_, h₁⟩, (hc.same a _ _ hr _ _ h).1 ▸ .direct ⟨_, h₂⟩⟩
-  | .codata (νs₁ := νs) h hI hadm hls hκ _ _ _ P hF hP _ hS, hτ, _, _, hc, _, _, ht => by
+      | direct ha =>
+        obtain ⟨F, hF₁, hF₂⟩ := hc.common a ha _ _ h _ _ h₁ h₂
+        exact ⟨F, .plain h₁.computes (hF₁.qualityLe hs), .plain h₂.computes (hF₂.qualityLe hs)⟩
+    | direct hr =>
+      have hs' := hc.first a _ _ hr _ _ h _ _ h₁
+      have e : κ.quality = s := by
+        cases hq : κ.quality with
+        | type => exact (Quality.eq_type_of_le (hq ▸ hs)).symm
+        | prop => exact (hs' hq).symm
+      exact ⟨_, .direct ⟨_, e ▸ h₁⟩, (hc.same a _ _ hr _ _ h).1 ▸ .direct ⟨_, e ▸ h₂⟩⟩
+  | .codata (νs₁ := νs) h hI hadm hls hκ _ _ _ P hF hP _ hS, hτ, _, hs, _, _, hc, _, _, ht => by
+    have hs := hκ.1 ▸ hs
     exact NestRel.codata_of_pairs hd (hI := hI) (νs := νs) h hadm hF hP
       (fun T' hT' l₁ l₂ hI' a₁ a₂ hp _ _ hc' _ _ _ _ hm hν =>
         NestDesPos.nestDesReads hd (hS T' hT' l₁ l₂ hI' a₁ a₂ hp) rfl
           (by rw [Nest.inst.inj hτ]) hc' hm hν)
-      hκ.1 (hκ.2 Fin.elim0) hc ht
+      hs (Nat.le_of_eq (Level.equal_closed_iff.1 hκ.2)) (hc.mono fun _ => .mono hs) ht
   | .data (decl := decl) (D := D) (as₁ := as₁) (as₂ := as₂) (νs₁ := νs) h hI hadm hls hκ _ a₁ a₂ _
-      ha hS, hτ, _, _, hc, _, _, ht => by
+      ha hS, hτ, _, hs, _, _, hc, _, _, ht => by
+    have hs := hκ.1 ▸ hs
     exact NestRel.data_of_pairs hd (hI := hI) (νs := νs) h hadm (.self hI hls ha)
       (fun T' hT' c hct bs₁ bs₂ hbs _ _ hc' _ _ _ _ hm hν =>
         NestTelPos.nestTelReads hd (hS T' hT' c hct bs₁ bs₂ hbs) rfl
           (by rw [Nest.inst.inj hτ]) hc' hm hν)
-      hκ.1 (hκ.2 Fin.elim0) hc ht
+      hs (Nat.le_of_eq (Level.equal_closed_iff.1 hκ.2)) (hc.mono fun _ => .mono hs) ht
 termination_by structural h => h
 
 /-- The graph of the nestings gives the destructors that `held` relates at a sort one common
 equality, at relations of their positions that are the same at the types that `held` relates at
-them. -/
+them, which are types of sorts of the quality of this sort. -/
 theorem NestDesPos.nestDesReads (hd : sig.Distinct) {α : Type}
     {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {κ : Universe 0}
     {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {ns : List Name}
     {ds : Destructors 0 Γ ns} {θ₁ θ₂ : Subst 0 [] Γ} :
     NestDesPos sig ι E use κ m₁ m₂ @ν₁ @ν₂ ds @θ₁ @θ₂ → m₁ = m₂ → @ν₁ = @ν₂ →
-    ∀ {p r}, Nest.CommonRelations (SameEquality sig ι) E p r →
+    ∀ {p r}, Nest.CommonRelations (SameEquality sig ι) (Term.QualityAtLeast sig κ.quality) E p r →
     ∀ {l₁ l₂ : Name → Option NestLeaf} {μ₁ μ₂ : Nesting NestLeaf Γ},
       Nest.MarksRel₃ r m₁ l₁ l₂ → Nesting.Drop₃ p r @ν₁ @μ₁ @μ₂ →
       NestDesReads sig ι κ.level.closedValue κ.quality l₁ l₂ @μ₁ @μ₂ ds @θ₁ @θ₂
@@ -597,34 +640,39 @@ theorem NestDesPos.nestDesReads (hd : sig.Distinct) {α : Type}
     exact NestDesRel.of_plain_head hd ⟨Nat.le_refl _, rfl⟩ e₁ e₂ hΘ rfl rfl hκ hB
       (fun _ => rfl) (fun _ => rfl) fun f₁ f₂ hf =>
         NestDesPos.nestDesReads hd (hG f₁ f₂ hf) hm' (by rw [hν']) hc hm (Nesting.lift_drop₃ hμ)
-  | .nested (ps := ps) (B := B) _ _ hΘ hκ hκB hB hG, hm', hν', _, _, hc, l₁, _, μ₁, _, hm, hμ => by
+  | .nested (ps := ps) (B := B) _ _ hΘ hκ hB hG, hm', hν', _, _, hc, l₁, _, μ₁, _, hm, hμ => by
     intro hM₁ hM₂ hι₁ hι₂
     have hdrop := Term.nest_drop₃ hm (Nesting.liftN_drop₃ ps.length hμ) B
     have hds := fun f₁ f₂ => NestDesPos.nestDesReads hd (hG f₁ f₂) hm' (by rw [hν']) hc hm
       (Nesting.lift_drop₃ hμ) hM₁ hM₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
     have hBr : ∀ σ₁ σ₂, EqSubst sig ι _ σ₁ σ₂ → NestReads sig ι _ _ _ _ _ _ :=
       fun σ₁ σ₂ h _ _ => by
-        obtain ⟨F, h₁, h₂⟩ := NestPos.nestRel hd (hB σ₁ σ₂ h) (by rw [hm', hν']) hc hdrop
+        obtain ⟨F, h₁, h₂⟩ := NestPos.nestRel hd (hB σ₁ σ₂ h) (by rw [hm', hν']) id
+          (hc.mono fun _ => .mono hκ.1) hdrop
         exact ⟨F, h₁.levelLe (hκ.2 Fin.elim0), h₂.levelLe (hκ.2 Fin.elim0)⟩
     by_cases hp : B.nest l₁ (Nesting.liftN ps.length @μ₁) = .plain
     · have hp₂ := hdrop.plain_iff.1 hp
       rw [hp, hp₂] at hBr
-      exact NestDesRel.of_dropped_head hd (Nat.le_refl _) hp hp₂ hΘ.validEqTelescope hκ hBr hκB hds
+      exact NestDesRel.of_dropped_head hd (Nat.le_refl _) hp hp₂ hΘ.validEqTelescope hκ hBr
+        (fun σ₁ σ₂ h => (hB σ₁ σ₂ h).computes_isTypeOfSort hd) hds
     · exact NestDesRel.of_positioned_head hd (Nat.le_refl _) rfl rfl hp
         (fun h => hp (hdrop.plain_iff.2 h))
         (Term.nest_all hM₁ (Nesting.liftN_rel₃ _ hι₁) B)
         (Term.nest_all hM₂ (Nesting.liftN_rel₃ _ hι₂) B)
-        hΘ.validEqTelescope rfl rfl hκ hBr hκB hds
+        hΘ.validEqTelescope rfl rfl hκ hBr (fun σ₁ σ₂ h =>
+          have ⟨h₁, h₂⟩ := (hB σ₁ σ₂ h).isTypeOfSort hd fun h => hp (hdrop.eq_plain h).1
+          ⟨⟨_, h₁⟩, _, h₂⟩) hds
 termination_by structural h => h
 
 /-- The graph of the nestings gives the fields that `held` relates at a sort one common equality, at
-relations of their positions that are the same at the types that `held` relates at them. -/
+relations of their positions that are the same at the types that `held` relates at them, which are
+types of sorts of the quality of this sort. -/
 theorem NestTelPos.nestTelReads (hd : sig.Distinct) {α : Type}
     {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {κ : Universe 0}
     {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {ps : List Parameter}
     {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)} {θ₁ θ₂ : Subst 0 [] Γ} :
     NestTelPos sig ι E use κ m₁ m₂ @ν₁ @ν₂ Θ κs @θ₁ @θ₂ → m₁ = m₂ → @ν₁ = @ν₂ →
-    ∀ {p r}, Nest.CommonRelations (SameEquality sig ι) E p r →
+    ∀ {p r}, Nest.CommonRelations (SameEquality sig ι) (Term.QualityAtLeast sig κ.quality) E p r →
     ∀ {l₁ l₂ : Name → Option NestLeaf} {μ₁ μ₂ : Nesting NestLeaf Γ},
       Nest.MarksRel₃ r m₁ l₁ l₂ → Nesting.Drop₃ p r @ν₁ @μ₁ @μ₂ →
       NestTelReads sig ι κ.level.closedValue κ.quality l₁ l₂ @μ₁ @μ₂ Θ @θ₁ @θ₂
@@ -637,12 +685,14 @@ theorem NestTelPos.nestTelReads (hd : sig.Distinct) {α : Type}
     rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
     exact NestTelPos.nestTelReads hd (hΘ a₁ a₂ (hFv a₁ a₂ ha)) hm' (by rw [hν']) hc hm
       (Nesting.lift_drop₃ hμ) hM₁ hM₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
-  | .nested (A := A) _ _ hA _ hΘ, hm', hν', _, _, hc, l₁, _, μ₁, _, hm, hμ => by
+  | .nested (A := A) _ _ hκ hA _ hΘ, hm', hν', _, _, hc, l₁, _, μ₁, _, hm, hμ => by
     intro hM₁ hM₂ hι₁ hι₂
     have hdrop := Term.nest_drop₃ hm hμ A
     have hr : ∀ a₁ a₂, _ := fun a₁ a₂ => NestTelPos.nestTelReads hd (hΘ a₁ a₂) hm' (by rw [hν'])
       hc hm (Nesting.lift_drop₃ hμ) hM₁ hM₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
-    obtain ⟨F, h₁, h₂⟩ := NestPos.nestRel hd hA (by rw [hm', hν']) hc hdrop
+    obtain ⟨F, h₁, h₂⟩ := NestPos.nestRel hd hA (by rw [hm', hν']) hκ.1 hc hdrop
+    replace h₁ := h₁.levelLe (hκ.2 Fin.elim0)
+    replace h₂ := h₂.levelLe (hκ.2 Fin.elim0)
     by_cases hp : A.nest l₁ @μ₁ = .plain
     · have hp₂ := hdrop.plain_iff.1 hp
       rw [hp] at h₁
@@ -670,7 +720,7 @@ theorem NestPos.nestRel_plain (hd : sig.Distinct) {α : Type}
     (h : NestPos sig ι E use κ τ τ A₁ A₂) :
     ∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality .plain A₁ F ∧
       NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality .plain A₂ F :=
-  h.nestRel hd rfl (r := fun _ _ _ => False) ⟨nofun, hE, nofun⟩ (.plain hτ)
+  h.nestRel hd rfl id (r := fun _ _ _ => False) ⟨nofun, hE, nofun, nofun⟩ (.plain hτ)
 
 end
 

@@ -708,7 +708,7 @@ theorem Reading.readsResults (hS : TypingSound sig ι) (hent : sig.ValidEntries 
       exact nomatch hpl
     · rw [hm, hm]
       exact hread hB decl fresh ρ (Ren.liftN ps.length @β) hpos (hsc.append Θ hτ).eqSubst
-        (hsc.append Θ hτ).nest j (R.plain hj (Universe.preorder.refl _) (hBv τ₁ τ₂ hτ))
+        (hsc.append Θ hτ).nest j (R.plain hj (hBv τ₁ τ₂ hτ))
     · obtain ⟨w, hw, k, hk⟩ := (hBv τ₁ τ₂ hτ).isTypeOfSort
       have h := Term.nestSort hS hent ρ (Ren.liftN ps.length @β) B hB hpos
         (hsc.append Θ hτ).eqSubst (hsc.append Θ hτ).nest hpl _ w k hw hk
@@ -853,7 +853,7 @@ theorem Reading.readsResults_nestedBlock (hS : TypingSound sig ι) (hd : sig.Dis
     exact nomatch h'
   · rw [hnest, hnest, Term.atLevels_rename_subst, Term.atLevels_rename_subst]
     exact (key τ₁ τ₂ hτ).1 j fun _ _ h =>
-      ⟨R.plain hj (Universe.preorder.refl _) h, R.plain hj (Universe.preorder.refl _) h⟩
+      ⟨R.plain hj h, R.plain hj h⟩
   · rw [Term.atLevels_rename_subst, Term.atLevels_rename_subst]
     have h := (key τ₁ τ₂ hτ).2 (hnp _ _)
     exact ⟨⟨_, h.1⟩, _, h.2⟩
@@ -1186,15 +1186,16 @@ theorem WfFields.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : 
         (Universe.substLevels_bounded _ hκ) (hA₁ ▸ hA₂ ▸ hAv)
         (Quality.eq_type_of_not_erased hp) fun t₁ t₂ _ => hrest t₁ t₂
     | false =>
-      refine R.nested_field (e₁.trans (Term.nest_substLevels _ _ _).symm)
+      refine R.nested_field hok (e₁.trans (Term.nest_substLevels _ _ _).symm)
         (e₂.trans (Term.nest_substLevels _ _ _).symm)
         (fun h => by rw [e₁.symm.trans h] at hpl; exact nomatch hpl)
         (fun h => by
           have h' := hpl₂.trans hpl
           rw [e₂.symm.trans h] at h'
-          exact nomatch h') ?_ ?_ hrest
-      · have h := hread hA decl fresh ρ β (fun e x hx => (hpos e x hx).cons_inv.1) hE hNS i
-          (R.plain hok (Universe.substLevels_bounded _ hκ) hAv)
+          exact nomatch h') (Universe.substLevels_bounded _ hκ) (fun j hj => ?_)
+        (Quality.eq_type_of_not_erased hp) ?_ hrest
+      · have h := hread hA decl fresh ρ β (fun e x hx => (hpos e x hx).cons_inv.1) hE hNS j
+          (hj _ _ hAv)
         rw [← e₁, ← e₂] at h
         exact h
       · intro hu

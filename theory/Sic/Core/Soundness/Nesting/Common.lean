@@ -32,9 +32,10 @@ read a closed type of a position by its levels only up to their values. -/
 
 /-- A position `a` where `p` holds has no relation, and `C` relates the types that `E` relates at
 it, and the relations `L₁` and `L₂` of the two sides, that `r` relates at a position, do not depend
-on how the levels of a type are written, and are the same at the types that `E` relates at it. -/
+on how the levels of a type are written, and are the same at the types that `E` relates at it, the
+first of which satisfies `G`. -/
 structure Nest.CommonRelations {α ρ : Type} (C : Term 0 [] → Term 0 [] → Prop)
-    (E : α → Term 0 [] → Term 0 [] → Prop) (p : α → Prop)
+    (G : Term 0 [] → Prop) (E : α → Term 0 [] → Term 0 [] → Prop) (p : α → Prop)
     (r : α → (Term 0 [] → ρ) → (Term 0 [] → ρ) → Prop) : Prop where
   /-- The relations do not depend on how the levels of a type are written. -/
   levelInvariant : ∀ a L₁ L₂, r a L₁ L₂ → Term.LevelInvariant L₁ ∧ Term.LevelInvariant L₂
@@ -43,48 +44,59 @@ structure Nest.CommonRelations {α ρ : Type} (C : Term 0 [] → Term 0 [] → P
   /-- The relations of the two sides are the same at the types of a position. -/
   same : ∀ a L₁ L₂, r a L₁ L₂ → ∀ B₁ B₂, E a B₁ B₂ →
     L₁ B₁ = L₂ B₂ ∧ L₁ B₁ = L₁ B₂ ∧ L₂ B₁ = L₂ B₂
+  /-- The first type of a position with relations satisfies `G`. -/
+  first : ∀ a L₁ L₂, r a L₁ L₂ → ∀ B₁ B₂, E a B₁ B₂ → G B₁
 
 section
 
-variable {α ρ : Type} {C : Term 0 [] → Term 0 [] → Prop} {E : α → Term 0 [] → Term 0 [] → Prop}
+variable {α ρ : Type} {C : Term 0 [] → Term 0 [] → Prop} {G : Term 0 [] → Prop}
+  {E : α → Term 0 [] → Term 0 [] → Prop}
   {p : α → Prop} {r : α → (Term 0 [] → ρ) → (Term 0 [] → ρ) → Prop}
 
 /-- The relations of the first side are common to both sides. -/
-theorem Nest.CommonRelations.left (h : Nest.CommonRelations C E p r) :
-    Nest.CommonRelations C E p fun a L L' => L = L' ∧ ∃ L₂, r a L L₂ where
+theorem Nest.CommonRelations.left (h : Nest.CommonRelations C G E p r) :
+    Nest.CommonRelations C G E p fun a L L' => L = L' ∧ ∃ L₂, r a L L₂ where
   levelInvariant := fun a _ _ ⟨e, _, hr⟩ =>
     e ▸ ⟨(h.levelInvariant a _ _ hr).1, (h.levelInvariant a _ _ hr).1⟩
   common := h.common
   same := fun a _ _ ⟨e, _, hr⟩ B₁ B₂ hE =>
     have := (h.same a _ _ hr B₁ B₂ hE).2.1
     e ▸ ⟨this, this, this⟩
+  first := fun a _ _ ⟨_, _, hr⟩ => h.first a _ _ hr
 
 /-- The relations of the second side are common to both sides. -/
-theorem Nest.CommonRelations.right (h : Nest.CommonRelations C E p r) :
-    Nest.CommonRelations C E p fun a L L' => L = L' ∧ ∃ L₁, r a L₁ L where
+theorem Nest.CommonRelations.right (h : Nest.CommonRelations C G E p r) :
+    Nest.CommonRelations C G E p fun a L L' => L = L' ∧ ∃ L₁, r a L₁ L where
   levelInvariant := fun a _ _ ⟨e, _, hr⟩ =>
     e ▸ ⟨(h.levelInvariant a _ _ hr).2, (h.levelInvariant a _ _ hr).2⟩
   common := h.common
   same := fun a _ _ ⟨e, _, hr⟩ B₁ B₂ hE =>
     have := (h.same a _ _ hr B₁ B₂ hE).2.2
     e ▸ ⟨this, this, this⟩
+  first := fun a _ _ ⟨_, _, hr⟩ => h.first a _ _ hr
+
+/-- The relations are common when the first type of each position with relations satisfies less. -/
+theorem Nest.CommonRelations.mono {G' : Term 0 [] → Prop} (h : Nest.CommonRelations C G E p r)
+    (hG : ∀ B, G B → G' B) : Nest.CommonRelations C G' E p r :=
+  { h with first := fun a L₁ L₂ hr B₁ B₂ hE => hG B₁ (h.first a L₁ L₂ hr B₁ B₂ hE) }
 
 variable {νs : List (Nest α)} {v₁ v₂ : List (Nest (Term 0 [] → ρ))}
 
 /-- The nestings `v₁` and `v₂` of the arguments of an instance are the nestings `νs` at common
 relations of their positions. -/
-def Nest.CommonArgs (C : Term 0 [] → Term 0 [] → Prop) (E : α → Term 0 [] → Term 0 [] → Prop)
-    (νs : List (Nest α)) (v₁ v₂ : List (Nest (Term 0 [] → ρ))) : Prop :=
-  ∃ p r, Nest.CommonRelations C E p r ∧ Nest.ListDrop₃ p r νs v₁ v₂
+def Nest.CommonArgs (C : Term 0 [] → Term 0 [] → Prop) (G : Term 0 [] → Prop)
+    (E : α → Term 0 [] → Term 0 [] → Prop) (νs : List (Nest α))
+    (v₁ v₂ : List (Nest (Term 0 [] → ρ))) : Prop :=
+  ∃ p r, Nest.CommonRelations C G E p r ∧ Nest.ListDrop₃ p r νs v₁ v₂
 
-theorem Nest.CommonArgs.left : Nest.CommonArgs C E νs v₁ v₂ → Nest.CommonArgs C E νs v₁ v₁ :=
+theorem Nest.CommonArgs.left : Nest.CommonArgs C G E νs v₁ v₂ → Nest.CommonArgs C G E νs v₁ v₁ :=
   fun ⟨_, _, h, hν⟩ => ⟨_, _, h.left, hν.double_left fun _ _ _ hr => ⟨rfl, _, hr⟩⟩
 
-theorem Nest.CommonArgs.right : Nest.CommonArgs C E νs v₁ v₂ → Nest.CommonArgs C E νs v₂ v₂ :=
+theorem Nest.CommonArgs.right : Nest.CommonArgs C G E νs v₁ v₂ → Nest.CommonArgs C G E νs v₂ v₂ :=
   fun ⟨_, _, h, hν⟩ => ⟨_, _, h.right, hν.double_last fun _ _ _ hr => ⟨rfl, _, hr⟩⟩
 
 theorem Nest.CommonArgs.levelInvariant :
-    Nest.CommonArgs C E νs v₁ v₂ →
+    Nest.CommonArgs C G E νs v₁ v₂ →
       Nest.ListRel₃ (fun a _ _ => Term.LevelInvariant a) v₁ v₁ v₁ :=
   fun ⟨_, _, h, hν⟩ => hν.all_left (q := Term.LevelInvariant)
     fun a L₁ L₂ hr => (h.levelInvariant a L₁ L₂ hr).1
@@ -206,23 +218,24 @@ theorem BlockTruths.commonLeaves : Family.CommonLeaves BlockTruths.leaf where
 
 section
 
-variable {α β ρ : Type} {C : Term 0 [] → Term 0 [] → Prop} {E : α → Term 0 [] → Term 0 [] → Prop}
-  {p : α → Prop} {r : α → (Term 0 [] → ρ) → (Term 0 [] → ρ) → Prop}
+variable {α β ρ : Type} {C : Term 0 [] → Term 0 [] → Prop} {G : Term 0 [] → Prop}
+  {E : α → Term 0 [] → Term 0 [] → Prop} {p : α → Prop} {r : α → (Term 0 [] → ρ) → (Term 0 [] → ρ) → Prop}
   {leaf : Family (Term 0 []) β → Name → Term 0 [] → ρ}
 
 /-- Two families that respect the relation that `P` generates, and that are the same on its support,
-give common relations at the positions of the block, beside those of the positions of the
-arguments. -/
-theorem Nest.CommonRelations.block (hc : Nest.CommonRelations C E p r)
+give common relations at the positions of the types `names` of the block, beside those of the
+positions of the arguments. -/
+theorem Nest.CommonRelations.block (hc : Nest.CommonRelations C G E p r)
+    {names : List Name} (hP : ∀ D ∈ names, ∀ B₁ B₂, P D B₁ B₂ → G B₁)
     (hleaf : Family.CommonLeaves leaf) {X₁ X₂ : Family (Term 0 []) β}
     (h₁ : X₁.Respects (IndexRel.generated P)) (h₂ : X₂.Respects (IndexRel.generated P))
     (h : ∀ D b, IndexRel.generated P D b b → ∀ a, X₁ D b a ↔ X₂ D b a) :
-    Nest.CommonRelations C (Sum.elim E P) (Sum.elim p fun _ => False)
-      (Sum.elim r fun D L₁ L₂ => L₁ = leaf X₁ D ∧ L₂ = leaf X₂ D) where
+    Nest.CommonRelations C G (Sum.elim E P) (Sum.elim p fun _ => False)
+      (Sum.elim r fun D L₁ L₂ => D ∈ names ∧ L₁ = leaf X₁ D ∧ L₂ = leaf X₂ D) where
   levelInvariant := by
     rintro (a | D) L₁ L₂ hL
     · exact hc.levelInvariant a L₁ L₂ hL
-    · obtain ⟨rfl, rfl⟩ := hL
+    · obtain ⟨-, rfl, rfl⟩ := hL
       exact ⟨hleaf.levelInvariant X₁ D, hleaf.levelInvariant X₂ D⟩
   common := by
     rintro (a | D) hp B₁ B₂ hE
@@ -231,13 +244,17 @@ theorem Nest.CommonRelations.block (hc : Nest.CommonRelations C E p r)
   same := by
     rintro (a | D) L₁ L₂ hL B₁ B₂ hE
     · exact hc.same a L₁ L₂ hL B₁ B₂ hE
-    · obtain ⟨rfl, rfl⟩ := hL
+    · obtain ⟨-, rfl, rfl⟩ := hL
       have hg : ∀ B₁' B₂', Term.LevelEquiv B₁ B₁' → Term.LevelEquiv B₂ B₂' →
           IndexRel.generated P D B₁' B₂' := fun B₁' B₂' e₁ e₂ => .of_pair hE e₁ e₂
       exact ⟨hleaf.congr X₁ X₂ D _ _ fun B₁' B₂' e₁ e₂ a => (h₁ D _ _ (hg _ _ e₁ e₂) a).trans
           (h D _ (.trans (.symm (hg _ _ e₁ e₂)) (hg _ _ e₁ e₂)) a),
         hleaf.congr X₁ X₁ D _ _ fun B₁' B₂' e₁ e₂ a => h₁ D _ _ (hg _ _ e₁ e₂) a,
         hleaf.congr X₂ X₂ D _ _ fun B₁' B₂' e₁ e₂ a => h₂ D _ _ (hg _ _ e₁ e₂) a⟩
+  first := by
+    rintro (a | D) L₁ L₂ hL B₁ B₂ hE
+    · exact hc.first a L₁ L₂ hL B₁ B₂ hE
+    · exact hP D hL.1 B₁ B₂ hE
 
 end
 

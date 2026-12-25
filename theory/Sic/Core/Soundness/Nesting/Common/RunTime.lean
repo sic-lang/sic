@@ -87,8 +87,10 @@ theorem RunNestDesRel.of_dropped_head (hd : sig.Distinct) {n : Nat} {κ : Univer
       RunNestReads sig ι 𝒫 n .plain .plain (B.subst (Subst.append θ₁ τ₁))
         (B.subst (Subst.append θ₂ τ₂)))
     (hq : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
-      (∃ k, (B.subst (Subst.append θ₁ τ₁)).IsTypeOfSort sig κ₁.quality k) ∧
-        ∃ k, (B.subst (Subst.append θ₂ τ₂)).IsTypeOfSort sig κ₁.quality k)
+      (∀ v, Computesι sig ι (B.subst (Subst.append θ₁ τ₁)) v →
+          v.IsTypeOfSort sig κ₁.quality κ₁.level.closedValue) ∧
+        ∀ v, Computesι sig ι (B.subst (Subst.append θ₂ τ₂)) v →
+          v.IsTypeOfSort sig κ₁.quality κ₁.level.closedValue)
     {D : Name} {i : Nat} (hi : sig.destructorCase D d = some i)
     (hds : ∀ f₁ f₂, ∃ S,
       RunNestDesRel sig ι 𝒫 n (fun m _ => levelRel sig ι m) D m₁
@@ -111,15 +113,13 @@ theorem RunNestDesRel.of_dropped_head (hd : sig.Distinct) {n : Nat} {κ : Univer
   obtain ⟨hR₁, hR₂⟩ := RunNestRel.atArgs_head hd 𝒫 hT₁ .plain .plain hBR
   let f₀ : Term 0 (Scope.extend [] ps.length) := .sort ⟨.type, .zero⟩
   obtain ⟨G, h₀₁, h₀₂⟩ := hds f₀ f₀
-  have hdet : ∀ {A : Term 0 []} {q k}, A.IsTypeOfSort sig q k → ∀ v, Computesι sig ι A v →
-      ∃ k, v.IsTypeOfSort sig q k := fun h v hv =>
-    ⟨_, Computesι.det hd h.computes hv ▸ h⟩
+
   refine ⟨_, .cons hi hν₁ (hT₁.levelLe hn) (hRT₁.levelLe hn) _ _ hF₁ hR₁ (fun _ => G)
       (fun f _ => ?_) (fun _ _ _ _ _ _ => .rfl)
-      fun ts hts v hv => let ⟨_, h⟩ := (hq _ _ ((hT ts ts).1 hts)).1; hdet h v hv,
+      fun ts hts v hv => ⟨_, (hq _ _ ((hT ts ts).1 hts)).1 v hv⟩,
     .cons hi hν₂ (hT₂.levelLe hn) (hRT₂.levelLe hn) _ _ hF₂ hR₂ (fun _ => G)
       (fun f _ => ?_) (fun _ _ _ _ _ _ => .rfl)
-      fun ts hts v hv => let ⟨_, h⟩ := (hq _ _ ((hT ts ts).1 hts)).2; hdet h v hv⟩
+      fun ts hts v hv => ⟨_, (hq _ _ ((hT ts ts).1 hts)).2 v hv⟩⟩
   · obtain ⟨S, h₁, h₂⟩ := hds f f₀
     have hSG : S = G := Math.Rel₃.ext_of_iff (RunNestDesRel.unique hd ihm ih h₂ _ h₀₂)
     exact hSG ▸ h₁
@@ -241,14 +241,14 @@ theorem RunNestRel.codata_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls p
     (hS : ∀ T' ∈ decl.codataTypes, ∀ (ls₁ ls₂ : List (Level 0)) (hI' : decl.AsMany qs ls₁ ps)
       (as₁ as₂ : InstanceArgs 0 [] decl.scope),
       P T'.name (.inst T'.name qs ls₁ ps as₁) (.inst T'.name qs ls₂ ps as₂) →
-      ∀ p r, Nest.CommonRelations (SameRunTime sig ι 𝒫) (Sum.elim E P) p r →
+      ∀ p r, Nest.CommonRelations (SameRunTime sig ι 𝒫) (fun _ => True) (Sum.elim E P) p r →
       ∀ (m₁ m₂ : Name → Option RunNestLeaf) (ν₁ ν₂ : Nesting RunNestLeaf decl.scope),
         Nest.MarksRel₃ r (Nest.marks decl.names .inr) m₁ m₂ →
         Nesting.Drop₃ p r (innerNesting νs) @ν₁ @ν₂ →
         RunNestDesReads sig ι 𝒫 hI.sort.level.closedValue m₁ m₂ @ν₁ @ν₂
           ((T'.body hI.inst).substLevels hI'.levelSubst) as₁.toSubst as₂.toSubst)
     {n : Nat} (hn : hI.sort.level.closedValue ≤ n)
-    (hc : Nest.CommonRelations (SameRunTime sig ι 𝒫) E p r) {t₁ t₂ : Nest RunNestLeaf}
+    (hc : Nest.CommonRelations (SameRunTime sig ι 𝒫) (fun _ => True) E p r) {t₁ t₂ : Nest RunNestLeaf}
     (ht : Nest.Drop₃ p r (.inst νs) t₁ t₂)
     (hF : t₁ = .plain → ∃ s F, NestRel sig ι n (fun m _ => levelRel sig ι m) s .plain A₁ F ∧
       NestRel sig ι n (fun m _ => levelRel sig ι m) s .plain A₂ F) :
@@ -268,7 +268,7 @@ theorem RunNestRel.codata_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls p
     exact hle ▸ .inst h.1 hDn hI' rfl
   have hplain : t₁ = .plain ↔ t₂ = .plain := ht.plain_iff
   obtain ⟨v₁, v₂, hv, ht₁, ht₂⟩ := ht.inst_args
-  have hv : Nest.CommonArgs (SameRunTime sig ι 𝒫) E νs v₁ v₂ := ⟨p, r, hc, hv⟩
+  have hv : Nest.CommonArgs (SameRunTime sig ι 𝒫) (fun _ => True) E νs v₁ v₂ := ⟨p, r, hc, hv⟩
   cases hκ : hI.sort.quality with
   | prop =>
     rw [hκ] at hsort
@@ -293,7 +293,7 @@ theorem RunNestRel.codata_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls p
     obtain ⟨S, hS, hr, hb⟩ := IndexRel.generated.premises (P := P)
       (R := TypeDeclaration.RunReadsDestructors sig ι 𝒫 hI)
       (valid := fun D T => T ∈ decl.codataTypes ∧ D = T.name)
-      (C := Nest.CommonArgs (SameRunTime sig ι 𝒫) E νs)
+      (C := Nest.CommonArgs (SameRunTime sig ι 𝒫) (fun _ => True) E νs)
       (pick := fun Q H o a => ∃ S, Q S ∧ S H o a)
       (fun Q S hS hu => Math.Rel₃.ext_of_iff fun _ _ _ =>
         ⟨fun ⟨S', h', ho⟩ => hu S' h' ▸ ho, fun ho => ⟨S, hS, ho⟩⟩)
@@ -306,11 +306,11 @@ theorem RunNestRel.codata_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls p
         have hi₂ := hv.right.levelInvariant
         have hleaf := RunBlockFamily.commonLeaves (sig := sig) (ι := ι)
         obtain ⟨p, r, hc, hν⟩ := hv
-        obtain ⟨S, hS₁, hS₂⟩ := hS T' hT' l₁ l₂ hI' a₁ a₂ hp _ _ (hc.block hleaf h₁ h₂ h')
+        obtain ⟨S, hS₁, hS₂⟩ := hS T' hT' l₁ l₂ hI' a₁ a₂ hp _ _ (hc.block (names := decl.names) (fun _ _ _ _ _ => trivial) hleaf h₁ h₂ h')
           (Nest.marks decl.names (RunBlockFamily.leaf sig ι X₁))
           (Nest.marks decl.names (RunBlockFamily.leaf sig ι X₂))
           (Nesting.ofArgs v₁) (Nesting.ofArgs v₂)
-          (Nest.marks_rel₃ _ fun _ => ⟨rfl, rfl⟩) (innerNesting_drop₃ hν)
+          (Nest.marks_rel₃_of_mem fun _ hD => ⟨hD, rfl, rfl⟩) (innerNesting_drop₃ hν)
           (Nest.marks_levelInvariant (hleaf.levelInvariant X₁))
           (Nest.marks_levelInvariant (hleaf.levelInvariant X₂))
           (Nesting.ofArgs_rel₃ hi₁) (Nesting.ofArgs_rel₃ hi₂) T'.name
@@ -451,7 +451,7 @@ theorem RunNestRel.data_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps}
       EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
         ((a₁.uniform decl.varying).withVarying bs₁).toSubst
         ((a₂.uniform decl.varying).withVarying bs₂).toSubst →
-      ∀ p r, Nest.CommonRelations (SameRunTime sig ι 𝒫)
+      ∀ p r, Nest.CommonRelations (SameRunTime sig ι 𝒫) (fun _ => True)
         (Sum.elim E (decl.EqualInstances sig ι hI.toAsMany
           (fun x => (hI.levelSubst x).closedValue) as₁ as₂ a₁ a₂)) p r →
       ∀ (m₁ m₂ : Name → Option RunNestLeaf) (ν₁ ν₂ : Nesting RunNestLeaf decl.scope),
@@ -462,7 +462,7 @@ theorem RunNestRel.data_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps}
           ((as₁.uniform decl.varying).withVarying bs₁).toSubst
           ((as₂.uniform decl.varying).withVarying bs₂).toSubst)
     {n : Nat} (hn : hI.sort.level.closedValue ≤ n)
-    (hc : Nest.CommonRelations (SameRunTime sig ι 𝒫) E p r) {t₁ t₂ : Nest RunNestLeaf}
+    (hc : Nest.CommonRelations (SameRunTime sig ι 𝒫) (fun _ => True) E p r) {t₁ t₂ : Nest RunNestLeaf}
     (ht : Nest.Drop₃ p r (.inst νs) t₁ t₂)
     (hF : t₁ = .plain → ∃ s F, NestRel sig ι n (fun m _ => levelRel sig ι m) s .plain A₁ F ∧
       NestRel sig ι n (fun m _ => levelRel sig ι m) s .plain A₂ F) :
@@ -488,7 +488,7 @@ theorem RunNestRel.data_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps}
     exact hle ▸ .inst h.1 hDn hI' rfl
   have hplain : t₁ = .plain ↔ t₂ = .plain := ht.plain_iff
   obtain ⟨v₁, v₂, hv, ht₁, ht₂⟩ := ht.inst_args
-  have hv : Nest.CommonArgs (SameRunTime sig ι 𝒫) E νs v₁ v₂ := ⟨p, r, hc, hv⟩
+  have hv : Nest.CommonArgs (SameRunTime sig ι 𝒫) (fun _ => True) E νs v₁ v₂ := ⟨p, r, hc, hv⟩
   cases hκ : hI.sort.quality with
   | prop =>
     rw [hκ] at hsort
@@ -513,7 +513,7 @@ theorem RunNestRel.data_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps}
     obtain ⟨S, hS, hr, hb⟩ := IndexRel.generated.premises (P := P)
       (R := TypeDeclaration.RunReadsFields sig ι 𝒫 hI)
       (valid := fun D c => ∃ T ∈ decl.dataTypes, D = T.name ∧ c ∈ T.constructors)
-      (C := Nest.CommonArgs (SameRunTime sig ι 𝒫) E νs)
+      (C := Nest.CommonArgs (SameRunTime sig ι 𝒫) (fun _ => True) E νs)
       (pick := fun Q H ts as => ∃ S, Q S ∧ S H ts as)
       (fun Q S hS hu => Math.Rel₃.ext_of_iff fun _ _ _ =>
         ⟨fun ⟨S', h', ho⟩ => hu S' h' ▸ ho, fun ho => ⟨S, hS, ho⟩⟩)
@@ -525,11 +525,11 @@ theorem RunNestRel.data_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps}
         have hi₂ := hv.right.levelInvariant
         have hleaf := RunBlockFamily.commonLeaves (sig := sig) (ι := ι)
         obtain ⟨p, r, hc, hν⟩ := hv
-        obtain ⟨S, hS₁, hS₂⟩ := hS T' hT' c hct bs₁ bs₂ hbs _ _ (hc.block hleaf h₁ h₂ h)
+        obtain ⟨S, hS₁, hS₂⟩ := hS T' hT' c hct bs₁ bs₂ hbs _ _ (hc.block (names := decl.names) (fun _ _ _ _ _ => trivial) hleaf h₁ h₂ h)
           (Nest.marks decl.names (RunBlockFamily.leaf sig ι X₁))
           (Nest.marks decl.names (RunBlockFamily.leaf sig ι X₂))
           (Nesting.ofArgs v₁) (Nesting.ofArgs v₂)
-          (Nest.marks_rel₃ _ fun _ => ⟨rfl, rfl⟩) (innerNesting_drop₃ hν)
+          (Nest.marks_rel₃_of_mem fun _ hD => ⟨hD, rfl, rfl⟩) (innerNesting_drop₃ hν)
           (Nest.marks_levelInvariant (hleaf.levelInvariant X₁))
           (Nest.marks_levelInvariant (hleaf.levelInvariant X₂))
           (Nesting.ofArgs_rel₃ hi₁) (Nesting.ofArgs_rel₃ hi₂)
@@ -644,11 +644,12 @@ end
 
 /-- Relations common to the positions of two types are so without them, when no position holds one:
 the types of each position have the same equality. -/
-theorem Nest.CommonRelations.sameEquality {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop}
+theorem Nest.CommonRelations.sameEquality {α : Type} {G : Term 0 [] → Prop}
+    {E : α → Term 0 [] → Term 0 [] → Prop}
     {p : α → Prop} {r : α → RunNestLeaf → RunNestLeaf → Prop}
-    (h : Nest.CommonRelations (SameRunTime sig ι 𝒫) E p r) :
-    Nest.CommonRelations (SameEquality sig ι) E p fun _ (_ _ : NestLeaf) => False :=
-  ⟨nofun, fun a ha B₁ B₂ hE => (h.common a ha B₁ B₂ hE).1, nofun⟩
+    (h : Nest.CommonRelations (SameRunTime sig ι 𝒫) (fun _ => True) E p r) :
+    Nest.CommonRelations (SameEquality sig ι) G E p fun _ (_ _ : NestLeaf) => False :=
+  ⟨nofun, fun a ha B₁ B₂ hE => (h.common a ha B₁ B₂ hE).1, nofun, nofun⟩
 
 /-- Two types that `held` relates at a sort have the same equality in the graph of the types where
 all their positions are left without relation. -/
@@ -656,11 +657,11 @@ theorem NestPos.nestRel_of_dropped (hd : sig.Distinct) {α : Type}
     {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {κ : Universe 0} {τ₁ τ₂ : Nest α}
     {A₁ A₂ : Term 0 []} (h : NestPos sig ι E use κ τ₁ τ₂ A₁ A₂) (hτ : τ₁ = τ₂) {p : α → Prop}
     {r : α → RunNestLeaf → RunNestLeaf → Prop}
-    (hc : Nest.CommonRelations (SameRunTime sig ι 𝒫) E p r) {t₁ t₂ : Nest RunNestLeaf}
+    (hc : Nest.CommonRelations (SameRunTime sig ι 𝒫) (fun _ => True) E p r) {t₁ t₂ : Nest RunNestLeaf}
     (ht : Nest.Drop₃ p r τ₁ t₁ t₂) (hp : t₁ = .plain) :
     ∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality .plain A₁ F ∧
       NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality .plain A₂ F :=
-  h.nestRel hd hτ hc.sameEquality (.plain (by
+  h.nestRel hd hτ id hc.sameEquality (.plain (by
     cases ht with
     | plain h => exact h
     | direct => cases hp
@@ -678,26 +679,26 @@ theorem NestPos.runNestRel (hd : sig.Distinct) {α : Type}
     {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {κ : Universe 0} {τ₁ τ₂ : Nest α}
     {A₁ A₂ : Term 0 []} :
     NestPos sig ι E use κ τ₁ τ₂ A₁ A₂ → τ₁ = τ₂ →
-    ∀ {p r}, Nest.CommonRelations (SameRunTime sig ι 𝒫) E p r →
+    ∀ {p r}, Nest.CommonRelations (SameRunTime sig ι 𝒫) (fun _ => True) E p r →
     ∀ {t₁ t₂ : Nest RunNestLeaf}, Nest.Drop₃ p r τ₁ t₁ t₂ →
     ∃ R, RunNestRel sig ι 𝒫 κ.level.closedValue (fun m _ => levelRel sig ι m) t₁ A₁ R ∧
       RunNestRel sig ι 𝒫 κ.level.closedValue (fun m _ => levelRel sig ι m) t₂ A₂ R
-  | .plain hκ h, _, _, _, _, _, _, ht => by
-    obtain ⟨w₁, w₂, R, h₁, h₂, hR₁, hR₂⟩ := h.runFieldRel 𝒫 (hκ.2 Fin.elim0)
+  | .plain h, _, _, _, _, _, _, ht => by
+    obtain ⟨w₁, w₂, R, h₁, h₂, hR₁, hR₂⟩ := h.runFieldRel 𝒫 (Nat.le_refl _)
     obtain ⟨rfl, rfl⟩ := ht.eq_plain rfl
     exact ⟨R, .plain h₁ hR₁, .plain h₂ hR₂⟩
-  | .direct (a := a) h hk h₁ h₂, _, _, _, hc, _, _, ht => by
+  | .direct (a := a) h h₁ h₂, _, _, _, hc, _, _, ht => by
     cases ht with
     | plain ha =>
       cases ha with
-      | direct ha => exact (hc.common a ha _ _ h).runNestRel h₁ h₂ hk
+      | direct ha => exact (hc.common a ha _ _ h).runNestRel h₁ h₂ (Nat.le_refl _)
     | direct hr => exact ⟨_, .direct, (hc.same a _ _ hr _ _ h).1 ▸ .direct⟩
   | .codata (νs₁ := νs) h hI hadm hls hκ hrec hlift hpre P hF hP hu hS, hτ, _, _, hc, _, _, ht => by
     exact RunNestRel.codata_of_pairs hd (hI := hI) (νs := νs) h hadm hF hP
       (fun T' hT' l₁ l₂ hI' a₁ a₂ hp _ _ hc' _ _ _ _ hm hν =>
         NestDesPos.runNestDesReads hd (hS T' hT' l₁ l₂ hI' a₁ a₂ hp) rfl
           (by rw [Nest.inst.inj hτ]) hc' hm hν)
-      (hκ.2 Fin.elim0) hc ht fun hp =>
+      (Nat.le_of_eq (Level.equal_closed_iff.1 hκ.2)) hc ht fun hp =>
         ⟨_, NestPos.nestRel_of_dropped hd
           (.codata h hI hadm hls hκ hrec hlift hpre P hF hP hu hS) hτ hc ht hp⟩
   | .data (decl := decl) (D := D) (as₁ := as₁) (as₂ := as₂) (νs₁ := νs) h hI hadm hls hκ hdir a₁ a₂
@@ -706,7 +707,7 @@ theorem NestPos.runNestRel (hd : sig.Distinct) {α : Type}
       (fun T' hT' c hct bs₁ bs₂ hbs _ _ hc' _ _ _ _ hm hν =>
         NestTelPos.runNestTelReads hd (hS T' hT' c hct bs₁ bs₂ hbs) rfl
           (by rw [Nest.inst.inj hτ]) hc' hm hν)
-      (hκ.2 Fin.elim0) hc ht fun hp =>
+      (Nat.le_of_eq (Level.equal_closed_iff.1 hκ.2)) hc ht fun hp =>
         ⟨_, NestPos.nestRel_of_dropped hd
           (.data h hI hadm hls hκ hdir a₁ a₂ hctx ha hS) hτ hc ht hp⟩
 termination_by structural h => h
@@ -719,7 +720,7 @@ theorem NestDesPos.runNestDesReads (hd : sig.Distinct) {α : Type}
     {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {ns : List Name}
     {ds : Destructors 0 Γ ns} {θ₁ θ₂ : Subst 0 [] Γ} :
     NestDesPos sig ι E use κ m₁ m₂ @ν₁ @ν₂ ds @θ₁ @θ₂ → m₁ = m₂ → @ν₁ = @ν₂ →
-    ∀ {p r}, Nest.CommonRelations (SameRunTime sig ι 𝒫) E p r →
+    ∀ {p r}, Nest.CommonRelations (SameRunTime sig ι 𝒫) (fun _ => True) E p r →
     ∀ {l₁ l₂ : Name → Option RunNestLeaf} {μ₁ μ₂ : Nesting RunNestLeaf Γ},
       Nest.MarksRel₃ r m₁ l₁ l₂ → Nesting.Drop₃ p r @ν₁ @μ₁ @μ₂ →
       RunNestDesReads sig ι 𝒫 κ.level.closedValue l₁ l₂ @μ₁ @μ₂ ds @θ₁ @θ₂
@@ -730,8 +731,9 @@ theorem NestDesPos.runNestDesReads (hd : sig.Distinct) {α : Type}
     exact RunNestDesReads.of_plain_head hd hok e₁ e₂ hΘ rfl rfl hκ hB (fun _ => rfl) (fun _ => rfl)
       fun f₁ f₂ hf =>
         NestDesPos.runNestDesReads hd (hG f₁ f₂ hf) hm' (by rw [hν']) hc hm (Nesting.lift_drop₃ hμ)
-  | .nested (ps := ps) (B := B) _ _ hΘ hκ hκB hB hG, hm', hν', _, _, hc, l₁, _, μ₁, _, hm, hμ => by
+  | .nested (ps := ps) (B := B) _ _ hΘ hκ hB hG, hm', hν', _, _, hc, l₁, _, μ₁, _, hm, hμ => by
     intro hM₁ hM₂ hι₁ hι₂ D hcase
+    have hκB := fun τ₁ τ₂ h => (hB τ₁ τ₂ h).computes_isTypeOfSort hd
     obtain ⟨i, hi⟩ := hcase _ List.mem_cons_self
     have hdrop := Term.nest_drop₃ hm (Nesting.liftN_drop₃ ps.length hμ) B
     have hds := fun f₁ f₂ => NestDesPos.runNestDesReads hd (hG f₁ f₂) hm' (by rw [hν']) hc hm
@@ -752,7 +754,9 @@ theorem NestDesPos.runNestDesReads (hd : sig.Distinct) {α : Type}
         (fun h => hp (hdrop.plain_iff.2 h))
         (Term.nest_all hM₁ (Nesting.liftN_rel₃ _ hι₁) B)
         (Term.nest_all hM₂ (Nesting.liftN_rel₃ _ hι₂) B)
-        hΘ.validEqTelescope rfl rfl hBr hκB hi hds
+        hΘ.validEqTelescope rfl rfl hBr (fun σ₁ σ₂ h =>
+          have ⟨h₁, h₂⟩ := (hB σ₁ σ₂ h).isTypeOfSort hd fun h => hp (hdrop.eq_plain h).1
+          ⟨⟨_, h₁⟩, _, h₂⟩) hi hds
 termination_by structural h => h
 
 /-- The graph of the nestings of run time gives the fields that `held` relates at a sort one common
@@ -763,7 +767,7 @@ theorem NestTelPos.runNestTelReads (hd : sig.Distinct) {α : Type}
     {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {ps : List Parameter}
     {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)} {θ₁ θ₂ : Subst 0 [] Γ} :
     NestTelPos sig ι E use κ m₁ m₂ @ν₁ @ν₂ Θ κs @θ₁ @θ₂ → m₁ = m₂ → @ν₁ = @ν₂ →
-    ∀ {p r}, Nest.CommonRelations (SameRunTime sig ι 𝒫) E p r →
+    ∀ {p r}, Nest.CommonRelations (SameRunTime sig ι 𝒫) (fun _ => True) E p r →
     ∀ {l₁ l₂ : Name → Option RunNestLeaf} {μ₁ μ₂ : Nesting RunNestLeaf Γ},
       Nest.MarksRel₃ r m₁ l₁ l₂ → Nesting.Drop₃ p r @ν₁ @μ₁ @μ₂ →
       RunNestTelReads sig ι 𝒫 κ.level.closedValue l₁ l₂ @μ₁ @μ₂ Θ @θ₁ @θ₂
@@ -781,13 +785,16 @@ theorem NestTelPos.runNestTelReads (hd : sig.Distinct) {α : Type}
     rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
     exact NestTelPos.runNestTelReads hd (hΘ a₁ a₂ (hFv a₁ a₂ ha)) hm' (by rw [hν']) hc hm
       (Nesting.lift_drop₃ hμ) hM₁ hM₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
-  | .nested (A := A) _ _ hA hu hΘ, hm', hν', _, _, hc, l₁, _, μ₁, _, hm, hμ => by
+  | .nested (A := A) _ _ hκ hA hu hΘ, hm', hν', _, _, hc, l₁, _, μ₁, _, hm, hμ => by
     intro hM₁ hM₂ hι₁ hι₂
     have hdrop := Term.nest_drop₃ hm hμ A
     have hr : ∀ a₁ a₂, _ := fun a₁ a₂ => NestTelPos.runNestTelReads hd (hΘ a₁ a₂) hm'
       (by rw [hν']) hc hm (Nesting.lift_drop₃ hμ) hM₁ hM₂ (Nesting.lift_rel₃ hι₁)
       (Nesting.lift_rel₃ hι₂)
+    have hu := fun hp => hA.computesToType hd (hu hp)
     obtain ⟨R, h₁, h₂⟩ := NestPos.runNestRel hd hA (by rw [hm', hν']) hc hdrop
+    replace h₁ := h₁.levelLe (hκ.2 Fin.elim0)
+    replace h₂ := h₂.levelLe (hκ.2 Fin.elim0)
     by_cases hp : A.nest l₁ @μ₁ = .plain
     · have hp₂ := hdrop.plain_iff.1 hp
       obtain ⟨F, hF₁, hF₂⟩ := hA.nestRel_of_dropped hd (by rw [hm', hν']) hc hdrop hp
@@ -799,8 +806,9 @@ theorem NestTelPos.runNestTelReads (hd : sig.Distinct) {α : Type}
       cases hF₂ with | plain hc₂' hF₂ =>
       cases Computesι.det hd hc₁ hc₁'
       cases Computesι.det hd hc₂ hc₂'
-      refine RunTelRel.plain_both hd 𝒫 hp hp₂ hc₁ hc₂ (hF₁.qualityLe (s₂ := .type) nofun)
-        (hF₂.qualityLe (s₂ := .type) nofun)
+      refine RunTelRel.plain_both hd 𝒫 hp hp₂ hc₁ hc₂
+        ((hF₁.qualityLe (s₂ := .type) nofun).levelLe (hκ.2 Fin.elim0))
+        ((hF₂.qualityLe (s₂ := .type) nofun).levelLe (hκ.2 Fin.elim0))
         hR₁ hR₂ (fun a₁ a₂ _ => ?_) hu
       rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
       exact hr a₁ a₂
@@ -822,7 +830,7 @@ theorem NestPos.runNestRel_plain (hd : sig.Distinct) {α : Type}
     (h : NestPos sig ι E use κ τ τ A₁ A₂) :
     ∃ R, RunNestRel sig ι 𝒫 κ.level.closedValue (fun m _ => levelRel sig ι m) .plain A₁ R ∧
       RunNestRel sig ι 𝒫 κ.level.closedValue (fun m _ => levelRel sig ι m) .plain A₂ R :=
-  h.runNestRel hd rfl (r := fun _ _ _ => False) ⟨nofun, hE, nofun⟩ (.plain hτ)
+  h.runNestRel hd rfl (r := fun _ _ _ => False) ⟨nofun, hE, nofun, nofun⟩ (.plain hτ)
 
 end
 
