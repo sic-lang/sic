@@ -39,15 +39,6 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Recorded Sorts of the Destructors -/
-
-/-- `κ̄_d̄`: the sorts that the destructors record, in order, those of the arguments of each
-destructor, then that of its result. -/
-def Destructors.sorts {k : Nat} : {Γ : Scope} → {ns : List Name} → Destructors k Γ ns →
-    List (Universe k)
-  | _, _, .nil => []
-  | _, _, .cons _ _ _ _ κs _ κ _ ds => κs ++ κ :: ds.sorts
-
 /-! ## Unfolding
 
 The unfoldings of the structural equality of the types of `U_n`, given the relations `below` of the

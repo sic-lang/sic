@@ -3,6 +3,7 @@ module
 public import Sic.Core.Results
 public import Sic.Core.Resumption
 public import Sic.Core.Substitution.Levels
+public import Sic.Core.Syntax.LevelEquiv
 import Sic.Core.Results.Functionality
 import Sic.Core.Resumption.Functionality
 import Sic.Core.Syntax.Signature
@@ -32,6 +33,9 @@ its step serves the meaning, in which a true equality makes these two instances 
 A head normal form is a sort, an instance of a declared type, a constructor applied to the terms of
 its fields, a corecursor, an equality, or a neutral term, stuck on a variable or on a declared
 constant, which has no body to unfold, or a recursor or an observation of a neutral term.
+Two head normal forms have the same head at a sort when they are two sorts of the same quality at
+equal levels, or two instances of a declared type at the same qualities and grades, at which its
+declaration has this sort and records the same sorts.
 
 The reduction is untyped and defined on open terms, since the meaning defines the judgments from it
 and the algorithm of the conversion reduces terms of a context.
@@ -123,6 +127,35 @@ inductive Whnf (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Prop whe
 
   ADE: [`ne`][ADE], in `Definition/Untyped/Whnf.agda`. -/
   | ne {t : Term k Γ} (h : Neutral sig t) : Whnf sig t
+
+/-- `(head_=)`: `w₁` and `w₂` have the same head at the sort `κ`: they are two sorts of the same
+quality at equal levels, or two instances of a declared type at the same qualities and grades, at
+which its declaration has the sort `κ` and records the same sorts, for the fields of all its
+constructors, or for the arguments and the results of all its destructors.
+RFC: `\mathsf{head}_=` -/
+inductive Term.SameHead (sig : Signature) {k : Nat} {Γ : Scope} (κ : Universe k) :
+    Term k Γ → Term k Γ → Prop where
+  /-- Two sorts of the same quality at equal levels. -/
+  | sort {s : Quality} {l₁ l₂ : Level k} (hl : l₁ ≈ l₂) :
+      SameHead sig κ (.sort ⟨s, l₁⟩) (.sort ⟨s, l₂⟩)
+  /-- Two instances of a data type. -/
+  | data {decl : TypeDeclaration} {D : Name}
+      {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
+      (h : sig.HasDataType D decl T) (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+      (hs₁ : Universe.ListEquiv [hI₁.sort] [κ]) (hs₂ : Universe.ListEquiv [hI₂.sort] [κ])
+      (hκ : ∀ c ∈ T.constructors, Universe.ListEquiv (c.sortsAt hI₁.inst hI₁.levelSubst)
+        (c.sortsAt hI₂.inst hI₂.levelSubst)) :
+      SameHead sig κ (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
+  /-- Two instances of a codata type. -/
+  | codata {decl : TypeDeclaration} {D : Name}
+      {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
+      (h : sig.HasCodataType D decl T) (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+      (hs₁ : Universe.ListEquiv [hI₁.sort] [κ]) (hs₂ : Universe.ListEquiv [hI₂.sort] [κ])
+      (hκ : Universe.ListEquiv ((T.body hI₁.inst).substLevels hI₁.levelSubst).sorts
+        ((T.body hI₂.inst).substLevels hI₂.levelSubst).sorts) :
+      SameHead sig κ (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
 
 /-- `Σ ⊢ t ⟶ u`: `t` reduces to `u` in one step of weak head reduction.
 
