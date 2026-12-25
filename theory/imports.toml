@@ -329,6 +329,7 @@ reason = """\
 modules = [
   "Sic.Core.Soundness.Closed",
   "Sic.Core.Soundness.Coinduction",
+  "Sic.Core.Soundness.Constructors",
   "Sic.Core.Soundness.Corecursors",
   "Sic.Core.Soundness.DeclaredTypes",
   "Sic.Core.Soundness.Levels",

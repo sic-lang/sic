@@ -7,6 +7,7 @@ import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Soundness.Closed
+import Sic.Core.Soundness.Constructors
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Rules

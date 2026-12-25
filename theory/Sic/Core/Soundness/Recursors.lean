@@ -8,6 +8,7 @@ import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Results.Existence
 import Sic.Core.Results.Extension
 import Sic.Core.Soundness.Closed
+import Sic.Core.Soundness.Constructors
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Rules
 import Sic.Core.Soundness.Substitution
