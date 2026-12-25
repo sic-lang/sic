@@ -80,8 +80,11 @@ theorem CodataType.blockRel_whnf {sig' : Signature} {j g k : Nat} {Δ : Scope}
   have ⟨_, _, _, hcr⟩ := hc D A hA _ hx
   corecRel_whnf hcr
 
-theorem HasEq.canonical {sig : Signature} {ι : Interpretation} {v w₁ w₂ : Term 0 []} {R : TermRel}
-    (sig' : Signature) : HasEq sig ι v R → ¬ IsProp sig ι v → R w₁ w₂ → Whnf sig' w₁ ∧ Whnf sig' w₂
+/-- The terms that the equality of a type that is not a proposition relates are head normal forms
+of the signature of the meaning. -/
+theorem HasEq.canonical {sig : Signature} {ι : Interpretation} {v w₁ w₂ : Term 0 []} {R : TermRel} :
+    HasEq sig ι v R → ¬ IsProp sig ι v → R w₁ w₂ →
+      Whnf (sig.interpret ι) w₁ ∧ Whnf (sig.interpret ι) w₂
   | .univ _ h, _, hvw => by
     cases levelRel_univ_iff.1 h with
     | univ =>
@@ -96,25 +99,16 @@ theorem HasEq.canonical {sig : Signature} {ι : Interpretation} {v w₁ w₂ : T
     | codata _ _ _ _ _ _ _ _ hv₀ => exact CodataType.blockRel_whnf hv₀ hvw
   | .prop k b h _, hn, _ => absurd ⟨k, b, h⟩ hn
 
-/-- A closed term that is no head normal form of the empty signature. -/
-def Term.unknown : Term 0 [] := .const "" [] [] []
+/-- A closed term that is a head normal form of no signature: a proof, which neither computes nor is
+stuck. -/
+def Term.unknown : Term 0 [] := .refl .prop .zero (.sort ⟨.prop, .zero⟩) (.sort ⟨.prop, .zero⟩)
 
-theorem Term.unknown_not_whnf : ¬ Whnf [] Term.unknown := by
-  have : ∀ {t : Term 0 []}, Whnf [] t → t ≠ Term.unknown := by
-    intro t h ht
-    cases h with
-    | sort => cases ht
-    | inst => cases ht
-    | ctor => cases ht
-    | corec => cases ht
-    | equality => cases ht
-    | ne hn =>
-      cases hn with
-      | var => cases ht
-      | const hc => nomatch hc
-      | recursor => cases ht
-      | obs => cases ht
-  exact fun h => this h rfl
+theorem Term.unknown_not_whnf {sig : Signature} : ¬ Whnf sig Term.unknown := by
+  generalize h : Term.unknown = t
+  intro hw
+  cases hw with
+  | ne hn => cases hn <;> exact nomatch h
+  | _ => exact nomatch h
 
 theorem HasEq.prop_any {sig : Signature} {ι : Interpretation} {v t u t' u' : Term 0 []}
     {R : TermRel} (hd : sig.Distinct) (hA : HasEq sig ι v R) (hp : IsProp sig ι v) (htu : R t u) :
@@ -153,7 +147,7 @@ theorem HasEq.isProp_of_prop {sig : Signature} {ι : Interpretation} {v w t u : 
     {R : TermRel} (hd : sig.Distinct) (hA : HasEq sig ι v R) (hB : HasEq sig ι w R)
     (hp : IsProp sig ι v) (htu : R t u) : IsProp sig ι w :=
   (hB.isProp_or hd).elim id fun hn =>
-    (Term.unknown_not_whnf (hB.canonical [] hn (hA.prop_any hd hp htu (u' := Term.unknown))).1).elim
+    (Term.unknown_not_whnf (hB.canonical hn (hA.prop_any hd hp htu (u' := Term.unknown))).1).elim
 
 theorem HasEq.isProp_iff {sig : Signature} {ι : Interpretation} {v w t u : Term 0 []}
     {R : TermRel} (hd : sig.Distinct) (hA : HasEq sig ι v R) (hB : HasEq sig ι w R) (htu : R t u) :

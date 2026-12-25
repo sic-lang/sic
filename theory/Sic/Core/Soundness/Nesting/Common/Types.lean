@@ -36,7 +36,7 @@ theorem UnivRel.canonical (hd : sig.Distinct) {n : Nat} {v t u : Term 0 []} {F :
     Computesι sig ι t t ∧ Computesι sig ι u u := by
   have hu := levelRel_univ_iff.2 h
   have hv := h.isTypeOfSort.computes (ι := ι)
-  have ⟨ht, hu⟩ := HasEq.canonical (sig.interpret ι) (.univ n hu)
+  have ⟨ht, hu⟩ := HasEq.canonical (.univ n hu)
     (fun hp => Computesι.not_computesToProp hd hv hu ⟨v, hv, hp⟩) htu
   exact ⟨ht.computes, hu.computes⟩
 
