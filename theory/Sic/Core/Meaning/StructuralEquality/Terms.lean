@@ -242,8 +242,7 @@ theorem BlockFamily.leaf_structLe (hd : sig.Distinct) (hdecl : .typeDeclaration 
     exact hG A (hX _ _ hx) hA t u ⟨v, w, ht, hu, hx⟩
   · refine ⟨v, w, ht, hu, fun hE => ?_⟩
     obtain ⟨k', hk⟩ := hE₂.isTypeOfSort hdecl hD hI₂ hκ hE
-    obtain ⟨k'', hk'⟩ := hA.levelEquiv hB
-    exact nomatch (hk.unique hd hk').1
+    exact nomatch (hk.unique hd (hA.levelEquiv hB)).1
 
 /-- The equality of the terms of a codata type of a block, at an instance of the support of the
 equal instances, is the one that the graph gives this instance, when it is so at the names of the

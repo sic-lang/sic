@@ -580,20 +580,14 @@ theorem Term.Lifts.inst_lifted (hd : sig.Distinct) {decl : TypeDeclaration} {D :
   refine ⟨hΔ, ?_⟩
   rw [Args.rename_id_of (fun x => by cases x)]
 
-theorem FieldRel.validType {n : Nat} {s : Quality} {A v : Term 0 []} {F : TermRel}
+theorem FieldRel.isType {n : Nat} {s : Quality} {A v : Term 0 []} {F : TermRel}
     (hd : sig.Distinct) (hF : FieldRel sig ι n (fun m _ => levelRel sig ι m) s v F)
-    (hA : Computesι sig ι A v) : ValidType₀ sig ι A := by
+    (hA : Computesι sig ι A v) : IsType₀ sig ι A := by
   cases hF with
-  | univ _ hu =>
-    exact ⟨hd, v, v, _, hA, hA, .univ n (levelRel_univ_iff.2 hu), .univ n (levelRel_univ_iff.2 hu),
-      fun _ _ => .rfl⟩
-  | univBelow _ m _ hu => exact ⟨hd, v, v, _, hA, hA, .univ m hu, .univ m hu, fun _ _ => .rfl⟩
-  | prop hu =>
-    exact ⟨hd, v, v, fun _ _ => _, hA, hA, .prop n _ (levelRel_prop_iff.2 hu) fun _ _ => .rfl,
-      .prop n _ (levelRel_prop_iff.2 hu) fun _ _ => .rfl, fun _ _ => .rfl⟩
-  | propBelow m _ hu =>
-    exact ⟨hd, v, v, fun _ _ => _, hA, hA, .prop m _ hu fun _ _ => .rfl,
-      .prop m _ hu fun _ _ => .rfl, fun _ _ => .rfl⟩
+  | univ _ hu => exact ⟨hd, v, _, hA, .univ n (levelRel_univ_iff.2 hu)⟩
+  | univBelow _ m _ hu => exact ⟨hd, v, _, hA, .univ m hu⟩
+  | prop hu => exact ⟨hd, v, fun _ _ => _, hA, .prop n _ (levelRel_prop_iff.2 hu) fun _ _ => .rfl⟩
+  | propBelow m _ hu => exact ⟨hd, v, fun _ _ => _, hA, .prop m _ hu fun _ _ => .rfl⟩
 
 /-! ## Soundness of the Recursive Results
 
@@ -610,7 +604,7 @@ def ResultSoundAt (sig : Signature) (ι : Interpretation) (v : Lifting.Variables
     (A₁ A₂ t₁ t₂ : Term 0 []) : Prop :=
   ∀ (e₁ e₂ A' : Term 0 []) (m : Lifting.Result 0),
     Term.NestedResult sig v ρ₁ φ₁ ν A₁ t₁ e₁ → Term.NestedResult sig v ρ₂ φ₂ ν A₂ t₂ e₂ →
-    Term.Lifts sig v ρ₁ ν t₁ A₁ A' m → ValidType₀ sig ι A' → ValidEqTerm₀ sig ι e₁ e₂ A'
+    Term.Lifts sig v ρ₁ ν t₁ A₁ A' m → IsType₀ sig ι A' → ValidEqTerm₀ sig ι e₁ e₂ A'
 
 /-- The relation `x` given at a position that holds the type `D` of the block relates, at two
 instances of `D` that `E` relates, terms whose recursive results are equal terms of the motive of
@@ -679,7 +673,7 @@ theorem BlockResults.weakenN_subst_closed {ps : List Parameter} (ts : Args 0 [] 
 theorem HasEq.validEqTerm_whnf (hd : sig.Distinct) {A v t u : Term 0 []} {R : TermRel}
     (hA : Computesι sig ι A v) (hR : HasEq sig ι v R) (ht : Whnf (sig.interpret ι) t)
     (hu : Whnf (sig.interpret ι) u) (h : R t u) : ValidEqTerm₀ sig ι t u A :=
-  ⟨⟨hd, v, v, R, hA, hA, hR, hR, fun _ _ => .rfl⟩,
+  ⟨⟨hd, v, R, hA, hR⟩,
     fun _ => ⟨v, t, u, R, hA, ht.computes, hu.computes, hR, h⟩,
     fun ⟨v', hv', _⟩ => by
       cases Computesι.det hd hA hv'
@@ -918,7 +912,7 @@ theorem NestPos.codata_inv (hd : sig.Distinct) {α : Type}
     (h : sig.HasCodataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
     (hI : decl.AsMany qs ls ps)
     {as : InstanceArgs 0 [] decl.scope} {νs νs' : List (Nest α)} {A₂ : Term 0 []}
-    (hP : NestPos sig ι E use (.inst νs) (.inst νs') (.inst D qs ls ps as) A₂)
+    {κ : Universe 0} (hP : NestPos sig ι E use κ (.inst νs) (.inst νs') (.inst D qs ls ps as) A₂)
     (huse : use ≠ .map) :
     ∃ (ls₂ : List (Level 0)) (as₂ : InstanceArgs 0 [] decl.scope) (_ : decl.AsMany qs ls₂ ps),
       A₂ = .inst D qs ls₂ ps as₂ ∧ Level.ListEquiv ls ls₂ ∧
@@ -933,12 +927,12 @@ theorem NestPos.codata_inv (hd : sig.Distinct) {α : Type}
         ∀ T' ∈ decl.codataTypes, ∀ (ls₁' ls₂' : List (Level 0)) (hI' : decl.AsMany qs ls₁' ps)
           (as₁' as₂' : InstanceArgs 0 [] decl.scope),
           P T'.name (.inst T'.name qs ls₁' ps as₁') (.inst T'.name qs ls₂' ps as₂') →
-          NestDesPos sig ι (Sum.elim E P) use.inner (Nest.marks decl.names .inr)
+          NestDesPos sig ι (Sum.elim E P) use.inner hI.sort (Nest.marks decl.names .inr)
             (Nest.marks decl.names .inr) (innerNesting νs) (innerNesting νs')
             ((T'.body hI.inst).substLevels hI'.levelSubst) as₁'.toSubst as₂'.toSubst := by
   generalize hA : Term.inst D qs ls ps as = A at hP
   cases hP with
-  | codata h₂ hI₂ _ hls hrec hlift hpre P hP hu hS =>
+  | codata h₂ hI₂ _ hls _ hrec hlift hpre P _ hP hu hS =>
     injection hA with _ _ hD hqs hls' hps has
     subst hD hqs hls' hps
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h₂

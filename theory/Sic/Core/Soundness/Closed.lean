@@ -3,6 +3,7 @@ module
 public import Sic.Core.Meaning
 import Sic.Core.Meaning.Equality.Properties
 import Sic.Core.Meaning.Exactness
+import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Results.Extension
 import Sic.Core.Resumption.Extension
@@ -184,13 +185,10 @@ theorem ValidEqType₀.trans {sig : Signature} {ι : Interpretation} {A B C : Te
     (h : ValidEqType₀ sig ι A B) (h' : ValidEqType₀ sig ι B C) : ValidEqType₀ sig ι A C :=
   ⟨h.1, h.2.trans h.1 h'.2⟩
 
-theorem ValidEqType₀.left {sig : Signature} {ι : Interpretation} {A B : Term 0 []}
-    (h : ValidEqType₀ sig ι A B) : ValidType₀ sig ι A :=
-  h.trans h.symm
-
-theorem ValidEqType₀.right {sig : Signature} {ι : Interpretation} {A B : Term 0 []}
-    (h : ValidEqType₀ sig ι A B) : ValidType₀ sig ι B :=
-  h.symm.trans h
+/-- The first of two equal closed types computes to a type of a sort. -/
+theorem ValidEqType₀.isType {sig : Signature} {ι : Interpretation} {A B : Term 0 []}
+    (h : ValidEqType₀ sig ι A B) : IsType₀ sig ι A :=
+  ⟨h.1, h.2.computesToTypeOfSort⟩
 
 theorem EqTermClause.symm {sig : Signature} {ι : Interpretation} {t u A : Term 0 []}
     (hd : sig.Distinct) (h : EqTermClause sig ι t u A) : EqTermClause sig ι u t A := by
@@ -256,7 +254,7 @@ theorem EqTermClause.conv {sig : Signature} {ι : Interpretation} {t u A B : Ter
 /-- ADE: [`convEqTerm₁`][ADE], in `Definition/LogicalRelation/Properties/Conversion.agda`. -/
 theorem ValidEqTerm₀.conv {sig : Signature} {ι : Interpretation} {t u A B : Term 0 []}
     (h : ValidEqTerm₀ sig ι t u A) (hAB : ValidEqType₀ sig ι A B) : ValidEqTerm₀ sig ι t u B :=
-  ⟨hAB.right, h.2.conv hAB.1 hAB.2⟩
+  ⟨hAB.symm.isType, h.2.conv hAB.1 hAB.2⟩
 
 /-! ## Reduction
 
@@ -348,17 +346,6 @@ theorem ComputesToProp.red_iff {sig : Signature} {ι : Interpretation} {A A' : T
     ComputesToProp sig ι A ↔ ComputesToProp sig ι A' := by
   simp only [ComputesToProp, Computesι.red_iff hd h]
 
-theorem EqTypeClause.red_iff {sig : Signature} {ι : Interpretation} {A A' B : Term 0 []}
-    (hd : sig.Distinct) (h : Red (sig.interpret ι) A A') :
-    EqTypeClause sig ι A B ↔ EqTypeClause sig ι A' B := by
-  simp only [EqTypeClause, Computesι.red_iff hd h]
-
-/-- ADE: [`redSubst*`][ADE], in `Definition/LogicalRelation/Properties/Reduction.agda`. -/
-theorem ValidEqType₀.red_iff {sig : Signature} {ι : Interpretation} {A A' B : Term 0 []}
-    (hd : sig.Distinct) (h : Red (sig.interpret ι) A A') :
-    ValidEqType₀ sig ι A B ↔ ValidEqType₀ sig ι A' B := by
-  simp only [ValidEqType₀, EqTypeClause.red_iff hd h]
-
 theorem EqTermClause.red_iff {sig : Signature} {ι : Interpretation} {t t' u A : Term 0 []}
     (hd : sig.Distinct) (h : Red (sig.interpret ι) t t') :
     EqTermClause sig ι t u A ↔ EqTermClause sig ι t' u A := by
@@ -390,12 +377,8 @@ theorem ValidEqTerm₀.redStar_iff {sig : Signature} {ι : Interpretation} (hd :
 theorem ValidEqTerm₀.red_type_iff {sig : Signature} {ι : Interpretation} {t u A A' : Term 0 []}
     (hd : sig.Distinct) (h : Red (sig.interpret ι) A A') :
     ValidEqTerm₀ sig ι t u A ↔ ValidEqTerm₀ sig ι t u A' := by
-  simp only [ValidEqTerm₀, ValidType₀, ValidEqType₀.red_iff hd h, EqTermClause.red_type_iff hd h]
-  constructor
-  · rintro ⟨⟨hs, hc⟩, h'⟩
-    exact ⟨⟨hs, ((EqTypeClause.red_iff hd h).1 hc.symm).symm⟩, h'⟩
-  · rintro ⟨⟨hs, hc⟩, h'⟩
-    exact ⟨⟨hs, ((EqTypeClause.red_iff hd h).2 hc.symm).symm⟩, h'⟩
+  simp only [ValidEqTerm₀, IsType₀, ComputesToTypeOfSort, Computesι.red_iff hd h,
+    EqTermClause.red_type_iff hd h]
 
 /-! ## Sorts
 
@@ -446,6 +429,17 @@ theorem ValidEqTerm₀.sortType {sig : Signature} {ι : Interpretation} {A B : T
   | type => exact h.univType
   | prop => exact h.propType
 
+/-- A sort is a closed type. -/
+theorem ValidType₀.sort {sig : Signature} (ι : Interpretation) (hd : sig.Distinct)
+    (κ : Universe 0) : ValidType₀ sig ι (.sort κ) := by
+  have hU : ∃ R, HasEq sig ι (.sort κ) R := by
+    obtain ⟨q, l⟩ := κ
+    cases q
+    · exact ⟨_, .univ (l.closedValue + 1) (levelRel_univ_iff.2 (.univ rfl rfl))⟩
+    · exact ⟨_, .univ (l.closedValue + 1) (levelRel_univ_iff.2 (.prop rfl rfl))⟩
+  obtain ⟨R, hU⟩ := hU
+  exact ⟨hd, _, _, R, (Whnf.sort _).computes, (Whnf.sort _).computes, hU, hU, fun _ _ => .rfl⟩
+
 /-- The closed case of `(U_≡)` and `(Ω_≡)`.
 
 ADE: [`⊩U≡U∷U`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Universe.agda`. -/
@@ -455,7 +449,7 @@ theorem ValidEqTerm₀.sort {sig : Signature} {ι : Interpretation} (hd : sig.Di
   have hU := HasEq.univ (sig := sig) (ι := ι) (l₁.closedValue + 2)
     (levelRel_univ_iff.2 (.univ (l := .succ l₁) (k := l₁.closedValue + 1) rfl rfl))
   have h₂ : l₂.closedValue = l₁.closedValue := (hl Fin.elim0).symm
-  refine ⟨⟨hd, _, _, _, (Whnf.sort _).computes, (Whnf.sort _).computes, hU, hU, fun _ _ => .rfl⟩,
+  refine ⟨(ValidType₀.sort ι hd _).isType,
     fun _ => ⟨_, _, _, _, (Whnf.sort _).computes, (Whnf.sort _).computes, (Whnf.sort _).computes,
       hU, ?_⟩,
     fun hP => absurd hP not_computesToProp_sort⟩

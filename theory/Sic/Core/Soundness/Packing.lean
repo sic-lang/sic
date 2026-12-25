@@ -4,16 +4,17 @@ public import Sic.Core.Meaning
 import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Soundness.Closed
-import Sic.Core.Soundness.DeclaredTypes
+import Sic.Core.Soundness.Constructors
 import Sic.Core.Soundness.Rules
 import Sic.Core.Soundness.Substitution
+import Sic.Core.Syntax.Signature
 
 /-!
 # Meaning of the Packings
 
-This module states the meaning of the telescopes whose entries live in given sorts, which the
-judgment `Σ; Γ ⊢ Θ : κ̄ ≤ l` of annex 15 of RFC 36 has, and of their packings: the packings of two
-equal telescopes are equal types of a universe, and the packings of two equal arguments of them are
+This module states the properties of the telescopes equal at given sorts, the meaning of the
+judgment `Σ; Γ ⊢ Θ : κ̄ ≤ l` of annex 15 of RFC 36, and of their packings: the packings of two equal
+telescopes are equal types of a universe, and the packings of two equal arguments of them are
 equal terms of the first packing.
 Two closed telescopes equal in a sort, of which each entry lives in a sort of its own, are equal in
 these sorts, since a type of a universe has one level and one quality.
@@ -37,7 +38,7 @@ theorem ValidEqTerm₀.of_equality_eq {s : Quality} {l : Level 0} {A t₁ t₂ p
     (hE : ValidEqTerm₀ sig ι (.equality s l A t₁ t₂) (.equality s l A t₁ t₂) (.sort ⟨.prop, l⟩))
     (htrue : EqTermClause sig ι t₁ t₂ A) : ValidEqTerm₀ sig ι p p' (.equality s l A t₁ t₂) := by
   have hd := hE.1.1
-  refine ⟨hE.propType, ?_⟩
+  refine ⟨hE.propType.isType, ?_⟩
   obtain ⟨-, hcl⟩ := hE
   obtain ⟨v, w, R, hv, -, hR, hvw⟩ := hcl.sort_inv
   obtain ⟨n, b, hb⟩ := hR.prop_isProp hvw
@@ -111,26 +112,6 @@ end
 
 /-! ## Telescopes in Sorts -/
 
-/-- `Σ ⊨ Θ₁ ≡ Θ₂ : κ̄`: the closed telescopes `Θ₁` and `Θ₂` are equal, each entry in its sort of
-`κ̄`, with a grade without use at run time when it is a proposition. -/
-def ValidEqTelescopeSorts₀ (sig : Signature) (ι : Interpretation) :
-    {ps : List Parameter} → Telescope 0 [] ps → Telescope 0 [] ps → List (Universe 0) → Prop
-  | [], .nil, .nil, [] => sig.Distinct
-  | _ :: _, .cons _ p A₁ Θ₁, .cons _ _ A₂ Θ₂, κ :: κs =>
-    (κ.quality = .prop → p.usage.mode ≠ .oneOne) ∧ ValidEqTerm₀ sig ι A₁ A₂ (.sort κ) ∧
-      ∀ v₁ v₂, ValidEqTerm₀ sig ι v₁ v₂ A₁ →
-        ValidEqTelescopeSorts₀ sig ι (Θ₁.subst₀ (Subst₀.single v₁))
-          (Θ₂.subst₀ (Subst₀.single v₂)) κs
-  | [], .nil, .nil, _ :: _ => False
-  | _ :: _, .cons .., .cons .., [] => False
-
-/-- `Σ; Γ ⊨ Θ₁ ≡ Θ₂ : κ̄`, at levels without variables. -/
-def ValidEqTelescopeSortsΓ (sig : Signature) (ι : Interpretation) {Γ : Scope}
-    {ps : List Parameter} (ctx : Context 0 Γ) (Θ₁ Θ₂ : Telescope 0 Γ ps)
-    (κs : List (Universe 0)) : Prop :=
-  ValidCtx₀ sig ι ctx ∧
-    ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ → ValidEqTelescopeSorts₀ sig ι (Θ₁.subst σ₁) (Θ₂.subst σ₂) κs
-
 section
 
 variable {sig : Signature} {ι : Interpretation}
@@ -143,18 +124,18 @@ theorem ValidEqTerm₀.ofSort {A B : Term 0 []} :
 
 /-- Two closed telescopes equal in a sort, each of which lives in the sorts `κ̄`, are equal in
 them. -/
-theorem ValidEqTelescopeSorts₀.of_validEqTelescope {κ : Universe 0} :
+theorem ValidEqTelescopeSorts₀.of_validEqTelescope {κ κ' : Universe 0} :
     {ps : List Parameter} → {Θ₁ Θ₂ : Telescope 0 [] ps} → {κs : List (Universe 0)} →
-      ValidEqTelescopeSorts₀ sig ι Θ₁ Θ₁ κs → ValidEqTelescopeSorts₀ sig ι Θ₂ Θ₂ κs →
-      ValidEqTelescope₀ sig ι κ Θ₁ Θ₂ → ValidEqTelescopeSorts₀ sig ι Θ₁ Θ₂ κs
+      ValidEqTelescopeSorts₀ sig ι κ Θ₁ Θ₁ κs → ValidEqTelescopeSorts₀ sig ι κ Θ₂ Θ₂ κs →
+      ValidEqTelescope₀ sig ι κ' Θ₁ Θ₂ → ValidEqTelescopeSorts₀ sig ι κ Θ₁ Θ₂ κs
   | [], .nil, .nil, [], h₁, _, _ => h₁
   | _ :: _, .cons .., .cons .., _ :: _, h₁, h₂, h => by
-    obtain ⟨hp, hA₁, hΘ₁⟩ := h₁
-    obtain ⟨-, hA₂, hΘ₂⟩ := h₂
-    obtain ⟨⟨κ₁, -, hA⟩, -, hΘ⟩ := h
+    obtain ⟨hκ, hA₁, hp, hΘ₁⟩ := h₁
+    obtain ⟨-, hA₂, -, hΘ₂⟩ := h₂
+    obtain ⟨⟨κ₁, -, hA, -⟩, hΘ⟩ := h
     have hAA := hA.sort_transfer hA₁ hA₂
     have hT := hA.ofSort
-    refine ⟨hp, hAA, fun v₁ v₂ hv => ?_⟩
+    refine ⟨hκ, hAA, hp, fun v₁ v₂ hv => ?_⟩
     exact ValidEqTelescopeSorts₀.of_validEqTelescope (hΘ₁ v₁ v₁ hv.left)
       (hΘ₂ v₂ v₂ (hv.right.conv hT)) (hΘ v₁ v₂ hv)
 
@@ -166,7 +147,7 @@ theorem EqSubst.of_validEqTelescope {κ : Universe 0} :
       EqSubst sig ι (Context.empty.append Θ₂) ts.toSubst us.toSubst
   | [], .nil, .nil, _, .nil, .nil, h => h
   | _ :: _, .cons .., .cons .., hq, .cons t ts, .cons u us, h => by
-    obtain ⟨⟨κ₁, -, hA⟩, -, hΘ⟩ := hq
+    obtain ⟨⟨κ₁, -, hA, -⟩, hΘ⟩ := hq
     obtain ⟨ht, hts⟩ := EqSubst.args_cons_iff.1 h
     have hT := hA.ofSort
     exact EqSubst.args_cons_iff.2 ⟨ht.conv hT,
@@ -231,18 +212,18 @@ theorem EqSubst.pairArgs {κ : Universe 0} {l' : Level 0} {p r : Grade} {A₁ A�
 
 /-- The packings of two equal telescopes are equal types of a universe. -/
 theorem ValidEqTerm₀.pack (hpre : sig.HasPrelude) (hvp : ValidTypeDeclaration sig ι Prelude.pair)
-    (hvu : ValidTypeDeclaration sig ι Prelude.unit) (l : Level 0) :
+    (hvu : ValidTypeDeclaration sig ι Prelude.unit) (l : Level 0) {κ₀ : Universe 0} :
     {ps : List Parameter} → {Θ₁ Θ₂ : Telescope 0 [] ps} → {κs : List (Universe 0)} →
-      ValidEqTelescopeSorts₀ sig ι Θ₁ Θ₂ κs →
+      ValidEqTelescopeSorts₀ sig ι κ₀ Θ₁ Θ₂ κs →
       ValidEqTerm₀ sig ι (Θ₁.pack κs l) (Θ₂.pack κs l) (.sort ⟨.type, Telescope.packLevel κs l⟩)
   | [], .nil, .nil, [], h =>
     ValidEqTerm₀.inst h hpre.unit hvu (qs := []) (ls := [l]) (ps := []) ⟨⟨rfl, rfl⟩, rfl⟩ trivial
       ((EqSubst.empty_iff _ _).2 trivial)
   | _ :: _, .cons _ p A₁ Θ₁, .cons _ _ A₂ Θ₂, κ :: κs, h => by
-    obtain ⟨hp, hA, hΘ⟩ := h
+    obtain ⟨-, hA, hp, hΘ⟩ := h
     refine ValidEqTerm₀.inst hA.1.1 hpre.pair hvp (qs := [κ.quality])
       (ls := [κ.level, Telescope.packLevel κs l]) (ps := [p.usage, p.requirement]) ⟨⟨rfl, rfl⟩, rfl⟩
-      hp ?_
+      (Quality.mode_ne_of_eq_type hp) ?_
     exact EqSubst.pairArgs hA fun v₁ v₂ hv => by
       rw [Telescope.pack_subst₀, Telescope.pack_subst₀]
       exact ValidEqTerm₀.pack hpre hvp hvu l (hΘ v₁ v₂ hv)
@@ -252,9 +233,9 @@ theorem ValidEqTerm₀.pack (hpre : sig.HasPrelude) (hvp : ValidTypeDeclaration 
 packing. -/
 theorem ValidEqTerm₀.packArgs (hpre : sig.HasPrelude)
     (hvp : ValidTypeDeclaration sig ι Prelude.pair)
-    (hvu : ValidTypeDeclaration sig ι Prelude.unit) (l : Level 0) :
+    (hvu : ValidTypeDeclaration sig ι Prelude.unit) (l : Level 0) {κ₀ : Universe 0} :
     {ps : List Parameter} → {Θ₁ Θ₂ : Telescope 0 [] ps} → {κs : List (Universe 0)} →
-      ValidEqTelescopeSorts₀ sig ι Θ₁ Θ₂ κs → {ts us : Args 0 [] ps} →
+      ValidEqTelescopeSorts₀ sig ι κ₀ Θ₁ Θ₂ κs → {ts us : Args 0 [] ps} →
       EqSubst sig ι (Context.empty.append Θ₁) ts.toSubst us.toSubst →
       ValidEqTerm₀ sig ι (ts.pack Θ₁ κs l) (us.pack Θ₂ κs l) (Θ₁.pack κs l)
   | [], .nil, .nil, [], h, .nil, .nil, _ => by
@@ -264,7 +245,7 @@ theorem ValidEqTerm₀.packArgs (hpre : sig.HasPrelude)
     · exact (EqSubst.empty_iff _ _).2 trivial
     · exact (EqSubst.empty_iff _ _).2 trivial
   | _ :: _, .cons _ p A₁ Θ₁, .cons _ _ A₂ Θ₂, κ :: κs, h, .cons t ts, .cons u us, hts => by
-    obtain ⟨hp, hA, hΘ⟩ := h
+    obtain ⟨-, hA, hp, hΘ⟩ := h
     obtain ⟨ht, hts'⟩ := EqSubst.args_cons_iff.1 hts
     have e := ValidEqTerm₀.packArgs hpre hvp hvu l (hΘ t u ht) hts'
     rw [← Telescope.pack_subst₀, ← Prelude.pairSecond (Θ₁.pack κs l)] at e
@@ -272,7 +253,7 @@ theorem ValidEqTerm₀.packArgs (hpre : sig.HasPrelude)
       (List.mem_singleton_self _) (qs := [κ.quality])
       (ls := [κ.level, Telescope.packLevel κs l]) (ps := [p.usage, p.requirement])
       (as₁ := Prelude.pairArgs A₁ (Θ₁.pack κs l)) (as₂ := Prelude.pairArgs A₂ (Θ₂.pack κs l))
-      ⟨⟨rfl, rfl⟩, rfl⟩ hp (EqSubst.pairArgs hA fun v₁ v₂ hv => by
+      ⟨⟨rfl, rfl⟩, rfl⟩ (Quality.mode_ne_of_eq_type hp) (EqSubst.pairArgs hA fun v₁ v₂ hv => by
         rw [Telescope.pack_subst₀, Telescope.pack_subst₀]
         exact ValidEqTerm₀.pack hpre hvp hvu l (hΘ v₁ v₂ hv))
       (ts := .cons t (.cons (ts.pack (Θ₁.subst₀ (Subst₀.single t)) κs l) .nil))
@@ -289,24 +270,24 @@ theorem ValidEqTerm₀.packArgs (hpre : sig.HasPrelude)
 /-! ## Rules of the Telescopes in Sorts -/
 
 /-- `(tel_κ̄ε)` keeps the meaning. -/
-theorem ValidEqTelescopeSortsΓ.nil {Γ : Scope} {ctx : Context 0 Γ} (hctx : ValidCtx₀ sig ι ctx) :
-    ValidEqTelescopeSortsΓ sig ι ctx .nil .nil [] :=
+theorem ValidEqTelescopeSortsΓ.nil {Γ : Scope} {ctx : Context 0 Γ} {κ : Universe 0}
+    (hctx : ValidCtx₀ sig ι ctx) : ValidEqTelescopeSortsΓ sig ι ctx .nil .nil [] κ :=
   ⟨hctx, fun _ _ _ => hctx.distinct⟩
 
 /-- `(tel_κ̄,)` keeps the meaning. -/
 theorem ValidEqTelescopeSortsΓ.cons {Γ : Scope} {ps : List Parameter} {ctx : Context 0 Γ}
     {q₁ q₂ : Grade} {p : Parameter} {A₁ A₂ : Term 0 Γ} {Θ₁ Θ₂ : Telescope 0 (.var :: Γ) ps}
-    {κ : Universe 0} {κs : List (Universe 0)} (hA : ValidEqTermΓ sig ι ctx A₁ A₂ (.sort κ))
-    (hp : κ.quality = .prop → p.usage.mode ≠ .oneOne)
-    (hΘ : ValidEqTelescopeSortsΓ sig ι (ctx.var A₁) Θ₁ Θ₂ κs) :
-    ValidEqTelescopeSortsΓ sig ι ctx (.cons q₁ p A₁ Θ₁) (.cons q₂ p A₂ Θ₂) (κ :: κs) := by
+    {κ κ₀ : Universe 0} {κs : List (Universe 0)} (hA : ValidEqTermΓ sig ι ctx A₁ A₂ (.sort κ))
+    (hκ : κ ≼ κ₀) (hp : κ.quality = .prop → p.usage.mode ≠ .oneOne)
+    (hΘ : ValidEqTelescopeSortsΓ sig ι (ctx.var A₁) Θ₁ Θ₂ κs κ₀) :
+    ValidEqTelescopeSortsΓ sig ι ctx (.cons q₁ p A₁ Θ₁) (.cons q₂ p A₂ Θ₂) (κ :: κs) κ₀ := by
   refine ⟨hA.1.1, fun σ₁ σ₂ h => ?_⟩
-  show (κ.quality = .prop → p.usage.mode ≠ .oneOne) ∧
-    ValidEqTerm₀ sig ι (A₁.subst σ₁) (A₂.subst σ₂) (.sort κ) ∧
+  show κ ≼ κ₀ ∧ ValidEqTerm₀ sig ι (A₁.subst σ₁) (A₂.subst σ₂) (.sort κ) ∧
+    (p.usage ∉ Mode.oneOne.erased → κ.quality = .type) ∧
     ∀ v₁ v₂, ValidEqTerm₀ sig ι v₁ v₂ (A₁.subst σ₁) →
-      ValidEqTelescopeSorts₀ sig ι ((Θ₁.subst (Subst.lift σ₁)).subst₀ (Subst₀.single v₁))
+      ValidEqTelescopeSorts₀ sig ι κ₀ ((Θ₁.subst (Subst.lift σ₁)).subst₀ (Subst₀.single v₁))
         ((Θ₂.subst (Subst.lift σ₂)).subst₀ (Subst₀.single v₂)) κs
-  refine ⟨hp, hA.2 σ₁ σ₂ h, fun v₁ v₂ hv => ?_⟩
+  refine ⟨hκ, hA.2 σ₁ σ₂ h, Quality.eq_type_of_not_erased hp, fun v₁ v₂ hv => ?_⟩
   rw [Telescope.subst_lift_single, Telescope.subst_lift_single]
   exact hΘ.2 _ _ ((EqSubst.var_iff ctx A₁ _ _).2 ⟨h, hv⟩)
 

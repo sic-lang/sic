@@ -374,7 +374,7 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
           (fun l p hl' hgl => (by decide : ∀ r p g x : Grade, r ∉ Mode.oneOne.erased →
             r * p ≤ g + x * r → g ∉ Mode.oneOne.erased → p ∉ Mode.oneOne.erased) r p.usage
             (gs i l) _ hr (hrp.grades ⟨i, j, T', con, hi'⟩ l p hl') hgl) hSL).mono hd hH', ?_⟩
-        have hP := hv.positions hI hadm hI rfl hT' hcon ha ts ts hts
+        have hP := hv.positions hd hdecl hI hadm hI rfl hT' hcon ha ts ts hts
         refine RunTelRel.recAt (hS X hX T' hT' con hcon ls hI _ he₁) _
           (Telescope.length_nest _ _) _ ts (fun l D hD => ?_)
           (fun l ms hms => ⟨fun h0 => ?_, fun p A t R b hl' hA ht' htA hRn hb' he => ?_⟩)
@@ -383,7 +383,7 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
             simp only [Telescope.nestAt, hD, Option.getD_some]
           refine ⟨X.leaf sig ι D, by rw [hr']; rfl,
             fun A t b hAt hx htA e A' mr hres hL ϖ'' H'' hH'' {_} g₂ E₂ hg₂ => ?_⟩
-          have hPA := hP.get hD hAt hAt
+          obtain ⟨_, hPA⟩ := hP.get hD hAt hAt
           cases hPA with
           | direct hPR =>
           obtain ⟨_, -, b₁, -, rfl, -, f₁, -⟩ := TypeDeclaration.positionRel_inv hI hctx₀ hPR
@@ -442,11 +442,12 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
           have hmR : R.Monotone := levelRel_runNest_mono hd hRn
             (hν.last fun _ _ _ h => (h.position hρ).mono)
           obtain ⟨F, hF, hFt⟩ := (hLN T' hT' con hcon _ he₁ ts ts hts).get hms nofun hA ht' ht'
+          obtain ⟨_, hPA⟩ := hP.get hms hA hA
           exact RunsAs.nested hlifts hprop (fun _ => hr) Signature.blockShapes_of_block
             Lifting.ofMotives_sameBlockResults Signature.blockShapes_isOpen
             (fun _ _ _ _ _ h h₁ h₂ => by exact Context.positionRel_levelEquiv h h₁ h₂) hF
             (Nest.map_rel₃ (r := fun (x _ _ : NestLeaf) => LeafCongr sig ι x) hLc _) hFt
-            (fun _ => hRn) hν (hP.get hms hA hA)
+            (fun _ => hRn) hν hPA
             (Telescope.typesAt_fits decl.names hI.levelSubst _ _ ts hms hA) hres hL hsh hrun hval
             (hHH'.trans hH'') (fun _ hπ => ⟨π', b, hcell, hmR (hH'.trans hH'') (hb' (hpu hπ))⟩) ϖ''
             H'' (List.prefix_refl _)
@@ -809,7 +810,7 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
         refine ⟨RunsAsArgs.of_erased ts' bs' _ (fun l p hl' => (by decide : ∀ r p g x : Grade,
           r ∈ Mode.oneOne.erased → r * p ≤ g + x * r → g ∈ Mode.oneOne.erased) r p.usage
           (gs i l) _ hr (hrp.grades ⟨i, j, T', con, hi⟩ l p hl')) hbl, ?_⟩
-        have hP := hv.positions hI hadm hI rfl hT' hcon ha ts' ts' hts
+        have hP := hv.positions hd hdecl hI hadm hI rfl hT' hcon ha ts' ts' hts
         have hN := TelRel.nestedRel hd (hS X hX T' hT' con hcon ls hI _ he₁)
           ((con.fields hI.inst).nest decl.names) (fun _ => rfl) _ _ hSXa
         rw [Telescope.recursion_eq_map_nest] at hall
@@ -818,7 +819,7 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
           (List.prefix_refl _) hall hN
         · intro e A' mr hres hL ϖb H'' hH'' _ g₂ E₂ hg₂
           obtain ⟨v₁, w₁, hcv, hcw, hX₁⟩ := hx B (Term.LevelEquiv.refl _)
-          have hPA := hP.get hD'' hB hB
+          obtain ⟨_, hPA⟩ := hP.get hD'' hB hB
           cases hPA with
           | direct hPR =>
           obtain ⟨_, -, b₁, -, rfl, -, f₁, -⟩ := TypeDeclaration.positionRel_inv hI hctx₀ hPR
@@ -871,6 +872,7 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
             hleaf (((as.subst σ).uniform decl.varying).withVarying bs)
               (InstanceArgs.uniform_withVarying _ _) g₂ E₂ hg₂ D') (Nest.inst ms)
           rw [Nest.map_id] at hν
+          obtain ⟨_, hPA⟩ := hP.get hms hB hB
           exact RunsAs.nested (n' := 0) (Q := fun _ _ _ => False) hlifts hprop
             (fun h => absurd rfl h) Signature.blockShapes_of_block
             Lifting.ofMotives_sameBlockResults Signature.blockShapes_isOpen
@@ -879,7 +881,7 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
               (fun D'' => LeafCongr.blockFamily hd hXtype D'') _)
             ((NestRel.isPer hd ih (Nest.map_rel₃ (r := fun (x _ _ : NestLeaf) => ∀ A, IsPer (x A))
               hXper _) hF).left htu)
-            (fun h => absurd rfl h) hν (hP.get hms hB hB)
+            (fun h => absurd rfl h) hν hPA
             (Telescope.typesAt_fits decl.names hI.levelSubst _ _ ts' hms hB) hres hL hsh hrun hval'
             (hHH'.trans hH'') (fun h => absurd rfl h) ϖb H'' (List.prefix_refl _)
     have hrun' := hrun C' hC'

@@ -123,13 +123,10 @@ theorem UnivRel.sort_equiv (hd : sig.Distinct) {n : Nat} {l : Level 0} (hl : l.c
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
     {as : InstanceArgs 0 [] decl.scope}
     (hR : ∃ R, UnivRel sig ι n (fun m _ => levelRel sig ι m) (.inst D qs ls ps as) R) :
-    Universe.ListEquiv [hI.sort] [⟨.type, l⟩] := by
+    Universe.LevelEquiv hI.sort ⟨.type, l⟩ := by
   obtain ⟨_, hR⟩ := hR
   obtain ⟨hq, hn⟩ := (Term.IsTypeOfSort.inst (as := as) h hD hI rfl).unique hd hR.isTypeOfSort
-  generalize hI.sort = κ at hq hn
-  obtain ⟨s, l'⟩ := κ
-  cases hq
-  exact .cons _ (Level.equal_closed_iff.2 (hn.trans hl.symm)) .nil
+  exact ⟨hq, Level.equal_closed_iff.2 (hn.trans hl.symm)⟩
 
 /-- Two structurally equal types of the universe `U_n` have the same head at each sort `U_l` whose
 level has the value `n`.

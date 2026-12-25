@@ -1,7 +1,6 @@
 module
 
 public import Sic.Core.Coinduction
-public import Sic.Core.Soundness.Packing
 public import Sic.Core.Soundness.Signature
 import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Judgments
@@ -9,6 +8,7 @@ import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.Levels
+import Sic.Core.Soundness.Packing
 import Sic.Core.Soundness.Rules
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Soundness.Transport
@@ -344,7 +344,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
         hI.coindTelescope c as (.succ .zero) ≠ hI.coindTelescope c as .zero →
         ValidEqTelescopeSortsΓ sig ι (hI.coindContext ctx as c.T'.name)
           (hI.coindTelescope c as (.succ .zero)) (hI.coindTelescope c as (.succ .zero))
-            (hI.coindSorts c))
+            (hI.coindSorts c) ⟨.type, Telescope.packLevel (hI.coindSorts c) .zero⟩)
       (hgs : ∀ b : CoindBranchAt ctx hI as As,
         (hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁ =
           (hI.coindResult b.c as .zero).rename b.cb.emb₂ →
@@ -1070,7 +1070,6 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
               j', T'', A'', _, _, z', hj', rfl, hA'', hu', hx'v, hy'v, hz', hv'', hw''⟩⟩)
       exact ⟨o₁, o₂, hc₁, hc₂,
         DesRel.obsEquiv hd (.inr hs)
-          (fun D hD _ _ hP => hv.codataInstanceRel_sort hd hdecl hT' hI hadm D hD _ _ hP.1)
           (.inr ⟨hDs, _, fun _ => rfl⟩)
           (fun i Y hi A a a' b b' hc => by
             rcases hc with hp | ⟨ha, hb'⟩

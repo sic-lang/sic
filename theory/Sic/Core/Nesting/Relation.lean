@@ -899,4 +899,121 @@ theorem Destructors.nestInAt_drop₃ {p : α → Prop} {r : α → β → γ →
   | _, _, _, _, h, _, .cons _ _ _ _ _ _ _ _ ds, i + 1 =>
     Destructors.nestInAt_drop₃ hm (Nesting.lift_drop₃ h) ds i
 
+mutual
+
+theorem Nest.Drop₃.double_left {p : α → Prop} {r : α → β → γ → Prop} {r' : α → β → β → Prop}
+    (hr : ∀ a b c, r a b c → r' a b b) : {n : Nest α} → {m : Nest β} → {o : Nest γ} →
+      Nest.Drop₃ p r n m o → Nest.Drop₃ p r' n m m
+  | _, _, _, .plain h => .plain h
+  | _, _, _, .direct h => .direct (hr _ _ _ h)
+  | _, _, _, .inst h => .inst (h.double_left hr)
+
+theorem Nest.ListDrop₃.double_left {p : α → Prop} {r : α → β → γ → Prop} {r' : α → β → β → Prop}
+    (hr : ∀ a b c, r a b c → r' a b b) :
+    {ns : List (Nest α)} → {ms : List (Nest β)} → {os : List (Nest γ)} →
+      Nest.ListDrop₃ p r ns ms os → Nest.ListDrop₃ p r' ns ms ms
+  | _, _, _, .nil => .nil
+  | _, _, _, .cons h hs => .cons (h.double_left hr) (hs.double_left hr)
+
+end
+
+mutual
+
+theorem Nest.Drop₃.double_last {p : α → Prop} {r : α → β → γ → Prop} {r' : α → γ → γ → Prop}
+    (hr : ∀ a b c, r a b c → r' a c c) : {n : Nest α} → {m : Nest β} → {o : Nest γ} →
+      Nest.Drop₃ p r n m o → Nest.Drop₃ p r' n o o
+  | _, _, _, .plain h => .plain h
+  | _, _, _, .direct h => .direct (hr _ _ _ h)
+  | _, _, _, .inst h => .inst (h.double_last hr)
+
+theorem Nest.ListDrop₃.double_last {p : α → Prop} {r : α → β → γ → Prop} {r' : α → γ → γ → Prop}
+    (hr : ∀ a b c, r a b c → r' a c c) :
+    {ns : List (Nest α)} → {ms : List (Nest β)} → {os : List (Nest γ)} →
+      Nest.ListDrop₃ p r ns ms os → Nest.ListDrop₃ p r' ns os os
+  | _, _, _, .nil => .nil
+  | _, _, _, .cons h hs => .cons (h.double_last hr) (hs.double_last hr)
+
+end
+
+mutual
+
+theorem Nest.Drop₃.all_left {p : α → Prop} {r : α → β → γ → Prop} {q : β → Prop}
+    (hr : ∀ a b c, r a b c → q b) : {n : Nest α} → {m : Nest β} → {o : Nest γ} →
+      Nest.Drop₃ p r n m o → Nest.All q m
+  | _, _, _, .plain _ => .plain
+  | _, _, _, .direct h => .direct (hr _ _ _ h)
+  | _, _, _, .inst h => .inst (h.all_left hr)
+
+theorem Nest.ListDrop₃.all_left {p : α → Prop} {r : α → β → γ → Prop} {q : β → Prop}
+    (hr : ∀ a b c, r a b c → q b) :
+    {ns : List (Nest α)} → {ms : List (Nest β)} → {os : List (Nest γ)} →
+      Nest.ListDrop₃ p r ns ms os → Nest.ListRel₃ (fun b _ _ => q b) ms ms ms
+  | _, _, _, .nil => .nil
+  | _, _, _, .cons h hs => .cons (h.all_left hr) (hs.all_left hr)
+
+end
+
+mutual
+
+theorem Nest.Drop₃.map_inl {δ : Type} {p : α → Prop} {r : α → β → γ → Prop} {q : δ → Prop}
+    {r' : δ → β → γ → Prop} : {n : Nest α} → {m : Nest β} → {o : Nest γ} →
+      Nest.Drop₃ p r n m o → Nest.Drop₃ (Sum.elim p q) (Sum.elim r r') (n.map .inl) m o
+  | _, _, _, .plain h => .plain (Nest.All.map_rel₃ (f := Sum.inl) (g := Sum.inl) (h := Sum.inl)
+      (r := fun a _ _ => Sum.elim p q a) (fun _ hp => hp) h)
+  | _, _, _, .direct h => .direct h
+  | _, _, _, .inst h => .inst h.map_inl
+
+theorem Nest.ListDrop₃.map_inl {δ : Type} {p : α → Prop} {r : α → β → γ → Prop} {q : δ → Prop}
+    {r' : δ → β → γ → Prop} : {ns : List (Nest α)} → {ms : List (Nest β)} → {os : List (Nest γ)} →
+      Nest.ListDrop₃ p r ns ms os →
+      Nest.ListDrop₃ (Sum.elim p q) (Sum.elim r r') (Nest.mapList .inl ns) ms os
+  | _, _, _, .nil => .nil
+  | _, _, _, .cons h hs => .cons h.map_inl hs.map_inl
+
+end
+
+/-- Every part of a nesting whose positions all satisfy `p` may be left out. -/
+theorem Nest.ListDrop₃.plain {p : α → Prop} {r : α → β → γ → Prop} : {ns : List (Nest α)} →
+    Nest.ListRel₃ (fun a _ _ => p a) ns ns ns →
+    Nest.ListDrop₃ p r ns (ns.map fun _ => .plain) (ns.map fun _ => .plain)
+  | [], _ => .nil
+  | _ :: _, .cons h hs => .cons (.plain h) (Nest.ListDrop₃.plain hs)
+
+/-- The nestings of an instance without some of its parts are those of the instances of the nestings
+of its arguments without the same parts, or have no position. -/
+theorem Nest.Drop₃.inst_args {p : α → Prop} {r : α → β → γ → Prop} {ns : List (Nest α)}
+    {m : Nest β} {o : Nest γ} (h : Nest.Drop₃ p r (.inst ns) m o) :
+    ∃ ms os, Nest.ListDrop₃ p r ns ms os ∧
+      (m = .inst ms ∨ m = .plain ∧ ms.all Nest.isPlain = true) ∧
+      (o = .inst os ∨ o = .plain ∧ os.all Nest.isPlain = true) := by
+  cases h with
+  | plain h =>
+    cases h with
+    | inst h => exact ⟨_, _, .plain h, .inr ⟨rfl, by simp [Nest.isPlain]⟩,
+        .inr ⟨rfl, by simp [Nest.isPlain]⟩⟩
+  | inst h => exact ⟨_, _, h, .inl rfl, .inl rfl⟩
+
+/-- The variables of a scope of the arguments of an instance have no position when the arguments
+have none. -/
+theorem Nesting.ofArgs_plain : {Δ : Scope} → {ns : List (Nest α)} →
+    ns.all Nest.isPlain = true → ∀ (e : Scope.Entry) (x : Var Δ e), Nesting.ofArgs ns x = .plain
+  | [], _, _, _, x => by cases x
+  | _ :: _, [], _, _, x => by cases x <;> rfl
+  | _ :: _, _ :: _, h, _, .zero => by
+    rw [List.all_cons, Bool.and_eq_true] at h
+    exact Nest.isPlain_iff.1 h.1
+  | _ :: _, _ :: _, h, _, .succ x => by
+    rw [List.all_cons, Bool.and_eq_true] at h
+    exact Nesting.ofArgs_plain h.2 _ x
+
+/-- The nestings of the parts of a type of a block, at the positions of the arguments of an instance
+and at those of the block, are those of the arguments without some of their parts, which are at the
+positions of the arguments. -/
+theorem innerNesting_drop₃ {p : α → Prop} {r : α → β → γ → Prop} {q : Name → Prop}
+    {r' : Name → β → γ → Prop} : {Δ : Scope} → {ns : List (Nest α)} → {ms : List (Nest β)} →
+      {os : List (Nest γ)} → Nest.ListDrop₃ p r ns ms os →
+      Nesting.Drop₃ (Sum.elim p q) (Sum.elim r r') (innerNesting (Δ := Δ) ns) (Nesting.ofArgs ms)
+        (Nesting.ofArgs os) :=
+  fun h _ x => (Nesting.ofArgs_drop₃ h _ x).map_inl
+
 end Sic.Core

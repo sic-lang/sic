@@ -401,8 +401,8 @@ theorem PosInduction.placed (hd : sig.Distinct) {e : Bool} :
 nestings that these positions have in the block of the corecursor. -/
 theorem NestPos.placed (hd : sig.Distinct) {β : Type} {E : β → Term 0 [] → Term 0 [] → Prop}
     (hE : ∀ b A₁ A₂ A₁' A₂', E b A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
-      E b A₁' A₂') {use : NestUse} {ν ν₂ : Nest β} {A₁ A₂ : Term 0 []}
-    (h : NestPos sig ι E use ν ν₂ A₁ A₂) (g : β → Nest Position)
+      E b A₁' A₂') {use : NestUse} {κ : Universe 0} {ν ν₂ : Nest β} {A₁ A₂ : Term 0 []}
+    (h : NestPos sig ι E use κ ν ν₂ A₁ A₂) (g : β → Nest Position)
     (hin : A₁.InstancesAt (ν.bind fun b => (g b).source))
     (hm : A₁.Mapped (sig.interpret ι) (ν.bind g)) :
     Term.Placed sig ι (fun b => (g b).source) (fun b A => ∃ B, E b A B) ν A₁ :=

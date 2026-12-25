@@ -11,6 +11,7 @@ import Sic.Core.RunTime.Subsumption
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.Levels
+import Sic.Core.Soundness.Nesting.Common.Types
 import Sic.Core.Soundness.Rules
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Syntax.Signature
@@ -121,15 +122,13 @@ the destructor.
 A result with a position is related by the relation that its nesting gives it, whose positions
 hold the relation `Q`.
 Such a result computes to types of sorts of the quality `type` when the destructor has a sort of
-this quality, since the meaning of the destructors gives the result the sort of the destructor when
-the instances at the positions are types of the sort of the block. -/
+this quality, since the meaning of the destructors gives the result the sort of the destructor. -/
 
-theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names : List Name}
-    {E Pos : IndexRel (Term 0 [])} {Q : Name → RunNestLeaf} (L : Fin k' → Level 0)
-    (hPos : ∀ D ∈ names, ∀ B₁ B₂, Pos D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) :
+theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat}
+    {E Pos : IndexRel (Term 0 [])} {Q : Name → RunNestLeaf} (L : Fin k' → Level 0) :
     {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) → {rs : Nat → Nest Name} →
       {nested : Nat → Bool} → {θ θ' : Subst 0 [] Γ} →
-      ValidEqDestructors₀ sig ι κ names E Pos rs nested (ds.substLevels L) θ θ' →
+      ValidEqDestructors₀ sig ι κ E Pos rs nested (ds.substLevels L) θ θ' →
       {D : Name} → {S : RunObsRel} →
       RunDesRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m) D
         (fun i => (rs i).map Q) (ds.substLevels L) θ S →
@@ -155,7 +154,8 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
         (∀ D', rs hpos.index = .direct D' →
           Pos D' ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ) ts.toSubst))
             ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ') ts.toSubst))) →
-        (∀ νs, rs hpos.index = .inst νs → NestPos sig ι Pos .map (.inst νs) (.inst νs)
+        (∀ νs, rs hpos.index = .inst νs → NestPos sig ι Pos .map
+            (hpos.sort.substLevels L) (.inst νs) (.inst νs)
           ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ) ts.toSubst))
           ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ') ts.toSubst))) →
         (∀ νs, rs hpos.index = .inst νs → hpos.sort.quality = .type →
@@ -200,7 +200,8 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
               (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ (o d ps))) ts.toSubst))
             ((B'.substLevels L).subst (Subst.append
               (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ' (o d ps))) ts.toSubst))) →
-        (∀ νs, rs (hpos.index + 1) = .inst νs → NestPos sig ι Pos .map (.inst νs) (.inst νs)
+        (∀ νs, rs (hpos.index + 1) = .inst νs → NestPos sig ι Pos .map
+            (hpos.sort.substLevels L) (.inst νs) (.inst νs)
           ((B'.substLevels L).subst (Subst.append
             (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ (o d ps))) ts.toSubst))
           ((B'.substLevels L).subst (Subst.append
@@ -255,7 +256,7 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
           have htt := hSp.left hts
           obtain ⟨v, hv''⟩ := hB ts htt
           exact (hF ts htt v hv'').validEqTerm hd hv'' (hA ts us hts)
-        refine ⟨hA, fun hp H' hH' ts bs hts ϖ' => ?_, RunDesRel.of_obs hd L hPos ds
+        refine ⟨hA, fun hp H' hH' ts bs hts ϖ' => ?_, RunDesRel.of_obs hd L ds
           (hds _ _ hcond) (hG _ hA) hv' hrec⟩
         have htt := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H'
           ts.terms bs hts
@@ -278,7 +279,7 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
         subst hrs
         obtain ⟨SΘ, hΘ₁, -⟩ := hΘm.telRel hd
         have hT := TelRel.eqSubst_iff_plain hd hΘ₁
-        refine ⟨fun hp H' hH' ts bs hts ϖ' => ?_, RunDesRel.of_obs hd L hPos ds
+        refine ⟨fun hp H' hH' ts bs hts ϖ' => ?_, RunDesRel.of_obs hd L ds
           (hds (o d ps) (o d ps)) (hG _) hv' hrec⟩
         have htt := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ₁ (fun _ => rfl) H'
           ts.terms bs hts
@@ -300,15 +301,12 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
       | nested hi hrs hRΘ R hR G hG =>
         obtain ⟨SΘ, hΘ₁, -⟩ := hΘm.telRel hd
         have hT := TelRel.eqSubst_iff_plain hd hΘ₁
-        refine ⟨fun hp H' hH' ts bs hts ϖ' => ?_, RunDesRel.of_obs hd L hPos ds
+        refine ⟨fun hp H' hH' ts bs hts ϖ' => ?_, RunDesRel.of_obs hd L ds
           (hds (o d ps) (o d ps)) (hG _) hv' hrec⟩
         have htt := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ₁ (fun _ => rfl) H'
           ts.terms bs hts
         have hτ := (hT ts ts).1 htt
         have hbs := RunsAsArgs.of_runTelRel_plain hRΘ _ hgr ts hτ bs hts
-        -- The result type is of the sort of the destructor, as the meaning of the destructors
-        -- gives it when the positions are types of the sort of the block.
-        obtain ⟨w₀, hw₀, k, hk⟩ := ((hBn _ _ hτ).2.2.2 hPos).isTypeOfSort
         have hR0 := hR ts H' bs hts
         simp only [hr0] at hR0
         obtain ⟨w, H'', tr, hev, -, hw, -⟩ :=
@@ -316,8 +314,8 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
             (fun D'' hD'' => nomatch hr0.symm.trans hD'')
             (fun νs' hνs' => by
               cases hr0.symm.trans hνs'
-              exact (hBn _ _ hτ).2.2.1)
-            (fun νs' _ hq v hv => ⟨k, Computesι.det hd hw₀ hv ▸ (hq ▸ hk :)⟩) _
+              exact (hBn _ _ hτ).2.2.2)
+            (fun _ _ hq _ hv => ⟨_, hq ▸ (hBn _ _ hτ).1.1.of_computes hd hv⟩) _
             (fun νs' hνs' => by
               cases hr0.symm.trans hνs'
               exact hR0) ϖ'
@@ -479,7 +477,7 @@ theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p 
       {Θ : Telescope 0 Ξ ps} → {B : Term 0 (Ξ.extend ps.length)} →
       {ψ : ResultOwnership Grade ps.length} → (hpos : Destructors.Pos d p q ς ds Ξ Θ B ψ) →
       {rs : Nat → Nest Name} → {nested : Nat → Bool} → {θ : Subst 0 [] Γ} →
-      ValidEqDestructors₀ sig ι κ names E Pos rs nested ds θ θ →
+      ValidEqDestructors₀ sig ι κ E Pos rs nested ds θ θ →
       (∀ i, Nest.All (· ∈ names) (rs i)) → {D : Name} → {S : RunObsRel} →
       RunDesRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m) D
         (fun i => (rs i).map Q) ds θ S →
@@ -547,11 +545,11 @@ theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p 
         have htt := RunTelRel.fieldsRel hd (levelRel_isPer_lt hd _) hRΘ (fun _ => rfl) _ _ hΘ₁
           (fun _ => rfl) H' ts.terms bs hts
         have hτ := (TelRel.eqSubst_iff_plain hd hΘ₁ ts ts).1 htt
-        have hA := (hBn _ _ hτ).2.2.2 hI'
+        have hA := (hBn _ _ hτ).2.2.2.validEqTerm hd (hBn _ _ hτ).1 hνs hI'
         have hR0 := hR ts H' bs hts
         simp only [hr] at hR0
         exact ⟨w, H'', tr, hev, (RunNestRel.runsAs_of_agree hd hνs hE hEl hQ hQR hQI
-          ((hBn _ _ hτ).2.1 hκ P) ⟨_, hκ ▸ hκ₁.1, hκ₁.2 Fin.elim0, hA⟩ hR0 H'' _ w).2
+          ((hBn _ _ hτ).2.2.1 hκ P) ⟨_, hκ ▸ hκ₁.1, hκ₁.2 Fin.elim0, hA⟩ hR0 H'' _ w).2
           (hval ts hτ) hw⟩
   | _, _, _, _, _, _, _, .there (ps' := ps') (ψ' := ψ') h, rs, _, θ, hv, hrs, _, _, hS, _, o, _,
       ho, hp, hval => by
@@ -590,12 +588,12 @@ theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p 
         exact h.run hd hE hEl hPE hQ hQR hQI hI hκ (hds _ _) hrs' (hG _) hGo hp hval
 
 theorem Destructors.Pos.validEqTelescope {κ : Universe 0} {d : Name} {p q ς : Grade}
-    {ps : List Parameter} {names : List Name} {E Pos : IndexRel (Term 0 [])} :
+    {ps : List Parameter} {E Pos : IndexRel (Term 0 [])} :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors 0 Γ ns} → {Ξ : Scope} →
       {Θ : Telescope 0 Ξ ps} → {B : Term 0 (Ξ.extend ps.length)} →
       {ψ : ResultOwnership Grade ps.length} → (hpos : Destructors.Pos d p q ς ds Ξ Θ B ψ) →
       {rs : Nat → Nest Name} → {nested : Nat → Bool} → {θ₁ θ₂ : Subst 0 [] Γ} →
-      ValidEqDestructors₀ sig ι κ names E Pos rs nested ds θ₁ θ₂ → {f₁ f₂ : Observations} →
+      ValidEqDestructors₀ sig ι κ E Pos rs nested ds θ₁ θ₂ → {f₁ f₂ : Observations} →
       (∀ (d' : Name) (p' q' ς' : Grade) (ps' : List Parameter) (Ξ' : Scope)
         (Θ' : Telescope 0 Ξ' ps') (B' : Term 0 (Ξ'.extend ps'.length))
         (ψ' : ResultOwnership Grade ps'.length) (hpos' : ds.Pos d' p' q' ς' Ξ' Θ' B' ψ')

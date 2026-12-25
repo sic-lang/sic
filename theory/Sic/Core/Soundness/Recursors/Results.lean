@@ -41,13 +41,13 @@ relates, as the meaning of the fields tells of two equal arguments of the parame
 pair holds at its positions instances that `E` relates. -/
 def Terms.Positions (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 []))
     (use : NestUse) : List (Nest Name) → Terms 0 [] → Terms 0 [] → Prop
-  | ν :: ns, .cons A₁ As₁, .cons A₂ As₂ => NestPos sig ι E use ν ν A₁ A₂ ∧
+  | ν :: ns, .cons A₁ As₁, .cons A₂ As₂ => (∃ κ, NestPos sig ι E use κ ν ν A₁ A₂) ∧
     Terms.Positions sig ι E use ns As₁ As₂
   | _, _, _ => True
 
 /-- The positions of fields stay related when their types change up to the values of their levels,
 as the relation does. -/
-theorem Terms.Positions.levelEquiv {E : IndexRel (Term 0 [])} {use : NestUse}
+theorem Terms.Positions.levelEquiv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {use : NestUse}
     (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
       E D A₁' A₂') :
     {ns : List (Nest Name)} → {As₁ As₂ As₁' As₂' : Terms 0 []} →
@@ -57,13 +57,14 @@ theorem Terms.Positions.levelEquiv {E : IndexRel (Term 0 [])} {use : NestUse}
   | _ :: _, _, _, _, _, _, .nil, _ => trivial
   | _ :: _, _, _, _, _, _, .cons _ _, .nil => trivial
   | _ :: _, _, _, _, _, hP, .cons h₁ hs₁, .cons h₂ hs₂ =>
-    ⟨hP.1.levelEquiv hE h₁ h₂, Terms.Positions.levelEquiv hE hP.2 hs₁ hs₂⟩
+    ⟨hP.1.imp fun _ h => h.levelEquiv hd hE (.refl _) h₁ h₂,
+      Terms.Positions.levelEquiv hd hE hP.2 hs₁ hs₂⟩
 
 /-- The types of a field hold related instances at its positions. -/
 theorem Terms.Positions.get {E : IndexRel (Term 0 [])} {use : NestUse} :
     {ns : List (Nest Name)} → {As₁ As₂ : Terms 0 []} → Terms.Positions sig ι E use ns As₁ As₂ →
       ∀ {i : Nat} {ν : Nest Name} {A₁ A₂ : Term 0 []}, ns[i]? = some ν → As₁.get i = some A₁ →
-        As₂.get i = some A₂ → NestPos sig ι E use ν ν A₁ A₂
+        As₂.get i = some A₂ → ∃ κ, NestPos sig ι E use κ ν ν A₁ A₂
   | _ :: _, .cons _ _, .cons _ _, h, 0, _, _, _, hν, h₁, h₂ => by
     cases hν
     cases h₁
@@ -75,32 +76,40 @@ theorem Terms.Positions.get {E : IndexRel (Term 0 [])} {use : NestUse} :
   | _ :: _, .cons _ _, .nil, _, _, _, _, _, _, _, h₂ => nomatch h₂
 
 /-- The meaning of the fields of two constructors relates the instances at the positions of their
-types at equal terms of the fields. -/
-theorem ValidEqFields₀.positions {κ : Universe 0} {names : List Name}
-    {E P : IndexRel (Term 0 [])} :
+types at equal terms of the fields, where the instances of the recursive fields are types of one
+sort. -/
+theorem ValidEqFields₀.positions {κ : Universe 0} {E P : IndexRel (Term 0 [])} :
     {ps : List Parameter} → {rs : Nat → Nest Name} → (ns : List (Nest Name)) →
       {Θ₁ Θ₂ : Telescope 0 [] ps} → {ts₁ ts₂ : Args 0 [] ps} →
       (∀ i, rs i = (ns[i]?).getD .plain) →
-      ValidEqFields₀ sig ι κ names E P rs Θ₁ Θ₂ →
+      (∀ i D, rs i = .direct D → ∀ A₁ A₂, P D A₁ A₂ →
+        ∃ s k, A₁.IsTypeOfSort sig s k ∧ A₂.IsTypeOfSort sig s k) →
+      {κs : List (Universe 0)} → ValidEqFields₀ sig ι κ E P rs Θ₁ Θ₂ κs →
       EqSubst sig ι (Context.empty.append Θ₁) ts₁.toSubst ts₂.toSubst →
       Terms.Positions sig ι P .field ns (Θ₁.typesAt ts₁) (Θ₂.typesAt ts₂)
-  | [], _, ns, .nil, .nil, .nil, .nil, _, _, _ => by cases ns <;> trivial
-  | _ :: _, _, [], .cons _ _ _ _, .cons _ _ _ _, .cons _ _, .cons _ _, _, _, _ => trivial
-  | _ :: _, rs, ν :: ns, .cons _ _ A₁ Θ₁, .cons _ _ A₂ Θ₂, .cons t₁ ts₁, .cons t₂ ts₂, hrs, h,
-      hts => by
+  | [], _, ns, .nil, .nil, .nil, .nil, _, _, _, _, _ => by cases ns <;> trivial
+  | _ :: _, _, [], .cons _ _ _ _, .cons _ _ _ _, .cons _ _, .cons _ _, _, _, _, _, _ => trivial
+  | _ :: _, _, _ :: _, .cons _ _ _ _, .cons _ _ _ _, .cons _ _, .cons _ _, _, _, [], h, _ => by
+    rw [ValidEqFields₀] at h
+    exact h.elim
+  | _ :: _, rs, ν :: ns, .cons _ _ A₁ Θ₁, .cons _ _ A₂ Θ₂, .cons t₁ ts₁, .cons t₂ ts₂, hrs, hdir,
+      _ :: _, h, hts => by
     obtain ⟨ht, hts⟩ := EqSubst.args_cons_iff.1 hts
     have hr : rs 0 = ν := hrs 0
     have hrs' : ∀ i, rs (i + 1) = (ns[i]?).getD .plain := fun i => hrs (i + 1)
+    have hdir' : ∀ i D, rs (i + 1) = .direct D → _ := fun i => hdir (i + 1)
     rw [ValidEqFields₀, hr] at h
     refine ⟨?_, ?_⟩
     · cases ν with
-      | plain => exact .plain
-      | direct D => exact .direct h.1
-      | inst νs => exact h.2.2.1
+      | plain => exact ⟨_, .plain (Universe.preorder.refl _) h.2.1⟩
+      | direct D =>
+        obtain ⟨s, k, h₁, h₂⟩ := hdir 0 D hr _ _ h.2.1
+        exact ⟨⟨s, .ofNat k⟩, .direct h.2.1 (Nat.le_of_eq (Level.value_ofNat _ k).symm) h₁ h₂⟩
+      | inst νs => exact ⟨_, h.2.2.2.2.1⟩
     · cases ν with
-      | plain => exact ValidEqFields₀.positions ns hrs' (h.2.2 t₁ t₂ ht) hts
-      | direct D => exact ValidEqFields₀.positions ns hrs' (h.2 t₁ t₂) hts
-      | inst νs => exact ValidEqFields₀.positions ns hrs' (h.2.2.2.2.2 t₁ t₂) hts
+      | plain => exact ValidEqFields₀.positions ns hrs' hdir' (h.2.2.2 t₁ t₂ ht) hts
+      | direct D => exact ValidEqFields₀.positions ns hrs' hdir' (h.2.2 t₁ t₂) hts
+      | inst νs => exact ValidEqFields₀.positions ns hrs' hdir' (h.2.2.2.2.2.2 t₁ t₂) hts
 
 /-- The types `Ā₁` and `Ā₂` of fields one by one, at their nestings `λ̄`, are instances of the same
 declared types down to the positions of their nestings, at levels of the same values. -/
@@ -155,7 +164,7 @@ theorem ResultSoundAt.ofMotives_direct {names : List Name} {qs : List Quality}
       ∀ (Δ : Scope) (F : Name) (qs₁ : List Quality) (ls₁ : List (Level 0)) (ps₁ : List Grade)
         (as₁ : InstanceArgs 0 [] (Δ.extend nv)), A₁ = .inst F qs₁ ls₁ ps₁ as₁ →
       ∀ e₂, Term.NestedResult sig v ρ₂ (.ofBlock φ₂) (.direct D) A₂ t₂ e₂ →
-      ValidType₀ sig ι (C.motiveAt (as₁.varying nv) t₁) →
+      IsType₀ sig ι (C.motiveAt (as₁.varying nv) t₁) →
       ValidEqTerm₀ sig ι ((φ₁ D).motiveAt (as₁.varying nv) t₁) e₂
         (C.motiveAt (as₁.varying nv) t₁)) :
     ResultSoundAt sig ι v (Lifting.ofMotives names qs ls ps Θ asR l χ Cs) ρ₂ (.ofBlock φ₁)
@@ -215,17 +224,17 @@ theorem EqSubst.resultTerms (hlifts : LiftingPremises sig ι)
       ∀ {A₂ t₂ e₁ e₂ : Term 0 []}, ν ≠ .plain →
       (∃ F, NestRel sig ι n (fun m _ => levelRel sig ι m) s (ν.map L) (A.subst θ) F ∧
         F (x.subst θ) t₂) →
-      NestPos sig ι E .field ν ν (A.subst θ) A₂ →
+      (∃ κ, NestPos sig ι E .field κ ν ν (A.subst θ) A₂) →
       (A.subst θ).SameHeads Level.ListEquiv ν A₂ →
       Term.NestedResult sig v ρ₁ (.ofBlock φ₁) ν (A.subst θ) (x.subst θ) e₁ →
       Term.NestedResult sig v ρ₂ (.ofBlock φ₂) ν A₂ t₂ e₂ →
       ValidEqTerm₀ sig ι e₁ e₂ (A'.subst θ') := by
-    intro Δ' Δ ρ ν A x A' m θ θ' hA hs ctx hctx hθ' A₂ t₂ e₁ e₂ hν hN hP hh he₁ he₂
+    intro Δ' Δ ρ ν A x A' m θ θ' hA hs ctx hctx hθ' A₂ t₂ e₁ e₂ hν hN ⟨_, hP⟩ hh he₁ he₂
     obtain ⟨F, hF, hFt⟩ := hN
     have hL' := hA.subst hs
     rw [hs.subst_rename₀ x, Term.rename_id_of hid] at hL'
-    have hty : ValidType₀ sig ι (A'.subst θ') :=
-      ((validCtx₀_var ctx A').1 hctx).2 θ' θ' hθ'
+    have hty : IsType₀ sig ι (A'.subst θ') :=
+      (((validCtx₀_var ctx A').1 hctx).2 θ' θ' hθ').isType
     have hS := NestRel.sound hlifts hF
       (Nest.map_rel₃ (r := fun a _ _ => LeafCongr sig ι a) (f := L) (g := L) (h := L) hLc ν) _ _ hFt
     exact hS.equal hE hρ

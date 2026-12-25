@@ -109,6 +109,11 @@ def ComputesToProp (sig : Signature) (ι : Interpretation) (A : Term 0 []) : Pro
 The closed judgments and their clauses are stated without the meaning `⊨ Σ` of their signature,
 which they require, so that the meaning of the signatures is defined from them. -/
 
+/-- The closed type `A` computes to a type of a sort, one that the graph of a level relates to the
+equality of its terms. -/
+def ComputesToTypeOfSort (sig : Signature) (ι : Interpretation) (A : Term 0 []) : Prop :=
+  ∃ v R, Computesι sig ι A v ∧ HasEq sig ι v R
+
 /-- The clause of the equality of two closed types: `A` and `B` compute to types with the same
 equality of their terms and the same relations of run time. -/
 def EqTypeClause (sig : Signature) (ι : Interpretation) (A B : Term 0 []) : Prop :=
@@ -140,12 +145,16 @@ def ConstantDeclaration.Clause (sig : Signature) (ι : Interpretation) (c : Cons
       EqTermClause sig ι ((ι c inst).atLevels ρ) ((ι c inst).atLevels ρ)
         ((c.type inst).atLevels ρ)
 
-/-- `(⊨def)`: `Σ ⊨ f.{s̄; l̄; p̄} : A : κ ▶ m ◀ p ≔ t`. -/
+/-- `(⊨def)`: `Σ ⊨ f.{s̄; l̄; p̄} : A : κ ▶ m ◀ p ≔ t`.
+The clause asks that the type of the constant be a closed type, which the RFC reads from the
+judgment of its body. -/
 def ValidConstantDefinition (sig : Signature) (ι : Interpretation)
     (d : ConstantDefinition) : Prop :=
   sig.Distinct ∧ d.Clause sig ι
 
-/-- `(⊨decl)`: `Σ ⊨ f.{s̄; l̄; p̄} : A : κ ▶ m ◀ p`. -/
+/-- `(⊨decl)`: `Σ ⊨ f.{s̄; l̄; p̄} : A : κ ▶ m ◀ p`.
+The clause asks that the type of the constant be a closed type, which the RFC reads from the
+judgment of its interpretation. -/
 def ValidConstantDeclaration (sig : Signature) (ι : Interpretation) (c : ConstantDeclaration) :
     Prop :=
   sig.Distinct ∧ c.Clause sig ι
@@ -159,11 +168,18 @@ RFC: `\vDash_{\mathsf{type}}` -/
 def ValidType₀ (sig : Signature) (ι : Interpretation) (A : Term 0 []) : Prop :=
   ValidEqType₀ sig ι A A
 
+/-- The first premise of `(⊨_≡)` and `(⊨_≡Ω)`: the names of the signature `Σ` are distinct, and the
+closed type `A` computes to a type of a sort. -/
+def IsType₀ (sig : Signature) (ι : Interpretation) (A : Term 0 []) : Prop :=
+  sig.Distinct ∧ ComputesToTypeOfSort sig ι A
+
 /-- `(⊨_≡)` and `(⊨_≡Ω)`: `Σ ⊨ t ≡ u : A`.
+The Lean asks that the names of the signature be distinct and that `A` compute to a type of a sort,
+where the RFC asks `Σ ⊨ A`, the equality of `A` with itself.
 RFC: `\vDash_\equiv`
 RFC: `\vDash_{\equiv\Omega}` -/
 def ValidEqTerm₀ (sig : Signature) (ι : Interpretation) (t u A : Term 0 []) : Prop :=
-  ValidType₀ sig ι A ∧ EqTermClause sig ι t u A
+  IsType₀ sig ι A ∧ EqTermClause sig ι t u A
 
 /-- `(⊨)`: `Σ ⊨ t : A`.
 RFC: `\vDash` -/
@@ -282,8 +298,8 @@ The telescopes, the destructors of a codata type and the fields of a constructor
 sort, at levels without variables. -/
 
 /-- `Σ ⊨ Θ₁ ≡ Θ₂ : κ`: the closed telescopes `Θ₁` and `Θ₂` are equal in the sort `κ`.
-The meaning reads of their grades only whether run time uses an entry, whose types then compute only
-to types of sorts of the quality `type`, as the typing of the telescopes asks.
+The meaning reads of their grades only whether run time uses an entry, whose types are then equal in
+a universe, as the typing of the telescopes asks.
 The RFC asks it of the fields of a constructor and not of a telescope, whose relation of run time
 asks it of each entry in `(rt_Θ,)`.
 RFC: `{\vDash}\mathsf{tel}_{\kappa\varepsilon}`
@@ -294,10 +310,34 @@ def ValidEqTelescope₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0
   | [], .nil, .nil => sig.Distinct
   /- `(⊨tel_κ,)`. -/
   | p :: _, .cons _ _ A₁ Θ₁, .cons _ _ A₂ Θ₂ =>
-    (∃ κ₁, κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) ∧
-      (p.usage ∉ Mode.oneOne.erased → A₁.ComputesToType sig ι ∧ A₂.ComputesToType sig ι) ∧
+    (∃ κ₁, κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁) ∧
+        (p.usage ∉ Mode.oneOne.erased → κ₁.quality = .type)) ∧
       ∀ v₁ v₂, ValidEqTerm₀ sig ι v₁ v₂ A₁ →
         ValidEqTelescope₀ sig ι κ (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))
+
+/-- `Σ ⊨ Θ₁ ≡ Θ₂ : κ̄ ≼ κ`: the closed telescopes `Θ₁` and `Θ₂` are equal, each entry in its sort
+of `κ̄`, which the sort `κ` bounds and which is a universe when run time uses the entry.
+This is the meaning of the judgment `Σ; Γ ⊢ Θ : κ̄ ≤ l`, at the universe of the level `l`, which the
+RFC does not give: it reads the arguments of a destructor in this universe alone, while the Lean
+reads them at the sorts that the declaration records. -/
+def ValidEqTelescopeSorts₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) :
+    {ps : List Parameter} → Telescope 0 [] ps → Telescope 0 [] ps → List (Universe 0) → Prop
+  | [], .nil, .nil, [] => sig.Distinct
+  | _ :: _, .cons _ p A₁ Θ₁, .cons _ _ A₂ Θ₂, κ₁ :: κs =>
+    κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁) ∧
+      (p.usage ∉ Mode.oneOne.erased → κ₁.quality = .type) ∧
+      ∀ v₁ v₂, ValidEqTerm₀ sig ι v₁ v₂ A₁ →
+        ValidEqTelescopeSorts₀ sig ι κ (Θ₁.subst₀ (Subst₀.single v₁))
+          (Θ₂.subst₀ (Subst₀.single v₂)) κs
+  | [], .nil, .nil, _ :: _ => False
+  | _ :: _, .cons .., .cons .., [] => False
+
+/-- `Σ; Γ ⊨ Θ₁ ≡ Θ₂ : κ̄ ≼ κ`, at levels without variables. -/
+def ValidEqTelescopeSortsΓ (sig : Signature) (ι : Interpretation) {Γ : Scope}
+    {ps : List Parameter} (ctx : Context 0 Γ) (Θ₁ Θ₂ : Telescope 0 Γ ps)
+    (κs : List (Universe 0)) (κ : Universe 0) : Prop :=
+  ValidCtx₀ sig ι ctx ∧ ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
+    ValidEqTelescopeSorts₀ sig ι κ (Θ₁.subst σ₁) (Θ₂.subst σ₂) κs
 
 /-- `(⊨Γ_tel_κ≡)`: `Σ; Γ ⊨ Θ₁ ≡ Θ₂ : κ`, at levels without variables.
 RFC: `{\vDash}\Gamma_{\mathsf{tel}\kappa\equiv}` -/
@@ -360,16 +400,29 @@ def TypeDeclaration.EqualInstances (sig : Signature) (ι : Interpretation) (decl
     Term.LevelEquiv B₂ (((decl.blockInstance hqp.inst D (.identity decl.scope)).atLevels ρ).subst
       ((as₂.uniform decl.varying).withVarying bs₂).toSubst)
 
+/-- The types that the family `P` relates are instances of types of the block `decl`, at the sorts
+`s̄`, at levels of the values of `l̄` and at the grades `p̄`. -/
+def TypeDeclaration.RelatesInstances (decl : TypeDeclaration) (qs : List Quality)
+    (ls : List (Level 0)) (ps : List Grade) (P : Name → Term 0 [] → Term 0 [] → Prop) : Prop :=
+  ∀ y B₁ B₂, P y B₁ B₂ → y ∈ decl.names ∧ ∃ (l₁ l₂ : List (Level 0))
+    (a₁ a₂ : InstanceArgs 0 [] decl.scope), Level.ListEquiv l₁ ls ∧ Level.ListEquiv l₂ ls ∧
+      B₁ = .inst y qs l₁ ps a₁ ∧ B₂ = .inst y qs l₂ ps a₂
+
 mutual
 
 /--
-`held(E)[λ₁, λ₂]`: the closed types `A₁` and `A₂`, whose nestings are `λ₁` and `λ₂`, hold at each of
-their positions, of any kind, types that `E` relates at this position, and are, along their
-nestings, instances of the same declared type, at levels of the same values, whose destructors hold
-such types in their results at equal arguments, or whose fields hold them at equal arguments of the
-parameters that vary.
+`held(E)[λ₁, λ₂]` at the sort `κ`: the closed types `A₁` and `A₂`, whose nestings are `λ₁` and
+`λ₂`, hold at each of their positions, of any kind, types that `E` relates at this position, and
+are, along their nestings, instances of the same declared type, at levels of the same values, whose
+destructors hold such types in their results at equal arguments, or whose fields hold them at equal
+arguments of the parameters that vary.
+Where their nestings have no position, they are equal types of a sort that `κ` bounds, and so are
+the types of the arguments of the destructors, the results of the destructors and the types of the
+fields that have no position, at the sorts that the declaration records.
 The graph of the nestings reads each type alone, and this relation tells what it does not: the types
-at the positions of one type are related to those at the positions of the other.
+at the positions of one type are related to those at the positions of the other, and the types that
+have no position are equal to those of the other.
+The RFC gives this relation no sort, and does not ask that the types that have no position be equal.
 The positions of the nestings of two types of a block are its names, and `E` relates its instances.
 The nestings of the results of the destructors and of the fields of a declared type have, beside the
 positions of the nestings of its arguments, the names of its own block, at which a relation between
@@ -379,20 +432,28 @@ except at the use `below`; the types in the results of the destructors and in th
 the inner use.
 -/
 inductive NestPos (sig : Signature) (ι : Interpretation) :
-    {α : Type} → (α → Term 0 [] → Term 0 [] → Prop) → NestUse → Nest α → Nest α → Term 0 [] →
-      Term 0 [] → Prop where
-  /-- No position.
+    {α : Type} → (α → Term 0 [] → Term 0 [] → Prop) → NestUse → Universe 0 → Nest α → Nest α →
+      Term 0 [] → Term 0 [] → Prop where
+  /-- No position: the types are equal in a sort that `κ` bounds, while the RFC relates any types.
   RFC: `\mathsf{held}_\bot` -/
-  | plain {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {A₁ A₂ : Term 0 []} :
-      NestPos sig ι E use .plain .plain A₁ A₂
-  /-- A position, which holds types that `E` relates.
+  | plain {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
+      {κ κ₁ : Universe 0} {A₁ A₂ : Term 0 []} (hκ : κ₁ ≼ κ)
+      (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) : NestPos sig ι E use κ .plain .plain A₁ A₂
+  /-- A position, which holds types that `E` relates, and that are types of sorts of the quality of
+  `κ`, at one level that the level of `κ` bounds, while the RFC asks nothing of their sorts.
   RFC: `\mathsf{held}_T` -/
-  | direct {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {a : α}
-      {A₁ A₂ : Term 0 []} (h : E a A₁ A₂) : NestPos sig ι E use (.direct a) (.direct a) A₁ A₂
+  | direct {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
+      {κ : Universe 0} {a : α} {A₁ A₂ : Term 0 []} {k : Nat} (h : E a A₁ A₂)
+      (hk : k ≤ κ.level.closedValue) (h₁ : A₁.IsTypeOfSort sig κ.quality k)
+      (h₂ : A₂.IsTypeOfSort sig κ.quality k) :
+      NestPos sig ι E use κ (.direct a) (.direct a) A₁ A₂
   /-- Admissible instances of a codata type of the signature at levels of the same values, related
-  by a family `P` of the instances of its block, whose destructors, at each pair of instances that
-  `P` relates, hold related types at their positions, those of the nestings of the arguments and
-  those of the block, which `P` relates.
+  by a family `P` of the instances of its block, whose sort `κ` bounds and whose destructors, at
+  each pair of instances that `P` relates, hold related types at their positions, those of the
+  nestings of the arguments and those of the block, which `P` relates, at the sort of the block.
+  The family relates only instances of the types of the block at the sorts and the grades of the two
+  instances and at levels of the same values.
+  The RFC asks neither this of the family nor the bound on the sort of the block.
   A map resumes the results of any destructor, while at the other uses the destructors hold no other
   type of the block than `D`, and hold it below plain codata types only, and none of them holds a
   type of the block at the use `below`.
@@ -405,17 +466,17 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
   arguments of the two instances, those of the types of the block that these results hold.
   RFC: `\mathsf{held}_\nu` -/
   | codata {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
-      {decl : TypeDeclaration} {D : Name}
+      {κ : Universe 0} {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls₁ ls₂ : List (Level 0)} {ps : List Grade} {as₁ as₂ : InstanceArgs 0 [] decl.scope}
       {νs₁ νs₂ : List (Nest α)} (h : sig.HasCodataType D decl T)
       (hI : decl.AsMany qs ls₁ ps)
       (hadm : decl.constraint hI.inst)
-      (hls : Level.ListEquiv ls₁ ls₂)
+      (hls : Level.ListEquiv ls₁ ls₂) (hκ : hI.sort ≼ κ)
       (hrec : use = .below → (T.body hI.inst).Plain decl.names)
       (hlift : use ≠ .map → (T.body hI.inst).Liftable sig decl.names D)
       (hpre : ¬ (T.body hI.inst).Plain decl.names → sig.HasPrelude)
-      (P : Name → Term 0 [] → Term 0 [] → Prop)
+      (P : Name → Term 0 [] → Term 0 [] → Prop) (hF : decl.RelatesInstances qs ls₁ ps P)
       (hP : P D (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂))
       (hu : ¬ (T.body hI.inst).Plain decl.names → ∀ y B₁ B₂, P y B₁ B₂ →
         ∃ bs₁ bs₂ : Args 0 [] decl.varyingParams,
@@ -424,21 +485,25 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
       (hS : ∀ T' ∈ decl.codataTypes, ∀ (ls₁' ls₂' : List (Level 0)) (hI' : decl.AsMany qs ls₁' ps)
         (as₁' as₂' : InstanceArgs 0 [] decl.scope),
         P T'.name (.inst T'.name qs ls₁' ps as₁') (.inst T'.name qs ls₂' ps as₂') →
-        NestDesPos sig ι (Sum.elim E P) use.inner (Nest.marks decl.names .inr)
+        NestDesPos sig ι (Sum.elim E P) use.inner hI.sort (Nest.marks decl.names .inr)
           (Nest.marks decl.names .inr) (innerNesting νs₁) (innerNesting νs₂)
           ((T'.body hI.inst).substLevels hI'.levelSubst) as₁'.toSubst as₂'.toSubst) :
-      NestPos sig ι E use (.inst νs₁) (.inst νs₂) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
-  /-- Instances of a data type of the signature at levels of the same values, no constructor of
-  whose block has a nested field, whose fields hold related types at their positions, those of the
-  nestings of the arguments and those of the block, at the arguments of the parameters that vary
-  that are equal beside the uniform arguments `a₁` and `a₂`, among which those of the instances. -/
+      NestPos sig ι E use κ (.inst νs₁) (.inst νs₂) (.inst D qs ls₁ ps as₁)
+        (.inst D qs ls₂ ps as₂)
+  /-- Admissible instances of a data type of the signature at levels of the same values, whose sort
+  `κ` bounds and no constructor of whose block has a nested field, whose fields hold related types
+  at their positions, those of the nestings of the arguments and those of the block, at the sort of
+  the block and at the arguments of the parameters that vary that are equal beside the uniform
+  arguments `a₁` and `a₂`, among which those of the instances.
+  The RFC asks neither that the instances be admissible nor the bound on the sort of the block. -/
   | data {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
-      {decl : TypeDeclaration} {D : Name}
+      {κ : Universe 0} {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls₁ ls₂ : List (Level 0)} {ps : List Grade} {as₁ as₂ : InstanceArgs 0 [] decl.scope}
       {νs₁ νs₂ : List (Nest α)} (h : sig.HasDataType D decl T)
       (hI : decl.AsMany qs ls₁ ps)
-      (hls : Level.ListEquiv ls₁ ls₂)
+      (hadm : decl.constraint hI.inst)
+      (hls : Level.ListEquiv ls₁ ls₂) (hκ : hI.sort ≼ κ)
       (hdir : ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ ν ∈ (c.fields hI.inst).nest decl.names, ∀ νs, ν ≠ .inst νs)
       (a₁ a₂ : InstanceArgs 0 [] decl.scope)
@@ -454,109 +519,148 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
         NestTelPos sig ι
           (Sum.elim E (decl.EqualInstances sig ι hI.toAsMany
             (fun x => (hI.levelSubst x).closedValue) as₁ as₂ a₁ a₂))
-          use.inner (Nest.marks decl.names .inr) (Nest.marks decl.names .inr)
+          use.inner hI.sort (Nest.marks decl.names .inr) (Nest.marks decl.names .inr)
           (innerNesting νs₁) (innerNesting νs₂)
           ((c.fields hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
+          ((c.fieldSorts hI.inst).map (Universe.atLevels fun x => (hI.levelSubst x).closedValue))
           ((as₁.uniform decl.varying).withVarying bs₁).toSubst
           ((as₂.uniform decl.varying).withVarying bs₂).toSubst) :
-      NestPos sig ι E use (.inst νs₁) (.inst νs₂) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
+      NestPos sig ι E use κ (.inst νs₁) (.inst νs₂) (.inst D qs ls₁ ps as₁)
+        (.inst D qs ls₂ ps as₂)
 
-/-- `held(E)[m₁, m₂; Λ₁, Λ₂]` for the destructors `d̄` at the closed substitutions `θ₁` and `θ₂` of
-their scope, whose variables have the nestings `Λ₁` and `Λ₂` and whose types of the block are marked
-by `m₁` and `m₂`: the result of each destructor holds related types at its positions, at equal
-arguments, and the destructors after it do at the abstractions for it that are equal, or at any
-abstractions after a result with a position.
+/-- `held(E)[m₁, m₂; Λ₁, Λ₂]` at the sort `κ` for the destructors `d̄` at the closed substitutions
+`θ₁` and `θ₂` of their scope, whose variables have the nestings `Λ₁` and `Λ₂` and whose types of the
+block are marked by `m₁` and `m₂`: the arguments of each destructor are equal telescopes at the
+sorts that it records, which the universe of the level of `κ` bounds, its result holds related types
+at its positions, at equal arguments and at the sort that it records, which `κ` bounds, and the
+destructors after it do at the abstractions for it that are equal when its result has no position,
+or at any abstractions.
+The RFC asks neither that the arguments be equal telescopes nor that the results be types of the
+sorts that the destructors record.
 The results with a position are read at the use of the destructors. -/
 inductive NestDesPos (sig : Signature) (ι : Interpretation) :
-    {α : Type} → (α → Term 0 [] → Term 0 [] → Prop) → NestUse → (Name → Option α) →
-      (Name → Option α) → {Γ : Scope} → Nesting α Γ → Nesting α Γ → {ns : List Name} →
+    {α : Type} → (α → Term 0 [] → Term 0 [] → Prop) → NestUse → Universe 0 →
+      (Name → Option α) → (Name → Option α) → {Γ : Scope} → Nesting α Γ → Nesting α Γ →
+      {ns : List Name} →
       Destructors 0 Γ ns → Subst 0 [] Γ → Subst 0 [] Γ → Prop where
   /-- No destructor.
   RFC: `\mathsf{held}_\varepsilon` -/
   | nil {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
-      {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {θ₁ θ₂ : Subst 0 [] Γ} :
-      NestDesPos sig ι E use m₁ m₂ @ν₁ @ν₂ .nil @θ₁ @θ₂
-  /-- A destructor whose result has no position.
+      {κ : Universe 0} {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ}
+      {θ₁ θ₂ : Subst 0 [] Γ} :
+      NestDesPos sig ι E use κ m₁ m₂ @ν₁ @ν₂ .nil @θ₁ @θ₂
+  /-- A destructor whose result has no position: the results at equal arguments are equal in the
+  sort that it records.
   RFC: `\mathsf{held}_|` -/
   | cons {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
-      {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {d : Name} {ns : List Name}
-      {ps : List Parameter} {p q : Grade}
-      {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)}
+      {κ : Universe 0} {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {d : Name}
+      {ns : List Name} {ps : List Parameter} {p q : Grade} {Θ : Telescope 0 Γ ps}
+      {κs : List (Universe 0)}
       {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
-      {κ : Universe 0} {ς : Grade}
+      {κ₁ : Universe 0} {ς : Grade}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ₁ θ₂ : Subst 0 [] Γ}
       (hν₁ : B.nest m₁ (Nesting.liftN ps.length @ν₁) = .plain)
       (hν₂ : B.nest m₂ (Nesting.liftN ps.length @ν₂) = .plain)
+      (hΘ : ValidEqTelescopeSorts₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) κs)
+      (hκ : κ₁ ≼ κ)
+      (hB : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
+        ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))
+          (.sort κ₁))
       (hG : ∀ f₁ f₂, (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
           ValidEqTerm₀ sig ι (f₁.subst τ₁) (f₂.subst τ₂) (B.subst (Subst.append θ₁ τ₁))) →
-        NestDesPos sig ι E use m₁ m₂ (Nesting.lift (e := .secondOrder ps ψ) @ν₁)
+        NestDesPos sig ι E use κ m₁ m₂ (Nesting.lift (e := .secondOrder ps ψ) @ν₁)
           (Nesting.lift (e := .secondOrder ps ψ) @ν₂) ds
           (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)) :
-      NestDesPos sig ι E use m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ₁ @θ₂
-  /-- A destructor whose result has a position.
+      NestDesPos sig ι E use κ m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ κs B κ₁ ψ ds) @θ₁ @θ₂
+  /-- A destructor whose result may have a position: the results at equal arguments are types of
+  sorts of the quality of the sort that it records, and hold related types at this sort.
   RFC: `\mathsf{held}_\lambda` -/
   | nested {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
-      {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {d : Name} {ns : List Name}
-      {ps : List Parameter} {p q : Grade}
-      {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)}
+      {κ : Universe 0} {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {d : Name}
+      {ns : List Name} {ps : List Parameter} {p q : Grade} {Θ : Telescope 0 Γ ps}
+      {κs : List (Universe 0)}
       {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
-      {κ : Universe 0} {ς : Grade}
+      {κ₁ : Universe 0} {ς : Grade}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ₁ θ₂ : Subst 0 [] Γ}
+      (hΘ : ValidEqTelescopeSorts₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) κs)
+      (hκ : κ₁ ≼ κ)
+      (hκB : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
+        (∃ k, (B.subst (Subst.append θ₁ τ₁)).IsTypeOfSort sig κ₁.quality k) ∧
+          ∃ k, (B.subst (Subst.append θ₂ τ₂)).IsTypeOfSort sig κ₁.quality k)
       (hB : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
-        NestPos sig ι E use (B.nest m₁ (Nesting.liftN ps.length @ν₁))
+        NestPos sig ι E use κ₁ (B.nest m₁ (Nesting.liftN ps.length @ν₁))
           (B.nest m₂ (Nesting.liftN ps.length @ν₂))
           (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂)))
-      (hG : ∀ f₁ f₂, NestDesPos sig ι E use m₁ m₂ (Nesting.lift (e := .secondOrder ps ψ) @ν₁)
+      (hG : ∀ f₁ f₂, NestDesPos sig ι E use κ m₁ m₂ (Nesting.lift (e := .secondOrder ps ψ) @ν₁)
         (Nesting.lift (e := .secondOrder ps ψ) @ν₂) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)) :
-      NestDesPos sig ι E use m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ₁ @θ₂
+      NestDesPos sig ι E use κ m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ κs B κ₁ ψ ds) @θ₁ @θ₂
 
-/-- `held(E)[m₁, m₂; Λ₁, Λ₂]` for the fields `Θ` of a constructor at the closed substitutions `θ₁`
-and `θ₂` of their scope, whose variables have the nestings `Λ₁` and `Λ₂` and whose types of the
-block are marked by `m₁` and `m₂`: the type of each field holds related types at its positions,
-and the fields after it do at equal terms of it, or at any terms after a field with a position.
+/-- `held(E)[m₁, m₂; Λ₁, Λ₂]` at the sort `κ` for the fields `Θ` of a constructor, which records the
+sorts `κ̄`, at the closed substitutions `θ₁` and `θ₂` of their scope, whose variables have the
+nestings `Λ₁` and `Λ₂` and whose types of the block are marked by `m₁` and `m₂`: the type of each
+field holds related types at its positions, and the fields after it do at equal terms of it when it
+has no position, or at any terms.
+The RFC gives this relation neither the sort nor the sorts that the constructor records.
 The types with a position are read at the use of the fields. -/
 inductive NestTelPos (sig : Signature) (ι : Interpretation) :
-    {α : Type} → (α → Term 0 [] → Term 0 [] → Prop) → NestUse → (Name → Option α) →
-      (Name → Option α) → {Γ : Scope} → Nesting α Γ → Nesting α Γ → {ps : List Parameter} →
-      Telescope 0 Γ ps → Subst 0 [] Γ → Subst 0 [] Γ → Prop where
+    {α : Type} → (α → Term 0 [] → Term 0 [] → Prop) → NestUse → Universe 0 →
+      (Name → Option α) → (Name → Option α) → {Γ : Scope} → Nesting α Γ → Nesting α Γ →
+      {ps : List Parameter} →
+      Telescope 0 Γ ps → List (Universe 0) → Subst 0 [] Γ → Subst 0 [] Γ → Prop where
   /-- No field.
   RFC: `\mathsf{held}_\varepsilon` -/
   | nil {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
-      {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {θ₁ θ₂ : Subst 0 [] Γ} :
-      NestTelPos sig ι E use m₁ m₂ @ν₁ @ν₂ .nil @θ₁ @θ₂
-  /-- A field whose type has no position.
+      {κ : Universe 0} {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ}
+      {θ₁ θ₂ : Subst 0 [] Γ} :
+      NestTelPos sig ι E use κ m₁ m₂ @ν₁ @ν₂ .nil [] @θ₁ @θ₂
+  /-- A field whose type has no position: its types are equal in the sort that it records, which `κ`
+  bounds, and which is a universe when run time uses the field.
+  The RFC does not ask that this sort be a universe.
   RFC: `\mathsf{held}_{\Theta,}` -/
   | cons {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
-      {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ}
+      {κ : Universe 0} {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ}
       {ps : List Parameter} {q : Grade} {p : Parameter}
-      {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {θ₁ θ₂ : Subst 0 [] Γ}
+      {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {κ₁ : Universe 0}
+      {κs : List (Universe 0)} {θ₁ θ₂ : Subst 0 [] Γ}
       (hν₁ : A.nest m₁ @ν₁ = .plain) (hν₂ : A.nest m₂ @ν₂ = .plain)
+      (hκ : κ₁ ≼ κ) (hA : ValidEqTerm₀ sig ι (A.subst θ₁) (A.subst θ₂) (.sort κ₁))
+      (hu : p.usage ∉ Mode.oneOne.erased → κ₁.quality = .type)
       (hΘ : ∀ a₁ a₂, ValidEqTerm₀ sig ι a₁ a₂ (A.subst θ₁) →
-        NestTelPos sig ι E use m₁ m₂ (Nesting.lift (e := .var) @ν₁)
-          (Nesting.lift (e := .var) @ν₂) Θ (Subst.snoc (e := .var) θ₁ a₁)
+        NestTelPos sig ι E use κ m₁ m₂ (Nesting.lift (e := .var) @ν₁)
+          (Nesting.lift (e := .var) @ν₂) Θ κs (Subst.snoc (e := .var) θ₁ a₁)
           (Subst.snoc (e := .var) θ₂ a₂)) :
-      NestTelPos sig ι E use m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) @θ₁ @θ₂
-  /-- A field whose type has a position.
+      NestTelPos sig ι E use κ m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) (κ₁ :: κs) @θ₁ @θ₂
+  /-- A field whose type may have a position, which is read at the sort `κ`, since the type of the
+  field is one of the types whose nesting the graph reads at the quality of `κ`, and which computes
+  only to types of universes when run time uses the field.
+  The RFC does not ask this of a field that run time uses.
+  The Lean asks it of the two types themselves, which the clause does not relate to the sort that
+  the constructor records.
   RFC: `\mathsf{held}_{\Theta\lambda}` -/
   | nested {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
-      {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ}
+      {κ : Universe 0} {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ}
       {ps : List Parameter} {q : Grade} {p : Parameter}
-      {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {θ₁ θ₂ : Subst 0 [] Γ}
-      (hA : NestPos sig ι E use (A.nest m₁ @ν₁) (A.nest m₂ @ν₂) (A.subst θ₁) (A.subst θ₂))
+      {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {κ₁ : Universe 0}
+      {κs : List (Universe 0)} {θ₁ θ₂ : Subst 0 [] Γ}
+      (hA : NestPos sig ι E use κ (A.nest m₁ @ν₁) (A.nest m₂ @ν₂) (A.subst θ₁) (A.subst θ₂))
+      (hu : p.usage ∉ Mode.oneOne.erased →
+        (A.subst θ₁).ComputesToType sig ι ∧ (A.subst θ₂).ComputesToType sig ι)
       (hΘ : ∀ a₁ a₂,
-        NestTelPos sig ι E use m₁ m₂ (Nesting.lift (e := .var) @ν₁)
-          (Nesting.lift (e := .var) @ν₂) Θ (Subst.snoc (e := .var) θ₁ a₁)
+        NestTelPos sig ι E use κ m₁ m₂ (Nesting.lift (e := .var) @ν₁)
+          (Nesting.lift (e := .var) @ν₂) Θ κs (Subst.snoc (e := .var) θ₁ a₁)
           (Subst.snoc (e := .var) θ₂ a₂)) :
-      NestTelPos sig ι E use m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) @θ₁ @θ₂
+      NestTelPos sig ι E use κ m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) (κ₁ :: κs) @θ₁ @θ₂
 
 end
 
-/-- `Σ ⊨ d̄[θ₁] ≡ d̄[θ₂] : κ` for the destructors `d̄` of a codata type of a block whose types are
-named `names`: the destructors at the closed substitutions `θ₁` and `θ₂` of their scope are equal in
-the sort `κ`, given the relation `E` between the instances of the block, the relation `P` between
-the instances at the positions of the results, the nestings of the results that `rs` gives and the
-destructors whose results have a position of the parameters that `nested` gives.
+/-- `Σ ⊨ d̄[θ₁] ≡ d̄[θ₂] : κ` for the destructors `d̄` of a codata type of a block: the destructors
+at the closed substitutions `θ₁` and `θ₂` of their scope are equal in the sort `κ`, given the
+relation `E` between the instances of the block, the relation `P` between the instances at the
+positions of the results, the nestings of the results that `rs` gives and the destructors whose
+results have a position of the parameters that `nested` gives.
+The arguments of a destructor are equal telescopes at the sorts that it records, which the universe
+of the level of `κ` bounds, while the RFC reads them in this universe alone.
 The result of a destructor that is not recursive is a type of the sort that it records, which `κ`
 bounds, and a recursive destructor records `κ`, whose results at equal arguments `P` relates.
 The result of a nested destructor is, at equal arguments, the type of a nested field, as
@@ -571,13 +675,13 @@ RFC: `{\vDash}\bar d_{\kappa\lambda}`
 RFC: `{\vDash}\bar d_{\kappa\lambda\mathcal{D}}`
 RFC: `{\vDash}\bar d_{\kappa\mathsf{rec}}` -/
 def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0)
-    (names : List Name) (E P : IndexRel (Term 0 [])) :
+    (E P : IndexRel (Term 0 [])) :
     {Γ : Scope} → {ns : List Name} → (Nat → Nest Name) → (Nat → Bool) →
       Destructors 0 Γ ns → Subst 0 [] Γ → Subst 0 [] Γ → Prop
   /- `(⊨d̄_κε)`. -/
   | _, _, _, _, .nil, _, _ => sig.Distinct
-  | _, _ :: _, rs, nested, .cons (ps := ps) _ _ _ Θ _ B κ₁ ψ ds, θ₁, θ₂ =>
-    ValidEqTelescope₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) ∧
+  | _, _ :: _, rs, nested, .cons (ps := ps) _ _ _ Θ κs B κ₁ ψ ds, θ₁, θ₂ =>
+    ValidEqTelescopeSorts₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) κs ∧
     match rs 0, nested 0 with
     /- `(⊨d̄_κ|)`. -/
     | .plain, false =>
@@ -586,7 +690,7 @@ def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe
           (.sort κ₁)) ∧
       ∀ f₁ f₂, (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
           ValidEqTerm₀ sig ι (f₁.subst τ₁) (f₂.subst τ₂) (B.subst (Subst.append θ₁ τ₁))) →
-        ValidEqDestructors₀ sig ι κ names E P (fun i => rs (i + 1))
+        ValidEqDestructors₀ sig ι κ E P (fun i => rs (i + 1))
           (fun i => nested (i + 1)) ds
           (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
     /- `(⊨d̄_κλ)`. -/
@@ -594,18 +698,20 @@ def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe
       (κ₁ ≼ κ ∧ ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
         ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))
           (.sort κ₁)) ∧
-      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ names E P (fun i => rs (i + 1))
+      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ E P (fun i => rs (i + 1))
         (fun i => nested (i + 1)) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
     /- `(⊨d̄_κrec)`. -/
     | .direct D, _ => κ₁ = κ ∧
       (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
         P D (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))) ∧
-      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ names E P (fun i => rs (i + 1))
+      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ E P (fun i => rs (i + 1))
         (fun i => nested (i + 1)) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
     | .inst νs, _ => κ₁ ≼ κ ∧
       (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
+        ((B.subst (Subst.append θ₁ τ₁)).IsTypeOfSort sig κ₁.quality κ₁.level.closedValue ∧
+          (B.subst (Subst.append θ₂ τ₂)).IsTypeOfSort sig κ₁.quality κ₁.level.closedValue) ∧
         (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
           (∀ D, Term.LevelInvariant (R₂ D)) →
           (∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
@@ -620,55 +726,58 @@ def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe
             (Nest.map Q₁ (.inst νs)) (B.subst (Subst.append θ₁ τ₁)) R ∧
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             (Nest.map Q₂ (.inst νs)) (B.subst (Subst.append θ₂ τ₂)) R) ∧
-        NestPos sig ι P .map (.inst νs) (.inst νs) (B.subst (Subst.append θ₁ τ₁))
-          (B.subst (Subst.append θ₂ τ₂)) ∧
-        ((∀ D ∈ names, ∀ B₁ B₂, P D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
-          ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))
-            (.sort κ₁))) ∧
-      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ names E P (fun i => rs (i + 1))
+        NestPos sig ι P .map κ₁ (.inst νs) (.inst νs) (B.subst (Subst.append θ₁ τ₁))
+          (B.subst (Subst.append θ₂ τ₂))) ∧
+      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ E P (fun i => rs (i + 1))
         (fun i => nested (i + 1)) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
 
-/-- `Σ ⊨ Θ₁ ≡ Θ₂ : κ` for the fields of two constructors of a block whose types are named `names`:
-the fields, whose nestings `rs` gives, are equal in the sort `κ`.
-A recursive field is, at each side, an instance of a type of the block, which the relation `P`
-between the instances at the positions relates to the other.
-A nested field has the same equality at both sides whatever the relations given at its positions at
-each side, provided that they are the same at two instances that the relation `E` between the
-instances of the block relates and at two instances equal up to the values of their levels, and
-holds at its positions, at each side, instances that `P` relates to those of the other side, read
-at the use `field`, since the head of its type may be an instance of a recursive codata type, and is
-equal at both sides when the instances of the types of the block that `P` relates are equal, since
-it reads the types of the block at its positions only.
+/-- `Σ ⊨ Θ₁ ≡ Θ₂ : κ̄ ≼ κ` for the fields of two constructors of a block: the fields, whose
+nestings `rs` gives, are equal, each at its sort of `κ̄`, the sorts that the constructor records,
+which the sort `κ` of the block bounds.
+The RFC reads each of them in some sort that `κ` bounds, and does not read the recorded ones.
+A field without position is a type of the sort that it records.
+A recursive field records `κ` and is, at each side, an instance of a type of the block, which the
+relation `P` between the instances at the positions relates to the other.
+A nested field is, at each side, a type of the sort that it records, which the RFC does not ask.
+It has the same equality at both sides whatever the relations given at its positions at each side,
+provided that they are the same at two instances that the relation `E` between the instances of the
+block relates and at two instances equal up to the values of their levels, and holds at its
+positions, at each side, instances that `P` relates to those of the other side, read at the use
+`field`, since the head of its type may be an instance of a recursive codata type.
+The RFC also asks that it be equal at both sides when the instances that `P` relates are equal,
+which `NestPos.validEqTerm` proves from the rest of the clause.
 The relations need not be the same at both sides, so that one of them may be empty off the support
 of `E`.
 The fields after a recursive or a nested field do not depend on it.
 The meaning reads the grade of a field that is not recursive only to ask, when run time uses the
-field, that its type compute only to types of sorts of the quality `type` at both sides, as the
-relations of run time of a nested field and of an instance of a data type ask.
+field, that the sort that it records be a universe.
 RFC: `{\vDash}\mathsf{fields}_\varepsilon`
 RFC: `{\vDash}\mathsf{fields}_{,}`
 RFC: `{\vDash}\mathsf{fields}_{\mathsf{rec}}`
 RFC: `{\vDash}\mathsf{fields}_\lambda` -/
-def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) (names : List Name)
+def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0)
     (E P : IndexRel (Term 0 [])) :
-    {ps : List Parameter} → (Nat → Nest Name) → Telescope 0 [] ps → Telescope 0 [] ps → Prop
+    {ps : List Parameter} → (Nat → Nest Name) → Telescope 0 [] ps → Telescope 0 [] ps →
+      List (Universe 0) → Prop
   /- `(⊨fields_ε)`. -/
-  | [], _, .nil, .nil => sig.Distinct
-  | p :: _, rs, .cons _ _ A₁ Θ₁, .cons _ _ A₂ Θ₂ =>
+  | [], _, .nil, .nil, [] => sig.Distinct
+  | p :: _, rs, .cons _ _ A₁ Θ₁, .cons _ _ A₂ Θ₂, κ₁ :: κs =>
     match rs 0 with
     /- `(⊨fields_,)`. -/
-    | .plain => (∃ κ₁, κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) ∧
-      (p.usage ∉ Mode.oneOne.erased → A₁.ComputesToType sig ι ∧ A₂.ComputesToType sig ι) ∧
+    | .plain => κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁) ∧
+      (p.usage ∉ Mode.oneOne.erased → κ₁.quality = .type) ∧
       ∀ v₁ v₂, ValidEqTerm₀ sig ι v₁ v₂ A₁ →
-        ValidEqFields₀ sig ι κ names E P (fun i => rs (i + 1))
-          (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))
+        ValidEqFields₀ sig ι κ E P (fun i => rs (i + 1))
+          (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂)) κs
     /- `(⊨fields_rec)`. -/
-    | .direct D => P D A₁ A₂ ∧
-      ∀ v₁ v₂, ValidEqFields₀ sig ι κ names E P (fun i => rs (i + 1))
-        (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))
+    | .direct D => κ₁ = κ ∧ P D A₁ A₂ ∧
+      ∀ v₁ v₂, ValidEqFields₀ sig ι κ E P (fun i => rs (i + 1))
+        (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂)) κs
     /- `(⊨fields_λ)`. -/
-    | .inst νs =>
+    | .inst νs => κ₁ ≼ κ ∧
+      (A₁.IsTypeOfSort sig κ₁.quality κ₁.level.closedValue ∧
+        A₂.IsTypeOfSort sig κ₁.quality κ₁.level.closedValue) ∧
       (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
         (∀ D, Term.LevelInvariant (R₂ D)) →
         (∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
@@ -683,12 +792,12 @@ def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) (
           (Nest.map Q₁ (.inst νs)) A₁ R ∧
         RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
           (Nest.map Q₂ (.inst νs)) A₂ R) ∧
-      NestPos sig ι P .field (.inst νs) (.inst νs) A₁ A₂ ∧
-      (p.usage ∉ Mode.oneOne.erased → A₁.ComputesToType sig ι ∧ A₂.ComputesToType sig ι) ∧
-      ((∀ D ∈ names, ∀ B₁ B₂, P D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
-        ∃ κ₁, κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) ∧
-      ∀ v₁ v₂, ValidEqFields₀ sig ι κ names E P (fun i => rs (i + 1))
-        (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))
+      NestPos sig ι P .field κ₁ (.inst νs) (.inst νs) A₁ A₂ ∧
+      (p.usage ∉ Mode.oneOne.erased → κ₁.quality = .type) ∧
+      ∀ v₁ v₂, ValidEqFields₀ sig ι κ E P (fun i => rs (i + 1))
+        (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂)) κs
+  | [], _, .nil, .nil, _ :: _ => False
+  | _ :: _, _, .cons .., .cons .., [] => False
 
 /-- The relation between the closed instances of the types of a block that the instances `inst`
 give at two equal substitutions of the context `ctx`, up to the values of their levels.
@@ -726,30 +835,30 @@ the destructors, as the typing of the destructors does.
 RFC: `{\vDash}\Gamma_{\bar d}` -/
 def ValidDestructorsΓ (sig : Signature) (ι : Interpretation) {Γ Δ : Scope} {ns : List Name}
     (ctx : Context 0 Γ) (params : Context 0 Δ) (inst : Name → Term 0 Δ)
-    (names : List Name) (as : InstanceArgs 0 Γ Δ) (n : Nat) (rs : Nat → Nest Name)
+    (as : InstanceArgs 0 Γ Δ) (n : Nat) (rs : Nat → Nest Name)
     (nested : Nat → Bool) (ds : Destructors 0 Γ ns) (κ : Universe 0) : Prop :=
   ValidCtx₀ sig ι ctx ∧
-    ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ → ValidEqDestructors₀ sig ι κ names
+    ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ → ValidEqDestructors₀ sig ι κ
       (params.instanceRel sig ι inst)
       (params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst) rs nested ds
       σ₁ σ₂
 
-/-- `Σ; Γ ⊨ Θ : κ` for the fields of a constructor, at levels without variables, in the context `Γ`
-of the parameters `params` extended by the fields before them, where `ā` are the parameters
+/-- `Σ; Γ ⊨ Θ : κ̄ ≼ κ` for the fields of a constructor, at levels without variables, in the context
+`Γ` of the parameters `params` extended by the fields before them, where `ā` are the parameters
 themselves, so that the instances `inst D` of the types of the block, over the parameters, and the
 relations between the instances read the parameters at the substitutions of the context.
 The Lean carries the parameters themselves as the arguments `ā` of the parameters in the scope of
 the fields, as the typing of the fields does.
 RFC: `{\vDash}\Gamma_{\mathsf{fields}}` -/
 def ValidFieldsΓ (sig : Signature) (ι : Interpretation) {Γ Δ : Scope} {ps : List Parameter}
-    (ctx : Context 0 Γ) (params : Context 0 Δ) (names : List Name) (inst : Name → Term 0 Δ)
+    (ctx : Context 0 Γ) (params : Context 0 Δ) (inst : Name → Term 0 Δ)
     (as : InstanceArgs 0 Γ Δ) (n : Nat) (rs : Nat → Nest Name) (Θ : Telescope 0 Γ ps)
-    (κ : Universe 0) : Prop :=
+    (κs : List (Universe 0)) (κ : Universe 0) : Prop :=
   ValidCtx₀ sig ι ctx ∧
-    ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ → ValidEqFields₀ sig ι κ names
+    ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ → ValidEqFields₀ sig ι κ
       (params.instanceRel sig ι inst)
       (params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst) rs
-      (Θ.subst σ₁) (Θ.subst σ₂)
+      (Θ.subst σ₁) (Θ.subst σ₂) κs
 
 /-! ## Level Variables
 
@@ -827,19 +936,20 @@ variables.
 RFC: `\vDash_\eta` -/
 def ValidDestructors (sig : Signature) (ι : Interpretation) {k : Nat} {Γ Δ : Scope}
     {ns : List Name} (ctx : Context k Γ) (params : Context k Δ) (inst : Name → Term k Δ)
-    (names : List Name) (as : InstanceArgs k Γ Δ) (n : Nat) (rs : Nat → Nest Name)
+    (as : InstanceArgs k Γ Δ) (n : Nat) (rs : Nat → Nest Name)
     (nested : Nat → Bool) (ds : Destructors k Γ ns) (κ : Universe k) : Prop :=
   ∀ ρ, ValidDestructorsΓ sig ι (ctx.atLevels ρ) (params.atLevels ρ) (fun D => (inst D).atLevels ρ)
-    names (as.atLevels ρ) n rs nested (ds.atLevels ρ) (κ.atLevels ρ)
+    (as.atLevels ρ) n rs nested (ds.atLevels ρ) (κ.atLevels ρ)
 
-/-- `(⊨_η)`: `Σ; Γ ⊨ Θ : κ` for the fields of a constructor, for every value of the level variables.
+/-- `(⊨_η)`: `Σ; Γ ⊨ Θ : κ̄ ≼ κ` for the fields of a constructor, for every value of the level
+variables.
 RFC: `\vDash_\eta` -/
 def ValidFields (sig : Signature) (ι : Interpretation) {k : Nat} {Γ Δ : Scope}
-    {ps : List Parameter} (ctx : Context k Γ) (params : Context k Δ) (names : List Name)
+    {ps : List Parameter} (ctx : Context k Γ) (params : Context k Δ)
     (inst : Name → Term k Δ) (as : InstanceArgs k Γ Δ) (n : Nat) (rs : Nat → Nest Name)
-    (Θ : Telescope k Γ ps) (κ : Universe k) : Prop :=
-  ∀ ρ, ValidFieldsΓ sig ι (ctx.atLevels ρ) (params.atLevels ρ) names (fun D => (inst D).atLevels ρ)
-    (as.atLevels ρ) n rs (Θ.atLevels ρ) (κ.atLevels ρ)
+    (Θ : Telescope k Γ ps) (κs : List (Universe k)) (κ : Universe k) : Prop :=
+  ∀ ρ, ValidFieldsΓ sig ι (ctx.atLevels ρ) (params.atLevels ρ) (fun D => (inst D).atLevels ρ)
+    (as.atLevels ρ) n rs (Θ.atLevels ρ) (κs.map (Universe.atLevels ρ)) (κ.atLevels ρ)
 
 /-! ## Signatures and Entries
 
@@ -861,12 +971,12 @@ def ValidTypeDeclaration (sig : Signature) (ι : Interpretation) (decl : TypeDec
   match decl.body with
   | .data Ts => ∀ I, decl.constraint I → ValidCtx sig ι (decl.params I) ∧
       ∀ T ∈ Ts, ∀ c ∈ T.constructors,
-        ValidFields sig ι (decl.params I) (decl.params I) decl.names
+        ValidFields sig ι (decl.params I) (decl.params I)
           (fun D => decl.blockInstance I D (.identity decl.scope)) (.identity decl.scope)
-          decl.varying ((c.fields I).nestAt decl.names) (c.fields I) (decl.sort I)
+          decl.varying ((c.fields I).nestAt decl.names) (c.fields I) (c.fieldSorts I) (decl.sort I)
   | .codata Ts => ∀ I, decl.constraint I → ValidCtx sig ι (decl.params I) ∧ ∀ T ∈ Ts,
       ValidDestructors sig ι (decl.params I) (decl.params I)
-        (fun D => decl.blockInstance I D (.identity decl.scope)) decl.names (.identity decl.scope)
+        (fun D => decl.blockInstance I D (.identity decl.scope)) (.identity decl.scope)
         decl.varying ((T.body I).nestAt decl.names)
         ((T.body I).nestedAt (Nesting.ofPositive T.positive)) (T.body I) (decl.sort I)
 

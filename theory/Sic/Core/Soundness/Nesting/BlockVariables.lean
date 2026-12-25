@@ -185,8 +185,8 @@ theorem NestSubst.blockVariables {α J : Type}
       (∀ s, rd s .plain .plain U₁ U₂ →
         rd s (f₁ D) (f₂ D) ((g₁ D).subst τ₁) ((g₂ D).subst τ₂)) ∧
       ∀ q v k, Computesι sig ι U₁ v → v.IsTypeOfSort sig q k →
-        (∃ k, ((g₁ D).subst τ₁).IsTypeOfSort sig q k) ∧
-          ∃ k, ((g₂ D).subst τ₂).IsTypeOfSort sig q k) →
+        ((g₁ D).subst τ₁).IsTypeOfSort sig q k ∧
+          ((g₂ D).subst τ₂).IsTypeOfSort sig q k) →
     NestSubst sig ι rd (ctx.blockVariables Θ κ names.length) (fun x => x)
       (Nesting.snocNames (.family ps) @ν₁ f₁ names) (Nesting.snocNames (.family ps) @ν₂ f₂ names)
       (Subst.snocNames (e := .family ps) σ₁ (fun _ => U₁.weakenClosed) names)
