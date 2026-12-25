@@ -145,15 +145,14 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) :
     obtain rfl : @ν₁ = @ν₂ := hν
     rfl
   nested_head := by
-    intro _ i κ hi m₁ m₂ Γ d ns ps p q ς Θ κs B κ₁ ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ _ hΘ hΘ₁ hΘ₂ hκ hrd
+    intro _ i κ hi m₁ m₂ Γ d ns ps p q ς Θ κs B κ₁ ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' _ _ hΘ hΘ₁ hΘ₂ hκ hrd
       _ hds hm hν β E hE m ν hmr hνr
     have hi := (Universe.LevelEquiv.refl κ).bounded hi (Universe.preorder.refl _)
     subst hm
     obtain rfl : @ν₁ = @ν₂ := hν
     have hΘ' := hΘ.mono (κ := ⟨.type, κ.level⟩) (κ' := ⟨.type, i.level⟩) ⟨id, hi.2⟩
     have hrel := Term.nest_marks_rel₃ hmr (Nesting.liftN_rel₃ ps.length hνr) B
-    have hn := fun h => hν₁ (hrel.eq_plain.1.1 h)
-    exact .nested hn hn (hΘ₁ ▸ hΘ₂ ▸ hΘ')
+    exact .nested (hΘ₁ ▸ hΘ₂ ▸ hΘ')
       (Universe.preorder.trans hκ hi)
       (fun τ₁ τ₂ hτ => hrd κ₁ (.refl _) τ₁ τ₂ (hΘ₁ ▸ hτ) rfl E hE _ hrel)
       fun f₁ f₂ => hds f₁ f₂ rfl rfl E hE m _ hmr (Nesting.lift_rel₃ hνr)
@@ -246,8 +245,7 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) :
     subst hm
     obtain rfl : @ν₁ = @ν₂ := hν
     have hrel := Term.nest_marks_rel₃ hmr hνr A
-    have hn := fun h => hν₁ (hrel.eq_plain.1.1 h)
-    exact .nested hn hn ((Universe.LevelEquiv.refl _).bounded hi hκ)
+    exact .nested ((Universe.LevelEquiv.refl _).bounded hi hκ)
       (hA κ₁ (fun _ _ h => fun _ _ _ _ _ hr => by cases hr; exact .plain h) rfl E hE _ hrel) hu
       fun a₁ a₂ => hΘ a₁ a₂ rfl rfl E hE m _ hmr (Nesting.lift_rel₃ hνr)
   recursive_field := by
@@ -256,11 +254,8 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) :
     subst hm
     obtain rfl : @ν₁ = @ν₂ := hν
     have hr := Term.nest_marks_rel₃ hmr hνr (.inst D qs ls ps' as)
-    have hn : ∀ h, False := fun h : Term.nest m @ν (.inst D qs ls ps' as) = .plain => by
-      rw [Term.nest, hP₁, h] at hr
-      cases hr
     rw [Term.nest, hP₁] at hr
-    refine .nested hn hn ((Universe.LevelEquiv.refl _).bounded hi (Universe.preorder.refl _)) ?_ hu
+    refine .nested ((Universe.LevelEquiv.refl _).bounded hi (Universe.preorder.refl _)) ?_ hu
       fun a₁ a₂ => hΘ a₁ a₂ rfl rfl E hE m _ hmr (Nesting.lift_rel₃ hνr)
     generalize Term.nest m @ν (.inst D qs ls ps' as) = τ at hr
     cases hr with

@@ -3265,33 +3265,6 @@ theorem ValidEqTerm₀.inst (hd : sig.Distinct) {decl : TypeDeclaration} {D : Na
     exact ValidEqTerm₀.ofProp hd (hw as₁) (hw as₂) (levelRel_prop_iff.2 hP.1)
       (levelRel_prop_iff.2 hP.2)
 
-/-- Two instances of a codata type at equal arguments are equal types of its sort. -/
-theorem ValidEqTerm₀.codataInst (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
-    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
-    {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
-    (hadm : decl.constraint hI.inst)
-    {as₁ as₂ : InstanceArgs 0 [] decl.scope}
-    (has : EqSubst sig ι hI.params
-      as₁.toSubst as₂.toSubst) :
-    ValidEqTerm₀ sig ι (.inst D qs ls ps as₁) (.inst D qs ls ps as₂)
-      (.sort hI.sort) := by
-  obtain ⟨hdecl, hT, rfl⟩ := h
-  have hw : ∀ as : InstanceArgs 0 [] decl.scope,
-      Computesι sig ι (.inst T.name qs ls ps as) (.inst T.name qs ls ps as) :=
-    fun as => (Whnf.inst _ _ _ _ as).computes
-  show ValidEqTerm₀ sig ι _ _ (.sort ⟨(decl.sort hI.inst).quality,
-    hI.sort.level⟩)
-  cases hs : (decl.sort hI.inst).quality
-  · have hU := hv.codataUnivRel hd hdecl hI hadm has hs T hT
-    exact ValidEqTerm₀.ofUniv hd (hw as₁) (hw as₂) (levelRel_univ_iff.2 hU.1)
-      (levelRel_univ_iff.2 hU.2) fun P =>
-        have ⟨_, hQ₁, hQ₂⟩ := hv.codataRunUnivRel hd hdecl hI hadm has hs P T hT
-        ⟨_, levelRel_run_iff.2 hQ₁, levelRel_run_iff.2 hQ₂⟩
-  · have hP := hv.codataPropRel hd hdecl hI hadm has hs T hT
-    exact ValidEqTerm₀.ofProp hd (hw as₁) (hw as₂) (levelRel_prop_iff.2 hP.1)
-      (levelRel_prop_iff.2 hP.2)
-
 /-- Two instances of a data type that the relation between the instances of its block relates are
 equal types. -/
 theorem ValidEqType₀.of_instanceRel (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}

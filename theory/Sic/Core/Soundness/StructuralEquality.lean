@@ -514,7 +514,7 @@ theorem NestDesPos.desBoth (hd : sig.Distinct) (hS : EqualTypesAreStructural sig
     .cons hd hS ih hκ hΘ
       (fun τ₁ τ₂ hτ => .of_valid hS ih (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) (hB τ₁ τ₂ hτ))
       fun f₁ f₂ hf => NestDesPos.desBoth hd hS ih hκ hE (hG f₁ f₂ hf) hm (by cases hν; rfl)
-  | .nested _ _ hΘ hκ₁ hB hG, hm, hν =>
+  | .nested hΘ hκ₁ hB hG, hm, hν =>
     .cons hd hS ih hκ hΘ
       (fun τ₁ τ₂ hτ => by
         cases hm
@@ -536,7 +536,7 @@ theorem NestTelPos.telBoth (hd : sig.Distinct) (hS : EqualTypesAreStructural sig
     .cons hd (.of_valid hS ih (Nat.le_trans (hκ₁.2 Fin.elim0) hκ) hA) fun a₁ a₂ ha => by
       rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
       exact NestTelPos.telBoth hd hS ih hκ hE (hΘ a₁ a₂ ha) hm (by cases hν; rfl)
-  | .nested _ _ hκ₁ hA _ hΘ, hm, hν =>
+  | .nested hκ₁ hA _ hΘ, hm, hν =>
     .cons hd
       (by
         cases hm

@@ -6,7 +6,6 @@ public import Sic.Core.Shape.Results.Block
 public import Sic.Core.Soundness.Recursors.Nested.Resumed
 import Sic.Core.Results.Agreement
 import Sic.Core.RunTime.Relation.Computation
-import Sic.Core.RunTime.Relation.DeclaredTypes
 import Sic.Core.RunTime.Relation.Observations
 import Sic.Core.RunTime.Relation.Recursors.Nested.Branches
 import Sic.Core.Shape.Results.Lifting

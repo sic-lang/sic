@@ -201,13 +201,11 @@ theorem NestDesPos.levelEquiv (hd : sig.Distinct) :
           (hB.subst (Subst.LevelEquiv.append h₁ (Subst.LevelEquiv.refl _))).symm) hds
         (h₁.snoc (Term.LevelEquiv.refl f₁)) (h₂.snoc (Term.LevelEquiv.refl f₂))
   | _, _, _, hE, _, _, _, hκ', _, _, _, _, _, _, _, _, _, _, _, _,
-      .nested hν₁ hν₂ hΘ' hκ hB' hG, .cons _ _ _ _ _ hΘ hκs hB hl hds, h₁, h₂ =>
+      .nested hΘ' hκ hB' hG, .cons _ _ _ _ _ hΘ hκs hB hl hds, h₁, h₂ =>
     have ha := fun {τ₁ τ₂ : Subst 0 [] _} (hτ : EqSubst sig ι _ τ₁ τ₂) =>
       EqSubst.levelEquiv (Context.LevelEquiv.append .empty (hΘ.subst h₁).symm) hτ
-    .nested (fun h => hν₁ ((hB.nest _).trans h)) (fun h => hν₂ ((hB.nest _).trans h))
-      (hΘ'.levelEquiv (.of_level .type hκ'.2) (hΘ.subst h₁) (hΘ.subst h₂) hκs)
+    .nested (hΘ'.levelEquiv (.of_level .type hκ'.2) (hΘ.subst h₁) (hΘ.subst h₂) hκs)
       ((Universe.LevelEquiv.of_level _ hl).bounded hκ' hκ)
-
       (fun τ₁ τ₂ hτ => (hB.nest _) ▸ (hB.nest _) ▸ NestPos.levelEquiv hd hE
         (Universe.LevelEquiv.of_level _ hl) (hB' τ₁ τ₂ (ha hτ))
         (hB.subst (Subst.LevelEquiv.append h₁ (Subst.LevelEquiv.refl _)))
@@ -237,10 +235,9 @@ theorem NestTelPos.levelEquiv (hd : sig.Distinct) :
         (hΘ a₁ a₂ (ha.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
           (hA.subst h₁).symm)) hΘ'
         (h₁.snoc (Term.LevelEquiv.refl a₁)) (h₂.snoc (Term.LevelEquiv.refl a₂))
-  | _, _, _, hE, _, _, _, hκ', _, _, _, _, _, _, _, _, _, _, _, _, _, .nested hν₁ hν₂ hκ hA' hu
-      hΘ, .cons _ _ hA hΘ', h₁, h₂ =>
-    .nested (fun h => hν₁ ((hA.nest _).trans h)) (fun h => hν₂ ((hA.nest _).trans h))
-      ((Universe.LevelEquiv.refl _).bounded hκ' hκ)
+  | _, _, _, hE, _, _, _, hκ', _, _, _, _, _, _, _, _, _, _, _, _, _, .nested hκ hA' hu hΘ,
+      .cons _ _ hA hΘ', h₁, h₂ =>
+    .nested ((Universe.LevelEquiv.refl _).bounded hκ' hκ)
       ((hA.nest _) ▸ (hA.nest _) ▸
         NestPos.levelEquiv hd hE (.refl _) hA' (hA.subst h₁) (hA.subst h₂)) hu
       fun a₁ a₂ => NestTelPos.levelEquiv hd hE hκ' (hΘ a₁ a₂) hΘ'
@@ -376,10 +373,8 @@ theorem NestDesPos.transport :
       fun f₁ f₂ hf => NestDesPos.transport hr hE hm₁ hm₂ (Nesting.lift_rel₃ h₁)
         (Nesting.lift_rel₃ h₂) (hG f₁ f₂ hf)
   | _, _, _, hr, _, _, hE, _, _, _, _, _, _, hm₁, hm₂, _, _, _, _, _, h₁, h₂, _, _, _, _,
-      .nested (B := B) hν₁ hν₂ hΘ hκ hB hG =>
-    .nested (fun h => hν₁ ((Term.nest_marks_rel₃ hm₁ (Nesting.liftN_rel₃ _ h₁) B).eq_plain.1.1 h))
-      (fun h => hν₂ ((Term.nest_marks_rel₃ hm₂ (Nesting.liftN_rel₃ _ h₂) B).eq_plain.1.1 h))
-      hΘ hκ (fun τ₁ τ₂ hτ => NestPos.transport hr hE
+      .nested (B := B) hΘ hκ hB hG =>
+    .nested hΘ hκ (fun τ₁ τ₂ hτ => NestPos.transport hr hE
         (Term.nest_marks_rel₃ hm₁ (Nesting.liftN_rel₃ _ h₁) B)
         (Term.nest_marks_rel₃ hm₂ (Nesting.liftN_rel₃ _ h₂) B) (hB τ₁ τ₂ hτ))
       fun f₁ f₂ => NestDesPos.transport hr hE hm₁ hm₂ (Nesting.lift_rel₃ h₁)
@@ -405,10 +400,8 @@ theorem NestTelPos.transport :
       fun a₁ a₂ ha => NestTelPos.transport hr hE hm₁ hm₂ (Nesting.lift_rel₃ h₁)
         (Nesting.lift_rel₃ h₂) (hΘ a₁ a₂ ha)
   | _, _, _, hr, _, _, hE, _, _, _, _, _, _, hm₁, hm₂, _, _, _, _, _, h₁, h₂, _, _, _, _, _,
-      .nested (A := A) hν₁ hν₂ hκ hA hu hΘ =>
-    .nested (fun h => hν₁ ((Term.nest_marks_rel₃ hm₁ h₁ A).eq_plain.1.1 h))
-      (fun h => hν₂ ((Term.nest_marks_rel₃ hm₂ h₂ A).eq_plain.1.1 h)) hκ
-      (NestPos.transport hr hE (Term.nest_marks_rel₃ hm₁ h₁ A)
+      .nested (A := A) hκ hA hu hΘ =>
+    .nested hκ (NestPos.transport hr hE (Term.nest_marks_rel₃ hm₁ h₁ A)
         (Term.nest_marks_rel₃ hm₂ h₂ A) hA) hu
       fun a₁ a₂ => NestTelPos.transport hr hE hm₁ hm₂ (Nesting.lift_rel₃ h₁)
         (Nesting.lift_rel₃ h₂) (hΘ a₁ a₂)
@@ -478,7 +471,7 @@ theorem NestDesPos.head {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν�
   | cons hν₁ hν₂ _ _ hB _ =>
     rw [hν₁, hν₂]
     exact .plain (hB _ _ hτ)
-  | nested _ _ _ _ hB _ => exact hB _ _ hτ
+  | nested _ _ hB _ => exact hB _ _ hτ
 
 /-- The destructors after the first one hold related types at their positions, at abstractions for
 it that are equal when its result has no position. -/
@@ -502,7 +495,7 @@ theorem NestDesPos.tail {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν�
     obtain ⟨ts, rfl⟩ := Subst.exists_args ps @τ₁
     obtain ⟨us, rfl⟩ := Subst.exists_args ps @τ₂
     exact hf hν₁ ts us hτ
-  | nested _ _ _ _ _ hG => exact hG _ _
+  | nested _ _ _ hG => exact hG _ _
 
 variable {P : Name → Term 0 [] → Term 0 [] → Prop} {names : List Name}
 

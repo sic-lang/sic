@@ -190,14 +190,6 @@ theorem ValidEqType₀.isType {sig : Signature} {ι : Interpretation} {A B : Ter
     (h : ValidEqType₀ sig ι A B) : IsType₀ sig ι A :=
   ⟨h.1, h.2.computesToTypeOfSort⟩
 
-theorem ValidEqType₀.left {sig : Signature} {ι : Interpretation} {A B : Term 0 []}
-    (h : ValidEqType₀ sig ι A B) : ValidType₀ sig ι A :=
-  h.trans h.symm
-
-theorem ValidEqType₀.right {sig : Signature} {ι : Interpretation} {A B : Term 0 []}
-    (h : ValidEqType₀ sig ι A B) : ValidType₀ sig ι B :=
-  h.symm.trans h
-
 theorem EqTermClause.symm {sig : Signature} {ι : Interpretation} {t u A : Term 0 []}
     (hd : sig.Distinct) (h : EqTermClause sig ι t u A) : EqTermClause sig ι u t A := by
   refine ⟨fun hn => ?_, fun hp => ?_⟩
@@ -353,17 +345,6 @@ theorem ComputesToProp.red_iff {sig : Signature} {ι : Interpretation} {A A' : T
     (hd : sig.Distinct) (h : Red (sig.interpret ι) A A') :
     ComputesToProp sig ι A ↔ ComputesToProp sig ι A' := by
   simp only [ComputesToProp, Computesι.red_iff hd h]
-
-theorem EqTypeClause.red_iff {sig : Signature} {ι : Interpretation} {A A' B : Term 0 []}
-    (hd : sig.Distinct) (h : Red (sig.interpret ι) A A') :
-    EqTypeClause sig ι A B ↔ EqTypeClause sig ι A' B := by
-  simp only [EqTypeClause, Computesι.red_iff hd h]
-
-/-- ADE: [`redSubst*`][ADE], in `Definition/LogicalRelation/Properties/Reduction.agda`. -/
-theorem ValidEqType₀.red_iff {sig : Signature} {ι : Interpretation} {A A' B : Term 0 []}
-    (hd : sig.Distinct) (h : Red (sig.interpret ι) A A') :
-    ValidEqType₀ sig ι A B ↔ ValidEqType₀ sig ι A' B := by
-  simp only [ValidEqType₀, EqTypeClause.red_iff hd h]
 
 theorem EqTermClause.red_iff {sig : Signature} {ι : Interpretation} {t t' u A : Term 0 []}
     (hd : sig.Distinct) (h : Red (sig.interpret ι) t t') :

@@ -8,7 +8,6 @@ import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Levels
 import Sic.Core.Results.Agreement
 import Sic.Core.RunTime.Relation.Computation
-import Sic.Core.RunTime.Relation.DeclaredTypes
 import Sic.Core.RunTime.Relation.Levels
 import Sic.Core.RunTime.Relation.Observations
 import Sic.Core.Shape.Results.Lifting

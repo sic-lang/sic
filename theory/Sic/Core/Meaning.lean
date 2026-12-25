@@ -13,10 +13,12 @@ Each judgment of the typing has a meaning, with the same objects: the signatures
 the contexts, the types, the terms, the arguments of the telescopes and of the instances, the
 telescopes in a sort and the destructors in a sort.
 The meaning ignores the modes and the ownerships, as the typing does outside the judgments of usage
-and of ownership that the rule of the constant definitions reads, and it reads the grades only
-through the relations of run time, which the equality of the types compares: two instances of a
-declared type at different grades have the same equality of their terms, but not the same relations
-of run time, and they are not equal types.
+and of ownership that the rule of the constant definitions reads.
+It reads the grades through the relations of run time, which the equality of the types compares: two
+instances of a declared type at different grades have the same equality of their terms, but not the
+same relations of run time, and they are not equal types.
+Otherwise, it reads of the grades only whether run time uses an entry of a telescope or a field that
+is not recursive, to ask that its type compute only to types of sorts of the quality `type`.
 Each entry is meaningful in the whole signature, and a closed judgment requires the names of its
 signature to be distinct, rather than its meaning, so that the soundness proves each entry
 meaningful in the whole signature from its typing in the signature before it.
@@ -531,8 +533,8 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
 block are marked by `m₁` and `m₂`: the arguments of each destructor are equal telescopes at the
 sorts that it records, which the universe of the level of `κ` bounds, its result holds related types
 at its positions, at equal arguments and at the sort that it records, which `κ` bounds, and the
-destructors after it do at the abstractions for it that are equal, or at any abstractions after a
-result with a position.
+destructors after it do at the abstractions for it that are equal when its result has no position,
+or at any abstractions.
 The RFC asks neither that the arguments be equal telescopes nor that the results be types of the
 sorts that the destructors record.
 The results with a position are read at the use of the destructors. -/
@@ -570,10 +572,8 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) :
           (Nesting.lift (e := .secondOrder ps ψ) @ν₂) ds
           (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)) :
       NestDesPos sig ι E use κ m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ κs B κ₁ ψ ds) @θ₁ @θ₂
-  /-- A destructor whose result has a position: the results at equal arguments hold related types at
-  the sort that it records.
-  The clause leaves the results without position to the one above, while that of the RFC also covers
-  them.
+  /-- A destructor whose result may have a position: the results at equal arguments hold related
+  types at the sort that it records.
   RFC: `\mathsf{held}_\lambda` -/
   | nested {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {κ : Universe 0} {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {d : Name}
@@ -582,8 +582,6 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) :
       {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
       {κ₁ : Universe 0} {ς : Grade}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ₁ θ₂ : Subst 0 [] Γ}
-      (hν₁ : B.nest m₁ (Nesting.liftN ps.length @ν₁) ≠ .plain)
-      (hν₂ : B.nest m₂ (Nesting.liftN ps.length @ν₂) ≠ .plain)
       (hΘ : ValidEqTelescopeSorts₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) κs)
       (hκ : κ₁ ≼ κ)
       (hB : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
@@ -599,7 +597,7 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) :
 sorts `κ̄`, at the closed substitutions `θ₁` and `θ₂` of their scope, whose variables have the
 nestings `Λ₁` and `Λ₂` and whose types of the block are marked by `m₁` and `m₂`: the type of each
 field holds related types at its positions, at the sort that it records, which `κ` bounds, and the
-fields after it do at equal terms of it, or at any terms after a field with a position.
+fields after it do at equal terms of it when it has no position, or at any terms.
 The RFC gives this relation neither the sort nor the sorts that the constructor records.
 The types with a position are read at the use of the fields. -/
 inductive NestTelPos (sig : Signature) (ι : Interpretation) :
@@ -630,18 +628,15 @@ inductive NestTelPos (sig : Signature) (ι : Interpretation) :
           (Nesting.lift (e := .var) @ν₂) Θ κs (Subst.snoc (e := .var) θ₁ a₁)
           (Subst.snoc (e := .var) θ₂ a₂)) :
       NestTelPos sig ι E use κ m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) (κ₁ :: κs) @θ₁ @θ₂
-  /-- A field whose type has a position: its types hold related types at the sort that it records,
-  which `κ` bounds, and which is a universe when run time uses the field.
+  /-- A field whose type may have a position: its types hold related types at the sort that it
+  records, which `κ` bounds, and which is a universe when run time uses the field.
   The RFC does not ask that this sort be a universe.
-  The clause leaves the types without position to the one above, while that of the RFC also covers
-  them.
   RFC: `\mathsf{held}_{\Theta\lambda}` -/
   | nested {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {κ : Universe 0} {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ}
       {ps : List Parameter} {q : Grade} {p : Parameter}
       {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {κ₁ : Universe 0}
       {κs : List (Universe 0)} {θ₁ θ₂ : Subst 0 [] Γ}
-      (hν₁ : A.nest m₁ @ν₁ ≠ .plain) (hν₂ : A.nest m₂ @ν₂ ≠ .plain)
       (hκ : κ₁ ≼ κ)
       (hA : NestPos sig ι E use κ₁ (A.nest m₁ @ν₁) (A.nest m₂ @ν₂) (A.subst θ₁) (A.subst θ₂))
       (hu : p.usage ∉ Mode.oneOne.erased → κ₁.quality = .type)
@@ -957,8 +952,10 @@ whole signature. -/
 
 /-- `Σ ⊨ 𝒟`: the type declaration `𝒟` is meaningful in the signature `Σ`, by `(⊨data)` for a block
 of data types and by `(⊨codata)` for a block of codata types.
-The meaning ignores the grades, and the names of the constructors and of the destructors, distinct,
-are those of the signature.
+Outside the relations of run time, the meaning reads of the grades only whether run time uses a
+field that is not recursive or an argument of a destructor, to ask that its type compute only to
+types of sorts of the quality `type`.
+The names of the constructors and of the destructors, distinct, are those of the signature.
 The Lean also asks that the context of the parameters be meaningful, which the relation between the
 instances of the block that its graph reads needs to be a partial equivalence relation, even for a
 block without constructor.

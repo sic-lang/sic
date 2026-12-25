@@ -733,7 +733,7 @@ theorem NestDesPos.runNestDesReads (hd : sig.Distinct) {α : Type}
     exact RunNestDesReads.of_plain_head hd hok e₁ e₂ hΘ rfl rfl hκ hB (fun _ => rfl) (fun _ => rfl)
       fun f₁ f₂ hf =>
         NestDesPos.runNestDesReads hd (hG f₁ f₂ hf) hm' (by rw [hν']) hc hm (Nesting.lift_drop₃ hμ)
-  | .nested (ps := ps) (B := B) _ _ hΘ hκ hB hG, hm', hν', _, _, hc, l₁, _, μ₁, _, hm, hμ => by
+  | .nested (ps := ps) (B := B) hΘ hκ hB hG, hm', hν', _, _, hc, l₁, _, μ₁, _, hm, hμ => by
     intro hM₁ hM₂ hι₁ hι₂ D hcase
     have hκB := fun τ₁ τ₂ h => (hB τ₁ τ₂ h).computes_isTypeOfSort hd
     obtain ⟨i, hi⟩ := hcase _ List.mem_cons_self
@@ -787,7 +787,7 @@ theorem NestTelPos.runNestTelReads (hd : sig.Distinct) {α : Type}
     rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
     exact NestTelPos.runNestTelReads hd (hΘ a₁ a₂ (hFv a₁ a₂ ha)) hm' (by rw [hν']) hc hm
       (Nesting.lift_drop₃ hμ) hM₁ hM₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
-  | .nested (A := A) _ _ hκ hA hu hΘ, hm', hν', _, _, hc, l₁, _, μ₁, _, hm, hμ => by
+  | .nested (A := A) hκ hA hu hΘ, hm', hν', _, _, hc, l₁, _, μ₁, _, hm, hμ => by
     intro hM₁ hM₂ hι₁ hι₂
     have hdrop := Term.nest_drop₃ hm hμ A
     have hr : ∀ a₁ a₂, _ := fun a₁ a₂ => NestTelPos.runNestTelReads hd (hΘ a₁ a₂) hm'
