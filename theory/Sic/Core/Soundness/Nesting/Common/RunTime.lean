@@ -248,8 +248,8 @@ theorem RunNestRel.codata_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls p
         RunNestDesReads sig ι 𝒫 hI.sort.level.closedValue m₁ m₂ @ν₁ @ν₂
           ((T'.body hI.inst).substLevels hI'.levelSubst) as₁.toSubst as₂.toSubst)
     {n : Nat} (hn : hI.sort.level.closedValue ≤ n)
-    (hc : Nest.CommonRelations (SameRunTime sig ι 𝒫) (fun _ => True) E p r) {t₁ t₂ : Nest RunNestLeaf}
-    (ht : Nest.Drop₃ p r (.inst νs) t₁ t₂)
+    (hc : Nest.CommonRelations (SameRunTime sig ι 𝒫) (fun _ => True) E p r)
+    {t₁ t₂ : Nest RunNestLeaf} (ht : Nest.Drop₃ p r (.inst νs) t₁ t₂)
     (hF : t₁ = .plain → ∃ s F, NestRel sig ι n (fun m _ => levelRel sig ι m) s .plain A₁ F ∧
       NestRel sig ι n (fun m _ => levelRel sig ι m) s .plain A₂ F) :
     ∃ R, RunNestRel sig ι 𝒫 n (fun m _ => levelRel sig ι m) t₁ A₁ R ∧
@@ -306,7 +306,8 @@ theorem RunNestRel.codata_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls p
         have hi₂ := hv.right.levelInvariant
         have hleaf := RunBlockFamily.commonLeaves (sig := sig) (ι := ι)
         obtain ⟨p, r, hc, hν⟩ := hv
-        obtain ⟨S, hS₁, hS₂⟩ := hS T' hT' l₁ l₂ hI' a₁ a₂ hp _ _ (hc.block (names := decl.names) (fun _ _ _ _ _ => trivial) hleaf h₁ h₂ h')
+        obtain ⟨S, hS₁, hS₂⟩ := hS T' hT' l₁ l₂ hI' a₁ a₂ hp _ _
+          (hc.block (names := decl.names) (fun _ _ _ _ _ => trivial) hleaf h₁ h₂ h')
           (Nest.marks decl.names (RunBlockFamily.leaf sig ι X₁))
           (Nest.marks decl.names (RunBlockFamily.leaf sig ι X₂))
           (Nesting.ofArgs v₁) (Nesting.ofArgs v₂)
@@ -462,8 +463,8 @@ theorem RunNestRel.data_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps}
           ((as₁.uniform decl.varying).withVarying bs₁).toSubst
           ((as₂.uniform decl.varying).withVarying bs₂).toSubst)
     {n : Nat} (hn : hI.sort.level.closedValue ≤ n)
-    (hc : Nest.CommonRelations (SameRunTime sig ι 𝒫) (fun _ => True) E p r) {t₁ t₂ : Nest RunNestLeaf}
-    (ht : Nest.Drop₃ p r (.inst νs) t₁ t₂)
+    (hc : Nest.CommonRelations (SameRunTime sig ι 𝒫) (fun _ => True) E p r)
+    {t₁ t₂ : Nest RunNestLeaf} (ht : Nest.Drop₃ p r (.inst νs) t₁ t₂)
     (hF : t₁ = .plain → ∃ s F, NestRel sig ι n (fun m _ => levelRel sig ι m) s .plain A₁ F ∧
       NestRel sig ι n (fun m _ => levelRel sig ι m) s .plain A₂ F) :
     ∃ R, RunNestRel sig ι 𝒫 n (fun m _ => levelRel sig ι m) t₁ A₁ R ∧
@@ -525,7 +526,8 @@ theorem RunNestRel.data_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps}
         have hi₂ := hv.right.levelInvariant
         have hleaf := RunBlockFamily.commonLeaves (sig := sig) (ι := ι)
         obtain ⟨p, r, hc, hν⟩ := hv
-        obtain ⟨S, hS₁, hS₂⟩ := hS T' hT' c hct bs₁ bs₂ hbs _ _ (hc.block (names := decl.names) (fun _ _ _ _ _ => trivial) hleaf h₁ h₂ h)
+        obtain ⟨S, hS₁, hS₂⟩ := hS T' hT' c hct bs₁ bs₂ hbs _ _
+          (hc.block (names := decl.names) (fun _ _ _ _ _ => trivial) hleaf h₁ h₂ h)
           (Nest.marks decl.names (RunBlockFamily.leaf sig ι X₁))
           (Nest.marks decl.names (RunBlockFamily.leaf sig ι X₂))
           (Nesting.ofArgs v₁) (Nesting.ofArgs v₂)
@@ -657,8 +659,8 @@ theorem NestPos.nestRel_of_dropped (hd : sig.Distinct) {α : Type}
     {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {κ : Universe 0} {τ₁ τ₂ : Nest α}
     {A₁ A₂ : Term 0 []} (h : NestPos sig ι E use κ τ₁ τ₂ A₁ A₂) (hτ : τ₁ = τ₂) {p : α → Prop}
     {r : α → RunNestLeaf → RunNestLeaf → Prop}
-    (hc : Nest.CommonRelations (SameRunTime sig ι 𝒫) (fun _ => True) E p r) {t₁ t₂ : Nest RunNestLeaf}
-    (ht : Nest.Drop₃ p r τ₁ t₁ t₂) (hp : t₁ = .plain) :
+    (hc : Nest.CommonRelations (SameRunTime sig ι 𝒫) (fun _ => True) E p r)
+    {t₁ t₂ : Nest RunNestLeaf} (ht : Nest.Drop₃ p r τ₁ t₁ t₂) (hp : t₁ = .plain) :
     ∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality .plain A₁ F ∧
       NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality .plain A₂ F :=
   h.nestRel hd hτ id hc.sameEquality (.plain (by

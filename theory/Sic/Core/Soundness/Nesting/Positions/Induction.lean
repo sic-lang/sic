@@ -336,8 +336,8 @@ theorem PosInduction.fields (hM : PosInduction sig ι false M MF) (hd : sig.Dist
         ((Term.LevelEquiv.refl A).subst h₁).symm))
       (h₁.snoc (Term.LevelEquiv.refl a₁)) (h₂.snoc (Term.LevelEquiv.refl a₂)) hm
       (Nesting.lift_rel₃ ho)
-  | _, _, _, _, hE, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .nested (A := A) _ _ _ hA _ hΘ, h₁, h₂,
-      hm, ho =>
+  | _, _, _, _, hE, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .nested (A := A) _ _ _ hA _ hΘ, h₁,
+      h₂, hm, ho =>
     hM.cons (PosInduction.levelEquiv hM hd hE (Term.nest_all hm ho A) hA
         ((Term.LevelEquiv.refl A).subst h₁) ((Term.LevelEquiv.refl A).subst h₂))
       fun a₁ a₂ _ => PosInduction.fields hM hd hE (hΘ a₁ a₂)

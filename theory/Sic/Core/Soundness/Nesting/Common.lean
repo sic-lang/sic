@@ -219,7 +219,8 @@ theorem BlockTruths.commonLeaves : Family.CommonLeaves BlockTruths.leaf where
 section
 
 variable {α β ρ : Type} {C : Term 0 [] → Term 0 [] → Prop} {G : Term 0 [] → Prop}
-  {E : α → Term 0 [] → Term 0 [] → Prop} {p : α → Prop} {r : α → (Term 0 [] → ρ) → (Term 0 [] → ρ) → Prop}
+  {E : α → Term 0 [] → Term 0 [] → Prop} {p : α → Prop}
+  {r : α → (Term 0 [] → ρ) → (Term 0 [] → ρ) → Prop}
   {leaf : Family (Term 0 []) β → Name → Term 0 [] → ρ}
 
 /-- Two families that respect the relation that `P` generates, and that are the same on its support,

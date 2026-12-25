@@ -1007,8 +1007,8 @@ The relation of run time of its terms is then the same at two substitutions, as 
 nested field of a block asks, for each program and whatever the relations given at its positions.
 -/
 
-/-- The graph of the nestings of run time at the level `n` reads equal types of a sort that bounds no
-sort above this level without position, with the same relation. -/
+/-- The graph of the nestings of run time at the level `n` reads equal types of a sort that bounds
+no sort above this level without position, with the same relation. -/
 theorem RunNestReads.plain {𝒫 : Program} {n : Nat} {κ κ₁ : Universe 0} {A₁ A₂ : Term 0 []}
     (hn : κ.level.closedValue ≤ n) (hκ : κ₁ ≼ κ) (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) :
     RunNestReads sig ι 𝒫 n .plain .plain A₁ A₂ := fun _ _ => by
