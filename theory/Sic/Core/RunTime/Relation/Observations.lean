@@ -12,7 +12,7 @@ import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Nesting.Common.Types
-import Sic.Core.Soundness.Rules
+import Sic.Core.Soundness.StructuralEquality
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Syntax.Signature
 
@@ -717,7 +717,7 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     .inr fun _ _ _ _ => .rfl
   have hEp : ∀ D' B₁ B₂, decl.instanceRel sig ι I ρ D' B₁ B₂ →
       decl.instanceRel sig ι I ρ D' B₁ B₁ := fun D' _ _ hB => (hE.isPer D').left hB
-  have hIs := hv.codataInstanceRel_sort hd hdecl hT hI hadm
+  have hIs := hv.instanceRel_sort hd hdecl hI hadm
   have hsound := fun {d' p' q' ς' ps'' Ξ'} {Θ' : Telescope 0 Ξ' ps''}
       {B' : Term 0 (Ξ'.extend ps''.length)} {ψ' : ResultOwnership Grade ps''.length}
       (hpos' : ((T.body I).atLevels ρ).Pos d' p' q' ς' Ξ' Θ' B' ψ') {f : Observations}

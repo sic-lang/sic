@@ -853,7 +853,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
             BlockFamily.leaf_respects hE.keepsSupport hE.isPer Family.gfp_respects h t u)
           (fun D _ _ h => BlockFamily.leaf_levelEquiv _ D h)
           (fun _ _ _ _ h A' hA' => TermRel.computed_mono (fun _ _ h => .inl h) (h A' hA'))
-          (hv.codataInstanceRel_sort hd hdecl hT' hI hadm) Lρ (T'.body I) hDs
+          (hv.instanceRel_sort hd hdecl hI hadm) Lρ (T'.body I) hDs
           (Destructors.nestAt_all decl.names _) hDS
           (fun d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ hr _ hΘe hBe =>
             hvB d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ

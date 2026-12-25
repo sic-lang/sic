@@ -978,6 +978,27 @@ theorem ValidEqTerm₀.instCodata (hd : sig.Distinct) {decl : TypeDeclaration} {
   have ⟨_, hQ₁, hQ₂⟩ := hv.codataRunUnivRel hd hdecl hI hadm has hs P T hT
   exact ⟨_, levelRel_run_iff.2 hQ₁, levelRel_run_iff.2 hQ₂⟩
 
+/-- The instances of the types of a block that the relation between its instances relates are equal
+types of the sort of the block at the values of its levels. -/
+theorem ValidTypeDeclaration.instanceRel_sort (hd : sig.Distinct) {decl : TypeDeclaration}
+    (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
+    {qs : List Quality} {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    (hadm : decl.constraint hI.inst) :
+    ∀ D ∈ decl.names, ∀ B₁ B₂,
+      decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) D B₁ B₂ →
+      ValidEqTerm₀ sig ι B₁ B₂
+        (.sort ((decl.sort hI.inst).atLevels fun i => (hI.levelSubst i).closedValue)) :=
+  fun D hD B₁ B₂ hB => by
+    obtain ⟨_, _, b₁, b₂, rfl, rfl, h₁, h₂, hb⟩ :=
+      decl.instanceRel_inv hI (hv.params hI.inst hadm _) hB
+    have h : ValidEqTerm₀ sig ι (.inst D qs ls ps b₁) (.inst D qs ls ps b₂) (.sort hI.sort) := by
+      rcases TypeDeclaration.mem_names_cases hD with ⟨T, hT, rfl⟩ | ⟨T, hT, rfl⟩
+      · exact .inst hd ⟨hdecl, hT, rfl⟩ hv hI hadm hb
+      · exact .instCodata hd ⟨hdecl, hT, rfl⟩ hv hI hadm hb
+    exact h.levelEquiv (.inst _ _ _ h₁ (InstanceArgs.LevelEquiv.refl _))
+      (.inst _ _ _ h₂ (InstanceArgs.LevelEquiv.refl _))
+      (.sort _ (Level.equal_closed_iff.2 (decl.sort_atLevels_closedValue hI).symm))
+
 /-- Two instances of a data type that the relation between the instances of its block relates are
 equal types. -/
 theorem ValidEqType₀.of_instanceRel (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}

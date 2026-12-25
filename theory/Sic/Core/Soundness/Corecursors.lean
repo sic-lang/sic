@@ -770,7 +770,7 @@ theorem ValidEqTerm₀.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Nam
     ValidEqTerm₀.relatedObs hd h hv hI hadm has ht
   obtain ⟨⟨κ₁, hq₁, hBeq⟩, hres⟩ := (hpos.substLevels Lρ).sound hd
     (fun D _ _ hB => (hE.isPer D).left hB) (fun _ _ _ hB => hB.1) hRr hRE hRI
-    (hv.codataInstanceRel_sort hd h.1 h.2.1 hI hadm)
+    (hv.instanceRel_sort hd h.1 hI hadm)
     (hv.destructorsAtClosedLevels hI hadm has T h.2.1)
     (Destructors.nestAt_all decl.names _) hSρ ho hf₁ hf₂
   have scope_levelEquiv : ∀ {f : Observations} {a : InstanceArgs 0 [] decl.scope},
@@ -1706,7 +1706,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
           BlockFamily.leaf_respects hE.keepsSupport hE.isPer Family.gfp_respects h t u)
         (fun D _ _ h => BlockFamily.leaf_levelEquiv _ D h)
         (fun _ _ _ _ h A' hA' => TermRel.computed_mono (fun _ _ h => .inl h) (h A' hA'))
-        (hv.codataInstanceRel_sort hd hdecl hT hI hadm) Lρ (T'.body I) (hDs T' hT')
+        (hv.instanceRel_sort hd hdecl hI hadm) Lρ (T'.body I) (hDs T' hT')
         (Destructors.nestAt_all decl.names _)
           (DesRel.atLevels_of_substLevels hd (fun _ => Nest.map_rel₃
             (fun D' _ _ hB => BlockFamily.leaf_levelEquiv _ D' hB) _)
@@ -1844,7 +1844,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
           BlockTruths.leaf_respects hE.keepsSupport hE.isPer Family.gfp_respects h t u)
         (fun D _ _ h => BlockTruths.leaf_levelEquiv _ D h)
         (fun _ _ _ _ h A' hA' => .inl (h A' hA'))
-        (hv.codataInstanceRel_sort hd hdecl hT hI hadm) Lρ (T'.body I) (hDs T' hT')
+        (hv.instanceRel_sort hd hdecl hI hadm) Lρ (T'.body I) (hDs T' hT')
         (Destructors.nestAt_all decl.names _) hDS
         (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ hr hcp _ _ =>
           have hN := (hpos.nestAt_index _).symm.trans hr
@@ -2447,7 +2447,7 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
       (fun _ _ _ h t u =>
         BlockFamily.leaf_respects hE.keepsSupport hE.isPer Family.gfp_respects h t u)
       (fun D _ _ h => BlockFamily.leaf_levelEquiv _ D h)
-      (hv.codataInstanceRel_sort hd hdecl hT hI hadm) Lρ (T.body I) (hDs T hT)
+      (hv.instanceRel_sort hd hdecl hI hadm) Lρ (T.body I) (hDs T hT)
       (Destructors.nestAt_all decl.names _) hDS obs_atLevels
     have hS₂ := DesRel.obsEquiv hd (.inr hs)
       (.inr ⟨hDs T hT, _, fun _ => rfl⟩)
@@ -2479,7 +2479,7 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
       (fun _ _ _ h t u =>
         BlockTruths.leaf_respects hE.keepsSupport hE.isPer Family.gfp_respects h t u)
       (fun D _ _ h => BlockTruths.leaf_levelEquiv _ D h)
-      (hv.codataInstanceRel_sort hd hdecl hT hI hadm) Lρ (T.body I) (hDs T hT)
+      (hv.instanceRel_sort hd hdecl hI hadm) Lρ (T.body I) (hDs T hT)
       (Destructors.nestAt_all decl.names _) hDS obs_atLevels
     have hSp := DesRel.isPer hd (levelRel_isPer_lt hd _) (fun i => Nest.map_rel₃
         (r := fun (x : NestLeaf) (_ _ : NestLeaf) => ∀ A, IsPer (x A))
