@@ -12,10 +12,10 @@ This module states what a reader expects of the equality of the closed types of 
 which reads the structural equality, on the judgments themselves.
 
 It tells apart the sorts of different qualities or levels, a sort and an instance of a declared
-type, and the instances of a universe that are not of the same declared type at the same qualities
-and grades.
-Two instances of two declared types without constructor are among them, though neither has a term,
-and so are two instances of one type at two different grades.
+type, and the instances that are not of the same declared type at the same qualities and grades,
+unless they are propositions, which are equal as soon as they have the same truth.
+Two instances of two declared types without constructor that are not propositions are thus told
+apart, though neither has a term, and so are two instances of one type at two different grades.
 It also tells apart a type that has a term and one that has none: in
 `codata T (B) = { tail : T B | head : B }`, whose `tail` comes first, it is what separates
 `T Unit` from `T Empty`.
@@ -54,10 +54,22 @@ theorem not_validEqType₀_sort_inst {κ : Universe 0} {D : Name} {Δ : Scope} {
   cases h₂.det hd (Whnf.inst _ _ _ _ _).computes
   exact not_hasStruct_sort_inst h
 
-/-- Two instances that are equal types of a universe are of the same declared type, at the same
-qualities and grades: two instances of two declared types are never equal, even when neither has a
-constructor, nor are two instances at different grades.
+/-- Two instances that are equal types and not propositions are of the same declared type, at the
+same qualities and grades: two such instances of two declared types are never equal, even when
+neither has a constructor, nor are two such instances at different grades.
 Two propositions are equal as soon as they have the same truth, whatever their declarations. -/
+theorem ValidEqType₀.inst_inv {D₁ D₂ : Name} {Δ₁ Δ₂ : Scope} {qs₁ qs₂ : List Quality}
+    {ls₁ ls₂ : List (Level 0)} {ps₁ ps₂ : List Grade} {as₁ : InstanceArgs 0 [] Δ₁}
+    {as₂ : InstanceArgs 0 [] Δ₂} (hp : ¬ ComputesToProp sig ι (.inst D₁ qs₁ ls₁ ps₁ as₁))
+    (h : ValidEqType₀ sig ι (.inst D₁ qs₁ ls₁ ps₁ as₁) (.inst D₂ qs₂ ls₂ ps₂ as₂)) :
+    D₁ = D₂ ∧ qs₁ = qs₂ ∧ ps₁ = ps₂ := by
+  obtain ⟨hd, _, _, h₁, h₂, h⟩ := h
+  cases h₁.det hd (Whnf.inst _ _ _ _ _).computes
+  cases h₂.det hd (Whnf.inst _ _ _ _ _).computes
+  exact h.inst_inv fun hv => hp ⟨_, h₁, hv⟩
+
+/-- Two instances that are equal types of a universe are of the same declared type, at the same
+qualities and grades. -/
 theorem ValidEqTerm₀.inst_inv {l : Level 0} {D₁ D₂ : Name} {Δ₁ Δ₂ : Scope}
     {qs₁ qs₂ : List Quality} {ls₁ ls₂ : List (Level 0)} {ps₁ ps₂ : List Grade}
     {as₁ : InstanceArgs 0 [] Δ₁} {as₂ : InstanceArgs 0 [] Δ₂}
@@ -66,11 +78,9 @@ theorem ValidEqTerm₀.inst_inv {l : Level 0} {D₁ D₂ : Name} {Δ₁ Δ₂ : 
   have hd := h.1.1
   obtain ⟨w, hw, hs⟩ := h.isTypeOfSort_exact
   cases hw.det hd (Whnf.inst _ _ _ _ _).computes
-  obtain ⟨-, _, _, h₁, h₂, h⟩ := h.univType
-  cases h₁.det hd (Whnf.inst _ _ _ _ _).computes
-  cases h₂.det hd (Whnf.inst _ _ _ _ _).computes
-  exact h.inst_inv fun ⟨_, _, hp⟩ =>
-    nomatch (hs.unique hd (levelRel_prop_iff.1 hp).isTypeOfSort).1
+  refine h.univType.inst_inv fun ⟨_, hv, _, _, hp⟩ => ?_
+  cases hv.det hd (Whnf.inst _ _ _ _ _).computes
+  exact nomatch (hs.unique hd (levelRel_prop_iff.1 hp).isTypeOfSort).1
 
 /-- Of two equal types, the one has a term when the other has one. -/
 theorem ValidEqType₀.inhabited_iff {A B : Term 0 []} (h : ValidEqType₀ sig ι A B) :
