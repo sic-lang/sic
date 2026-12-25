@@ -39,13 +39,6 @@ open Sic.Grading
 
 variable {sig : Signature} {ι : Interpretation} {n : Nat}
 
-/-- The closed types `A` and `B` compute to structurally equal types of exactly the sort `κ`. -/
-def EqTypeClauseAt (sig : Signature) (ι : Interpretation) (κ : Universe 0) (A B : Term 0 []) :
-    Prop :=
-  ∃ v w, Computesι sig ι A v ∧ Computesι sig ι B w ∧
-    v.IsTypeOfSort sig κ.quality κ.level.closedValue ∧
-    w.IsTypeOfSort sig κ.quality κ.level.closedValue ∧ HasStruct sig ι v w
-
 /-! ## Entries of the Unfoldings -/
 
 theorem StructAt.Computed.eqTypeClauseAt {κ : Universe 0} {A B : Term 0 []} :

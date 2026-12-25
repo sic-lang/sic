@@ -331,14 +331,11 @@ theorem StructEntry.of_closure (hd : sig.Distinct) {n : Nat} (ih : StructClosure
 
 /-- Two equal types of a sort compute to structurally equal types of this sort. -/
 theorem ValidEqTerm₀.hasStruct {κ : Universe 0}
-    {A B : Term 0 []} (h : ValidEqTerm₀ sig ι A B (.sort κ)) :
-    ∃ v w, Computesι sig ι A v ∧ Computesι sig ι B w ∧ HasStruct sig ι v w ∧
-      v.IsTypeOfSort sig κ.quality κ.level.closedValue ∧
-      w.IsTypeOfSort sig κ.quality κ.level.closedValue := by
+    {A B : Term 0 []} (h : ValidEqTerm₀ sig ι A B (.sort κ)) : EqTypeClauseAt sig ι κ A B := by
   have hd := h.1.1
   obtain ⟨v, hv, h₁⟩ := h.isTypeOfSort_exact
   obtain ⟨w, hw, h₂⟩ := h.symm.isTypeOfSort_exact
-  refine ⟨v, w, hv, hw, ?_, h₁, h₂⟩
+  refine ⟨v, w, hv, hw, h₁, h₂, ?_⟩
   obtain ⟨q, l⟩ := κ
   cases q with
   | type =>
@@ -358,7 +355,7 @@ theorem ValidEqTerm₀.hasStruct {κ : Universe 0}
 theorem StructEntry.of_valid {n : Nat}
     (ih : StructClosure.Below sig ι n) {κ : Universe 0} (hκ : κ.level.closedValue ≤ n)
     {A B : Term 0 []} (h : ValidEqTerm₀ sig ι A B (.sort κ)) : StructEntry sig ι n κ A B :=
-  have ⟨v, w, hv, hw, hs, h₁, h₂⟩ := h.hasStruct
+  have ⟨v, w, hv, hw, h₁, h₂, hs⟩ := h.hasStruct
   .of_closure h.1.1 ih hκ hv hw (.struct ⟨v, w, h₁.computes, h₂.computes, hs⟩) h₁ h₂
 
 /-- Two types that `held` relates are those of an entry, when the closure relates the types that `E`
@@ -901,19 +898,14 @@ theorem NestPos.hasStruct (hd : sig.Distinct) {α : Type}
     {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {κ : Universe 0} {τ : Nest α}
     {A₁ A₂ : Term 0 []} {p : α → Prop} (hτ : Nest.All p τ)
     (hE : ∀ a, p a → ∀ B₁ B₂, E a B₁ B₂ → EqTypeClause sig ι B₁ B₂)
-    (h : NestPos sig ι E use κ τ τ A₁ A₂) :
-    ∃ v w, Computesι sig ι A₁ v ∧ Computesι sig ι A₂ w ∧
-      v.IsTypeOfSort sig κ.quality κ.level.closedValue ∧
-      w.IsTypeOfSort sig κ.quality κ.level.closedValue ∧ HasStruct sig ι v w := by
+    (h : NestPos sig ι E use κ τ τ A₁ A₂) : EqTypeClauseAt sig ι κ A₁ A₂ := by
   have h := h.restrict hτ hτ
   have hE : ∀ a B₁ B₂, p a ∧ E a B₁ B₂ → StructClosure sig ι B₁ B₂ :=
     fun a B₁ B₂ h => .struct (hE a h.1 B₁ B₂ h.2)
   cases τ with
   | plain =>
     cases h with
-    | plain h =>
-      obtain ⟨v, w, hv, hw, hs, h₁, h₂⟩ := h.hasStruct
-      exact ⟨v, w, hv, hw, h₁, h₂, hs⟩
+    | plain h => exact h.hasStruct
   | direct a =>
     cases h with
     | direct h h₁ h₂ =>
