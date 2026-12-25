@@ -1,7 +1,7 @@
 module
 
 public import Sic.Core.Meaning
-import Sic.Core.Meaning.StructuralEquality.Terms
+import Sic.Core.Meaning.StructuralEquality.RunTime
 import Sic.Core.Meaning.StructuralEquality.Transitivity
 import Sic.Core.Meaning.StructuralEquality.Unfolding
 import Sic.Core.Meaning.Uniqueness
@@ -14,8 +14,9 @@ This module states the properties of the structural equality of the types of ann
 
 The structural equality is symmetric because its unfolding is taken among the symmetric relations,
 which `Sic/Core/Meaning/StructuralEquality.lean` explains.
-Two types that it relates have the same terms, equal by the same equality, which
-`Sic/Core/Meaning/StructuralEquality/Terms.lean` proves on the graph of a level, and it is
+Two types that it relates have the same terms, equal by the same equality, and the same relation of
+run time, which `Sic/Core/Meaning/StructuralEquality/Terms.lean` and
+`Sic/Core/Meaning/StructuralEquality/RunTime.lean` prove on the graphs of a level, and it is
 transitive, which `Sic/Core/Meaning/StructuralEquality/Transitivity.lean` proves from it.
 Two types of a universe that it relates have the same head, which this module defines, and two sorts
 are equal only at the same quality and the same value of their levels.
@@ -81,6 +82,37 @@ theorem HasStruct.eq (hd : sig.Distinct) (h : HasStruct sig ι v₁ v₂) (R : T
   have hR : ∀ {v}, HasEq sig ι v R → HasEq sig ι v R' → R = R' := fun h h' =>
     funext fun t => funext fun u => propext (h.unique hd h' t u)
   exact ⟨fun h => hR h h₁ ▸ h₂, fun h => hR h h₂ ▸ h₁⟩
+
+/-! ## Run Time -/
+
+/-- Two structurally equal types have the same relation of run time.
+The RFC states that the relation of the one is that of the other, while the two relations are given
+here: the structural equality compares what follows an entry at the equal terms of this entry only,
+so that it says nothing of the types after an entry without term, which may have no relation.
+RFC: `\mathsf{struct}.\circledR` -/
+theorem HasStruct.run (hd : sig.Distinct) {P : Program} {Q₁ Q₂ : RunRel}
+    (h : HasStruct sig ι v₁ v₂) (h₁ : HasRun sig ι P v₁ Q₁) (h₂ : HasRun sig ι P v₂ Q₂) :
+    Q₁ = Q₂ := by
+  refine funext fun H => funext fun t => funext fun a => propext ?_
+  cases h with
+  | univ n h =>
+    obtain ⟨R₁, hR₁⟩ := (levelRel_struct_iff.1 h).left
+    obtain ⟨R₂, hR₂⟩ := (levelRel_struct_iff.1 h).symm.left
+    cases h₁ with
+    | prop _ _ hp => exact (hR₁.not_prop hd (levelRel_prop_iff.1 hp)).elim
+    | univ _ h₁ =>
+      have h₁ := levelRel_run_iff.1 h₁
+      cases (hR₁.isTypeOfSort.unique hd h₁.isTypeOfSort).2
+      cases h₂ with
+      | prop _ _ hp => exact (hR₂.not_prop hd (levelRel_prop_iff.1 hp)).elim
+      | univ _ h₂ =>
+        have h₂ := levelRel_run_iff.1 h₂
+        cases (hR₂.isTypeOfSort.unique hd h₂.isTypeOfSort).2
+        exact RunUnivRel.struct_iff hd (levelRel_isPer_lt hd n) h₁ h₂ h H t a
+  | prop n h =>
+    obtain ⟨_, _, hp₁, hp₂, -⟩ := h
+    exact ⟨fun _ => (HasRun.prop_iff hd hp₂ Q₂).1 h₂ H t a,
+      fun _ => (HasRun.prop_iff hd hp₁ Q₁).1 h₁ H t a⟩
 
 /-! ## Heads -/
 
