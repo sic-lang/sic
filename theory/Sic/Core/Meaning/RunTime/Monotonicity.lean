@@ -50,6 +50,28 @@ theorem DataType.runCtorRel_mono {j g k : Nat} {Δ : Scope} {sig : Signature} {I
   fun ⟨c, hc, i, ts, as, hv, hi, ha, hs⟩ =>
     ⟨c, hc, i, ts, as, hv, hi, hH.getElem? ha, h c hc ts as hs⟩
 
+/-- `(®_μ)` is monotone in the heap when the relations of the fields of its constructors grow with
+the family and with the heap on the support of the relation between the instances. -/
+theorem DataType.runBlockRel_monotone {j g k : Nat} {Δ : Scope} {sig : Signature}
+    {I : Instance j g} {Ts : List (DataType j g k Δ)} {E : IndexRel (Term 0 [])}
+    {S : RunBlockFamily → Constructor j g k Δ → Term 0 [] → RunFieldsRel}
+    (hm : Family.Mono E (DataType.runBlockStep sig I Ts S))
+    (hS : ∀ X Y : RunBlockFamily, X.Respects E → Y.Respects E →
+      (∀ D B, E D B B → ∀ {H H' : Heap}, H.Extends H' → ∀ t a, X D B (H, t, a) → Y D B (H', t, a)) →
+      ∀ T ∈ Ts, ∀ c ∈ T.constructors, ∀ A, E T.name A A →
+        ∀ {H H' : Heap}, H.Extends H' → ∀ ts as, S X c A H ts as → S Y c A H' ts as)
+    {D : Name} {A : Term 0 []} : (DataType.runBlockRel sig I Ts E S D A).Monotone := by
+  intro _ _ hH _ _ h
+  let X : RunBlockFamily := fun D B x => ∀ H', x.1.Extends H' →
+    DataType.runBlockRel sig I Ts E S D B H' x.2.1 x.2.2
+  have hX : X.Respects E := fun D B B' hB x => forall_congr' fun H' => imp_congr_right fun _ =>
+    Family.lfp_respects D B B' hB (H', x.2.1, x.2.2)
+  exact Family.lfp_least hX (fun D B hB x ⟨T, hT, hD, hc⟩ H' hH' =>
+    Family.lfp_closed hm D B hB (H', x.2.1, x.2.2) ⟨T, hT, hD, DataType.runCtorRel_mono hH'
+      (fun c hc => hS X _ hX Family.lfp_respects (fun _ _ _ _ H₂ hH₁ _ _ h => h H₂ hH₁)
+        T hT c hc B (hD ▸ hB) hH') hc⟩)
+    h _ hH
+
 
 
 /-! ## Monotonicity in the Heap
@@ -74,31 +96,18 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
     {R : RunRel} : RunUnivRel sig ι P n (fun m _ => levelRel sig ι m) v R → R.Monotone
   | .univ _ _ => fun _ {_ _} _ => trivial
   | .prop _ _ => fun _ {_ _} _ => trivial
-  | .data (decl := decl) _ hI _ _ _ E hE _ S hS hr _ hm _ => fun hH {_ _} h => by
-    have hstep : ∀ (K : Heap → Heap → Prop), (∀ {H H' : Heap}, K H H' → H.Extends H') →
-        (∀ H, K H H) → ∀ (X Y : RunBlockFamily), X.Respects E → Y.Respects E →
-          (∀ D B, E D B B → ∀ H H', K H H' → ∀ t a, X D B (H, t, a) → Y D B (H', t, a)) →
-          ∀ T ∈ decl.dataTypes, ∀ c ∈ T.constructors, ∀ A, E T.name A A →
-            ∀ H H', K H H' → ∀ ts as, S X c A H ts as → S Y c A H' ts as := by
-      intro K hK hKr X Y hX hY hXY T hT c hc A hA H H' hHK ts as hs
-      obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
-      have hX' := hX.restrict hE.isPer
-      have hY' := hY.restrict hE.isPer
-      refine (hr Y hY T hT c hc _ hA H' ts as).2 (RunTelRel.mono hd ih hK hKr
-        (hS _ hX' T hT c hc ls' hI' as' hA) _ _ (hS _ hY' T hT c hc ls' hI' as' hA)
-        (fun _ => Nest.map_rel₃ (fun D' _ H₁ H₂ hH₁ _ _ h B hB' => RunRel.computed_mono
-          (fun v a ⟨hB, hx⟩ => ⟨hB, hXY D' B hB H₁ H₂ hH₁ v a hx⟩) (h B hB')) _)
-        H H' hHK ts as ((hr X hX T hT c hc _ hA H ts as).1 hs))
-    let X : RunBlockFamily := fun D B x => ∀ H', x.1.Extends H' →
-      DataType.runBlockRel sig hI.inst decl.dataTypes E S D B H' x.2.1 x.2.2
-    have hX : X.Respects E := fun D B B' hB x => forall_congr' fun H' => imp_congr_right fun _ =>
-      Family.lfp_respects D B B' hB (H', x.2.1, x.2.2)
-    exact Family.lfp_least hX (fun D B hB x ⟨T, hT, hD, hc⟩ H' hH' =>
-      Family.lfp_closed hm D B hB (H', x.2.1, x.2.2) ⟨T, hT, hD, DataType.runCtorRel_mono hH'
-        (fun c hc ts as => hstep Heap.Extends id List.prefix_refl X _ hX Family.lfp_respects
-          (fun _ _ _ H₁ H₂ hH₁ _ _ h => h H₂ hH₁) T hT c hc B (hD ▸ hB) x.1 H' hH' ts as) hc⟩)
-      h _ hH
-  | .codata (decl := decl) _ hI _ _ _ E hE _ S hS _ _ hm => fun hH {_ _} h => by
+  | .data (decl := decl) _ hI _ _ _ E hE _ S hS hr _ hm _ => fun hH {_ _} ⟨htt, h⟩ => by
+    refine ⟨htt, DataType.runBlockRel_monotone hm
+      (fun X Y hX hY hXY T hT c hc A hA {H H'} hHH ts as hs => ?_) hH h⟩
+    obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
+    exact (hr Y hY T hT c hc _ hA H' ts as).2 (RunTelRel.mono hd ih id List.prefix_refl
+      (hS _ (hX.restrict hE.isPer) T hT c hc ls' hI' as' hA) _ _
+      (hS _ (hY.restrict hE.isPer) T hT c hc ls' hI' as' hA)
+      (fun _ => Nest.map_rel₃ (fun D' _ _ _ hH₁ _ _ h B hB' => RunRel.computed_mono
+        (fun v a ⟨hB, hx⟩ => ⟨hB, hXY D' B hB hH₁ v a hx⟩) (h B hB')) _)
+      H H' hHH ts as ((hr X hX T hT c hc _ hA H ts as).1 hs))
+  | .codata (decl := decl) _ hI _ _ _ E hE _ S hS _ _ hm _ => fun hH {_ _} ⟨htt, h⟩ => by
+    refine ⟨htt, ?_⟩
     let Y : RunBlockFamily := fun D B x =>
       ∃ H, H.Extends x.1 ∧ CodataType.runBlockRel decl.codataTypes E S D B H x.2.1 x.2.2
     have hY : Y.Respects E := fun D B B' hB x => exists_congr fun H => and_congr_right fun _ =>
@@ -129,8 +138,8 @@ theorem RunTelRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n 
     cases h'
     exact fun _ _ _ ts as h => match ts, as, h with
       | .nil, [], _ => trivial
-  | .cons hA hF hR _ hG hrs, _, _, h', hRs => by
-    refine RunTelRel.cons_inv h' ((hRs 0).eq_plain.1.2 hrs) fun _ _ _ hA' hF' hR' _ hG' => ?_
+  | .cons hA hF hR _ hG hrs _, _, _, h', hRs => by
+    refine RunTelRel.cons_inv h' ((hRs 0).eq_plain.1.2 hrs) fun _ _ _ hA' hF' hR' _ hG' _ => ?_
     cases Computesι.det hd hA hA'
     have hFF := FieldRel.unique hd (levelRel_isPer_lt hd _) hF _ _ hF'
     have hRR := RunFieldRel.congr hd (levelRel_isPer_lt hd _)
@@ -211,11 +220,11 @@ theorem RunNestRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
       subst hA
       refine RunNestRel.codataProp_inv hd h hI hκ h' fun _ _ => ?_
       exact fun _ _ _ _ _ _ => trivial
-  | .data h hI hA _ hκ _ E hE _ S hS _ hb _ _, _, _, h', hτ => by
+  | .data h hI hA _ hκ _ E hE _ S hS _ hb _, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA
-      refine RunNestRel.data_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ _ hm' _ => ?_
+      refine RunNestRel.data_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ _ hm' => ?_
       exact fun H H' hH _ _ => RunRel.computed_mono fun _ _ hx =>
         Family.lfp_rel (F₁ := DataType.runBlockStep sig hI.inst _ S)
           (F₂ := DataType.runBlockStep sig hI.inst _ S') (a := (H, _, _)) (a' := (H', _, _))

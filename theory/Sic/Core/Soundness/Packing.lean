@@ -151,7 +151,7 @@ theorem ValidEqTelescopeSorts₀.of_validEqTelescope {κ : Universe 0} :
   | _ :: _, .cons .., .cons .., _ :: _, h₁, h₂, h => by
     obtain ⟨hp, hA₁, hΘ₁⟩ := h₁
     obtain ⟨-, hA₂, hΘ₂⟩ := h₂
-    obtain ⟨⟨κ₁, -, hA⟩, hΘ⟩ := h
+    obtain ⟨⟨κ₁, -, hA⟩, -, hΘ⟩ := h
     have hAA := hA.sort_transfer hA₁ hA₂
     have hT := hA.ofSort
     refine ⟨hp, hAA, fun v₁ v₂ hv => ?_⟩
@@ -166,7 +166,7 @@ theorem EqSubst.of_validEqTelescope {κ : Universe 0} :
       EqSubst sig ι (Context.empty.append Θ₂) ts.toSubst us.toSubst
   | [], .nil, .nil, _, .nil, .nil, h => h
   | _ :: _, .cons .., .cons .., hq, .cons t ts, .cons u us, h => by
-    obtain ⟨⟨κ₁, -, hA⟩, hΘ⟩ := hq
+    obtain ⟨⟨κ₁, -, hA⟩, -, hΘ⟩ := hq
     obtain ⟨ht, hts⟩ := EqSubst.args_cons_iff.1 h
     have hT := hA.ofSort
     exact EqSubst.args_cons_iff.2 ⟨ht.conv hT,
