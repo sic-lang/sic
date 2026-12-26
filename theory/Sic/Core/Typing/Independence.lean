@@ -2,14 +2,13 @@ module
 
 public import Sic.Core.Typing
 import Sic.Core.Substitution.Nesting
-import Sic.Core.Typing.Signature
 
 /-!
 # Independence of the Positions of a Block
 
-This module proves that the fields of the constructors and the destructors of the types of a
-well-formed signature do not depend on those before them that have a position, since the formation
-of a block types them without these.
+This module proves that the well-formed fields of a constructor and the well-formed destructors of a
+type do not depend on those before them that have a position, since the formation of a block types
+them without these.
 
 ADE have no declared types.
 -/
@@ -124,31 +123,13 @@ theorem WfDestructors.independent {ns : List Name} {ds : Destructors decl.levels
 
 end
 
-/-- Nestings of the parameters without position where a type does not declare that it is strictly
-positive are plain wherever those of its formation are. -/
-theorem Nesting.isPlain_of_ofPositive {Γ : Scope} {α : Type} {positive : Nat → Bool}
-    {Λ : Nesting α Γ}
-    (hΛ : ∀ {e : Scope.Entry} (x : Var Γ e), positive x.level = false → Λ x = .plain)
-    (e : Scope.Entry) (x : Var Γ e) (hx : (Nesting.ofPositive positive x).isPlain = true) :
-    (Λ x).isPlain = true := by
+/-- The variables without position in the nesting of the formation of a type have none in that of
+the block and of the parameters in which the type is strictly positive. -/
+theorem Nesting.ofParameters_isPlain {Γ : Scope} (positive : Nat → Bool) (e : Scope.Entry)
+    (x : Var Γ e) (hx : (Nesting.ofPositive positive x).isPlain = true) :
+    (Nesting.ofParameters positive x).isPlain = true := by
   cases h : positive x.level with
-  | false => rw [hΛ x h]; rfl
+  | false => simp [Nesting.ofParameters, h, Nest.isPlain]
   | true => simp [Nesting.ofPositive, h, Nest.isPlain] at hx
-
-theorem WfSig.independent {sig : Signature} (h : WfSig sig) : sig.Independent where
-  data hT I hI c hc _ f _ hΛ := by
-    obtain ⟨_, _, hdecl⟩ := h.wfTypeDeclaration hT.1
-    cases hdecl with
-    | codata hb => exact absurd hT.2.1 (by simp [TypeDeclaration.dataTypes, hb])
-    | data _ _ _ hΘ =>
-      exact (hΘ I hI _ hT.2.1 c hc).independent (Nest.marks_eq_none _ id f)
-        (Nesting.isPlain_of_ofPositive hΛ)
-  codata hT I hI _ f _ hΛ := by
-    obtain ⟨_, _, hdecl⟩ := h.wfTypeDeclaration hT.1
-    cases hdecl with
-    | data hb => exact absurd hT.2.1 (by simp [TypeDeclaration.codataTypes, hb])
-    | codata _ _ _ hds =>
-      exact (hds I hI _ hT.2.1).independent (Nest.marks_eq_none _ id f)
-        (Nesting.isPlain_of_ofPositive hΛ)
 
 end Sic.Core

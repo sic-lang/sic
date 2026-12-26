@@ -2,6 +2,8 @@ module
 
 public import Sic.Core.Positivity
 public import Sic.Core.Substitution.Closed
+import Sic.Core.Positivity.Placement
+import Sic.Core.Positivity.Substitution
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
@@ -138,23 +140,61 @@ theorem Subst.Held.snoc {Γ : Scope} {Λ : Nesting (Term 0 [] → Prop) Γ} {θ 
   | zero => exact .plain _
   | succ x => exact h x τ
 
-section Placed
+/-! ## Nestings of the Parameters
 
-variable {k : Nat} {names : List Name} {σs : List (Nest (Term 0 [] → Prop))}
+The variables of the scope of an entry of a block are its parameters, then the entries before it:
+the nestings of the arguments of an instance give each parameter its nesting. -/
+
+/-- The nestings `Λ` give the variables that are the parameters `Δ₀` the nestings `λ̄`. -/
+def Nesting.GivesParameters {α : Type} (νs : List (Nest α)) (Δ₀ : Scope) {Γ : Scope}
+    (Λ : Nesting α Γ) : Prop :=
+  Δ₀.length ≤ Γ.length ∧ ∀ (e : Scope.Entry) (x : Var Γ e) (y : Var Δ₀ e), x.level = y.level →
+    Λ x = Nesting.ofArgs νs y
+
+theorem Nesting.positive_of_ne_plain {α : Type} {Γ : Scope} {positive : Nat → Bool}
+    {Λ : Nesting α Γ}
+    (hΛ : ∀ {e : Scope.Entry} (x : Var Γ e), positive x.level = false → Λ x = .plain)
+    {e : Scope.Entry} (x : Var Γ e) (hx : Λ x ≠ .plain) : positive x.level = true :=
+  Bool.eq_true_of_ne_false fun h => hx (hΛ x h)
+
+theorem Nesting.GivesParameters.refl {α : Type} (νs : List (Nest α)) (Δ₀ : Scope) :
+    Nesting.GivesParameters νs Δ₀ (Nesting.ofArgs (Δ := Δ₀) νs) :=
+  ⟨Nat.le_refl _, fun _ x y h => by cases Var.eq_of_level x y h; rfl⟩
+
+theorem Nesting.GivesParameters.lift {α : Type} {νs : List (Nest α)} {Δ₀ Γ : Scope}
+    {Λ : Nesting α Γ} (h : Nesting.GivesParameters νs Δ₀ @Λ) {e₀ : Scope.Entry} :
+    Nesting.GivesParameters νs Δ₀ (Nesting.lift (e := e₀) @Λ) :=
+  ⟨Nat.le_succ_of_le h.1, fun e x y hl => match x, hl with
+    | .zero, hl => absurd (Nat.lt_of_lt_of_le y.level_lt h.1) (hl ▸ Nat.lt_irrefl _)
+    | .succ x, hl => h.2 e x y hl⟩
+
+theorem Nesting.GivesParameters.liftN {α : Type} {νs : List (Nest α)} {Δ₀ : Scope} :
+    (n : Nat) → {Γ : Scope} → {Λ : Nesting α Γ} → Nesting.GivesParameters νs Δ₀ @Λ →
+      Nesting.GivesParameters νs Δ₀ (Nesting.liftN n @Λ)
+  | 0, _, _, h => h
+  | n + 1, _, _, h => Nesting.GivesParameters.liftN n h.lift
+
+section WellPlaced
+
+variable {k : Nat} {names : List Name} {σs : List (Nest (Term 0 [] → Prop))} {Δ₀ : Scope}
+  {positive : Nat → Bool}
 
 mutual
 
 /-- A closed instance of a type whose positions are placed satisfies what its nesting asks, when the
 values of the variables do. -/
-theorem Term.WellPlaced.held (L : Fin k → Level 0) :
+theorem Term.WellPlaced.held
+    (hσ : ∀ (e : Scope.Entry) (y : Var Δ₀ e), Nesting.ofArgs σs y ≠ .plain →
+      positive y.level = true)
+    (L : Fin k → Level 0) :
     {Γ : Scope} → {Λ : Nesting (Term 0 [] → Prop) Γ} → {θ : Subst 0 [] Γ} →
-      Subst.Held sig @Λ @θ → (A : Term k Γ) →
-      A.WellPlaced sig.Declares (Held.mark sig names σs) σs @Λ →
+      Subst.Held sig @Λ @θ → Nesting.GivesParameters σs Δ₀ @Λ → (A : Term k Γ) →
+      A.WellPlaced sig.Declares Δ₀ positive (Held.mark sig names σs) @Λ →
       Held sig (A.nest (Held.mark sig names σs) @Λ) ((A.substLevels L).subst θ)
-  | _, _, θ, hθ, .var x ts, _ => by
+  | _, _, θ, hθ, _, .var x ts, _ => by
     rw [Term.nest, Term.substLevels, Term.subst, Term.instantiate_eq_subst]
     exact hθ x _
-  | _, Λ, θ, hθ, .inst D _ _ _ as, h => by
+  | _, Λ, θ, hθ, hΛ, .inst D _ _ _ as, h => by
     unfold Term.WellPlaced at h
     unfold Term.nest
     rw [Term.substLevels, Term.subst]
@@ -166,9 +206,10 @@ theorem Term.WellPlaced.held (L : Fin k → Level 0) :
         split at hD <;> cases hD
         rfl
       subst hg
-      refine .direct (.inst _ _ _ _ _ (fun y hy => (h _ y hy).1) fun y τ hy => ?_)
-      obtain ⟨-, x, hx, hΛ⟩ := h _ y hy
-      rw [← hΛ, ← InstanceArgs.toSubst_subst, ← InstanceArgs.toSubst_substLevels, hx,
+      obtain ⟨rfl, h⟩ := h
+      refine .direct (.inst _ _ _ _ _ (fun y hy => (h _ y (hσ _ y hy)).1) fun y τ hy => ?_)
+      obtain ⟨-, x, hx, hl⟩ := h _ y (hσ _ y hy)
+      rw [← hΛ.2 _ x y hl, ← InstanceArgs.toSubst_subst, ← InstanceArgs.toSubst_substLevels, hx,
         Var.eta_substLevels, Var.eta_subst]
       exact hθ x τ
     | none =>
@@ -178,58 +219,70 @@ theorem Term.WellPlaced.held (L : Fin k → Level 0) :
       split
       · exact .plain _
       · exact .inst _ _ _ _ _ (fun y hy => h.1 _ y hy) fun y τ _ =>
-          InstanceArgs.WellPlaced.held L hθ as h.2 y τ
-  | _, _, _, _, .sort _, _ | _, _, _, _, .const .., _ | _, _, _, _, .ctor .., _
-  | _, _, _, _, .recursor .., _ | _, _, _, _, .obs .., _ | _, _, _, _, .corec .., _
-  | _, _, _, _, .equality .., _ | _, _, _, _, .refl .., _ | _, _, _, _, .transp .., _
-  | _, _, _, _, .propExt .., _ | _, _, _, _, .proj .., _ | _, _, _, _, .coind .., _ => .plain _
+          InstanceArgs.WellPlaced.held hσ L hθ hΛ as h.2 y τ
+  | _, _, _, _, _, .sort _, _ | _, _, _, _, _, .const .., _ | _, _, _, _, _, .ctor .., _
+  | _, _, _, _, _, .recursor .., _ | _, _, _, _, _, .obs .., _ | _, _, _, _, _, .corec .., _
+  | _, _, _, _, _, .equality .., _ | _, _, _, _, _, .refl .., _ | _, _, _, _, _, .transp .., _
+  | _, _, _, _, _, .propExt .., _ | _, _, _, _, _, .proj .., _ | _, _, _, _, _, .coind .., _ =>
+    .plain _
 
 /-- `Term.WellPlaced.held` for each closed instance of each argument. -/
-theorem InstanceArgs.WellPlaced.held (L : Fin k → Level 0) :
+theorem InstanceArgs.WellPlaced.held
+    (hσ : ∀ (e : Scope.Entry) (y : Var Δ₀ e), Nesting.ofArgs σs y ≠ .plain →
+      positive y.level = true)
+    (L : Fin k → Level 0) :
     {Γ Δ : Scope} → {Λ : Nesting (Term 0 [] → Prop) Γ} → {θ : Subst 0 [] Γ} →
-      Subst.Held sig @Λ @θ → (as : InstanceArgs k Γ Δ) →
-      as.WellPlaced sig.Declares (Held.mark sig names σs) σs @Λ →
+      Subst.Held sig @Λ @θ → Nesting.GivesParameters σs Δ₀ @Λ → (as : InstanceArgs k Γ Δ) →
+      as.WellPlaced sig.Declares Δ₀ positive (Held.mark sig names σs) @Λ →
       ∀ {e : Scope.Entry} (y : Var Δ e) (τ : Subst 0 [] (Scope.extend [] e.params.length)),
         Held sig (Nesting.ofArgs (as.nest (Held.mark sig names σs) @Λ) y)
           ((((as.substLevels L).subst θ).toSubst y).subst τ)
-  | _, _, _, θ, hθ, .snoc as B, h, _, .zero, τ => by
+  | _, _, _, θ, hθ, hΛ, .snoc as B, h, _, .zero, τ => by
     show Held sig (B.nest _ _) (((B.substLevels L).subst (Subst.liftN _ θ)).subst τ)
     rw [Term.subst_append]
-    exact Term.WellPlaced.held L (hθ.append τ) B h.1
-  | _, _, _, _, hθ, .snoc as _, h, _, .succ y, τ => InstanceArgs.WellPlaced.held L hθ as h.2 y τ
+    exact Term.WellPlaced.held hσ L (hθ.append τ) (hΛ.liftN _) B h.1
+  | _, _, _, _, hθ, hΛ, .snoc as _, h, _, .succ y, τ =>
+    InstanceArgs.WellPlaced.held hσ L hθ hΛ as h.2 y τ
 
 end
 
+variable (hσ : ∀ (e : Scope.Entry) (y : Var Δ₀ e), Nesting.ofArgs σs y ≠ .plain →
+  positive y.level = true)
+include hσ
+
 theorem Telescope.WellPlaced.held (L : Fin k → Level 0) :
     {Γ : Scope} → {Λ : Nesting (Term 0 [] → Prop) Γ} → {θ : Subst 0 [] Γ} →
-      Subst.Held sig @Λ @θ → {ps : List Parameter} → (Θ : Telescope k Γ ps) →
-      Θ.WellPlaced sig.Declares (Held.mark sig names σs) σs @Λ →
+      Subst.Held sig @Λ @θ → Nesting.GivesParameters σs Δ₀ @Λ → {ps : List Parameter} →
+      (Θ : Telescope k Γ ps) →
+      Θ.WellPlaced sig.Declares Δ₀ positive (Held.mark sig names σs) @Λ →
       Θ.Independent (Held.mark sig names σs) @Λ →
       Telescope.Held sig (Θ.nestInAt (Held.mark sig names σs) @Λ) ((Θ.substLevels L).subst θ)
-  | _, _, _, _, [], .nil, _, _ => .nil
-  | _, _, θ, hθ, _ :: _, .cons _ _ A Θ, h, hi => by
-    refine .cons (Term.WellPlaced.held L hθ A h.1) (fun hp a b => ?_) fun a => ?_
+  | _, _, _, _, _, [], .nil, _, _ => .nil
+  | _, _, θ, hθ, hΛ, _ :: _, .cons _ _ A Θ, h, hi => by
+    refine .cons (Term.WellPlaced.held hσ L hθ hΛ A h.1) (fun hp a b => ?_) fun a => ?_
     · obtain ⟨Θ', rfl⟩ := hi.1 hp
       rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc,
         Telescope.substLevels_rename, Telescope.subst_weaken, Telescope.subst_weaken]
       rfl
     · rw [Telescope.subst_lift_single_snoc]
-      exact Telescope.WellPlaced.held L (hθ.snoc (e := .var) a) Θ h.2 hi.2
+      exact Telescope.WellPlaced.held L (hθ.snoc (e := .var) a) hΛ.lift Θ h.2 hi.2
 
 theorem Destructors.WellPlaced.held (L : Fin k → Level 0) :
     {Γ : Scope} → {Λ : Nesting (Term 0 [] → Prop) Γ} → {θ : Subst 0 [] Γ} →
-      Subst.Held sig @Λ @θ → {ns : List Name} → (ds : Destructors k Γ ns) →
-      ds.WellPlaced sig.Declares (Held.mark sig names σs) σs @Λ →
+      Subst.Held sig @Λ @θ → Nesting.GivesParameters σs Δ₀ @Λ → {ns : List Name} →
+      (ds : Destructors k Γ ns) →
+      ds.WellPlaced sig.Declares Δ₀ positive (Held.mark sig names σs) @Λ →
       ds.Independent (Held.mark sig names σs) @Λ →
       Destructors.Held sig (ds.nestInAt (Held.mark sig names σs) @Λ) (ds.substLevels L) θ
-  | _, _, _, _, _, .nil, _, _ => .nil
-  | _, _, _, hθ, _, .cons (ps := ps) _ _ _ _ _ B _ ψ ds, h, hi =>
-    .cons (fun τ => Term.WellPlaced.held L (hθ.append τ) B h.1)
+  | _, _, _, _, _, _, .nil, _, _ => .nil
+  | _, _, _, hθ, hΛ, _, .cons (ps := ps) _ _ _ _ _ B _ ψ ds, h, hi =>
+    .cons (fun τ => Term.WellPlaced.held hσ L (hθ.append τ) (hΛ.liftN _) B h.1)
       (fun hp => have ⟨ds', e⟩ := hi.1 hp
         ⟨ds'.substLevels L, e ▸ Destructors.substLevels_rename L Ren.weaken ds'⟩)
-      fun f => Destructors.WellPlaced.held L (hθ.snoc (e := .secondOrder ps ψ) f) ds h.2 hi.2
+      fun f => Destructors.WellPlaced.held L (hθ.snoc (e := .secondOrder ps ψ) f) hΛ.lift ds h.2
+        hi.2
 
-end Placed
+end WellPlaced
 
 /-! ## Instances of the Declared Types -/
 
@@ -295,8 +348,9 @@ theorem Held.fields {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     · obtain ⟨rfl, ⟨⟩⟩ := hd.hasDataType_unique hT ⟨hdecl, hT', hD⟩
       exact Bool.false_ne_true (hx.symm.trans h)
     · exact hd.not_hasDataType_hasCodataType hT ⟨hdecl, hT', hD⟩
-  exact Telescope.WellPlaced.held L h.subst _ (hp.wellPlaced.data hT I hI c hc _ σs hσ)
-    (hp.independent.data hT I hI c hc _ _ hσ)
+  have h' := hp.fields (fun _ => Held sig (.inst σs)) hT hI hc hσ
+  exact Telescope.WellPlaced.held (fun _ y => Nesting.positive_of_ne_plain hσ y) L h.subst
+    (.refl _ _) _ h'.2 h'.1
 
 /-- The destructors at an instance of a codata type satisfy what the nestings of the arguments of
 the instance ask of it. -/
@@ -310,8 +364,9 @@ theorem Held.destructors {T : CodataType decl.sorts decl.grades decl.levels decl
     · exact hd.not_hasDataType_hasCodataType ⟨hdecl, hT', hD⟩ hT
     · obtain ⟨rfl, ⟨⟩⟩ := hd.hasCodataType_unique hT ⟨hdecl, hT', hD⟩
       exact Bool.false_ne_true (hx.symm.trans h)
-  exact Destructors.WellPlaced.held L h.subst _ (hp.wellPlaced.codata hT I hI _ σs hσ)
-    (hp.independent.codata hT I hI _ _ hσ)
+  have h' := hp.destructors (fun _ => Held sig (.inst σs)) hT hI hσ
+  exact Destructors.WellPlaced.held (fun _ y => Nesting.positive_of_ne_plain hσ y) L h.subst
+    (.refl _ _) _ h'.2 h'.1
 
 end Instances
 
