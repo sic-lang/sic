@@ -187,8 +187,8 @@ theorem NestedRunsAt.inst_coind (he : LiftingPremises sig ι)
   let obs : Args 0 [] decl.varyingParams → Term 0 [] → Observations := fun b t =>
     (cor b t).observation (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms₁.map (·.level))
       (v.grades ps ms₁) (as'.withVarying (b.snocVarying t))
-  have hcor : ∀ b t, (cor b t).CorecObservations (Lifting.name D S) (obs b t) :=
-    fun _ _ => ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩
+  have hcor : ∀ b t, (cor b t).CanonicalObservations sig (Lifting.name D S) (obs b t) :=
+    fun _ _ => .corec ..
   have hwe : ∀ b t, Computesι sig ι (cor b t) (cor b t) := fun _ _ => Whnf.computes (.corec ..)
   have hIA : ∀ b t, Computesι sig ι (instL b t) (instL b t) := fun _ _ => (Whnf.inst ..).computes
   obtain ⟨vA, R', hcA, hR'⟩ := hrun
@@ -200,7 +200,7 @@ theorem NestedRunsAt.inst_coind (he : LiftingPremises sig ι)
   have hs : (declL.sort I').quality = .type := by
     cases levelRel_run_iff.1 hR₀ with
     | data hc _ hv' => exact (hd.inst_data_codata hc hTL hv'.symm).elim
-    | codata h' _ hv' hs' =>
+    | codata h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique hTL h' hv'
       exact hs'
   have hvq : v.quality = .type := (hI.lifted_sort_quality D nms body v has₁.length_eq).symm.trans hs
@@ -217,7 +217,7 @@ theorem NestedRunsAt.inst_coind (he : LiftingPremises sig ι)
   obtain ⟨EE, hEEd, hEE, hcases⟩ := HasEq.instCodata_inv hd hTL hIL hRE
   obtain ⟨-, SE, hSE, hSEr, hbE, hmE, rfl⟩ :=
     hcases.resolve_right fun ⟨hsp, _⟩ => absurd (hs.symm.trans hsp) (by decide)
-  let G := Family.gfp EE (CodataType.blockStep declL.codataTypes SE)
+  let G := Family.gfp EE (CodataType.blockStep sig declL.codataTypes SE)
   have hGr : G.Respects EE := Family.gfp_respects
   have hEp := hEr.isPer
   -- The equality of the terms of the block does not read their levels.
@@ -260,7 +260,7 @@ theorem NestedRunsAt.inst_coind (he : LiftingPremises sig ι)
   suffices hkey : Sr X TL (instL b t') Hx (obs b t') ax by
     cases hx₁ with
     | corec _ _ _ _ hl₁ hasl hss hSs hgs =>
-      refine ⟨TL, hTLmem, hTL.2.2, _, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
+      refine ⟨TL, hTLmem, hTL.2.2, _, .corec ..,
         (hrespr X hXr TL hTLmem _ _ hAc _ _ _).1 (RunDesRel.rel_levelEquiv hd
           (fun m _ => levelRel_run_levelInvariant hd m)
           (hSr X hXr TL hTLmem _ hIL _ (hTL.2.2 ▸ hAcc)) _ _

@@ -169,7 +169,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   obtain ⟨hS, -, hb, hm⟩ := hv.codataRunPremises hd hdecl hI hadm hs P
   have hU : ∀ T₁ ∈ decl.codataTypes, ∀ {a₁ : InstanceArgs 0 [] decl.scope},
       EqSubst sig ι ((decl.params I).substLevels L) a₁.toSubst a₁.toSubst →
-      RunRel.ReadsRunsAs sig ι P ((CodataType.runBlockRel decl.codataTypes
+      RunRel.ReadsRunsAs sig ι P ((CodataType.runBlockRel sig decl.codataTypes
         (decl.instanceRel sig ι I ρ) (fun X => decl.runDesRelAt sig ι hI P (X.leaf sig ι)) T₁.name
         (.inst T₁.name qs ls ps a₁)).computed sig ι) (.inst T₁.name qs ls ps a₁) :=
     fun T₁ hT₁ _ has₁ =>
@@ -218,20 +218,21 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       ⟨fun h => (hEd.isPer D').trans h hbb,
         fun h => (hEd.isPer D').trans h ((hEd.isPer D').symm hbb)⟩
   let X : RunBlockFamily := fun D' A x =>
-    Family.gfp (decl.instanceRel sig ι I ρ) (CodataType.runBlockStep decl.codataTypes
+    Family.gfp (decl.instanceRel sig ι I ρ) (CodataType.runBlockStep sig decl.codataTypes
       fun X => decl.runDesRelAt sig ι hI P (X.leaf sig ι)) D' A x ∨ Clo D' A x
   have hXr : X.Respects (decl.instanceRel sig ι I ρ) := fun D' b b' hbb x =>
     or_congr (Family.gfp_respects D' b b' hbb x) (hClo D' b b' hbb x)
   have hcons : ∀ D' A, decl.instanceRel sig ι I ρ D' A A → ∀ x, Clo D' A x →
-      CodataType.runBlockStep decl.codataTypes
+      CodataType.runBlockStep sig decl.codataTypes
         (fun X => decl.runDesRelAt sig ι hI P (X.leaf sig ι)) X D' A x := by
     rintro D' A - ⟨H₁, v, b⟩ ⟨a₁, hAb, j₁, T₁, ps₁, S₁, a₀, ts₁, bs₁, ϱs₁, m, g₁, E₁, hj₁, rfl,
       hS₁, ha₀, hu₁, hts₀, hH₁, hbs₀, hg₁, hb₁, hϱl, hϱs₁, rfl⟩
     have has₁ := (decl.eqArgs_isPer hI (hv.params I hadm ρ)).left ha₀
     have hT₁ : T₁ ∈ decl.codataTypes := List.mem_of_getElem? hj₁
     have h₀ : sig.HasCodataType T₁.name decl T₁ := ⟨hdecl, hT₁, rfl⟩
-    refine ⟨T₁, hT₁, rfl, runCorecRel_mono (fun o b' h' => (hb X hXr T₁ hT₁ _ _ hAb H₁ o b').1 h')
-      ⟨_, ⟨r, qs, ls, ps, _, a₁, ts₁.terms, Ss.subst σ, gs.subst σ, rfl, rfl⟩, ?_⟩⟩
+    refine ⟨T₁, hT₁, rfl,
+      runCanonicalRel_mono (fun o b' h' => (hb X hXr T₁ hT₁ _ _ hAb H₁ o b').1 h')
+      ⟨_, .corec .., ?_⟩⟩
     have hSρ : RunDesRel sig ι P ((decl.sort I).atLevels ρ).level.closedValue
         (fun m _ => levelRel sig ι m) T₁.name
         (fun i => ((T₁.body I).nestAt decl.names i).map (X.leaf sig ι))

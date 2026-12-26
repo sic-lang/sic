@@ -37,84 +37,80 @@ A type that has the equality of a proposition, and relates some terms, is then a
 which the conversion needs, since the clauses of the equality of terms depend on whether the type
 computes to a proposition. -/
 
-theorem UnivRel.whnf {sig sig' : Signature} {ι : Interpretation} {n : Nat}
+theorem UnivRel.type_canonical {sig sig' : Signature} {ι : Interpretation} {n : Nat}
     {below : LevelRel.Below n} {v : Term 0 []} {R : TermRel} (h : UnivRel sig ι n below v R) :
-    Whnf sig' v := by
+    Canonical sig' v := by
   cases h with
   | univ => exact .sort _
   | prop => exact .sort _
   | data _ _ hv => subst hv; exact .inst _ _ _ _ _
   | codata _ _ hv => subst hv; exact .inst _ _ _ _ _
 
-theorem PropRel.whnf {sig sig' : Signature} {ι : Interpretation} {n : Nat}
+theorem PropRel.type_canonical {sig sig' : Signature} {ι : Interpretation} {n : Nat}
     {below : LevelRel.Below n} {v : Term 0 []} {b : Prop} (h : PropRel sig ι n below v b) :
-    Whnf sig' v := by
+    Canonical sig' v := by
   cases h with
   | data _ _ hv => subst hv; exact .inst _ _ _ _ _
   | codata _ _ hv => subst hv; exact .inst _ _ _ _ _
   | equalityUniv | equalityProp => exact .equality _ _ _ _ _
 
-theorem DataType.ctorRel_whnf {sig' : Signature} {j g k : Nat} {Δ : Scope} {D : Name}
+theorem DataType.ctorRel_canonical {sig' : Signature} {j g k : Nat} {Δ : Scope} {D : Name}
     {T : DataType j g k Δ} {S : Constructor j g k Δ → FieldsRel} {v w : Term 0 []}
-    (h : T.ctorRel D S v w) : Whnf sig' v ∧ Whnf sig' w := by
+    (h : T.ctorRel D S v w) : Canonical sig' v ∧ Canonical sig' w := by
   obtain ⟨_, _, _, _, ⟨_, _, _, _, _, rfl⟩, ⟨_, _, _, _, _, rfl⟩, _⟩ := h
   exact ⟨.ctor _ _ _ _ _ _ _, .ctor _ _ _ _ _ _ _⟩
 
-theorem DataType.blockRel_whnf {sig' : Signature} {j g k : Nat} {Δ : Scope}
+theorem DataType.blockRel_canonical {sig' : Signature} {j g k : Nat} {Δ : Scope}
     {Ts : List (DataType j g k Δ)} {E : IndexRel (Term 0 [])}
     {G : BlockFamily → Constructor j g k Δ → Term 0 [] → FieldsRel} {D : Name} {A v w : Term 0 []}
-    (h : DataType.blockRel Ts E G D A v w) : Whnf sig' v ∧ Whnf sig' w :=
-  Family.lfp_least (X := fun _ _ a => Whnf sig' a.1 ∧ Whnf sig' a.2) (fun _ _ _ _ _ => .rfl)
-    (fun _ _ _ _ ⟨_, _, _, hc⟩ => DataType.ctorRel_whnf hc) h
+    (h : DataType.blockRel Ts E G D A v w) : Canonical sig' v ∧ Canonical sig' w :=
+  Family.lfp_least (X := fun _ _ a => Canonical sig' a.1 ∧ Canonical sig' a.2)
+    (fun _ _ _ _ _ => .rfl) (fun _ _ _ _ ⟨_, _, _, hc⟩ => DataType.ctorRel_canonical hc) h
 
-theorem corecRel_whnf {sig' : Signature} {D : Name} {S : ObsRel} {v w : Term 0 []}
-    (h : corecRel D S v w) : Whnf sig' v ∧ Whnf sig' w := by
-  obtain ⟨_, _, ⟨_, _, _, _, _, _, _, _, _, rfl, -⟩, ⟨_, _, _, _, _, _, _, _, _, rfl, -⟩, _⟩ := h
-  exact ⟨.corec _ _ _ _ _ _ _ _ _, .corec _ _ _ _ _ _ _ _ _⟩
+theorem canonicalRel_canonical {sig : Signature} {ι : Interpretation} {D : Name} {S : ObsRel}
+    {v w : Term 0 []} (h : canonicalRel sig D S v w) :
+    Canonical (sig.interpret ι) v ∧ Canonical (sig.interpret ι) w :=
+  have ⟨_, _, h₁, h₂, _⟩ := h
+  ⟨h₁.canonical.interpret, h₂.canonical.interpret⟩
 
-theorem CodataType.blockRel_whnf {sig' : Signature} {j g k : Nat} {Δ : Scope}
-    {Ts : List (CodataType j g k Δ)} {E : IndexRel (Term 0 [])}
+theorem CodataType.blockRel_canonical {sig : Signature} {ι : Interpretation} {j g k : Nat}
+    {Δ : Scope} {Ts : List (CodataType j g k Δ)} {E : IndexRel (Term 0 [])}
     {G : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel} {D : Name} {A v w : Term 0 []}
-    (hA : E D A A) (h : CodataType.blockRel Ts E G D A v w) : Whnf sig' v ∧ Whnf sig' w :=
+    (hA : E D A A) (h : CodataType.blockRel sig Ts E G D A v w) :
+    Canonical (sig.interpret ι) v ∧ Canonical (sig.interpret ι) w :=
   have ⟨_, _, hc, hx⟩ := h
   have ⟨_, _, _, hcr⟩ := hc D A hA _ hx
-  corecRel_whnf hcr
+  canonicalRel_canonical hcr
 
-theorem HasEq.canonical {sig : Signature} {ι : Interpretation} {v w₁ w₂ : Term 0 []} {R : TermRel}
-    (sig' : Signature) : HasEq sig ι v R → ¬ IsProp sig ι v → R w₁ w₂ → Whnf sig' w₁ ∧ Whnf sig' w₂
+/-- The terms that the equality of a type that is not a proposition relates are canonical forms
+of the signature of the meaning. -/
+theorem HasEq.canonical {sig : Signature} {ι : Interpretation} {v w₁ w₂ : Term 0 []} {R : TermRel} :
+    HasEq sig ι v R → ¬ IsProp sig ι v → R w₁ w₂ →
+      Canonical (sig.interpret ι) w₁ ∧ Canonical (sig.interpret ι) w₂
   | .univ _ h, _, hvw => by
     cases levelRel_univ_iff.1 h with
     | univ =>
       have h := levelRel_struct_iff.1 hvw.1
       obtain ⟨_, h₁⟩ := h.left
       obtain ⟨_, h₂⟩ := h.symm.left
-      exact ⟨h₁.whnf, h₂.whnf⟩
+      exact ⟨h₁.type_canonical, h₂.type_canonical⟩
     | prop =>
       obtain ⟨_, _, h₁, h₂, -⟩ := hvw
-      exact ⟨(levelRel_prop_iff.1 h₁).whnf, (levelRel_prop_iff.1 h₂).whnf⟩
-    | data => exact DataType.blockRel_whnf hvw
-    | codata _ _ _ _ _ _ _ hv₀ => exact CodataType.blockRel_whnf hv₀ hvw
+      exact ⟨(levelRel_prop_iff.1 h₁).type_canonical, (levelRel_prop_iff.1 h₂).type_canonical⟩
+    | data => exact DataType.blockRel_canonical hvw
+    | codata _ _ _ _ _ _ _ _ hv₀ => exact CodataType.blockRel_canonical hv₀ hvw
   | .prop k b h _, hn, _ => absurd ⟨k, b, h⟩ hn
 
-/-- A closed term that is no head normal form of the empty signature. -/
-def Term.unknown : Term 0 [] := .const "" [] [] []
+/-- A closed term that is a head normal form of no signature: a proof, which neither computes nor is
+stuck. -/
+def Term.unknown : Term 0 [] := .refl .prop .zero (.sort ⟨.prop, .zero⟩) (.sort ⟨.prop, .zero⟩)
 
-theorem Term.unknown_not_whnf : ¬ Whnf [] Term.unknown := by
-  have : ∀ {t : Term 0 []}, Whnf [] t → t ≠ Term.unknown := by
-    intro t h ht
-    cases h with
-    | sort => cases ht
-    | inst => cases ht
-    | ctor => cases ht
-    | corec => cases ht
-    | equality => cases ht
-    | ne hn =>
-      cases hn with
-      | var => cases ht
-      | const hc => nomatch hc
-      | recursor => cases ht
-      | obs => cases ht
-  exact fun h => this h rfl
+theorem Term.unknown_not_whnf {sig : Signature} : ¬ Whnf sig Term.unknown := by
+  generalize h : Term.unknown = t
+  intro hw
+  cases hw with
+  | canonical hc => cases hc <;> exact nomatch h
+  | ne hn => cases hn <;> exact nomatch h
 
 theorem HasEq.prop_any {sig : Signature} {ι : Interpretation} {v t u t' u' : Term 0 []}
     {R : TermRel} (hd : sig.Distinct) (hA : HasEq sig ι v R) (hp : IsProp sig ι v) (htu : R t u) :
@@ -153,7 +149,8 @@ theorem HasEq.isProp_of_prop {sig : Signature} {ι : Interpretation} {v w t u : 
     {R : TermRel} (hd : sig.Distinct) (hA : HasEq sig ι v R) (hB : HasEq sig ι w R)
     (hp : IsProp sig ι v) (htu : R t u) : IsProp sig ι w :=
   (hB.isProp_or hd).elim id fun hn =>
-    (Term.unknown_not_whnf (hB.canonical [] hn (hA.prop_any hd hp htu (u' := Term.unknown))).1).elim
+    (Term.unknown_not_whnf (.canonical (hB.canonical hn (hA.prop_any hd hp htu
+      (u' := Term.unknown))).1)).elim
 
 theorem HasEq.isProp_iff {sig : Signature} {ι : Interpretation} {v w t u : Term 0 []}
     {R : TermRel} (hd : sig.Distinct) (hA : HasEq sig ι v R) (hB : HasEq sig ι w R) (htu : R t u) :
@@ -267,16 +264,6 @@ interpretation.
 `Red.interpret` gives the steps of the signature itself.
 -/
 
-theorem Signature.HasCodataType.interpret {sig : Signature} {ι : Interpretation} {D : Name}
-    {decl : TypeDeclaration} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasCodataType D decl T) : (sig.interpret ι).HasCodataType D decl T :=
-  ⟨List.mem_map_of_mem (f := Entry.interpret ι) h.1, h.2⟩
-
-theorem Signature.HasDataType.interpret {sig : Signature} {ι : Interpretation} {D : Name}
-    {decl : TypeDeclaration} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasDataType D decl T) : (sig.interpret ι).HasDataType D decl T :=
-  ⟨List.mem_map_of_mem (f := Entry.interpret ι) h.1, h.2⟩
-
 theorem Red.interpret {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}
     {t u : Term k Γ} : Red sig t u → Red (sig.interpret ι) t u
   | .delta h hqp hl hκ => .delta (List.mem_map_of_mem (f := Entry.interpret ι) h) hqp hl hκ
@@ -290,7 +277,17 @@ theorem Red.interpret {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Sc
       (hw.ofTypeDeclarations fun _ hdecl => List.mem_map_of_mem (f := Entry.interpret ι) hdecl)
   | .obs h hT hqp hB hκ =>
     .obs h.interpret hT.interpret hqp hB hκ
-  | .transp hκ => .transp hκ
+  | .transpU hκ hC => .transpU hκ hC
+  | .castLeft hκ₀ hκ h => .castLeft hκ₀ hκ h.interpret
+  | .castRight hκ₀ hκ hc h => .castRight hκ₀ hκ hc.interpret h.interpret
+  | .castTerm hκ₀ hκ hT h₁ h₂ hh h =>
+    .castTerm hκ₀ hκ hT.interpret h₁ h₂ (Term.SameHead.interpret_iff.2 hh) h.interpret
+  | .castSort hκ₀ hκ hl => .castSort hκ₀ hκ hl
+  | .castCtor hκ₀ hκ hT hc hn hI₁ hI₂ h₁ h₂ hh ts =>
+    .castCtor hκ₀ hκ hT.interpret hc hn hI₁ hI₂ h₁ h₂ (Term.SameHead.interpret_iff.2 hh) ts
+  | .castObs hκ₀ hκ hT hI₁ hI₂ h₁ h₂ hh hd hB hκB ts ts' u' hu' hts' =>
+    .castObs hκ₀ hκ hT.interpret hI₁ hI₂ h₁ h₂ (Term.SameHead.interpret_iff.2 hh) hd hB hκB ts ts'
+      u' hu' hts'
 
 open Sic.Grading in
 theorem Red.iota_plain {sig : Signature} {k : Nat} {Γ : Scope} {decl : TypeDeclaration}

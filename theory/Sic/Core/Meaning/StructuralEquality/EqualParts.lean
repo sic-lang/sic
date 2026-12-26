@@ -8,12 +8,12 @@ import Sic.Core.Syntax.Signature
 
 This module reads, in the graph of a level, that the parts of equal terms are equal: the
 observations of two equal terms of a codata type are equal, each for its destructor at the
-observations of the first term before it, and the fields of a constructor equal to itself are equal
-to themselves, each in the type of its entry at the fields before it.
+observations of the first term before it, and the fields of two equal constructors are equal, each
+in the type of its entry at the fields of the first constructor before it.
 
 An unfolding of the structural equality compares what follows an entry, or a destructor, at equal
-terms only, so that the comparison of two relations that read one term, as those of run time do,
-needs that the parts of this term be equal to themselves.
+terms only, so that the comparison of two relations of run time, each of which reads one of two
+equal terms, needs that the parts of these terms be equal.
 The equality of the observations of two terms gives in turn the types of the arguments and of the
 results of the destructors after them, at two structurally equal instances.
 -/
@@ -28,11 +28,13 @@ section Definitions
 
 variable (sig : Signature) (ι : Interpretation) (n : Nat)
 
-/-- Each term of `t̄` is equal to itself in the type of its entry of `Θ`. -/
-def SelfTel : {ps : List Parameter} → Telescope 0 [] ps → Terms 0 [] → Prop
-  | _, .cons _ _ A Θ, .cons t ts =>
-    GraphEq sig ι n A t t ∧ SelfTel (Θ.subst₀ (Subst₀.single t)) ts
-  | _, _, _ => True
+/-- Each term of `t̄` is equal to the one of `ū` in the type of its entry of `Θ`, at the terms of
+`t̄` before it. -/
+def GraphEqTerms : {ps : List Parameter} → Telescope 0 [] ps → Terms 0 [] → Terms 0 [] → Prop
+  | _, .nil, .nil, .nil => True
+  | _, .cons _ _ A Θ, .cons t ts, .cons u us =>
+    GraphEq sig ι n A t u ∧ GraphEqTerms (Θ.subst₀ (Subst₀.single t)) ts us
+  | _, _, _, _ => False
 
 /-- Each abstraction of `o₁` is equal to the one of `o₂` for its destructor, at the abstractions of
 `o₁` for the destructors before it. -/
@@ -45,40 +47,36 @@ def GraphEqDes : {Γ : Scope} → {ns : List Name} → Destructors 0 Γ ns → S
         ((o₂ d ps).subst us.toSubst)) ∧
     GraphEqDes ds (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps)) o₁ o₂
 
-/-- Each abstraction of `o` is equal to itself for its destructor. -/
-abbrev SelfDes {Γ : Scope} {ns : List Name} (ds : Destructors 0 Γ ns) (θ : Subst 0 [] Γ)
-    (o : Observations) : Prop :=
-  GraphEqDes sig ι n ds @θ o o
-
 end Definitions
 
 variable {sig : Signature} {ι : Interpretation} {n : Nat}
 
 /-! ## Telescopes and Destructors -/
 
-/-- The terms that the relation of a telescope relates to others are equal to themselves, when the
-relations at its positions are contained in the graph. -/
-theorem TelRel.selfTel (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig ι m).IsPer)
+/-- The terms that the relation of a telescope relates are equal, when the relations at its
+positions are contained in the graph. -/
+theorem TelRel.graphEqTerms (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig ι m).IsPer)
     {s : Quality} {rs : Nat → Nest NestLeaf} {ps : List Parameter} {Θ : Telescope 0 [] ps}
     {S : FieldsRel} :
     TelRel sig ι n (fun m _ => levelRel sig ι m) s rs Θ S →
     (∀ i, Nest.All (NestLeaf.WithinGraph sig ι n) (rs i)) →
-    ∀ {Θ' : Telescope 0 [] ps}, StructTel sig ι n Θ Θ' → ∀ ts us, S ts us → SelfTel sig ι n Θ ts
-  | .nil, _, _, _, _, _, _ => trivial
+    ∀ {Θ' : Telescope 0 [] ps}, StructTel sig ι n Θ Θ' → ∀ ts us, S ts us →
+      GraphEqTerms sig ι n Θ ts us
+  | .nil, _, _, _, .nil, .nil, _ => trivial
+  | .nil, _, _, _, .nil, .cons _ _, h | .nil, _, _, _, .cons _ _, _, h => h.elim
   | .cons .., _, .cons _ _ _ _, _, .nil, _, h | .nested .., _, .cons _ _ _ _, _, .nil, _, h =>
     h.elim
   | .cons .., _, .cons _ _ _ _, _, .cons _ _, .nil, h
   | .nested .., _, .cons _ _ _ _, _, .cons _ _, .nil, h => h.elim
   | .cons hA hF _ hG _ _, hrs, .cons _ _ _ _, hT, .cons t ts, .cons _u us, ⟨h, h'⟩ =>
     have hl := (FieldRel.isPer hd hP hF).left h
-    have ht := (GraphEq.iff hd hP hA hF _ _).2 hl
-    ⟨ht, TelRel.selfTel hd hP (hG t hl) (fun i => hrs (i + 1)) ((hT.cons_inv hd hP).2 t t ht)
-      ts us h'⟩
+    have ht := (GraphEq.iff hd hP hA hF _ _).2 h
+    ⟨ht, TelRel.graphEqTerms hd hP (hG t hl) (fun i => hrs (i + 1))
+      ((hT.cons_inv hd hP).2 t t ((GraphEq.isPer hd hP _).left ht)) ts us h'⟩
   | .nested _ hF _ hG, hrs, .cons _ _ _ _, hT, .cons t ts, .cons _u us, ⟨h, h'⟩ =>
-    have ht := (GraphEq.isPer hd hP _).left
-      (hF.graphEq hd hP (hrs 0) (hT.cons_inv hd hP).1.inGraph h)
-    ⟨ht, TelRel.selfTel hd hP (hG t) (fun i => hrs (i + 1)) ((hT.cons_inv hd hP).2 t t ht)
-      ts us h'⟩
+    have ht := hF.graphEq hd hP (hrs 0) (hT.cons_inv hd hP).1.inGraph h
+    ⟨ht, TelRel.graphEqTerms hd hP (hG t) (fun i => hrs (i + 1))
+      ((hT.cons_inv hd hP).2 t t ((GraphEq.isPer hd hP _).left ht)) ts us h'⟩
 termination_by structural h => h
 
 /-- A type of a sort of the quality `q` relates alike in the graph terms that compute alike, or all
@@ -213,36 +211,37 @@ termination_by structural h => h
 
 /-! ## Canonical Terms -/
 
-/-- A type gives a term equal to itself the same equality at the canonical term that it computes
-to. -/
-theorem GraphEq.computes (hd : sig.Distinct) {A t v : Term 0 []} (h : GraphEq sig ι n A t t)
-    (ht : Computesι sig ι t v) : GraphEq sig ι n A v v := by
+/-- Two terms equal in a type of a universe of types compute to canonical terms equal in it. -/
+theorem GraphEq.computes (hd : sig.Distinct) {A w t u : Term 0 []} {k : Nat}
+    (hA : Computesι sig ι A w) (hw : w.IsTypeOfSort sig .type k) (h : GraphEq sig ι n A t u) :
+    ∃ v v', Computesι sig ι t v ∧ Computesι sig ι u v' ∧ GraphEq sig ι n A v v' := by
   obtain ⟨s, F, hF, h⟩ := h
-  refine ⟨s, F, hF, ?_⟩
   cases hF with
-  | plain _ hF =>
-    cases hF with
+  | plain hA' hF =>
+    cases Computesι.det hd hA hA'
+    have hF' := hF
+    cases hF' with
     | univ | univBelow =>
-      obtain ⟨v', w', hv, hw, h⟩ := h
-      cases Computesι.det hd hv ht
-      cases Computesι.det hd hw ht
-      exact ⟨v, v, ht.2.computes, ht.2.computes, h⟩
-    | prop | propBelow => exact h
+      obtain ⟨v, v', hv, hv', h⟩ := h
+      exact ⟨v, v', hv, hv', s, _, .plain hA hF, v, v', hv.2.computes, hv'.2.computes, h⟩
+    | prop h' => exact nomatch (hw.unique hd h'.isTypeOfSort).1
+    | propBelow _ _ h' =>
+      exact nomatch (hw.unique hd (levelRel_prop_iff.1 h').isTypeOfSort).1
 
 section Instances
 
 variable {decl : TypeDeclaration} {D : Name} {qs : List Quality} {ls : List (Level 0)}
   {ps : List Grade} {as : InstanceArgs 0 [] decl.scope} {w : Term 0 []}
 
-/-- Two terms equal in an instance of a codata type compute to corecursors, and observations that
-compute as those of these corecursors are equal. -/
+/-- Two terms equal in an instance of a codata type compute to canonical terms, and observations
+that compute as those of these canonical terms are equal. -/
 theorem GraphEq.graphEqDes (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig ι m).IsPer)
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hT : sig.HasCodataType D decl T)
     (hI : decl.AsMany qs ls ps) (hκ : hI.sort.quality = .type)
     (hs : StructUpTo sig ι n (.inst D qs ls ps as) w) {t₁ t₂ : Term 0 []}
     (ht : GraphEq sig ι n (.inst D qs ls ps as) t₁ t₂) :
-    ∃ v₁ v₂ o₁ o₂, Computesι sig ι t₁ v₁ ∧ Computesι sig ι t₂ v₂ ∧ v₁.CorecObservations D o₁ ∧
-      v₂.CorecObservations D o₂ ∧ ∀ f₁ f₂,
+    ∃ v₁ v₂ o₁ o₂, Computesι sig ι t₁ v₁ ∧ Computesι sig ι t₂ v₂ ∧
+      v₁.CanonicalObservations sig D o₁ ∧ v₂.CanonicalObservations sig D o₂ ∧ ∀ f₁ f₂,
         ObsEquiv sig ι .type ((T.body hI.inst).substLevels hI.levelSubst) f₁ o₁ →
         ObsEquiv sig ι .type ((T.body hI.inst).substLevels hI.levelSubst) f₂ o₂ →
         GraphEqDes sig ι n ((T.body hI.inst).substLevels hI.levelSubst) as.toSubst f₁ f₂ := by
@@ -253,7 +252,7 @@ theorem GraphEq.graphEqDes (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel 
     obtain ⟨m, hm, _, hu, rfl⟩ := FieldRel.codata_type hd hT hI.toAsMany hκ hF
     cases hu with
     | data h' _ hv' => exact (hd.inst_data_codata h' hT hv'.symm).elim
-    | codata h' hI₂ hv' hκ₂ hn₂ E hE hv₂ S hS hr hb hm' =>
+    | codata h' hI₂ hv' hadm hκ₂ hn₂ E hE hv₂ S hS hr hb hm' =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique hT h' hv'
       obtain ⟨v₁, v₂, h₁, h₂, hx⟩ := hx
       obtain ⟨hdecl, hTm, rfl⟩ := hT
@@ -268,51 +267,51 @@ theorem GraphEq.graphEqDes (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel 
       obtain ⟨v, w, ht, hu, hx⟩ := h A (.refl _)
       exact CodataType.blockRel_graphEq hdecl hI hE
         (fun hT hI'' hl hE' hbb _ t u hx => ⟨.type, _, .plain computesι_inst ((FieldRel.univ rfl
-          (.codata hT hI'' rfl hκ (hl.trans hn₂) E hE' hbb S hS hr hb hm')).levelLe hm), hx⟩)
+          (.codata hT hI'' rfl hadm hκ (hl.trans hn₂) E hE' hbb S hS hr hb hm')).levelLe hm), hx⟩)
         hx.1 hA ⟨v, w, ht, hu, hx.2⟩
 
-/-- The observations of a term equal to itself in an instance of a codata type are equal to
-themselves. -/
-theorem GraphEq.selfDes (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig ι m).IsPer)
+/-- The observations of two canonical terms equal in an instance of a codata type are equal. -/
+theorem GraphEq.observations (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig ι m).IsPer)
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hT : sig.HasCodataType D decl T)
     (hI : decl.AsMany qs ls ps) (hκ : hI.sort.quality = .type)
-    (hs : StructUpTo sig ι n (.inst D qs ls ps as) w) {v : Term 0 []} {o : Observations}
-    (hv : GraphEq sig ι n (.inst D qs ls ps as) v v) (ho : v.CorecObservations D o) :
-    SelfDes sig ι n ((T.body hI.inst).substLevels hI.levelSubst) as.toSubst o := by
-  have hc : Computesι sig ι v v := by
-    obtain ⟨_, _, _, _, _, _, _, _, _, rfl, -⟩ := ho
-    exact (Whnf.corec _ _ _ _ _ _ _ _ _).computes
+    (hs : StructUpTo sig ι n (.inst D qs ls ps as) w) {v v' : Term 0 []}
+    {o : Observations} (hv : GraphEq sig ι n (.inst D qs ls ps as) v v')
+    (hv' : Computesι sig ι v' v') (ho : v.CanonicalObservations sig D o) :
+    ∃ o', v'.CanonicalObservations sig D o' ∧
+      GraphEqDes sig ι n ((T.body hI.inst).substLevels hI.levelSubst) as.toSubst o o' := by
   obtain ⟨v₁, v₂, o₁, o₂, h₁, h₂, ho₁, ho₂, h⟩ := hv.graphEqDes hd hP hT hI hκ hs
-  cases Computesι.det hd h₁ hc
-  cases Computesι.det hd h₂ hc
-  cases Term.CorecObservations.unique ho ho₁
-  cases Term.CorecObservations.unique ho ho₂
-  exact h _ _ (.inr fun _ _ _ _ => .rfl) (.inr fun _ _ _ _ => .rfl)
+  cases Computesι.det hd h₁ ho.computes
+  cases Computesι.det hd h₂ hv'
+  cases Term.CanonicalObservations.unique ho ho₁
+  exact ⟨o₂, ho₂, h _ _ (.inr fun _ _ _ _ => .rfl) (.inr fun _ _ _ _ => .rfl)⟩
 
-/-- The fields of a term equal to itself in an instance of a data type are equal to themselves. -/
-theorem GraphEq.selfTel (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig ι m).IsPer)
+/-- Two canonical terms equal in an instance of a data type are constructors of the same name, whose
+fields are equal. -/
+theorem GraphEq.fields (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig ι m).IsPer)
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} (hT : sig.HasDataType D decl T)
     (hI : decl.AsMany qs ls ps) (hκ : hI.sort.quality = .type)
-    (hs : StructUpTo sig ι n (.inst D qs ls ps as) w) {v : Term 0 []}
+    (hs : StructUpTo sig ι n (.inst D qs ls ps as) w) {v v' : Term 0 []}
     {c : Constructor decl.sorts decl.grades decl.levels decl.scope} (hc : c ∈ T.constructors)
     {ts : Terms 0 []}
-    (hv : GraphEq sig ι n (.inst D qs ls ps as) v v) (ho : v.IsCtor D c.name ts) :
-    SelfTel sig ι n (c.fieldsAt hI.inst hI.levelSubst as) ts := by
+    (hv : GraphEq sig ι n (.inst D qs ls ps as) v v') (hv' : Computesι sig ι v' v')
+    (ho : v.IsCtor D c.name ts) :
+    ∃ ts', v'.IsCtor D c.name ts' ∧
+      GraphEqTerms sig ι n (c.fieldsAt hI.inst hI.levelSubst as) ts ts' := by
   obtain ⟨s, F, hF, hx⟩ := hv
   cases hF with
   | plain hA hF =>
     cases Computesι.det hd computesι_inst hA
     obtain ⟨m, hm, _, hu, rfl⟩ := FieldRel.data_type hd hT hI.toAsMany hκ hF
     cases hu with
-    | codata h' _ hv' => exact (hd.inst_data_codata hT h' hv').elim
-    | data h' hI₂ hv' hκ₂ hn₂ E hE hv₂ S hS hr hb hm' =>
-      obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique hT h' hv'
-      have hc' : Computesι sig ι v v := by
+    | codata h' _ hA' => exact (hd.inst_data_codata hT h' hA').elim
+    | data h' hI₂ hA' hadm hκ₂ hn₂ E hE hv₂ S hS hr hb hm' =>
+      obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique hT h' hA'
+      have hv₀ : Computesι sig ι v v := by
         obtain ⟨_, _, _, _, _, rfl⟩ := ho
         exact (Whnf.ctor _ _ _ _ _ _ _).computes
       obtain ⟨v₁, v₂, h₁, h₂, hx⟩ := hx
-      cases Computesι.det hd h₁ hc'
-      cases Computesι.det hd h₂ hc'
+      cases Computesι.det hd h₁ hv₀
+      cases Computesι.det hd h₂ hv'
       obtain ⟨_, _, _, _, htel⟩ := hs.data hd hT hI
       obtain ⟨hdecl, hTm, rfl⟩ := hT
       obtain ⟨T', hTm', hD, c', hc', ts₁, ts₂, ho₁, ho₂, hs'⟩ :=
@@ -320,39 +319,38 @@ theorem GraphEq.selfTel (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig
       cases List.eq_of_nodup_map (TypeDeclaration.dataTypes_nodup (hd.nodup hdecl)) hTm' hTm hD
       obtain ⟨-, he, rfl⟩ := ho.inj ho₁
       cases List.eq_of_nodup_map (hd.constructors_nodup ⟨hdecl, hTm, rfl⟩) hc hc' he
-      obtain ⟨-, -, rfl⟩ := ho.inj ho₂
       rw [hr _ Family.lfp_respects _ hTm _ hc _ hv₂] at hs'
-      refine TelRel.selfTel hd hP
+      refine ⟨ts₂, ho₂, TelRel.graphEqTerms hd hP
         ((hS _ (Family.lfp_respects.restrict hE.isPer) _ hTm _ hc _ hI _ hv₂).levelLe hm)
         (fun i => Nest.All.map_rel₃ (r := fun Y _ _ => NestLeaf.WithinGraph sig ι n Y)
           (fun D' _ A hA t u h => ?_) (Telescope.nestAt_all _ _ i))
-        (htel c hc) _ _ hs'
+        (htel c hc) _ _ hs'⟩
       obtain ⟨v, w, ht, hu, hx⟩ := h A (.refl _)
       exact DataType.blockRel_graphEq hdecl hI hE hm' hb
         (fun hT hI'' hl hE' hbb _ t u hx => ⟨.type, _, .plain computesι_inst ((FieldRel.univ rfl
-          (.data hT hI'' rfl hκ (hl.trans hn₂) E hE' hbb S hS hr hb hm')).levelLe hm), hx⟩)
+          (.data hT hI'' rfl hadm hκ (hl.trans hn₂) E hE' hbb S hS hr hb hm')).levelLe hm), hx⟩)
         hx.1 hA ⟨v, w, ht, hu, hx.2⟩
 
 end Instances
 
-/-- A canonical term that the relation of the graph for an instance relates to itself is equal to
-itself in this instance. -/
+/-- The terms that the relation of the graph for an instance relates are canonical, and equal in
+this instance. -/
 theorem UnivRel.graphEq_inst {D : Name} {Δ : Scope} {qs : List Quality} {ls : List (Level 0)}
     {ps : List Grade} {as : InstanceArgs 0 [] Δ} {R : TermRel}
-    (h : UnivRel sig ι n (fun m _ => levelRel sig ι m) (.inst D qs ls ps as) R) {t : Term 0 []}
-    (ht : R t t) : GraphEq sig ι n (.inst D qs ls ps as) t t := by
-  refine have hw : Computesι sig ι t t := ?_
-    ⟨.type, _, .plain computesι_inst (.univ rfl h), t, t, hw, hw, ht⟩
+    (h : UnivRel sig ι n (fun m _ => levelRel sig ι m) (.inst D qs ls ps as) R) {t u : Term 0 []}
+    (ht : R t u) :
+    Computesι sig ι t t ∧ Computesι sig ι u u ∧ GraphEq sig ι n (.inst D qs ls ps as) t u := by
+  suffices hw : Computesι sig ι t t ∧ Computesι sig ι u u from
+    ⟨hw.1, hw.2, .type, _, .plain computesι_inst (.univ rfl h), t, u, hw.1, hw.2, ht⟩
   generalize hv : Term.inst D qs ls ps as = v at h
   cases h with
   | univ | prop => cases hv
-  | data _ _ _ _ _ E hE hv₀ S _ _ hb hm =>
-    obtain ⟨_, _, _, _, _, _, _, ⟨_, _, _, _, _, rfl⟩, _⟩ :=
+  | data _ _ _ _ _ _ E hE hv₀ S _ _ hb hm =>
+    obtain ⟨_, _, _, _, _, _, _, ⟨_, _, _, _, _, rfl⟩, ⟨_, _, _, _, _, rfl⟩, _⟩ :=
       DataType.blockRel_inv hE.isPer hm hb hv₀ ht
-    exact (Whnf.ctor _ _ _ _ _ _ _).computes
-  | codata _ _ _ _ _ E hE hv₀ S _ _ hb hm =>
-    obtain ⟨_, _, _, _, _, ⟨_, _, _, _, _, _, _, _, _, rfl, _⟩, _⟩ :=
-      Family.gfp_consistent hm _ _ hv₀ _ ht
-    exact (Whnf.corec _ _ _ _ _ _ _ _ _).computes
+    exact ⟨(Whnf.ctor _ _ _ _ _ _ _).computes, (Whnf.ctor _ _ _ _ _ _ _).computes⟩
+  | codata _ _ _ _ _ _ E hE hv₀ S _ _ hb hm =>
+    obtain ⟨_, _, _, _, _, ho, ho', _⟩ := Family.gfp_consistent hm _ _ hv₀ _ ht
+    exact ⟨ho.computes, ho'.computes⟩
 
 end Sic.Core

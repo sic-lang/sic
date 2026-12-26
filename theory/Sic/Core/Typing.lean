@@ -719,6 +719,84 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       (hu : HasType sig ctx u (C.subst₀ (Subst₀.single t₁)))
       (hCC : EqTerm sig ctx (C.subst₀ (Subst₀.single t₁)) (C.subst₀ (Subst₀.single t₂)) (.sort κ)) :
       EqTerm sig ctx (.transp A t₁ t₂ C κ t u) u (C.subst₀ (Subst₀.single t₂))
+  /-- A transport whose motive is in a universe is the cast of its term between the two instances of
+  its motive, along the proof of their equality that the transport of the reflexivity gives.
+  RFC: `\mathsf{transp}_U` -/
+  | transpU {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {s : Quality}
+      {l l' : Level k} {A t₁ t₂ t u : Term k Γ} {C : Term k (.var :: Γ)}
+      (hA : HasType sig ctx A (.sort ⟨s, l⟩)) (ht₁ : HasType sig ctx t₁ A)
+      (ht₂ : HasType sig ctx t₂ A) (hC : HasType sig (ctx.var A) C (.sort ⟨.type, l'⟩))
+      (ht : HasType sig ctx t (.equality s l A t₁ t₂))
+      (hu : HasType sig ctx u (C.subst₀ (Subst₀.single t₁))) :
+      EqTerm sig ctx (.transp A t₁ t₂ C ⟨.type, l'⟩ t u)
+        (.cast ⟨.type, l'⟩ (C.subst₀ (Subst₀.single t₁)) (C.subst₀ (Subst₀.single t₂))
+          (.motiveProof A t₁ t₂ C ⟨.type, l'⟩ t) u)
+        (C.subst₀ (Subst₀.single t₂))
+  /-- The cast of a constructor between two instances of its data type in a universe, at the same
+  qualities and grades, is the constructor at the second instance applied to the casts of its
+  fields, each along the projection at its own field.
+  The sorts that the declaration records for the fields are the same at the two instances.
+  RFC: `\mathsf{transp}_c` -/
+  | castCtor {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
+      {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
+      {con : Constructor decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
+      {l : Level k} {t : Term k Γ}
+      (h : sig.HasDataType D decl T) (hc : con ∈ T.constructors)
+      (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+      (hadm : decl.constraint hI₁.inst)
+      (has₁ : HasInstanceArgs sig ctx as₁ hI₁.params)
+      (has₂ : HasInstanceArgs sig ctx as₂ hI₂.params)
+      (hl₁ : Universe.LevelEquiv hI₁.sort ⟨.type, l⟩)
+      (hl₂ : Universe.LevelEquiv hI₂.sort ⟨.type, l⟩)
+      (ht : HasType sig ctx t (.equality .type (.succ l) (.sort ⟨.type, l⟩)
+        (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)))
+      (hκ : Universe.ListEquiv (con.sortsAt hI₁.inst hI₁.levelSubst)
+        (con.sortsAt hI₂.inst hI₂.levelSubst))
+      {ts : Args k Γ (con.params hI₁.inst)}
+      (hts : HasArgs sig ctx ts (con.fieldsAt hI₁.inst hI₁.levelSubst as₁)) :
+      EqTerm sig ctx
+        (.cast ⟨.type, l⟩ (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) t
+          (.ctor D qs ls₁ ps as₁ con.name ts.terms))
+        (.ctor D qs ls₂ ps as₂ con.name
+          (ts.castFields con.name (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) t
+            (con.fieldsAt hI₁.inst hI₁.levelSubst as₁) (con.fieldsAt hI₂.inst hI₂.levelSubst as₂)
+            (con.sortsAt hI₁.inst hI₁.levelSubst)).terms)
+        (.inst D qs ls₂ ps as₂)
+  /-- The observation of the cast `u'` of a term `u` between two instances of its codata type in a
+  universe, at the same qualities and grades, is the cast of the observation of `u` at the casts of
+  the arguments back, along the projection at the result of the destructor.
+  The sorts that the declaration records for the arguments and for the result are the same at the
+  two instances.
+  RFC: `\mathsf{transp}_d` -/
+  | castObs {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
+      {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
+      {l : Level k} {t u u' : Term k Γ} {d : Name} {p q ς : Grade} {ps' : List Parameter}
+      {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
+      {ψ : ResultOwnership Grade ps'.length} (h : sig.HasCodataType D decl T)
+      (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+      (hadm : decl.constraint hI₁.inst)
+      (has₁ : HasInstanceArgs sig ctx as₁ hI₁.params)
+      (has₂ : HasInstanceArgs sig ctx as₂ hI₂.params)
+      (hl₁ : Universe.LevelEquiv hI₁.sort ⟨.type, l⟩)
+      (hl₂ : Universe.LevelEquiv hI₂.sort ⟨.type, l⟩)
+      (hd : (T.body hI₁.inst).Pos d p q ς Ξ Θ B ψ)
+      (ht : HasType sig ctx t (.equality .type (.succ l) (.sort ⟨.type, l⟩)
+        (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)))
+      (hu : HasType sig ctx u (.inst D qs ls₁ ps as₁))
+      (hu' : u' = .cast ⟨.type, l⟩ (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) t u)
+      (hκ : Universe.ListEquiv (hd.argumentSortsAt hI₁) (hd.argumentSortsAt hI₂))
+      (hκB : Universe.LevelEquiv (hd.sortAt hI₁) (hd.sortAt hI₂)) {ts ts' : Args k Γ ps'}
+      (hts : HasArgs sig ctx ts (hd.argumentsAt D hI₂ as₂ u'))
+      (hts' : ts' = ts.castArguments d (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) t u
+        (hd.argumentsAt D hI₂ as₂ u') (hd.argumentsAt D hI₁ as₁ u) (hd.argumentSortsAt hI₁)) :
+      EqTerm sig ctx (.obs D qs ls₂ ps as₂ u' d ts.terms)
+        (.cast (hd.sortAt hI₁) ((hd.resultAt D hI₁ as₁ u).instantiate ts')
+          ((hd.resultAt D hI₂ as₂ u').instantiate ts)
+          (.proj (.result d) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) t (.cons u ts.terms))
+          (.obs D qs ls₁ ps as₁ u d ts'.terms))
+        ((hd.resultAt D hI₂ as₂ u').instantiate ts)
   /-- Two applications of the same constructor at equal arguments of its fields are equal.
   RFC: `c_\equiv` -/
   | ctor {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}

@@ -96,7 +96,7 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
     {R : RunRel} : RunUnivRel sig ι P n (fun m _ => levelRel sig ι m) v R → R.Monotone
   | .univ _ _ => fun _ {_ _} _ => trivial
   | .prop _ _ => fun _ {_ _} _ => trivial
-  | .data (decl := decl) _ hI _ _ _ E hE _ S hS hr _ hm _ => fun hH {_ _} ⟨htt, h⟩ => by
+  | .data (decl := decl) _ hI _ _ _ _ E hE _ S hS hr _ hm _ => fun hH {_ _} ⟨htt, h⟩ => by
     refine ⟨htt, DataType.runBlockRel_monotone hm
       (fun X Y hX hY hXY T hT c hc A hA {H H'} hHH ts as hs => ?_) hH h⟩
     obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
@@ -106,17 +106,17 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
       (fun _ => Nest.map_rel₃ (fun D' _ _ _ hH₁ _ _ h B hB' => RunRel.computed_mono
         (fun v a ⟨hB, hx⟩ => ⟨hB, hXY D' B hB hH₁ v a hx⟩) (h B hB')) _)
       H H' hHH ts as ((hr X hX T hT c hc _ hA H ts as).1 hs))
-  | .codata (decl := decl) _ hI _ _ _ E hE _ S hS _ _ hm _ => fun hH {_ _} ⟨htt, h⟩ => by
+  | .codata (decl := decl) _ hI _ _ _ _ E hE _ S hS _ _ hm _ => fun hH {_ _} ⟨htt, h⟩ => by
     refine ⟨htt, ?_⟩
     let Y : RunBlockFamily := fun D B x =>
-      ∃ H, H.Extends x.1 ∧ CodataType.runBlockRel decl.codataTypes E S D B H x.2.1 x.2.2
+      ∃ H, H.Extends x.1 ∧ CodataType.runBlockRel sig decl.codataTypes E S D B H x.2.1 x.2.2
     have hY : Y.Respects E := fun D B B' hB x => exists_congr fun H => and_congr_right fun _ =>
       Family.gfp_respects D B B' hB (H, x.2.1, x.2.2)
     refine Family.gfp_greatest hY (fun D B hB x ⟨H₀, hH₀, hx⟩ => ?_) ⟨_, hH, h⟩
     obtain ⟨T, hT, hD, hc⟩ := Family.gfp_consistent hm D B hB (H₀, x.2.1, x.2.2) hx
     subst hD
     obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hB
-    exact ⟨T, hT, rfl, runCorecRel_mono
+    exact ⟨T, hT, rfl, runCanonicalRel_mono
       (RunDesRel.mono hd ih hH₀ (hS _ Family.gfp_respects T hT ls' hI' as' hB) _ _
         (hS Y hY T hT ls' hI' as' hB)
         (fun _ => Nest.map_rel₃ (fun _ _ H'' _ _ hg B hB =>
@@ -194,8 +194,8 @@ theorem RunNestRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
       subst hA
       refine RunNestRel.codata_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' _ => ?_
       exact fun H H' hH _ _ => RunRel.computed_mono fun _ _ hx =>
-        Family.gfp_rel (F₁ := CodataType.runBlockStep _ S)
-          (F₂ := CodataType.runBlockStep _ S') (a := (H, _, _)) (a' := (H', _, _))
+        Family.gfp_rel (F₁ := CodataType.runBlockStep sig _ S)
+          (F₂ := CodataType.runBlockStep sig _ S') (a := (H, _, _)) (a' := (H', _, _))
           (fun x x' => K x.1 x'.1 ∧ x'.2 = x.2)
           hE.isPer hE'.isPer hm
           (fun X hX _ _ _ hA => CodataType.runBlockStep_congr fun T hT hD =>

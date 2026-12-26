@@ -750,10 +750,10 @@ theorem ResultSoundAt.inst (he : LiftingPremises sig ι)
   obtain ⟨-, vA, R, hcA, hR⟩ := id hA'
   have hIA : Computesι sig ι (instL bs₁ t₁) (instL bs₁ t₁) := (Whnf.inst ..).computes
   cases Computesι.det hd hIA hcA
-  have hcor₁ : ∀ b t, (cor₁ b t).CorecObservations (Lifting.name D S) (obs₁ b t) :=
-    fun _ _ => ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩
-  have hcor₂ : ∀ b t, (cor₂ b t).CorecObservations (Lifting.name D S) (obs₂ b t) :=
-    fun _ _ => ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩
+  have hcor₁ : ∀ b t, (cor₁ b t).CanonicalObservations sig (Lifting.name D S) (obs₁ b t) :=
+    fun _ _ => .corec ..
+  have hcor₂ : ∀ b t, (cor₂ b t).CanonicalObservations sig (Lifting.name D S) (obs₂ b t) :=
+    fun _ _ => .corec ..
   refine HasEq.validEqTerm_whnf hd hIA hR (.corec ..) (.corec ..) ?_
   obtain ⟨E, hEd, hEA, hcases⟩ := HasEq.instCodata_inv hd hTL hIL hR
   have hEp := hEd.isPer
@@ -788,8 +788,8 @@ theorem ResultSoundAt.inst (he : LiftingPremises sig ι)
       | corec _ _ _ _ hl₁ hac₁ _ _ _ =>
       cases ha₂ with
       | corec _ _ _ _ hl₂ hac₂ _ _ _ =>
-      refine ⟨TL, hTLmem, rfl, _, _, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
-        ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
+      refine ⟨TL, hTLmem, rfl, _, _, .corec ..,
+        .corec ..,
         (hb _ (hY Family.gfp_respects hP) TL hTLmem _ b (hor hbb) _ _).1
           (DesRel.rel_levelEquiv hd (levelRel_levelInvariant_lt hd _)
             (hS' _ hP TL hTLmem _ hIL _ hbI) _ _ _

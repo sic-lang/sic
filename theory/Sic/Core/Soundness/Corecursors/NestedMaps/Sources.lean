@@ -247,7 +247,7 @@ section
 variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
 
 /-- The terms `t` and `u` of the instance `A` of the codata type `D` compute to terms that a family
-`X₀` relates at `A`, whose elements are corecursors at an instance of the block, related by each
+`X₀` relates at `A`, whose elements are canonical terms of an instance of the block, related by each
 destructor at the nestings `τ̄` of the arguments, with `X₀` at the positions of the block. -/
 def CodataSource (sig : Signature) (ι : Interpretation) (hI : decl.AsMany qs ls ps)
     (τs : List (Nest NestLeaf)) (D : Name) (A t u : Term 0 []) : Prop :=
@@ -255,7 +255,7 @@ def CodataSource (sig : Signature) (ι : Interpretation) (hI : decl.AsMany qs ls
     ∀ D b v w, X₀ D b (v, w) → ∃ T' ∈ decl.codataTypes, ∃ (ls' : List (Level 0))
       (hI' : decl.AsMany qs ls' ps) (as' : InstanceArgs 0 [] decl.scope),
       T'.name = D ∧ b = .inst T'.name qs ls' ps as' ∧
-        ∃ o₁ o₂, v.CorecObservations T'.name o₁ ∧ w.CorecObservations T'.name o₂ ∧
+        ∃ o₁ o₂, v.CanonicalObservations sig T'.name o₁ ∧ w.CanonicalObservations sig T'.name o₂ ∧
         DesSource sig ι (Nest.marks decl.names (BlockFamily.leaf sig ι X₀)) (Nesting.ofArgs τs)
           ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst o₁ o₂
 
@@ -313,11 +313,11 @@ theorem CodataSource.of_blockRel
           ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst o₁ o₂)
     (hr : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes, ∀ A', E T'.name A' A' →
       ∀ o₁ o₂, S X T' A' o₁ o₂ ↔ S (X.restrict E) T' A' o₁ o₂)
-    (hm : Family.Mono E (CodataType.blockStep decl.codataTypes S)) {t u : Term 0 []}
-    (h : (CodataType.blockRel decl.codataTypes E S D A).computed sig ι t u) :
+    (hm : Family.Mono E (CodataType.blockStep sig decl.codataTypes S)) {t u : Term 0 []}
+    (h : (CodataType.blockRel sig decl.codataTypes E S D A).computed sig ι t u) :
     CodataSource sig ι hI τs D A t u := by
   obtain ⟨v, w, hv, hw, hvw⟩ := h
-  refine ⟨Family.restrict (Family.gfp E (CodataType.blockStep decl.codataTypes S)) E,
+  refine ⟨Family.restrict (Family.gfp E (CodataType.blockStep sig decl.codataTypes S)) E,
     ⟨v, w, hv, hw, hA, hvw⟩, ?_⟩
   rintro D b v w ⟨hE', hvw⟩
   obtain ⟨T', hT', rfl, o₁, o₂, ho₁, ho₂, hS'⟩ := Family.gfp_consistent hm _ _ hE' _ hvw
@@ -422,7 +422,7 @@ theorem NestEq.codata_inv (hd : sig.Distinct)
   · obtain ⟨m, hm', _, hu, rfl⟩ := FieldRel.codata_type hd h hI.toAsMany hκ hF
     cases hu with
     | data h' _ hA' => exact (hd.inst_data_codata h' h hA'.symm).elim
-    | codata h' _ hA' _ _ E hE hA₀ S hS hr hb hm =>
+    | codata h' _ hA' _ _ _ E hE hA₀ S hS hr hb hm =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
       refine .of_blockRel hE hA₀ (fun X hX T' hT' ls' hI' as' hE' o₁ o₂ => ?_) hr hm htu
       refine DesRel.source hd (hS X hX T' hT' ls' hI' as' hE') fun i => ?_
@@ -449,7 +449,7 @@ theorem NestEq.codataProp_inv (hd : sig.Distinct)
   · obtain ⟨m, hm', _, hu, rfl⟩ := FieldRel.codata_prop hd h hI.toAsMany hκ hF
     cases hu with
     | data h' _ hA' => exact (hd.inst_data_codata h' h hA'.symm).elim
-    | codata h' _ hA' _ _ E hE hA₀ S hS hr hb hm =>
+    | codata h' _ hA' _ _ _ E hE hA₀ S hS hr hb hm =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
       refine .of_blockTruth hE hA₀ (fun X hX T' hT' ls' hI' as' hE' o₁ o₂ => ?_) hr hm htu
       refine DesRel.source hd (hS X hX T' hT' ls' hI' as' hE') fun i => ?_
@@ -476,7 +476,7 @@ theorem NestEq.data_inv (hd : sig.Distinct)
   · obtain ⟨m, hm', _, hu, rfl⟩ := FieldRel.data_type hd h hI.toAsMany hκ hF
     cases hu with
     | codata h' _ hA' => exact (hd.inst_data_codata h h' hA').elim
-    | data h' _ hA' _ _ E hE hA₀ S hS hr hb hm =>
+    | data h' _ hA' _ _ _ E hE hA₀ S hS hr hb hm =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hA'
       refine .of_blockRel hE hA₀ (fun X hX T' hT' c hc ls' hI' as' hE' ts us => ?_) hb htu
       refine TelRel.source hd _ (hS X hX T' hT' c hc ls' hI' as' hE') fun i => ?_
@@ -504,7 +504,7 @@ theorem NestEq.dataProp_inv (hd : sig.Distinct)
   · obtain ⟨m, hm', _, hu, rfl⟩ := FieldRel.data_prop hd h hI.toAsMany hκ hF
     cases hu with
     | codata h' _ hA' => exact (hd.inst_data_codata h h' hA').elim
-    | data h' _ hA' _ _ E hE hA₀ S hS hr hb hm =>
+    | data h' _ hA' _ _ _ E hE hA₀ S hS hr hb hm =>
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hA'
       refine .of_blockTruth hE hA₀ (fun X hX T' hT' c hc ls' hI' as' hE' ts us => ?_) hb htu
       refine TelRel.source hd _ (hS X hX T' hT' c hc ls' hI' as' hE') fun i => ?_

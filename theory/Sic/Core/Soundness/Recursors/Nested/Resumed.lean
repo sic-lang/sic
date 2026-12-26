@@ -114,18 +114,6 @@ theorem Lifting.TypesOf.map {β γ : Type} {f : Name → Option β} {ρ₁ ρ₂
     Lifting.TypesOf (fun D => (f D).map g) ρ₁ ρ₂ τ₁ τ₂ :=
   ⟨h.results, h.left, h.types, h.agree.mono fun _ h => Option.map_eq_none_iff.1 h⟩
 
-theorem InstanceArgs.Lifts.scope_lifted {ρ : Lifting 0 [] []}
-    (hρ : ∀ {a} (x : Var [] a), ρ.motive x = none) {decl : TypeDeclaration} {qs : List Quality}
-    {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps) {ns : List (Nest Name)}
-    {as : InstanceArgs 0 [] decl.uniformScope} {S : List Nat} {ms : List (Lifting.Result 0)}
-    {Δ' : Scope} {as' : InstanceArgs 0 [] Δ'} (has : InstanceArgs.Lifts sig v ρ ns as S ms as') :
-    Δ' = decl.uniformScope.lifted S :=
-  (has.instantiates hρ S
-    (fun i => (decl.liftingMotive S (hI.toAsMany.lifting v has.length_eq).inst i).substLevels
-      ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq)))
-    (fun _ _ => Iff.rfl)
-    (fun j h₁ h₂ => TypeDeclaration.liftingMotive_inst has.nodup hI has.length_eq j h₁ h₂)).1
-
 /-! ## Recursive Results Resumed at an Instance
 
 The results of two terms resume to equal terms of the type lifted when the results of their
@@ -214,8 +202,8 @@ theorem ResultResumedAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder) (hvq 
   obtain rfl := InstanceArgs.Lifts.positions_eq hρ₁ hρ₂ hasR₁ hasR₂
   obtain rfl := InstanceArgs.Lifts.positions_eq hρ₁ hτ₁ hasR₁ has₁
   obtain rfl := InstanceArgs.Lifts.positions_eq hρ₁ hτ₂ hasR₁ has₂
-  obtain rfl := hasR₁.scope_lifted hρ₁ hI
-  obtain rfl := hasR₂.scope_lifted hρ₂ hI₂
+  obtain rfl := hasR₁.scope_lifted
+  obtain rfl := hasR₂.scope_lifted
   have he := Entry.typeDeclaration.inj (hd.entry_unique hLm hLm₂ (n := Lifting.name D S)
     List.mem_cons_self List.mem_cons_self)
   obtain rfl := TypeDeclaration.lifting_destructors he
@@ -565,8 +553,8 @@ theorem ResultResumedAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder) (hvq 
   intro k k' q q₂ nL s F w₁ w₂ hF hr₁ hr₂
   have hc₁ : Computesι sig ι e₁ e₁ := (Whnf.corec ..).computes
   have hc₂ : Computesι sig ι e₂ e₂ := (Whnf.corec ..).computes
-  have hcor₁ : e₁.CorecObservations (Lifting.name D S) obs₁ := ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩
-  have hcor₂ : e₂.CorecObservations (Lifting.name D S) obs₂ := ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩
+  have hcor₁ : e₁.CanonicalObservations sig (Lifting.name D S) obs₁ := .corec ..
+  have hcor₂ : e₂.CanonicalObservations sig (Lifting.name D S) obs₂ := .corec ..
   obtain ⟨Z₁, hZ₁, hl₁, -, hv₁, st₁⟩ := hr₁.codata_inv hd hTL hIL hsq
   obtain ⟨Z₂, hZ₂, hl₂, -, hv₂, st₂⟩ := hr₂.codata_inv hd hTL hIL hsq
   obtain ⟨v₁', u₁, hz₁, hu₁⟩ := hv₁ TL hTLmem _ _ _ _ _ hZ₁ hc₁ hcor₁

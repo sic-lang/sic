@@ -296,13 +296,13 @@ theorem HasRun.data (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   cases hR with
   | prop n b hb _ =>
     cases levelRel_prop_iff.1 hb with
-    | data h' _ hv' hs' =>
+    | data h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hv'
       exact nomatch hs.symm.trans hs'
     | codata hc _ hv' => exact (hd.inst_data_codata h hc hv').elim
   | univ n hn =>
     cases levelRel_run_iff.1 hn with
-    | data h' _ hv' _ _ E hE hv₀ S hS _ hb hm hF =>
+    | data h' _ hv' _ _ _ E hE hv₀ S hS _ hb hm hF =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
       exact ⟨n, E, S, hE, hv₀, hS, hb, hm, _, hF, rfl⟩
     | codata hc _ hv' => exact (hd.inst_data_codata h hc hv').elim
@@ -329,21 +329,21 @@ theorem HasRun.codata (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           (S X T' (.inst T'.name qs ls' ps as'))) ∧
       (∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes,
         ∀ A A', E T'.name A A' → ∀ H o a, S X T' A H o a ↔ S X T' A' H o a) ∧
-      Family.Mono E (CodataType.runBlockStep decl.codataTypes S) ∧
+      Family.Mono E (CodataType.runBlockStep sig decl.codataTypes S) ∧
       ∃ F, UnivRel sig ι n (fun m _ => levelRel sig ι m) (.inst D qs ls ps as) F ∧
         R = fun H t a => F t t ∧
-          CodataType.runBlockRel decl.codataTypes E S D (.inst D qs ls ps as) H t a := by
+          CodataType.runBlockRel sig decl.codataTypes E S D (.inst D qs ls ps as) H t a := by
   cases hR with
   | prop n b hb _ =>
     cases levelRel_prop_iff.1 hb with
     | data hc _ hv' => exact (hd.inst_data_codata hc h hv'.symm).elim
-    | codata h' _ hv' hs' =>
+    | codata h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv'
       exact nomatch hs.symm.trans hs'
   | univ n hn =>
     cases levelRel_run_iff.1 hn with
     | data hc _ hv' => exact (hd.inst_data_codata hc h hv'.symm).elim
-    | codata h' _ hv' _ hn E hE hv₀ S hS _ hb hm hF =>
+    | codata h' _ hv' _ _ hn E hE hv₀ S hS _ hb hm hF =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
       exact ⟨n, E, S, hn, hE, hv₀, hS, hb, hm, _, hF, rfl⟩
 
@@ -532,7 +532,7 @@ theorem RunsAs.ctor_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   cases Computesι.det hd hw hcv
   rcases hor with ⟨k, b, hk⟩ | ⟨R, hR, w, htw, hrel⟩
   · cases levelRel_prop_iff.1 hk with
-    | data h' _ hv' hs' =>
+    | data h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hv'
       exact nomatch hs.symm.trans hs'
     | codata hc' _ hv' => exact (hd.inst_data_codata h hc' hv').elim

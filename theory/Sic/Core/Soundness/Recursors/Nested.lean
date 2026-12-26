@@ -1027,8 +1027,9 @@ theorem CodataType.gfp_restrict_isTypeOfSort {decl : TypeDeclaration} {D : Name}
     (hκ : hI.sort.quality = .type) {E : IndexRel (Term 0 [])} (hE : decl.IndexData qs ls ps E)
     {S : BlockFamily → CodataType decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
       ObsRel}
-    (hm : Family.Mono E (CodataType.blockStep decl.codataTypes S)) :
-    ∀ D' A v w, (Family.gfp E (CodataType.blockStep decl.codataTypes S)).restrict E D' A (v, w) →
+    (hm : Family.Mono E (CodataType.blockStep sig decl.codataTypes S)) :
+    ∀ D' A v w,
+      (Family.gfp E (CodataType.blockStep sig decl.codataTypes S)).restrict E D' A (v, w) →
       ∃ k, A.IsTypeOfSort sig .type k := by
   intro D' A _ _ ⟨hA, hg⟩
   obtain ⟨T', hT', rfl, -⟩ := Family.gfp_consistent hm D' A hA _ hg

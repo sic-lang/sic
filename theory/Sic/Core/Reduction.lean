@@ -1,5 +1,6 @@
 module
 
+public import Sic.Core.Projections
 public import Sic.Core.Results
 public import Sic.Core.Resumption
 public import Sic.Core.Substitution.Levels
@@ -21,17 +22,25 @@ in a universe `U_l`, so that a recursor whose motives are propositions takes no 
 types by `(β_⟶)`, which runs the branch of a destructor in the corecursor that it observes, and
 `(d_⟶)`, which reduces the term that an observation observes, both for a destructor whose result
 the block records in a universe, so that an observation whose result is a proposition takes no
-step, and the equality by the step of the transport, which reduces a transport to its term, whatever
-its proof, for a transport whose motive is in a universe `U_l`, so that a transport whose motive is
-a proposition takes no step.
-Every rule but the step of the transport is a rule of the equality of the terms, so that a step that
-reduces no transport, at the head of a term or below a recursor or an observation, is an equality of
-the terms;
-the transport is equal to its term only between equal instances of its motive, `(transp_same)`, and
-its step serves the meaning, in which a true equality makes these two instances equal.
-A head normal form is a sort, an instance of a declared type, a constructor applied to the terms of
-its fields, a corecursor, an equality, or a neutral term, stuck on a variable or on a declared
-constant, which has no body to unfold, or a recursor or an observation of a neutral term.
+step, and the equality by the steps of the transport, for a transport whose motive is in a universe
+`U_l`, so that a transport whose motive is a proposition takes no step.
+A cast is a transport whose type is the sort of its motive and whose motive is its variable, the
+transport of its term from its first type to its second one.
+A transport that is not a cast steps to the cast of its term between the two instances of its
+motive.
+A cast reduces its first type, then its second one, and computes by the heads of these two types:
+between two sorts it steps to its term, between two instances of a data type it reduces its term,
+then casts the fields of the constructor that it finds, and between two instances of a codata type
+it computes only when it is observed, as a corecursor does, an observation of it being the cast of
+the observation of its term at its arguments cast back.
+The proof of a cast is read by no step.
+A canonical form is a sort, an instance of a declared type, a constructor applied to the terms of
+its fields, a corecursor, an equality, or a cast between two instances of a codata type with the
+same head.
+A head normal form is a canonical form or a neutral term, stuck on a variable or on a declared
+constant, which has no body to unfold, or a recursor or an observation of a neutral term, a cast
+that waits for one of its types or for its term when this one is neutral, or a cast between two
+canonical types whose heads differ.
 Two head normal forms have the same head at a sort when they are two sorts of the same quality at
 equal levels, or two instances of a declared type at the same qualities and grades, at which its
 declaration has this sort and records the same sorts.
@@ -51,7 +60,90 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- `t` is neutral: its reduction is stuck on a variable or on a declared constant.
+/-! ## Head Normal Forms -/
+
+/-- The transport of the motive `C` of the sort `κ` over a type `A` is a cast: `A` is the sort `κ`,
+at an equal level, and `C` its variable.
+The levels are compared by their equality, as everywhere in the reduction, so that two transports
+equal up to their levels take the same steps. -/
+def Term.IsCast {k : Nat} {Γ : Scope} (A : Term k Γ) (C : Term k (.var :: Γ)) (κ : Universe k) :
+    Prop :=
+  ∃ κ₀, A = .sort κ₀ ∧ Universe.LevelEquiv κ₀ κ ∧ C = .var .zero .nil
+
+/-- `(head_=)`: `w₁` and `w₂` have the same head at the sort `κ`: they are two sorts of the same
+quality at equal levels, or two instances of a declared type at the same qualities and grades, at
+which its declaration has the sort `κ` and records the same sorts, for the fields of all its
+constructors, or for the arguments and the results of all its destructors.
+RFC: `\mathsf{head}_=` -/
+inductive Term.SameHead (sig : Signature) {k : Nat} {Γ : Scope} (κ : Universe k) :
+    Term k Γ → Term k Γ → Prop where
+  /-- Two sorts of the same quality at equal levels. -/
+  | sort {s : Quality} {l₁ l₂ : Level k} (hl : l₁ ≈ l₂) :
+      SameHead sig κ (.sort ⟨s, l₁⟩) (.sort ⟨s, l₂⟩)
+  /-- Two instances of a data type. -/
+  | data {decl : TypeDeclaration} {D : Name}
+      {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
+      (h : sig.HasDataType D decl T) (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+      (hs₁ : Universe.LevelEquiv hI₁.sort κ) (hs₂ : Universe.LevelEquiv hI₂.sort κ)
+      (hκ : ∀ c ∈ T.constructors, Universe.ListEquiv (c.sortsAt hI₁.inst hI₁.levelSubst)
+        (c.sortsAt hI₂.inst hI₂.levelSubst)) :
+      SameHead sig κ (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
+  /-- Two instances of a codata type. -/
+  | codata {decl : TypeDeclaration} {D : Name}
+      {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
+      (h : sig.HasCodataType D decl T) (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+      (hs₁ : Universe.LevelEquiv hI₁.sort κ) (hs₂ : Universe.LevelEquiv hI₂.sort κ)
+      (hκ : Universe.ListEquiv ((T.body hI₁.inst).substLevels hI₁.levelSubst).sorts
+        ((T.body hI₂.inst).substLevels hI₂.levelSubst).sorts) :
+      SameHead sig κ (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
+
+/-- `t` is a canonical form: a head normal form that is not neutral, as `Canonical.not_neutral`
+says. -/
+inductive Canonical (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Prop where
+  /-- `U_l` and `Ω_l`.
+
+  ADE: [`Uₙ`][ADE], in `Definition/Untyped/Whnf.agda`. -/
+  | sort (κ : Universe k) : Canonical sig (.sort κ)
+  /-- `T = D.{s̄; l̄; p̄} ā`, an instance of a declared type. -/
+  | inst {Δ : Scope} (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
+      (as : InstanceArgs k Γ Δ) : Canonical sig (.inst D qs ls ps as)
+  /-- `T.c(t̄)`, a constructor applied to the terms of its fields, which it does not compute.
+
+  ADE: [`zeroₙ`][ADE], in `Definition/Untyped/Whnf.agda`.
+
+  ADE: [`sucₙ`][ADE], in `Definition/Untyped/Whnf.agda`.
+
+  ADE: [`prodₙ`][ADE], in `Definition/Untyped/Whnf.agda`.
+
+  ADE: [`starₙ`][ADE], in `Definition/Untyped/Whnf.agda`. -/
+  | ctor {Δ : Scope} (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
+      (as : InstanceArgs k Γ Δ) (c : Name) (ts : Terms k Γ) :
+      Canonical sig (.ctor D qs ls ps as c ts)
+  /-- `corec_r T from t̄ return Θ̄ with ḡ`, a corecursor, which computes only when it is observed.
+  Its counterpart in ADE is for the functions.
+
+  ADE: [`lamₙ`][ADE], in `Definition/Untyped/Whnf.agda`. -/
+  | corec {Δ : Scope} (r : Grade) (D : Name) (qs : List Quality) (ls : List (Level k))
+      (ps : List Grade) (as : InstanceArgs k Γ Δ) (ss : Terms k Γ) (Ss : States k Γ)
+      (gs : DestructorBranches k Γ) : Canonical sig (.corec r D qs ls ps as ss Ss gs)
+  /-- `t ∼.{s; l}_A u`, an equality. -/
+  | equality (s : Quality) (l : Level k) (A t u : Term k Γ) :
+      Canonical sig (.equality s l A t u)
+  /-- `transp(U_l, T₁, T₂, x. x : U_l, e, u)`, a cast between two instances of a codata type with
+  the same head, which computes only when it is observed, whatever its term. -/
+  | cast {κ₀ κ : Universe k} {decl : TypeDeclaration} {D : Name}
+      {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
+      {T₁ T₂ e u : Term k Γ} (hκ₀ : Universe.LevelEquiv κ₀ κ) (hκ : κ.quality = .type)
+      (hT : sig.HasCodataType D decl T) (h₁ : T₁ = .inst D qs ls₁ ps as₁)
+      (h₂ : T₂ = .inst D qs ls₂ ps as₂) (hh : Term.SameHead sig κ T₁ T₂) :
+      Canonical sig (.transp (.sort κ₀) T₁ T₂ (.var .zero .nil) κ e u)
+
+/-- `t` is neutral: its reduction is stuck on a variable or on a declared constant, or on a cast
+between two canonical types whose heads differ.
+RFC: `\mathsf{neutral}_t`
 
 ADE: [`Neutral`][ADE], in `Definition/Untyped/Neutral.agda`. -/
 inductive Neutral (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Prop where
@@ -89,72 +181,69 @@ inductive Neutral (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Prop 
   | obs {Δ : Scope} {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
       {as : InstanceArgs k Γ Δ} {t : Term k Γ} {d : Name} {bs : Terms k Γ} (h : Neutral sig t) :
       Neutral sig (.obs D qs ls ps as t d bs)
+  /-- A cast whose first type is neutral. -/
+  | castLeft {κ₀ κ : Universe k} {T₁ T₂ e u : Term k Γ} (hκ₀ : Universe.LevelEquiv κ₀ κ)
+      (hκ : κ.quality = .type) (h : Neutral sig T₁) :
+      Neutral sig (.transp (.sort κ₀) T₁ T₂ (.var .zero .nil) κ e u)
+  /-- A cast whose first type is canonical and whose second type is neutral. -/
+  | castRight {κ₀ κ : Universe k} {T₁ T₂ e u : Term k Γ} (hκ₀ : Universe.LevelEquiv κ₀ κ)
+      (hκ : κ.quality = .type) (h₁ : Canonical sig T₁) (h : Neutral sig T₂) :
+      Neutral sig (.transp (.sort κ₀) T₁ T₂ (.var .zero .nil) κ e u)
+  /-- A cast of a neutral term between two instances of a data type with the same head. -/
+  | castTerm {κ₀ κ : Universe k} {decl : TypeDeclaration} {D : Name}
+      {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
+      {T₁ T₂ e u : Term k Γ} (hκ₀ : Universe.LevelEquiv κ₀ κ) (hκ : κ.quality = .type)
+      (hT : sig.HasDataType D decl T) (h₁ : T₁ = .inst D qs ls₁ ps as₁)
+      (h₂ : T₂ = .inst D qs ls₂ ps as₂) (hh : Term.SameHead sig κ T₁ T₂) (h : Neutral sig u) :
+      Neutral sig (.transp (.sort κ₀) T₁ T₂ (.var .zero .nil) κ e u)
+  /-- A cast between two canonical types whose heads differ, along a proof of an equality that is
+  false. -/
+  | castHeads {κ₀ κ : Universe k} {T₁ T₂ e u : Term k Γ} (hκ₀ : Universe.LevelEquiv κ₀ κ)
+      (hκ : κ.quality = .type) (h₁ : Canonical sig T₁) (h₂ : Canonical sig T₂)
+      (hh : ¬ Term.SameHead sig κ T₁ T₂) :
+      Neutral sig (.transp (.sort κ₀) T₁ T₂ (.var .zero .nil) κ e u)
 
 /-- `t` is a head normal form of the core.
+RFC: `\mathsf{whnf}_t`
 
 ADE: [`Whnf`][ADE], in `Definition/Untyped/Whnf.agda`. -/
 inductive Whnf (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Prop where
-  /-- `U_l` and `Ω_l`.
-
-  ADE: [`Uₙ`][ADE], in `Definition/Untyped/Whnf.agda`. -/
-  | sort (κ : Universe k) : Whnf sig (.sort κ)
-  /-- `T = D.{s̄; l̄; p̄} ā`, an instance of a declared type. -/
-  | inst {Δ : Scope} (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
-      (as : InstanceArgs k Γ Δ) : Whnf sig (.inst D qs ls ps as)
-  /-- `T.c(t̄)`, a constructor applied to the terms of its fields, which it does not compute.
-
-  ADE: [`zeroₙ`][ADE], in `Definition/Untyped/Whnf.agda`.
-
-  ADE: [`sucₙ`][ADE], in `Definition/Untyped/Whnf.agda`.
-
-  ADE: [`prodₙ`][ADE], in `Definition/Untyped/Whnf.agda`.
-
-  ADE: [`starₙ`][ADE], in `Definition/Untyped/Whnf.agda`. -/
-  | ctor {Δ : Scope} (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
-      (as : InstanceArgs k Γ Δ) (c : Name) (ts : Terms k Γ) :
-      Whnf sig (.ctor D qs ls ps as c ts)
-  /-- `corec_r T from t̄ return Θ̄ with ḡ`, a corecursor, which computes only when it is observed.
-  Its counterpart in ADE is for the functions.
-
-  ADE: [`lamₙ`][ADE], in `Definition/Untyped/Whnf.agda`. -/
-  | corec {Δ : Scope} (r : Grade) (D : Name) (qs : List Quality) (ls : List (Level k))
-      (ps : List Grade) (as : InstanceArgs k Γ Δ) (ss : Terms k Γ) (Ss : States k Γ)
-      (gs : DestructorBranches k Γ) : Whnf sig (.corec r D qs ls ps as ss Ss gs)
-  /-- `t ∼.{s; l}_A u`, an equality. -/
-  | equality (s : Quality) (l : Level k) (A t u : Term k Γ) : Whnf sig (.equality s l A t u)
+  /-- A canonical form. -/
+  | canonical {t : Term k Γ} (h : Canonical sig t) : Whnf sig t
   /-- A neutral term.
 
   ADE: [`ne`][ADE], in `Definition/Untyped/Whnf.agda`. -/
   | ne {t : Term k Γ} (h : Neutral sig t) : Whnf sig t
 
-/-- `(head_=)`: `w₁` and `w₂` have the same head at the sort `κ`: they are two sorts of the same
-quality at equal levels, or two instances of a declared type at the same qualities and grades, at
-which its declaration has the sort `κ` and records the same sorts, for the fields of all its
-constructors, or for the arguments and the results of all its destructors.
-RFC: `\mathsf{head}_=` -/
-inductive Term.SameHead (sig : Signature) {k : Nat} {Γ : Scope} (κ : Universe k) :
-    Term k Γ → Term k Γ → Prop where
-  /-- Two sorts of the same quality at equal levels. -/
-  | sort {s : Quality} {l₁ l₂ : Level k} (hl : l₁ ≈ l₂) :
-      SameHead sig κ (.sort ⟨s, l₁⟩) (.sort ⟨s, l₂⟩)
-  /-- Two instances of a data type. -/
-  | data {decl : TypeDeclaration} {D : Name}
-      {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
-      {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
-      (h : sig.HasDataType D decl T) (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
-      (hs₁ : Universe.LevelEquiv hI₁.sort κ) (hs₂ : Universe.LevelEquiv hI₂.sort κ)
-      (hκ : ∀ c ∈ T.constructors, Universe.ListEquiv (c.sortsAt hI₁.inst hI₁.levelSubst)
-        (c.sortsAt hI₂.inst hI₂.levelSubst)) :
-      SameHead sig κ (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
-  /-- Two instances of a codata type. -/
-  | codata {decl : TypeDeclaration} {D : Name}
-      {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
-      {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
-      (h : sig.HasCodataType D decl T) (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
-      (hs₁ : Universe.LevelEquiv hI₁.sort κ) (hs₂ : Universe.LevelEquiv hI₂.sort κ)
-      (hκ : Universe.ListEquiv ((T.body hI₁.inst).substLevels hI₁.levelSubst).sorts
-        ((T.body hI₂.inst).substLevels hI₂.levelSubst).sorts) :
-      SameHead sig κ (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
+section
+
+variable {sig : Signature} {k : Nat} {Γ : Scope}
+
+theorem Whnf.sort (κ : Universe k) : Whnf (Γ := Γ) sig (.sort κ) :=
+  .canonical (.sort κ)
+
+theorem Whnf.inst {Δ : Scope} (D : Name) (qs : List Quality) (ls : List (Level k))
+    (ps : List Grade) (as : InstanceArgs k Γ Δ) : Whnf sig (.inst D qs ls ps as) :=
+  .canonical (.inst D qs ls ps as)
+
+theorem Whnf.ctor {Δ : Scope} (D : Name) (qs : List Quality) (ls : List (Level k))
+    (ps : List Grade) (as : InstanceArgs k Γ Δ) (c : Name) (ts : Terms k Γ) :
+    Whnf sig (.ctor D qs ls ps as c ts) :=
+  .canonical (.ctor D qs ls ps as c ts)
+
+theorem Whnf.corec {Δ : Scope} (r : Grade) (D : Name) (qs : List Quality) (ls : List (Level k))
+    (ps : List Grade) (as : InstanceArgs k Γ Δ) (ss : Terms k Γ) (Ss : States k Γ)
+    (gs : DestructorBranches k Γ) : Whnf sig (.corec r D qs ls ps as ss Ss gs) :=
+  .canonical (.corec r D qs ls ps as ss Ss gs)
+
+theorem Whnf.equality (s : Quality) (l : Level k) (A t u : Term k Γ) :
+    Whnf sig (.equality s l A t u) :=
+  .canonical (.equality s l A t u)
+
+end
+
+/-! ## Steps -/
 
 /-- `Σ ⊢ t ⟶ u`: `t` reduces to `u` in one step of weak head reduction.
 
@@ -269,11 +358,94 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
       (hB : (T.body hqp.inst).resultSort d = some κ_B) (hκ : κ_B.quality = .type) :
       Red sig (.obs D qs ls ps as t d bs) (.obs D qs ls ps as t' d bs)
-  /-- A transport whose motive is in a universe, by the sort that it carries, reduces to its term,
-  whatever its proof. -/
-  | transp {A t₁ t₂ : Term k Γ} {C : Term k (Γ.extend 1)} {κ : Universe k} {t u : Term k Γ}
-      (hκ : κ.quality = .type) :
-      Red sig (.transp A t₁ t₂ C κ t u) u
+  /-- A transport whose motive is in a universe and that is not a cast steps to the cast of its term
+  between the two instances of its motive, along the proof of their equality that the transport of
+  the reflexivity gives.
+  RFC: `\mathsf{transp}_{U\longrightarrow}` -/
+  | transpU {A t₁ t₂ : Term k Γ} {C : Term k (Γ.extend 1)} {κ : Universe k} {t u : Term k Γ}
+      (hκ : κ.quality = .type) (hC : ¬ Term.IsCast A C κ) :
+      Red sig (.transp A t₁ t₂ C κ t u)
+        (.cast κ (C.subst₀ (Subst₀.single t₁)) (C.subst₀ (Subst₀.single t₂))
+          (.motiveProof A t₁ t₂ C κ t) u)
+  /-- A cast reduces its first type.
+  RFC: `\mathsf{transp}_{T_1\longrightarrow}` -/
+  | castLeft {κ₀ κ : Universe k} {T₁ T₁' T₂ e u : Term k Γ} (hκ₀ : Universe.LevelEquiv κ₀ κ)
+      (hκ : κ.quality = .type) (h : Red sig T₁ T₁') :
+      Red sig (.transp (.sort κ₀) T₁ T₂ (.var .zero .nil) κ e u)
+        (.transp (.sort κ₀) T₁' T₂ (.var .zero .nil) κ e u)
+  /-- A cast whose first type is canonical reduces its second type.
+  RFC: `\mathsf{transp}_{T_2\longrightarrow}` -/
+  | castRight {κ₀ κ : Universe k} {T₁ T₂ T₂' e u : Term k Γ} (hκ₀ : Universe.LevelEquiv κ₀ κ)
+      (hκ : κ.quality = .type) (h₁ : Canonical sig T₁) (h : Red sig T₂ T₂') :
+      Red sig (.transp (.sort κ₀) T₁ T₂ (.var .zero .nil) κ e u)
+        (.transp (.sort κ₀) T₁ T₂' (.var .zero .nil) κ e u)
+  /-- A cast between two instances of a data type with the same head reduces its term.
+  RFC: `\mathsf{transp}_{u\longrightarrow}` -/
+  | castTerm {κ₀ κ : Universe k} {decl : TypeDeclaration} {D : Name}
+      {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
+      {T₁ T₂ e u u' : Term k Γ} (hκ₀ : Universe.LevelEquiv κ₀ κ) (hκ : κ.quality = .type)
+      (hT : sig.HasDataType D decl T) (h₁ : T₁ = .inst D qs ls₁ ps as₁)
+      (h₂ : T₂ = .inst D qs ls₂ ps as₂) (hh : Term.SameHead sig κ T₁ T₂) (h : Red sig u u') :
+      Red sig (.transp (.sort κ₀) T₁ T₂ (.var .zero .nil) κ e u)
+        (.transp (.sort κ₀) T₁ T₂ (.var .zero .nil) κ e u')
+  /-- A cast between two sorts of the same quality at equal levels steps to its term.
+  RFC: `\mathsf{transp}_{\kappa\longrightarrow}` -/
+  | castSort {κ₀ κ : Universe k} {s : Quality} {l₁ l₂ : Level k} {e u : Term k Γ}
+      (hκ₀ : Universe.LevelEquiv κ₀ κ) (hκ : κ.quality = .type) (hl : l₁ ≈ l₂) :
+      Red sig (.transp (.sort κ₀) (.sort ⟨s, l₁⟩) (.sort ⟨s, l₂⟩) (.var .zero .nil) κ e u) u
+  /-- A cast of a constructor between two instances of its data type with the same head steps to the
+  constructor at the second instance, applied to the casts of its fields.
+  The step asks nothing of the instance that the constructor carries, since the equality of the
+  terms of a data type relates the constructors at any instance.
+  RFC: `\mathsf{transp}_{c\longrightarrow}` -/
+  | castCtor {κ₀ κ : Universe k} {decl : TypeDeclaration} {D D' c : Name}
+      {T : DataType decl.sorts decl.grades decl.levels decl.scope}
+      {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
+      {qs qs' : List Quality} {ls₁ ls₂ ls' : List (Level k)} {ps ps' : List Grade}
+      {as₁ as₂ : InstanceArgs k Γ decl.scope} {Δ' : Scope} {as' : InstanceArgs k Γ Δ'}
+      {T₁ T₂ e : Term k Γ} (hκ₀ : Universe.LevelEquiv κ₀ κ) (hκ : κ.quality = .type)
+      (hT : sig.HasDataType D decl T) (hc : con ∈ T.constructors) (hn : con.name = c)
+      (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+      (h₁ : T₁ = .inst D qs ls₁ ps as₁) (h₂ : T₂ = .inst D qs ls₂ ps as₂)
+      (hh : Term.SameHead sig κ T₁ T₂) (ts : Args k Γ (con.params hI₁.inst)) :
+      Red sig (.transp (.sort κ₀) T₁ T₂ (.var .zero .nil) κ e
+          (.ctor D' qs' ls' ps' as' c ts.terms))
+        (.ctor D qs ls₂ ps as₂ c (ts.castFields c T₁ T₂ e
+          (con.fieldsAt hI₁.inst hI₁.levelSubst as₁) (con.fieldsAt hI₁.inst hI₂.levelSubst as₂)
+          (con.sortsAt hI₁.inst hI₁.levelSubst)).terms)
+  /-- An observation of a cast between two instances of a codata type with the same head, by a
+  destructor whose result the block records in a universe at the first instance, steps to the cast
+  of the observation of its term at the arguments cast back.
+  The step asks nothing of the instance that the observation carries, as for the constructors.
+  RFC: `\mathsf{transp}_{d\longrightarrow}` -/
+  | castObs {κ₀ κ : Universe k} {decl : TypeDeclaration} {D D' d : Name}
+      {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+      {qs qs' : List Quality} {ls₁ ls₂ ls' : List (Level k)} {ps ps' : List Grade}
+      {as₁ as₂ : InstanceArgs k Γ decl.scope} {Δ' : Scope} {as' : InstanceArgs k Γ Δ'}
+      {T₁ T₂ e u : Term k Γ} {p q ς : Grade} {ps₀ : List Parameter} {Ξ : Scope}
+      {Θ : Telescope decl.levels Ξ ps₀} {B : Term decl.levels (Ξ.extend ps₀.length)}
+      {ψ : ResultOwnership Grade ps₀.length} {κ_B : Universe decl.levels}
+      (hκ₀ : Universe.LevelEquiv κ₀ κ) (hκ : κ.quality = .type)
+      (hT : sig.HasCodataType D decl T)
+      (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+      (h₁ : T₁ = .inst D qs ls₁ ps as₁) (h₂ : T₂ = .inst D qs ls₂ ps as₂)
+      (hh : Term.SameHead sig κ T₁ T₂) (hd : (T.body hI₁.inst).Pos d p q ς Ξ Θ B ψ)
+      (hB : (T.body hI₁.inst).resultSort d = some κ_B) (hκB : κ_B.quality = .type)
+      (ts ts' : Args k Γ ps₀) (u' : Term k Γ)
+      (hu' : u' = .transp (.sort κ₀) T₁ T₂ (.var .zero .nil) κ e u)
+      (hts' : ts' = ts.castArguments d T₁ T₂ e u
+        ((Θ.substLevels hI₂.levelSubst).subst (hd.obsSubstOf D qs ls₂ ps as₂ u'))
+        ((Θ.substLevels hI₁.levelSubst).subst (hd.obsSubstOf D qs ls₁ ps as₁ u))
+        (hd.argumentSorts.map (Universe.substLevels hI₁.levelSubst))) :
+      Red sig (.obs D' qs' ls' ps' as' u' d ts.terms)
+        (.cast (κ_B.substLevels hI₁.levelSubst)
+          (((B.substLevels hI₁.levelSubst).subst
+            (Subst.liftN _ (hd.obsSubstOf D qs ls₁ ps as₁ u))).instantiate ts')
+          (((B.substLevels hI₂.levelSubst).subst
+            (Subst.liftN _ (hd.obsSubstOf D qs ls₂ ps as₂ u'))).instantiate ts)
+          (.proj (.result d) T₁ T₂ e (.cons u ts.terms))
+          (.obs D qs ls₁ ps as₁ u d ts'.terms))
 
 /-- `Σ ⊢ t ⟶* u`: `t` reduces to `u` in some steps.
 
@@ -301,6 +473,81 @@ theorem Whnf.computes {sig : Signature} {v : Term 0 []} (h : Whnf sig v) : Compu
 The reduction is deterministic and stops at the head normal forms, so that a term reduces to one
 head normal form at most. -/
 
+/-- The cast to which an observation of the cast `u'` of the term `u` steps. -/
+def Term.castObservation {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {d : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    {qs : List Quality} {ls₁ ls₂ : List (Level k)} {ps : List Grade}
+    {p q ς : Grade} {ps₀ : List Parameter} {Ξ : Scope}
+    {Θ : Telescope decl.levels Ξ ps₀} {B : Term decl.levels (Ξ.extend ps₀.length)}
+    {ψ : ResultOwnership Grade ps₀.length}
+    (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps) (D : Name)
+    (as₁ as₂ : InstanceArgs k Γ decl.scope) (T₁ T₂ e u u' : Term k Γ)
+    (κ_B : Universe decl.levels)
+    (hd : (T.body hI₁.inst).Pos d p q ς Ξ Θ B ψ) (ts : Args k Γ ps₀) : Term k Γ :=
+  let ts' := ts.castArguments d T₁ T₂ e u
+    ((Θ.substLevels hI₂.levelSubst).subst (hd.obsSubstOf D qs ls₂ ps as₂ u'))
+    ((Θ.substLevels hI₁.levelSubst).subst (hd.obsSubstOf D qs ls₁ ps as₁ u))
+    (hd.argumentSorts.map (Universe.substLevels hI₁.levelSubst))
+  .cast (κ_B.substLevels hI₁.levelSubst)
+    (((B.substLevels hI₁.levelSubst).subst
+      (Subst.liftN _ (hd.obsSubstOf D qs ls₁ ps as₁ u))).instantiate ts')
+    (((B.substLevels hI₂.levelSubst).subst
+      (Subst.liftN _ (hd.obsSubstOf D qs ls₂ ps as₂ u'))).instantiate ts)
+    (.proj (.result d) T₁ T₂ e (.cons u ts.terms))
+    (.obs D qs ls₁ ps as₁ u d ts'.terms)
+
+theorem Term.IsCast.of {k : Nat} {Γ : Scope} {κ₀ κ : Universe k} (h : Universe.LevelEquiv κ₀ κ) :
+    Term.IsCast (Γ := Γ) (.sort κ₀) (.var .zero .nil) κ := ⟨κ₀, rfl, h, rfl⟩
+
+instance {k : Nat} (κ₀ κ : Universe k) : Decidable (Universe.LevelEquiv κ₀ κ) :=
+  inferInstanceAs (Decidable (_ ∧ _))
+
+instance {k : Nat} {Γ : Scope} (A : Term k Γ) (C : Term k (.var :: Γ)) (κ : Universe k) :
+    Decidable (Term.IsCast A C κ) :=
+  match A with
+  | .sort κ₀ =>
+    if h : Universe.LevelEquiv κ₀ κ ∧ C = .var .zero .nil then .isTrue ⟨κ₀, rfl, h⟩
+    else .isFalse fun ⟨_, e, h'⟩ => by cases e; exact h h'
+  | .var .. | .const .. | .inst .. | .ctor .. | .recursor .. | .obs .. | .corec ..
+  | .equality .. | .refl .. | .transp .. | .propExt .. | .proj .. | .coind .. =>
+    .isFalse fun ⟨_, e, _⟩ => nomatch e
+
+/-- A term is not an instance of both a data type and a codata type. -/
+theorem Signature.Distinct.not_data_codata {sig : Signature} {k : Nat} {Γ : Scope}
+    (hsig : sig.Distinct) {D D' : Name} {decl decl' : TypeDeclaration}
+    {T : DataType decl.sorts decl.grades decl.levels decl.scope}
+    {T' : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope}
+    (h : sig.HasDataType D decl T) (h' : sig.HasCodataType D' decl' T') {Δ Δ' : Scope}
+    {A : Term k Γ} {qs qs' ls ls' ps ps'} {as : InstanceArgs k Γ Δ} {as' : InstanceArgs k Γ Δ'}
+    (e : A = .inst D qs ls ps as) (e' : A = .inst D' qs' ls' ps' as') : False := by
+  subst e; cases e'; exact hsig.not_hasDataType_hasCodataType h h'
+
+/-- A canonical form is not neutral. -/
+theorem Canonical.not_neutral {sig : Signature} {k : Nat} {Γ : Scope} {t : Term k Γ}
+    (hsig : sig.Distinct) (hc : Canonical sig t) (hn : Neutral sig t) : False := by
+  cases hc with
+  | cast hκ₀ hκ hT h₁ h₂ hh =>
+    cases hn with
+    | castLeft _ _ h => subst h₁; cases h
+    | castRight _ _ _ h => subst h₂; cases h
+    | castTerm _ _ hD e => exact hsig.not_data_codata hD hT e h₁
+    | castHeads _ _ _ _ h => exact h hh
+  | _ => cases hn
+
+/-- A canonical form does not reduce. -/
+theorem Canonical.not_red {sig : Signature} {k : Nat} {Γ : Scope} {t u : Term k Γ}
+    (hsig : sig.Distinct) (hc : Canonical sig t) (h : Red sig t u) : False := by
+  cases hc with
+  | cast hκ₀ hκ hT h₁ h₂ hh =>
+    cases h with
+    | transpU _ hC => exact hC (.of hκ₀)
+    | castLeft _ _ h => subst h₁; cases h
+    | castRight _ _ _ h => subst h₂; cases h
+    | castTerm _ _ hD e => exact hsig.not_data_codata hD hT e h₁
+    | castCtor _ _ hD _ _ _ _ e => exact hsig.not_data_codata hD hT e h₁
+    | castSort => cases h₁
+  | _ => cases h
+
 theorem Neutral.not_red {sig : Signature} {k : Nat} {Γ : Scope} {t u : Term k Γ}
     (hsig : sig.Distinct) (hn : Neutral sig t) (h : Red sig t u) : False := by
   induction h with
@@ -315,7 +562,40 @@ theorem Neutral.not_red {sig : Signature} {k : Nat} {Γ : Scope} {t u : Term k �
   | recursor _ _ ih => cases hn with | recursor hn => exact ih hn
   | beta => cases hn with | obs hn => exact nomatch hn
   | obs _ _ _ _ _ ih => cases hn with | obs hn => exact ih hn
-  | transp => cases hn
+  | transpU _ hC => cases hn <;> exact hC (.of ‹_›)
+  | castLeft _ _ h ih =>
+    cases hn with
+    | castLeft _ _ hn => exact ih hn
+    | castRight _ _ hc _ => exact hc.not_red hsig h
+    | castTerm _ _ _ h₁ => subst h₁; cases h
+    | castHeads _ _ hc => exact hc.not_red hsig h
+  | castRight _ _ hc h ih =>
+    cases hn with
+    | castLeft _ _ hn => exact hc.not_neutral hsig hn
+    | castRight _ _ _ hn => exact ih hn
+    | castTerm _ _ _ _ h₂ => subst h₂; cases h
+    | castHeads _ _ _ hc => exact hc.not_red hsig h
+  | castTerm _ _ _ h₁ h₂ hh h ih =>
+    cases hn with
+    | castLeft _ _ hn => subst h₁; cases hn
+    | castRight _ _ _ hn => subst h₂; cases hn
+    | castTerm _ _ _ _ _ _ hn => exact ih hn
+    | castHeads _ _ _ _ hn => exact hn hh
+  | castSort _ _ hl =>
+    cases hn with
+    | castTerm _ _ _ h₁ => cases h₁
+    | castLeft _ _ hn => cases hn
+    | castRight _ _ _ hn => cases hn
+    | castHeads _ _ _ _ hn => exact hn (.sort hl)
+  | castCtor _ _ _ _ _ _ _ h₁ h₂ hh =>
+    cases hn with
+    | castLeft _ _ hn => subst h₁; cases hn
+    | castRight _ _ _ hn => subst h₂; cases hn
+    | castTerm _ _ _ _ _ _ hn => cases hn
+    | castHeads _ _ _ _ hn => exact hn hh
+  | castObs hκ₀ hκ hT _ _ h₁' h₂' hh _ _ _ _ _ _ hu' =>
+    cases hn with
+    | obs hn => subst hu'; exact (Canonical.cast hκ₀ hκ hT h₁' h₂' hh).not_neutral hsig hn
 
 /-- A head normal form does not reduce.
 RFC: `\mathsf{normal}_{\longrightarrow}`
@@ -323,9 +603,7 @@ RFC: `\mathsf{normal}_{\longrightarrow}`
 ADE: [`whnfRedTerm`][ADE], in `Definition/Typed/Properties/Reduction.agda`. -/
 theorem Whnf.not_red {sig : Signature} {k : Nat} {Γ : Scope} {t u : Term k Γ}
     (hsig : sig.Distinct) : Whnf sig t → Red sig t u → False
-  | .sort _, h => nomatch h
-  | .inst .., h => nomatch h
-  | .ctor .., h => nomatch h
+  | .canonical hc, h => hc.not_red hsig h
   | .ne hn, h => hn.not_red hsig h
 
 /-- The reduction is deterministic.
@@ -364,17 +642,14 @@ theorem Red.det {sig : Signature} {k : Nat} {Γ : Scope} {t u₁ u₂ : Term k �
       cases Option.some.inj (hu₁.symm.trans hu₂)
       cases Terms.ResultTerms.unique hsig hrs₁ hrs₂
       exact Option.some.inj (hv₁.symm.trans hv₂)
-    | delta => cases hx
-    | beta => cases hx
-    | obs => cases hx
-    | transp => cases hx
     | recursor h _ =>
       simp only [Term.recursor.injEq] at hx
       obtain ⟨-, -, -, -, -, -, -, -, -, rfl, -⟩ := hx
-      exact (Whnf.not_red hsig (.ctor ..) h).elim
+      exact (Canonical.not_red hsig (.ctor ..) h).elim
+    | _ => cases hx
   | recursor h₁ _ ih =>
     cases h₂ with
-    | iota => exact (Whnf.not_red hsig (.ctor ..) h₁).elim
+    | iota => exact (Canonical.not_red hsig (.ctor ..) h₁).elim
     | recursor h₂ _ => rw [ih h₂]
   | beta h₁ hi₁ hD₁ _ hg₁ hv₁ hd₁ hR₁ _ _ hw₁ =>
     generalize hx : Term.obs _ _ _ _ _ _ _ _ = x at h₂
@@ -406,18 +681,102 @@ theorem Red.det {sig : Signature} {k : Nat} {Γ : Scope} {t u₁ u₂ : Term k �
     | obs h =>
       simp only [Term.obs.injEq] at hx
       obtain ⟨-, -, -, -, -, -, rfl, -⟩ := hx
-      exact (Whnf.not_red hsig (.corec ..) h).elim
-    | delta => cases hx
-    | iota => cases hx
-    | recursor => cases hx
-    | transp => cases hx
+      exact (Canonical.not_red hsig (.corec ..) h).elim
+    | castObs _ _ _ _ _ _ _ _ _ _ _ _ _ _ hu' => subst hu'; cases hx
+    | _ => cases hx
   | obs h₁ _ _ _ _ ih =>
     cases h₂ with
-    | beta => exact (Whnf.not_red hsig (.corec ..) h₁).elim
+    | beta => exact (Canonical.not_red hsig (.corec ..) h₁).elim
     | obs h₂ => rw [ih h₂]
-  | transp =>
-    cases h₂
-    rfl
+    | castObs hκ₀ hκ hT _ _ h₁' h₂' hh _ _ _ _ _ _ hu' =>
+      subst hu'; exact (Canonical.not_red hsig (.cast hκ₀ hκ hT h₁' h₂' hh) h₁).elim
+  | transpU _ hC => cases h₂ <;> first | rfl | exact (hC (.of ‹_›)).elim
+  | castLeft hκ₀ _ h ih =>
+    cases h₂ with
+    | transpU _ hC => exact (hC (.of hκ₀)).elim
+    | castLeft _ _ h₂ => rw [ih h₂]
+    | castRight _ _ hc => exact (hc.not_red hsig h).elim
+    | castSort => cases h
+    | castTerm _ _ _ h₁ | castCtor _ _ _ _ _ _ _ h₁ => subst h₁; cases h
+  | castRight hκ₀ _ hc h ih =>
+    cases h₂ with
+    | transpU _ hC => exact (hC (.of hκ₀)).elim
+    | castLeft _ _ h₂ => exact (hc.not_red hsig h₂).elim
+    | castRight _ _ _ h₂ => rw [ih h₂]
+    | castSort => cases h
+    | castTerm _ _ _ _ h₂ | castCtor _ _ _ _ _ _ _ _ h₂ => subst h₂; cases h
+  | castTerm hκ₀ _ hT h₁' h₂' hh h ih =>
+    cases h₂ with
+    | transpU _ hC => exact (hC (.of hκ₀)).elim
+    | castLeft _ _ h₂ => subst h₁'; cases h₂
+    | castRight _ _ _ h₂ => subst h₂'; cases h₂
+    | castTerm _ _ _ _ _ _ h₂ => rw [ih h₂]
+    | castSort => cases h₁'
+    | castCtor => cases h
+  | castSort hκ₀ =>
+    cases h₂ with
+    | transpU _ hC => exact (hC (.of hκ₀)).elim
+    | castLeft _ _ h₂ => cases h₂
+    | castRight _ _ _ h₂ => cases h₂
+    | castTerm _ _ _ h₁ | castCtor _ _ _ _ _ _ _ h₁ => cases h₁
+    | castSort => rfl
+  | castCtor hκ₀ _ hT hc hn hI₁ hI₂ h₁' h₂' hh ts =>
+    generalize hx : Term.ctor _ _ _ _ _ _ _ = x at h₂
+    cases h₂ with
+    | transpU _ hC => exact (hC (.of hκ₀)).elim
+    | castLeft _ _ h₂ => subst h₁'; cases h₂
+    | castRight _ _ _ h₂ => subst h₂'; cases h₂
+    | castTerm _ _ _ _ _ _ h₂ => subst hx; cases h₂
+    | castSort => cases h₁'
+    | castCtor _ _ hT' hc' hn' _ _ h₁'' h₂'' _ ts' =>
+      rw [h₁'] at h₁''
+      rw [h₂'] at h₂''
+      simp only [Term.inst.injEq, Term.ctor.injEq] at hx h₁'' h₂''
+      obtain ⟨-, rfl, rfl, rfl, rfl, has₁⟩ := h₁''
+      obtain ⟨-, -, -, rfl, -, has₂⟩ := h₂''
+      obtain ⟨-, -, -, -, -, -, rfl, hts⟩ := hx
+      cases hsig.entry_unique hT.1 hT'.1 (hT.2.2 ▸ TypeDeclaration.name_mem_names hT.2.1)
+        (hT'.2.2 ▸ TypeDeclaration.name_mem_names hT'.2.1)
+      cases eq_of_heq has₁
+      cases eq_of_heq has₂
+      cases List.eq_of_nodup_map
+        (TypeDeclaration.dataTypes_nodup (hsig.nodup hT.1)) hT.2.1 hT'.2.1
+        (hT.2.2.trans hT'.2.2.symm)
+      cases List.eq_of_nodup_map (hsig.constructors_nodup hT) hc hc' (hn.trans hn'.symm)
+      cases Args.terms_inj hts
+      rfl
+  | @castObs _ _ _ D₀ _ _ _ _ _ _ _ _ _ _ as₁ as₂ _ _ T₁ T₂ e u _ _ _ _ _ _ _ _ κ_B hκ₀ hκ hT hI₁
+      hI₂ h₁' h₂' hh hd hB _ ts ts' u' hu' hts' =>
+    generalize hx : Args.terms _ = x at h₂
+    cases h₂ with
+    | beta => cases hu'
+    | obs h₂ => subst hu'; exact (Canonical.not_red hsig (.cast hκ₀ hκ hT h₁' h₂' hh) h₂).elim
+    | castObs _ _ hT₂ _ _ h₁'' h₂'' _ hd₂ hB₂ _ ts₂ ts₂' u₂' hu₂' hts₂' =>
+      rw [hu'] at hu₂'
+      simp only [Term.transp.injEq] at hu₂'
+      obtain ⟨-, rfl, rfl, -, rfl, rfl, rfl⟩ := hu₂'
+      rw [h₁'] at h₁''
+      rw [h₂'] at h₂''
+      simp only [Term.inst.injEq] at h₁'' h₂''
+      obtain ⟨-, rfl, rfl, rfl, rfl, has₁⟩ := h₁''
+      obtain ⟨-, -, -, rfl, -, has₂⟩ := h₂''
+      cases hsig.entry_unique hT.1 hT₂.1 (hT.2.2 ▸ TypeDeclaration.codata_name_mem_names hT.2.1)
+        (hT₂.2.2 ▸ TypeDeclaration.codata_name_mem_names hT₂.2.1)
+      cases eq_of_heq has₁
+      cases eq_of_heq has₂
+      cases List.eq_of_nodup_map
+        (TypeDeclaration.codataTypes_nodup (hsig.nodup hT.1)) hT.2.1 hT₂.2.1
+        (hT.2.2.trans hT₂.2.2.symm)
+      cases Option.some.inj (hB.symm.trans hB₂)
+      subst hts' hts₂'
+      have key := (Destructors.Pos.forall_of (hsig.destructors_nodup hT)
+        (motive := fun {_ _ _ ps₁ _ _ _ _} hd₀ => ∀ us : Args k Γ ps₁, us.terms = ts.terms →
+          Term.castObservation hI₁ hI₂ D₀ as₁ as₂ T₁ T₂ e u u' κ_B hd ts =
+            Term.castObservation hI₁ hI₂ D₀ as₁ as₂ T₁ T₂ e u u' κ_B hd₀ us)
+        hd (fun us h => by rw [Args.terms_inj h]) hd₂ ts₂ hx.symm)
+      simp only [Term.castObservation] at key
+      rw [hx] at key
+      exact key
 
 /-- Two reductions to head normal forms end on the same term.
 RFC: `\mathsf{det}_{\longrightarrow^{*}}`

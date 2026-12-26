@@ -12,6 +12,8 @@ a declared type at a parameter in which this type is declared strictly positive,
 term.
 Each type of a type declaration declares the parameters in which it is strictly positive, which the
 formation of the declaration checks on its fields or on its destructors.
+It also defines the condition on the positions of a signature of annex 21, that they are independent
+and placed, which the equality of a cast with its term asks for.
 
 The judgment reads the syntax alone: the positions that the types of the block declare, and those
 at which it marks the types of the signature, and no typing, so that the meaning of the instances
@@ -179,16 +181,98 @@ theorem Destructors.Positive.cons_inv {marks : Name → Nat → Prop} {Γ : Scop
   cases h with
   | cons hΘ hB hds => exact ⟨hΘ, hB, hds⟩
 
+/-! ## Independence of the Positions
+
+The formation of a block types the fields after a recursive or nested field, or after a field that
+holds a parameter in which the type is strictly positive, without this field, and the destructors
+after such a destructor likewise.
+The types of these entries are thus the same, whatever the term that the entry with a position
+has. -/
+
+/-- No field of the fields `Θ`, whose variables of the scope have the nestings `Λ`, depends on a
+field before it whose nesting has a position, where `mark` marks the types of a block: the fields
+after such a field are a weakening.
+RFC: `\mathsf{independent}_\Theta` -/
+def Telescope.Independent {α : Type} (mark : Name → Option α) : {Γ : Scope} → Nesting α Γ →
+    {ps : List Parameter} → Telescope k Γ ps → Prop
+  | _, _, _, .nil => True
+  | _, Λ, _, .cons _ _ A Θ =>
+    (A.nest mark @Λ ≠ .plain → ∃ Θ', Θ = Telescope.rename Ren.weaken Θ') ∧
+      Θ.Independent mark (Nesting.lift @Λ)
+
 /-- No destructor of the destructors `d̄`, whose variables of the scope have the nestings `Λ`,
-depends on a destructor before it whose result has a position: the destructors after such a
-destructor are a weakening, as the formation of the destructors gives them at the nestings of the
-parameters in which their type is strictly positive. -/
-def Destructors.Independent {α : Type} : {Γ : Scope} → Nesting α Γ → {ns : List Name} →
-    Destructors k Γ ns → Prop
+depends on a destructor before it whose result has a position, where `mark` marks the types of a
+block: the destructors after such a destructor are a weakening.
+RFC: `\mathsf{independent}_{\bar d}` -/
+def Destructors.Independent {α : Type} (mark : Name → Option α) : {Γ : Scope} → Nesting α Γ →
+    {ns : List Name} → Destructors k Γ ns → Prop
   | _, _, _, .nil => True
   | _, Λ, _, .cons (ps := ps) _ _ _ _ _ B _ _ ds =>
-    (B.nest (fun _ => none) (Nesting.liftN ps.length @Λ) ≠ .plain →
-      ∃ ds', ds = Destructors.rename Ren.weaken ds') ∧ ds.Independent (Nesting.lift @Λ)
+    (B.nest mark (Nesting.liftN ps.length @Λ) ≠ .plain →
+      ∃ ds', ds = Destructors.rename Ren.weaken ds') ∧ ds.Independent mark (Nesting.lift @Λ)
+
+/-! ## Placement of the Positions
+
+A type goes through an instance of a declared type only at the parameters in which this type
+declares that it is strictly positive, at every depth: the formation of a block checks it for the
+parameters of the type and for the types of the block, on each field and on each destructor.
+A type of the block at a position has these parameters themselves as arguments, so that its own
+fields or destructors have their positions at the same parameters. -/
+
+mutual
+
+/-- The type `A` is placed: its positions lie, at every depth, at parameters that `declared` holds
+of, where `mark` marks the types of a block of scope `Δ₀`, `Λ` gives the nestings of the variables
+and `positive` holds of the positions of the parameters `Π` of the block that have one.
+An instance of a type of the block has each parameter of `Π` itself as its argument, at a parameter
+in which it is declared strictly positive too: this argument is the variable of the same level,
+since the variables of `A` are those of the block, then those bound after them.
+An instance of another declared type has its arguments with a position at such parameters, and its
+arguments are placed.
+Any other type is placed.
+The RFC takes an instance of a type of the block at the parameters of the block, which `Δ = Δ₀`
+states since the syntax admits an instance at any scope.
+RFC: `\mathsf{placed}_A` -/
+def Term.WellPlaced {α : Type} (declared : Name → Nat → Prop) (Δ₀ : Scope) (positive : Nat → Bool)
+    (mark : Name → Option α) : {Γ : Scope} → Nesting α Γ → Term k Γ → Prop
+  | Γ, Λ, .inst (Δ := Δ) D _ _ _ as =>
+    match mark D with
+    | some _ => Δ = Δ₀ ∧ ∀ (e : Scope.Entry) (y : Var Δ e), positive y.level = true →
+      declared D y.level ∧ ∃ x : Var Γ e, as.toSubst y = Var.eta x ∧ x.level = y.level
+    | none => (∀ (e : Scope.Entry) (y : Var Δ e), Nesting.ofArgs (as.nest mark @Λ) y ≠ .plain →
+      declared D y.level) ∧ InstanceArgs.WellPlaced declared Δ₀ positive mark @Λ as
+  | _, _, _ => True
+
+/-- Each of the arguments `ā` is placed. -/
+def InstanceArgs.WellPlaced {α : Type} (declared : Name → Nat → Prop) (Δ₀ : Scope)
+    (positive : Nat → Bool) (mark : Name → Option α) :
+    {Γ Δ : Scope} → Nesting α Γ → InstanceArgs k Γ Δ → Prop
+  | _, _, _, .nil => True
+  | _, _, Λ, .snoc (e := e) as B =>
+    Term.WellPlaced declared Δ₀ positive mark (Nesting.liftN e.params.length @Λ) B ∧
+      InstanceArgs.WellPlaced declared Δ₀ positive mark @Λ as
+
+end
+
+/-- The type of each field of `Θ` is placed.
+RFC: `\mathsf{placed}_\Theta` -/
+def Telescope.WellPlaced {α : Type} (declared : Name → Nat → Prop) (Δ₀ : Scope)
+    (positive : Nat → Bool) (mark : Name → Option α) :
+    {Γ : Scope} → Nesting α Γ → {ps : List Parameter} → Telescope k Γ ps → Prop
+  | _, _, _, .nil => True
+  | _, Λ, _, .cons _ _ A Θ =>
+    A.WellPlaced declared Δ₀ positive mark @Λ ∧
+      Θ.WellPlaced declared Δ₀ positive mark (Nesting.lift @Λ)
+
+/-- The type of the result of each destructor of `d̄` is placed.
+RFC: `\mathsf{placed}_{\bar d}` -/
+def Destructors.WellPlaced {α : Type} (declared : Name → Nat → Prop) (Δ₀ : Scope)
+    (positive : Nat → Bool) (mark : Name → Option α) :
+    {Γ : Scope} → Nesting α Γ → {ns : List Name} → Destructors k Γ ns → Prop
+  | _, _, _, .nil => True
+  | _, Λ, _, .cons (ps := ps) _ _ _ _ _ B _ _ ds =>
+    B.WellPlaced declared Δ₀ positive mark (Nesting.liftN ps.length @Λ) ∧
+      ds.WellPlaced declared Δ₀ positive mark (Nesting.lift @Λ)
 
 /-! ## Declared Positions
 
@@ -201,6 +285,42 @@ the position `i`. -/
 def TypeDeclaration.Positive (decl : TypeDeclaration) (D : Name) (i : Nat) : Prop :=
   (∃ T ∈ decl.dataTypes, T.name = D ∧ T.positive i) ∨
     ∃ T ∈ decl.codataTypes, T.name = D ∧ T.positive i
+
+/-- The type `D` of the signature declares that it is strictly positive in its parameter at the
+position `i`. -/
+def Signature.Declares (sig : Signature) (D : Name) (i : Nat) : Prop :=
+  ∃ decl, .typeDeclaration decl ∈ sig ∧ decl.Positive D i
+
+/-- What the positions of `nest_{𝒟; Π}` hold at the types of the block `𝒟`: the names of these
+types. -/
+abbrev TypeDeclaration.marks (decl : TypeDeclaration) : Name → Option (Name ⊕ Nat) :=
+  Nest.marks decl.names .inl
+
+/-- The nestings that `nest_{𝒟; Π}` gives the variables, those of `nest_Π`, whose positions are not
+types of the block. -/
+def Nesting.ofParameters {Γ : Scope} (positive : Nat → Bool) : Nesting (Name ⊕ Nat) Γ :=
+  Nesting.map .inr (Nesting.ofPositive positive)
+
+/-- The positions of the signature are independent and placed: the fields and the destructors of the
+types of its blocks are, in their block and in the parameters in which their type declares that it
+is strictly positive, at each instance that the constraint of the block admits.
+The casts read it, and the formation of the signature checks it.
+RFC: `\mathsf{positions}` -/
+structure Signature.Positions (sig : Signature) : Prop where
+  /-- The fields of the constructors of the data types. -/
+  data : ∀ {decl : TypeDeclaration} {D : Name}
+    {T : DataType decl.sorts decl.grades decl.levels decl.scope}, sig.HasDataType D decl T →
+    ∀ I, decl.constraint I → ∀ c ∈ T.constructors,
+      (c.fields I).Independent decl.marks (Nesting.ofParameters T.positive) ∧
+        (c.fields I).WellPlaced sig.Declares decl.scope T.positive decl.marks
+          (Nesting.ofParameters T.positive)
+  /-- The destructors of the codata types. -/
+  codata : ∀ {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}, sig.HasCodataType D decl T →
+    ∀ I, decl.constraint I →
+      (T.body I).Independent decl.marks (Nesting.ofParameters T.positive) ∧
+        (T.body I).WellPlaced sig.Declares decl.scope T.positive decl.marks
+          (Nesting.ofParameters T.positive)
 
 /-- The codata type `D` of the signature is plain and strictly positive in its parameter at the
 position `i`, at every depth: it declares it, none of its destructors is recursive or nested, at any

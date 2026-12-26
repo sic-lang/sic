@@ -99,7 +99,7 @@ theorem ValidTypeDeclaration.gfpRunLeaf_runsAs (hd : sig.Distinct) {decl : TypeD
     (hB : decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) D B B) :
     let Q := RunBlockFamily.leaf sig ι
       (Family.gfp (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
-        (CodataType.runBlockStep decl.codataTypes
+        (CodataType.runBlockStep sig decl.codataTypes
           fun X => decl.runDesRelAt sig ι hI P (X.leaf sig ι)))
     RunRel.ReadsRunsAs sig ι P (Q D B) B := by
   have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hI (hv.params hI.inst hadm _)
@@ -454,14 +454,14 @@ theorem RunNestDesRel.of_positions (hd : sig.Distinct) {n : Nat} {D : Name}
 The erasure of an observation evaluates its term, then its arguments, then observes the closure at
 the address of the term by the destructor of its case.
 A term of an instance of a codata type that is a type is related to the address of its value by
-`(®_ν)`, some relations consistent with its clauses: the term computes to a corecursor whose
+`(®_ν)`, some relations consistent with its clauses: the term computes to a canonical term whose
 observations are related to the address, destructor by destructor, so that, at the position of the
 observed destructor, whose grade is used at run time, arguments related to addresses by the relation
 of its telescope give an observation that evaluates to an address related to the observation of the
-corecursor at its result.
-The observations of the term and those of the corecursor it computes to are equal, as the soundness
-of the observations relates them, so that the telescope and the result of the destructor are equal
-types at both, with the same relations of run time. -/
+canonical term at its result.
+The observations of the term and those of the canonical term it computes to are equal, as the
+soundness of the observations relates them, so that the telescope and the result of the destructor
+are equal types at both, with the same relations of run time. -/
 
 theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p q ς : Grade}
     {ps : List Parameter} {names : List Name} {E Pos : IndexRel (Term 0 [])}
@@ -675,7 +675,7 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   rcases hrun with ⟨k, b, hk⟩ | ⟨R, hR, htR⟩
   · cases levelRel_prop_iff.1 hk with
     | data hc _ hv' => exact (hd.inst_data_codata hc h hv'.symm).elim
-    | codata h' _ hv' hs' =>
+    | codata h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv'
       exact nomatch hs.symm.trans hs'
   have hn := TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)
@@ -689,7 +689,7 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   have hYD' := ((HasRun.unique hd hR (.univ _ (levelRel_run_iff.2 hU)) H v' a).1 hYD).2
   obtain ⟨o', hco', hSo⟩ := CodataType.runBlockRel_unfold hm hn hT (hA T.name) hYD'
   let Y : RunBlockFamily := Family.gfp (decl.instanceRel sig ι I ρ)
-    (CodataType.runBlockStep decl.codataTypes fun X => decl.runDesRelAt sig ι hI
+    (CodataType.runBlockStep sig decl.codataTypes fun X => decl.runDesRelAt sig ι hI
       P (X.leaf sig ι))
   have hSρ : RunDesRel sig ι P ((decl.sort I).atLevels ρ).level.closedValue
       (fun m _ => levelRel sig ι m) T.name
@@ -705,14 +705,8 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   obtain ⟨w₁, w₂, hw₁, hc₁, hw₂, hc₂⟩ := hcor hs
   cases Computesι.det hd hv' hw₁
   cases Computesι.det hd hv' hw₂
-  have hoo : ∀ {o o'' : Observations}, v'.CorecObservations T.name o →
-      v'.CorecObservations T.name o'' → o = o'' := fun {o o''} h₁ h₂ => by
-    obtain ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩ := h₁
-    obtain ⟨_, _, _, _, _, _, _, _, _, he, rfl⟩ := h₂
-    cases he
-    rfl
-  cases hoo hc₁ hco'
-  cases hoo hc₂ hco'
+  cases hc₁.unique hco'
+  cases hc₂.unique hco'
   have hf₂ : ObsEquiv sig ι ((decl.sort I).atLevels ρ).quality ((T.body I).atLevels ρ) o' o' :=
     .inr fun _ _ _ _ => .rfl
   have hEp : ∀ D' B₁ B₂, decl.instanceRel sig ι I ρ D' B₁ B₂ →

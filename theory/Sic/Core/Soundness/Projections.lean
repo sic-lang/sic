@@ -1,7 +1,6 @@
 module
 
 public import Sic.Core.Meaning.StructuralEquality.EqualParts
-public import Sic.Core.Projections
 import Sic.Core.Meaning.StructuralEquality.Transitivity
 import Sic.Core.Meaning.StructuralEquality.Unfolding
 import Sic.Core.Meaning.Uniqueness.Per
@@ -17,12 +16,11 @@ structurally equal types of fields, of arguments of destructors and of results, 
 the entries before them, as annex 21 of RFC 36 states of the projections of the equality of two
 types.
 
-The RFC reads the equality of the instances, and that of their entries, as equal terms of a
-universe, which also have a relation of run time in common in every program.
-The properties of this module read and give the structural equality alone, at the sort that the
-declaration records for the entry, so that they apply again to the entries that they give: the
-relation of run time of an entry comes from the validity of its type, which the structural equality
-of the instances does not give for the recursive and the nested entries.
+The properties read and give the structural equality alone, at the sort that the declaration records
+for the entry, so that they apply again to the entries that they give.
+Two equal terms of a universe also have a relation of run time in common in every program, which the
+structural equality of the instances does not give to the types of their entries: it comes from the
+meaning of the declaration, which `Sic/Core/Soundness/Projections/Entries.lean` reads.
 
 The unfolding of the structural equality compares each entry at the equal terms of the entries
 before it, and each destructor at equal abstractions for the destructors before it, which are the
@@ -159,7 +157,6 @@ theorem HasStruct.struct_of_inst (hd : sig.Distinct) (hdecl : .typeDeclaration d
 
 /-- The types of the field `i` of a constructor at two structurally equal instances of a data type
 are structurally equal at equal terms of the fields before it.
-The RFC concludes that they are equal terms of their sort, which the module explains.
 RFC: `\mathsf{true}_{\mathsf{proj}}.c` -/
 theorem HasStruct.field (hd : sig.Distinct)
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasDataType D decl T)
@@ -232,7 +229,6 @@ variable {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {d : Nam
 /-- The types of the argument `i` of a destructor at two structurally equal instances of a codata
 type, and at equal terms that the destructors before it observe, are structurally equal at equal
 terms of the arguments before it, from the second instance to the first.
-The RFC concludes that they are equal terms of their sort, which the module explains.
 RFC: `\mathsf{true}_{\mathsf{proj}}.d.i` -/
 theorem HasStruct.argument (hd : sig.Distinct) (h : sig.HasCodataType D decl T)
     (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps) (hκ : hI₁.sort.quality = .type)
@@ -260,7 +256,6 @@ theorem HasStruct.argument (hd : sig.Distinct) (h : sig.HasCodataType D decl T)
 
 /-- The results of a destructor at two structurally equal instances of a codata type, and at equal
 terms that the destructors before it observe, are structurally equal at equal arguments.
-The RFC concludes that they are equal terms of their sort, which the module explains.
 RFC: `\mathsf{true}_{\mathsf{proj}}.d` -/
 theorem HasStruct.result (hd : sig.Distinct) (h : sig.HasCodataType D decl T)
     (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps) (hκ : hI₁.sort.quality = .type)

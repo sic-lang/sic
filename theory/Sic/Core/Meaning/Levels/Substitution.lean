@@ -238,6 +238,17 @@ theorem Destructors.substLevels_levelEquiv {k k' : Nat} {ls₁ ls₂ : Fin k →
       (Term.substLevels_levelEquiv h B)
       (Level.subst_equiv h l) (Destructors.substLevels_levelEquiv h ds)
 
+theorem Universe.ListEquiv.append {k : Nat} {κs₁ κs₂ κs₁' κs₂' : List (Universe k)} :
+    ListEquiv κs₁ κs₂ → ListEquiv κs₁' κs₂' → ListEquiv (κs₁ ++ κs₁') (κs₂ ++ κs₂')
+  | .nil, h => h
+  | .cons s hl h, h' => .cons s hl (h.append h')
+
+theorem Destructors.LevelEquiv.sorts {k : Nat} : {Γ : Scope} → {ns : List Name} →
+    {ds₁ ds₂ : Destructors k Γ ns} → Destructors.LevelEquiv ds₁ ds₂ →
+      Universe.ListEquiv ds₁.sorts ds₂.sorts
+  | _, _, _, _, .nil => .nil
+  | _, _, _, _, .cons _ _ _ s _ _ hκs _ hl hds => hκs.append (.cons s hl hds.sorts)
+
 theorem Level.ListEquiv.getFin {k : Nat} : {ls₁ ls₂ : List (Level k)} → ListEquiv ls₁ ls₂ →
     {n : Nat} → (h₁ : ls₁.length = n) → (h₂ : ls₂.length = n) → (i : Fin n) →
     ls₁.getFin h₁ i ≈ ls₂.getFin h₂ i

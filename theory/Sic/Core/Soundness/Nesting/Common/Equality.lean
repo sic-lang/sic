@@ -299,7 +299,8 @@ theorem NestRel.codata_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps} 
     have side : ∀ v, v = v₁ ∨ v = v₂ → ∀ t, t = .inst v ∨ t = .plain ∧ v.all Nest.isPlain = true →
         ∀ A, IndexRel.generated P D A A →
         NestRel sig ι n (fun m _ => levelRel sig ι m) .type t A
-          ((CodataType.blockRel decl.codataTypes (IndexRel.generated P) S D A).computed sig ι) := by
+          ((CodataType.blockRel sig decl.codataTypes (IndexRel.generated P) S D A).computed
+            sig ι) := by
       intro v hv t ht A hA
       obtain ⟨ls', as', hl, rfl⟩ := hE.support D A hA
       have hI' := hI.levelEquiv hl.symm
@@ -311,7 +312,7 @@ theorem NestRel.codata_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps} 
       · exact .levelLe hn (.codata h hI' rfl hadm rfl hκ' (Nat.le_of_eq hle) _ hE' hA S
           (hS v hv) hr hb hm.step)
       · exact .plain (Whnf.inst D qs _ ps _).computes (.levelLe hn (.univ rfl
-          (.codata h hI' rfl hκ' hle _ hE' hA S (fun X hX T' hT' l hI'' a hA' =>
+          (.codata h hI' rfl hadm hκ' hle _ hE' hA S (fun X hX T' hT' l hI'' a hA' =>
             plain hp (hS v hv X hX T' hT' l hI'' a hA')) hr hb hm.step)))
     refine ⟨_, side v₁ (.inl rfl) t₁ ht₁ A₁ hA₁, ?_⟩
     rw [CodataType.blockRel_eq hA₀]
@@ -335,7 +336,7 @@ theorem NestRel.codata_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps} 
       · exact .levelLe hn (.codataProp h hI' rfl hadm hκ' (Nat.le_of_eq hle) _ hE' hA S
           (hS v hv) hr hb hm.truthStep)
       · exact .plain (Whnf.inst D qs _ ps _).computes (.levelLe hn (.prop
-          (.codata h hI' rfl hκ' hle _ hE' hA S (fun X hX T' hT' l hI'' a hA' =>
+          (.codata h hI' rfl hadm hκ' hle _ hE' hA S (fun X hX T' hT' l hI'' a hA' =>
             plain hp (hS v hv X hX T' hT' l hI'' a hA')) hr hb hm.truthStep)))
     refine ⟨_, side v₁ (.inl rfl) t₁ ht₁ A₁ hA₁, ?_⟩
     rw [CodataType.blockTruth_eq hA₀]
@@ -528,7 +529,7 @@ theorem NestRel.data_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps} {D
       · exact .levelLe hn (.data h hI' rfl hadm rfl hκ' (Nat.le_of_eq hle) _ hE' hA S
           (hS v hv) hr hb hm.step)
       · exact .plain (Whnf.inst D qs _ ps _).computes (.levelLe hn (.univ rfl
-          (.data h hI' rfl hκ' hle _ hE' hA S (fun X hX T' hT' c hct l hI'' a hA' =>
+          (.data h hI' rfl hadm hκ' hle _ hE' hA S (fun X hX T' hT' c hct l hI'' a hA' =>
             plain hp ▸ hS v hv X hX T' hT' c hct l hI'' a hA') hr hb hm.step)))
     refine ⟨_, side v₁ (.inl rfl) t₁ ht₁ A₁ hA₁, ?_⟩
     rw [DataType.blockRel_eq hA₀]
@@ -552,7 +553,7 @@ theorem NestRel.data_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps} {D
       · exact .levelLe hn (.dataProp h hI' rfl hadm hκ' (Nat.le_of_eq hle) _ hE' hA S
           (hS v hv) hr hb hm.truthStep)
       · exact .plain (Whnf.inst D qs _ ps _).computes (.levelLe hn (.prop
-          (.data h hI' rfl hκ' hle _ hE' hA S (fun X hX T' hT' c hct l hI'' a hA' =>
+          (.data h hI' rfl hadm hκ' hle _ hE' hA S (fun X hX T' hT' c hct l hI'' a hA' =>
             plain hp ▸ hS v hv X hX T' hT' c hct l hI'' a hA') hr hb hm.truthStep)))
     refine ⟨_, side v₁ (.inl rfl) t₁ ht₁ A₁ hA₁, ?_⟩
     rw [DataType.blockTruth_eq hA₀]

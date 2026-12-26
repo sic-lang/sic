@@ -12,9 +12,10 @@ import Sic.Core.Soundness.Closed
 This module states that the relation of run time of annex 22 of RFC 36, `t ®_H a : A`, relates a
 term as the canonical term it computes to, so that it holds of a term exactly when it holds of the
 terms it reduces to.
-It relates the terms of a type as those of every type of a sort equal to it.
+It relates the terms of a type as those of every type of a sort equal to it, and two equal terms
+alike.
 Two equal types are structurally equal, so that their relations of run time are the same when both
-have one, which a type of a sort has.
+have one, which a type of a sort has, and relate alike two terms that are equal in these types.
 
 ADE prove that their relation is kept by the reduction of the source, [`sourceRedSubstTerm`][ADE]
 and [`sourceRedSubstTerm′`][ADE], in `Graded/Erasure/LogicalRelation/Reduction.agda`, by recursion
@@ -76,6 +77,29 @@ theorem RunsAs.conv {sig : Signature} {ι : Interpretation} {P : Program} {H : H
   · obtain ⟨w', Q', hB', hQ'⟩ := hBκ.hasRun P
     cases Computesι.det hd hB hB'
     exact ⟨w, hB, .inr ⟨Q', hQ', hs.run hd hQ hQ' ▸ htQ⟩⟩
+
+/-- Two equal terms of a type are related alike at run time.
+The type is equal to itself, hence structurally, so that what follows one of its fields is so at
+equal terms of this field.
+RFC: `\mathsf{cong}_\circledR` -/
+theorem RunsAs.congr {sig : Signature} {ι : Interpretation} {P : Program} {H : Heap}
+    {t u : Term 0 []} {a : Nat} {A : Term 0 []} (hA : ValidType₀ sig ι A)
+    (htu : ValidEqTerm₀ sig ι t u A) : RunsAs sig ι P H u a A → RunsAs sig ι P H t a A := by
+  obtain ⟨hd, v, v', hv, hv', hs⟩ := hA
+  cases Computesι.det hd hv hv'
+  rintro ⟨w, hw, h⟩
+  cases Computesι.det hd hv hw
+  refine ⟨v, hv, ?_⟩
+  obtain ⟨⟨-, w, R, hw, hR⟩, h₁, -⟩ := htu
+  cases Computesι.det hd hv hw
+  rcases hR.isProp_or hd with hp | hn
+  · exact .inl hp
+  · obtain ⟨Q, hQ, u', hu, hQu⟩ := h.resolve_left hn
+    obtain ⟨w, t', w', R', hw, ht, hu', hR', htu⟩ :=
+      h₁ fun ⟨w, hw, hp⟩ => hn (Computesι.det hd hv hw ▸ hp)
+    cases Computesι.det hd hv hw
+    cases Computesι.det hd hu hu'
+    exact .inr ⟨Q, hQ, t', ht, (hs.run_iff hd hQ hQ (.inr ⟨R', hR', htu⟩) H a).2 hQu⟩
 
 theorem RunsAs.congr_computes {sig : Signature} {ι : Interpretation} {P : Program} {H : Heap}
     {t t' : Term 0 []} {a : Nat} {A : Term 0 []}

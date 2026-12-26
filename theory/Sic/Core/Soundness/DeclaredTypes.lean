@@ -2090,7 +2090,7 @@ theorem ValidTypeDeclaration.univRel_at (hd : sig.Distinct)
     (fun X D _ _ h => BlockFamily.leaf_levelEquiv X D h)
     (fun X hX D B hB => funext fun t => funext fun u =>
       propext (BlockFamily.leaf_iff hE.keepsSupport hX hB t u))
-  exact .data ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hs
+  exact .data ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hadm hs
     (decl.sortAt_closedValue_listEquiv hI hls) _
     (hE.listEquiv hls) hA _ (fun X hX => hs ▸ hS X hX) hr hb (hv.blockMono hd hdecl hI hadm)
 
@@ -2114,7 +2114,7 @@ theorem ValidTypeDeclaration.propRel_at (hd : sig.Distinct)
     (fun B D _ _ h => BlockTruths.leaf_levelEquiv B D h)
     (fun B hB D C hC => funext fun t => funext fun u =>
       propext (BlockTruths.leaf_iff hE.keepsSupport hB hC t u))
-  exact .data ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hs
+  exact .data ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hadm hs
     (decl.sortAt_closedValue_listEquiv hI hls) _
     (hE.listEquiv hls) hA _ (fun B hB => hs ▸ hS B hB) hr hb
     (hv.blockTruthMono hd hdecl hI hadm)
@@ -2250,7 +2250,7 @@ theorem ValidTypeDeclaration.runUnivRel_at (hd : sig.Distinct)
           (.inst T.name qs ls' ps as) H t a) := by
   have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hI (hv.params hI.inst hadm _)
   obtain ⟨hS, hr, hb⟩ := hv.runFieldsRelAt_premises hd hdecl hI hadm hs P
-  exact .data ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hs
+  exact .data ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hadm hs
     (decl.sortAt_closedValue_listEquiv hI hls) _
     (hE.listEquiv hls) hA _ hS hr hb (hv.runBlockMono hd hdecl hI hadm hs P)
     (hv.univRel_at hd hdecl hI hadm hs hT hls hA)
@@ -2903,13 +2903,13 @@ A meaningful declaration gives each instance of a codata type of its block, at e
 support of the relation between the instances, the clause of the graph of its sort, whose relation
 between the instances is that relation and whose equality of the destructors is `desRelAt`. -/
 
-/-- `corecRel` grows with the family on the support of the relation between the instances. -/
+/-- `canonicalRel` grows with the family on the support of the relation between the instances. -/
 theorem ValidTypeDeclaration.codataBlockMono (hd : sig.Distinct)
     (hv : ValidTypeDeclaration sig ι decl)
     (hI : decl.AsMany qs ls ps)
     (hadm : decl.constraint hI.inst) :
     Family.Mono (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
-      (CodataType.blockStep decl.codataTypes
+      (CodataType.blockStep sig decl.codataTypes
         fun X => decl.desRelAt sig ι hI (BlockFamily.leaf sig ι X)) := by
   have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hI (hv.params hI.inst hadm _)
   obtain ⟨hS, hr, -⟩ := hv.desRelAt_premises hd hI hadm
@@ -2949,7 +2949,7 @@ theorem ValidTypeDeclaration.codataUnivRel_at (hd : sig.Distinct)
       (.inst T.name qs ls' ps as) (.inst T.name qs ls' ps as)) :
     UnivRel sig ι hI.sort.level.closedValue
       (fun m _ => levelRel sig ι m) (.inst T.name qs ls' ps as)
-      (CodataType.blockRel decl.codataTypes
+      (CodataType.blockRel sig decl.codataTypes
         (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
         (fun X => decl.desRelAt sig ι hI (X.leaf sig ι)) T.name
         (.inst T.name qs ls' ps as)) := by
@@ -2960,7 +2960,7 @@ theorem ValidTypeDeclaration.codataUnivRel_at (hd : sig.Distinct)
     (fun X D _ _ h => BlockFamily.leaf_levelEquiv X D h)
     (fun X hX D B hB => funext fun t => funext fun u =>
       propext (BlockFamily.leaf_iff hE.keepsSupport hX hB t u))
-  exact .codata ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hs
+  exact .codata ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hadm hs
     (decl.sortAt_closedValue_listEquiv hI hls) _ (hE.listEquiv hls) hA _
     (fun X hX => hs ▸ hS X hX) hr hb (hv.codataBlockMono hd hI hadm)
 
@@ -2984,7 +2984,7 @@ theorem ValidTypeDeclaration.codataPropRel_at (hd : sig.Distinct)
     (fun B D _ _ h => BlockTruths.leaf_levelEquiv B D h)
     (fun B hB D C hC => funext fun t => funext fun u =>
       propext (BlockTruths.leaf_iff hE.keepsSupport hB hC t u))
-  exact .codata ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hs
+  exact .codata ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hadm hs
     (decl.sortAt_closedValue_listEquiv hI hls) _ (hE.listEquiv hls) hA _
     (fun B hB => hs ▸ hS B hB) hr hb (hv.codataBlockTruthMono hd hI hadm)
 
@@ -3004,7 +3004,7 @@ theorem ValidTypeDeclaration.gfpLeaf_fieldRel (hd : sig.Distinct)
         ((decl.sort hI.inst).atLevels fun i => (hI.levelSubst i).closedValue).quality v
         (BlockFamily.leaf sig ι
           (Family.gfp (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
-            (CodataType.blockStep decl.codataTypes fun X =>
+            (CodataType.blockStep sig decl.codataTypes fun X =>
               decl.desRelAt sig ι hI (X.leaf sig ι))) D' B₁) := by
   intro D' hD' B₁ B₂ hB
   have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hI (hv.params hI.inst hadm _)
@@ -3088,7 +3088,7 @@ theorem ValidTypeDeclaration.codataRunPremises (hd : sig.Distinct)
       ∀ H o a, decl.runDesRelAt sig ι hI P (X.leaf sig ι) T' A H o a ↔
         decl.runDesRelAt sig ι hI P (X.leaf sig ι) T' A' H o a) ∧
     Family.Mono (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
-      (CodataType.runBlockStep decl.codataTypes
+      (CodataType.runBlockStep sig decl.codataTypes
         fun X => decl.runDesRelAt sig ι hI P (X.leaf sig ι)) := by
   have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hI (hv.params hI.inst hadm _)
   have hleaf : ∀ X : RunBlockFamily,
@@ -3149,7 +3149,7 @@ theorem ValidTypeDeclaration.codataRunPremises (hd : sig.Distinct)
         (hleaf X hX) hT' hA'
       exact h
   have hm : Family.Mono (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
-      (CodataType.runBlockStep decl.codataTypes
+      (CodataType.runBlockStep sig decl.codataTypes
         fun X => decl.runDesRelAt sig ι hI P (X.leaf sig ι)) :=
     fun X Y hX hY hXY D A hA x ⟨T', hT', hD, o, ho, h⟩ => by
       subst hD
@@ -3174,17 +3174,17 @@ theorem ValidTypeDeclaration.codataRunUnivRel_at (hd : sig.Distinct)
       (.inst T.name qs ls' ps as) (.inst T.name qs ls' ps as)) :
     RunUnivRel sig ι P hI.sort.level.closedValue
       (fun m _ => levelRel sig ι m) (.inst T.name qs ls' ps as)
-      (fun H t a => CodataType.blockRel decl.codataTypes
+      (fun H t a => CodataType.blockRel sig decl.codataTypes
           (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
           (fun X => decl.desRelAt sig ι hI (X.leaf sig ι)) T.name
           (.inst T.name qs ls' ps as) t t ∧
-        CodataType.runBlockRel decl.codataTypes
+        CodataType.runBlockRel sig decl.codataTypes
           (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
           (fun X => decl.runDesRelAt sig ι hI P (X.leaf sig ι)) T.name
           (.inst T.name qs ls' ps as) H t a) := by
   have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hI (hv.params hI.inst hadm _)
   obtain ⟨hS, hr, hb, hm⟩ := hv.codataRunPremises hd hdecl hI hadm hs P
-  exact .codata ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hs
+  exact .codata ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hadm hs
     (decl.sortAt_closedValue_listEquiv hI hls) _ (hE.listEquiv hls) hA _ hS hr hb hm
     (hv.codataUnivRel_at hd hdecl hI hadm hs hT hls hA)
 
@@ -3200,13 +3200,13 @@ theorem ValidTypeDeclaration.codataUnivRel (hd : sig.Distinct)
     ∀ T ∈ decl.codataTypes,
       UnivRel sig ι hI.sort.level.closedValue
         (fun m _ => levelRel sig ι m) (.inst T.name qs ls ps as₁)
-        (CodataType.blockRel decl.codataTypes
+        (CodataType.blockRel sig decl.codataTypes
           (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
           (fun X => decl.desRelAt sig ι hI (X.leaf sig ι)) T.name
           (.inst T.name qs ls ps as₁)) ∧
       UnivRel sig ι hI.sort.level.closedValue
         (fun m _ => levelRel sig ι m) (.inst T.name qs ls ps as₂)
-        (CodataType.blockRel decl.codataTypes
+        (CodataType.blockRel sig decl.codataTypes
           (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
           (fun X => decl.desRelAt sig ι hI (X.leaf sig ι)) T.name
           (.inst T.name qs ls ps as₁)) := fun T hT => by

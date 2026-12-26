@@ -716,6 +716,15 @@ theorem InstanceArgs.length_nest (mark : Name → Option α) {Γ : Scope} (ν : 
   | _, .nil => rfl
   | _, .snoc as _ => congrArg (· + 1) (InstanceArgs.length_nest mark ν as)
 
+/-- The nesting of the argument of a parameter is the one that the nestings of the arguments give
+this parameter. -/
+theorem InstanceArgs.ofArgs_nest (mark : Name → Option α) {Γ : Scope} (ν : Nesting α Γ) :
+    {Δ : Scope} → (as : InstanceArgs k Γ Δ) → {e : Scope.Entry} → (y : Var Δ e) →
+      Nesting.ofArgs (as.nest mark @ν) y =
+        (as.toSubst y).nest mark (Nesting.liftN e.params.length @ν)
+  | _, .snoc _ _, _, .zero => rfl
+  | _, .snoc as _, _, .succ y => InstanceArgs.ofArgs_nest mark ν as y
+
 theorem InstanceArgs.nest_eq_of_toSubst (mark : Name → Option α) {Γ : Scope} {ν : Nesting α Γ} :
     {Δ : Scope} → (as : InstanceArgs k Γ Δ) → (νs : List (Nest α)) → νs.length = Δ.length →
       (∀ (e : Scope.Entry) (y : Var Δ e),

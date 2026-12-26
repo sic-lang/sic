@@ -115,6 +115,108 @@ theorem Telescope.LevelEquiv.instantiateTerms {k : Nat} {Γ : Scope} {ps : List 
   | 0, _, _, _, _, _, .cons .. => .inl ⟨rfl, rfl⟩
   | _ + 1, _, _, _, _, _, .nil => .inl ⟨rfl, rfl⟩
 
+theorem TypeDeclaration.AsMany.levelSubst_equiv {decl : TypeDeclaration} {k : Nat}
+    {qs : List Quality} {ls₁ ls₂ : List (Level k)} {ps : List Grade} (h₁ : decl.AsMany qs ls₁ ps)
+    (h₂ : decl.AsMany qs ls₂ ps) (h : Level.ListEquiv ls₁ ls₂) (i : Fin decl.levels) :
+    h₁.levelSubst i ≈ h₂.levelSubst i :=
+  h.getFin h₁.levels h₂.levels i
+
+/-- Two types equal up to their levels to two types with the same head have the same head. -/
+theorem Term.SameHead.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {κ κ' : Universe k}
+    {T₁ T₂ T₁' T₂' : Term k Γ} (h : Term.SameHead sig κ T₁ T₂) (hκ : Universe.LevelEquiv κ κ')
+    (h₁ : Term.LevelEquiv T₁ T₁') (h₂ : Term.LevelEquiv T₂ T₂') :
+    Term.SameHead sig κ' T₁' T₂' := by
+  have equiv : ∀ {decl : TypeDeclaration} {qs : List Quality} {ls ls' : List (Level k)}
+      {ps : List Grade} (hI : decl.AsMany qs ls ps) (hI' : decl.AsMany qs ls' ps),
+      Level.ListEquiv ls ls' → Universe.LevelEquiv hI.sort κ → Universe.LevelEquiv hI'.sort κ' :=
+    fun hI hI' hl hs => Universe.LevelEquiv.trans
+      (Universe.LevelEquiv.symm (hI.sort_levelEquiv hI' rfl hl)) (hs.trans hκ)
+  cases h with
+  | sort hl =>
+    cases h₁ with
+    | sort _ hl₁ =>
+      cases h₂ with
+      | sort _ hl₂ => exact .sort (Level.equivalence.trans (Level.equivalence.symm hl₁)
+          (Level.equivalence.trans hl hl₂))
+  | data hT hI₁ hI₂ hs₁ hs₂ hκs =>
+    cases h₁ with
+    | inst _ _ _ hl₁ =>
+      cases h₂ with
+      | inst _ _ _ hl₂ =>
+        refine .data hT (hI₁.levelEquiv hl₁) (hI₂.levelEquiv hl₂) (equiv hI₁ _ hl₁ hs₁)
+          (equiv hI₂ _ hl₂ hs₂) fun c hc => ?_
+        exact (Universe.ListEquiv.map_subst (hI₁.levelSubst_equiv _ hl₁) _).symm.trans
+          ((hκs c hc).trans (Universe.ListEquiv.map_subst (hI₂.levelSubst_equiv _ hl₂) _))
+  | codata hT hI₁ hI₂ hs₁ hs₂ hκs =>
+    cases h₁ with
+    | inst _ _ _ hl₁ =>
+      cases h₂ with
+      | inst _ _ _ hl₂ =>
+        refine .codata hT (hI₁.levelEquiv hl₁) (hI₂.levelEquiv hl₂) (equiv hI₁ _ hl₁ hs₁)
+          (equiv hI₂ _ hl₂ hs₂) ?_
+        exact (Destructors.substLevels_levelEquiv (hI₁.levelSubst_equiv _ hl₁) _).sorts.symm.trans
+          (hκs.trans (Destructors.substLevels_levelEquiv (hI₂.levelSubst_equiv _ hl₂) _).sorts)
+
+/-- A term equal up to its levels to a cast is a cast of terms equal up to their levels. -/
+theorem Term.LevelEquiv.cast_inv {k : Nat} {Γ : Scope} {κ₀ κ : Universe k} {T₁ T₂ e u t' : Term k Γ}
+    (h : Term.LevelEquiv (.transp (.sort κ₀) T₁ T₂ (.var .zero .nil) κ e u) t')
+    (hκ₀ : Universe.LevelEquiv κ₀ κ) :
+    ∃ κ₀' κ' T₁' T₂' e' u', t' = .transp (.sort κ₀') T₁' T₂' (.var .zero .nil) κ' e' u' ∧
+      Universe.LevelEquiv κ₀' κ' ∧ Universe.LevelEquiv κ₀ κ₀' ∧ Universe.LevelEquiv κ κ' ∧
+      Term.LevelEquiv T₁ T₁' ∧ Term.LevelEquiv T₂ T₂' ∧ Term.LevelEquiv e e' ∧
+      Term.LevelEquiv u u' := by
+  cases h with
+  | transp s hA h₁ h₂ hC hl he hu =>
+    cases hA with
+    | sort s₀ hl₀ =>
+      cases hC with
+      | var _ hn =>
+        cases hn
+        have h₀ := Universe.LevelEquiv.of_level s₀ hl₀
+        have hκκ := Universe.LevelEquiv.of_level s hl
+        exact ⟨_, _, _, _, _, _, rfl, h₀.symm.trans (hκ₀.trans hκκ), h₀, hκκ, h₁, h₂, he, hu⟩
+
+theorem Term.LevelEquiv.cast_intro {k : Nat} {Γ : Scope} {κ₀ κ₀' κ κ' : Universe k}
+    {T₁ T₂ e u T₁' T₂' e' u' : Term k Γ} (hκ₀ : Universe.LevelEquiv κ₀ κ₀')
+    (hκ : Universe.LevelEquiv κ κ') (h₁ : Term.LevelEquiv T₁ T₁') (h₂ : Term.LevelEquiv T₂ T₂')
+    (he : Term.LevelEquiv e e') (hu : Term.LevelEquiv u u') :
+    Term.LevelEquiv (.transp (.sort κ₀) T₁ T₂ (.var .zero .nil) κ e u)
+      (.transp (.sort κ₀') T₁' T₂' (.var .zero .nil) κ' e' u') := by
+  obtain ⟨s, l⟩ := κ₀
+  obtain ⟨s', l'⟩ := κ₀'
+  obtain ⟨r, m⟩ := κ
+  obtain ⟨r', m'⟩ := κ'
+  obtain ⟨⟨⟩, hl⟩ := hκ₀
+  obtain ⟨⟨⟩, hm⟩ := hκ
+  exact .transp _ (.sort _ hl) h₁ h₂ (.refl _) hm he hu
+
+theorem Term.LevelEquiv.isCast {k : Nat} {Γ : Scope} {A A' : Term k Γ} {C C' : Term k (Γ.extend 1)}
+    {κ κ' : Universe k} (hA : Term.LevelEquiv A A') (hC : Term.LevelEquiv C C')
+    (hκ : Universe.LevelEquiv κ κ') (h : Term.IsCast A C κ) : Term.IsCast A' C' κ' := by
+  obtain ⟨κ₀, rfl, h₀, rfl⟩ := h
+  cases hA with
+  | sort _ hl =>
+    cases hC with
+    | var _ hn =>
+      cases hn
+      exact ⟨_, rfl, (Universe.LevelEquiv.of_level _ hl).symm.trans (h₀.trans hκ), rfl⟩
+
+theorem Canonical.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' : Term k Γ}
+    (hc : Canonical sig t) (h : Term.LevelEquiv t t') : Canonical sig t' := by
+  cases hc with
+  | sort => cases h; exact .sort _
+  | inst => cases h; exact .inst _ _ _ _ _
+  | ctor => cases h; exact .ctor _ _ _ _ _ _ _
+  | corec => cases h; exact .corec _ _ _ _ _ _ _ _ _
+  | equality => cases h; exact .equality _ _ _ _ _
+  | cast hκ₀ hκ hT h₁ h₂ hh =>
+    obtain ⟨_, _, _, _, _, _, rfl, hκ₀', -, hκκ, hT₁, hT₂, -, -⟩ := h.cast_inv hκ₀
+    have hh' := hh.levelEquiv hκκ hT₁ hT₂
+    subst h₁ h₂
+    cases hT₁
+    cases hT₂
+    exact .cast hκ₀' (hκκ.1 ▸ hκ) hT rfl rfl hh'
+
 theorem Neutral.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' : Term k Γ}
     (hn : Neutral sig t) (h : Term.LevelEquiv t t') : Neutral sig t' := by
   induction hn generalizing t' with
@@ -126,15 +228,28 @@ theorem Neutral.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' : Term
   | obs _ ih =>
     cases h with
     | obs _ _ _ _ _ _ ht => exact .obs (ih ht)
+  | castLeft hκ₀ hκ _ ih =>
+    obtain ⟨_, _, _, _, _, _, rfl, hκ₀', -, hκκ, h₁, -, -, -⟩ := h.cast_inv hκ₀
+    exact .castLeft hκ₀' (hκκ.1 ▸ hκ) (ih h₁)
+  | castRight hκ₀ hκ hc _ ih =>
+    obtain ⟨_, _, _, _, _, _, rfl, hκ₀', -, hκκ, h₁, h₂, -, -⟩ := h.cast_inv hκ₀
+    exact .castRight hκ₀' (hκκ.1 ▸ hκ) (hc.levelEquiv h₁) (ih h₂)
+  | castTerm hκ₀ hκ hT hT₁ hT₂ hh _ ih =>
+    obtain ⟨_, _, _, _, _, _, rfl, hκ₀', -, hκκ, h₁, h₂, -, hu⟩ := h.cast_inv hκ₀
+    have hh' := hh.levelEquiv hκκ h₁ h₂
+    subst hT₁ hT₂
+    cases h₁
+    cases h₂
+    exact .castTerm hκ₀' (hκκ.1 ▸ hκ) hT rfl rfl hh' (ih hu)
+  | castHeads hκ₀ hκ hc₁ hc₂ hh =>
+    obtain ⟨_, _, _, _, _, _, rfl, hκ₀', -, hκκ, h₁, h₂, -, -⟩ := h.cast_inv hκ₀
+    exact .castHeads hκ₀' (hκκ.1 ▸ hκ) (hc₁.levelEquiv h₁) (hc₂.levelEquiv h₂)
+      fun hh' => hh (hh'.levelEquiv hκκ.symm h₁.symm h₂.symm)
 
 theorem Whnf.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' : Term k Γ}
     (hw : Whnf sig t) (h : Term.LevelEquiv t t') : Whnf sig t' := by
   cases hw with
-  | sort => cases h; exact .sort _
-  | inst => cases h; exact .inst _ _ _ _ _
-  | ctor => cases h; exact .ctor _ _ _ _ _ _ _
-  | corec => cases h; exact .corec _ _ _ _ _ _ _ _ _
-  | equality => cases h; exact .equality _ _ _ _ _
+  | canonical hc => exact .canonical (hc.levelEquiv h)
   | ne hn => exact .ne (hn.levelEquiv h)
 
 /-! ## Positions
@@ -644,6 +759,69 @@ theorem Terms.Resumed.levelEquiv {sig : Signature} {k : Nat} (hsig : sig.Distinc
 
 end
 
+/-! ## Casts of the Terms of a Telescope -/
+
+theorem Args.LevelEquiv.cast {k : Nat} {Γ : Scope} : {ps : List Parameter} →
+    {e e' : Terms k Γ → Term k Γ} → (∀ us us', Terms.LevelEquiv us us' →
+      Term.LevelEquiv (e us) (e' us')) →
+    {Θ₁ Θ₁' Θ₂ Θ₂' : Telescope k Γ ps} → Telescope.LevelEquiv Θ₁ Θ₁' →
+    Telescope.LevelEquiv Θ₂ Θ₂' → {κs κs' : List (Universe k)} → Universe.ListEquiv κs κs' →
+    {ts ts' : Args k Γ ps} → Args.LevelEquiv ts ts' →
+      Args.LevelEquiv (ts.cast e Θ₁ Θ₂ κs) (ts'.cast e' Θ₁' Θ₂' κs')
+  | _, _, _, _, _, _, _, _, .nil, .nil, _, _, _, _, _, .nil => .nil
+  | _, _, _, _, _, _, _, _, .cons .., .cons .., _, _, .nil, _, _, .cons h hs => .cons h hs
+  | _, _, _, he, _, _, _, _, .cons _ _ hA hΘ, .cons _ _ hB hΘ', _, _, .cons s hl hκs, _, _,
+      .cons h hs => by
+    have hκκ := Universe.LevelEquiv.of_level s hl
+    have ht := Term.LevelEquiv.cast_intro hκκ hκκ hA hB (he _ _ .nil) h
+    exact .cons ht (Args.LevelEquiv.cast (fun _ _ hus => he _ _ (.cons h hus))
+      (hΘ.subst₀ (Subst₀.LevelEquiv.single h)) (hΘ'.subst₀ (Subst₀.LevelEquiv.single ht)) hκs hs)
+
+theorem Terms.LevelEquiv.length_eq {k : Nat} {Γ : Scope} : {ts ts' : Terms k Γ} →
+    Terms.LevelEquiv ts ts' → ts.length = ts'.length
+  | _, _, .nil => rfl
+  | _, _, .cons _ hs => congrArg (· + 1) hs.length_eq
+
+section
+
+variable {k : Nat} {Γ : Scope} {ps : List Parameter} {T₁ T₁' T₂ T₂' e e' : Term k Γ}
+  {Θ₁ Θ₁' Θ₂ Θ₂' : Telescope k Γ ps} {κs κs' : List (Universe k)} {ts ts' : Args k Γ ps}
+
+theorem Args.LevelEquiv.castFields {c : Name} (hts : Args.LevelEquiv ts ts')
+    (h₁ : Term.LevelEquiv T₁ T₁') (h₂ : Term.LevelEquiv T₂ T₂') (he : Term.LevelEquiv e e')
+    (hΘ₁ : Telescope.LevelEquiv Θ₁ Θ₁') (hΘ₂ : Telescope.LevelEquiv Θ₂ Θ₂')
+    (hκs : Universe.ListEquiv κs κs') :
+    Args.LevelEquiv (ts.castFields c T₁ T₂ e Θ₁ Θ₂ κs)
+      (ts'.castFields c T₁' T₂' e' Θ₁' Θ₂' κs') :=
+  hts.cast (fun _ us' hus => by
+    rw [hus.length_eq]
+    exact .proj (.field c us'.length) h₁ h₂ he hus) hΘ₁ hΘ₂ hκs
+
+theorem Args.LevelEquiv.castArguments {d : Name} {u u' : Term k Γ} (hts : Args.LevelEquiv ts ts')
+    (h₁ : Term.LevelEquiv T₁ T₁') (h₂ : Term.LevelEquiv T₂ T₂') (he : Term.LevelEquiv e e')
+    (hu : Term.LevelEquiv u u') (hΘ₂ : Telescope.LevelEquiv Θ₂ Θ₂')
+    (hΘ₁ : Telescope.LevelEquiv Θ₁ Θ₁') (hκs : Universe.ListEquiv κs κs') :
+    Args.LevelEquiv (ts.castArguments d T₁ T₂ e u Θ₂ Θ₁ κs)
+      (ts'.castArguments d T₁' T₂' e' u' Θ₂' Θ₁' κs') :=
+  hts.cast (fun _ us' hus => by
+    rw [hus.length_eq]
+    exact .proj (.argument d us'.length) h₁ h₂ he (.cons hu hus)) hΘ₂ hΘ₁ hκs
+
+end
+
+theorem Destructors.Pos.obsSubstOf_levelEquiv {k k' : Nat} {Γ Δ : Scope} {d : Name} {p q ς : Grade}
+    {ps' : List Parameter} {ns : List Name} {ds : Destructors k' Δ ns} {Ξ : Scope}
+    {Θ : Telescope k' Ξ ps'} {B : Term k' (Ξ.extend ps'.length)}
+    {ψ : ResultOwnership Grade ps'.length} (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) (D : Name)
+    (qs : List Quality) (ps : List Grade) {ls₁ ls₂ : List (Level k)} {as₁ as₂ : InstanceArgs k Γ Δ}
+    {t₁ t₂ : Term k Γ} (hl : Level.ListEquiv ls₁ ls₂) (has : InstanceArgs.LevelEquiv as₁ as₂)
+    (ht : Term.LevelEquiv t₁ t₂) :
+    Subst.LevelEquiv (hd.obsSubstOf D qs ls₁ ps as₁ t₁) (hd.obsSubstOf D qs ls₂ ps as₂ t₂) :=
+  hd.obsSubst_levelEquiv (fun d _ => .obs D qs ps d hl (has.rename _) (ht.rename _)
+    (Terms.LevelEquiv.refl _)) has.toSubst
+
+
+
 /-! ## Computation
 
 A step of reduction, a sequence of steps and a computation to a canonical term keep two terms equal
@@ -708,9 +886,94 @@ theorem Red.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' u : Term k
     | obs _ _ _ _ hl has ht hbs =>
       obtain ⟨u', hr', hu⟩ := ih ht
       exact ⟨_, .obs hr' hT hqp hB hκ, .obs _ _ _ _ hl has hu hbs⟩
-  | transp hq =>
+  | transpU hκ hC =>
     cases h with
-    | transp _ _ _ _ _ _ _ hu => exact ⟨_, .transp hq, hu⟩
+    | transp s hA h₁ h₂ hCC hl ht hu =>
+      have h₁' := hCC.subst₀ (Subst₀.LevelEquiv.single h₁)
+      have hl' : Level.succ _ ≈ Level.succ _ := fun ρ => congrArg (· + 1) (hl ρ)
+      have hκκ := Universe.LevelEquiv.of_level s hl
+      refine ⟨_, .transpU hκ fun h => hC (hA.symm.isCast hCC.symm hκκ.symm h),
+        .cast_intro hκκ hκκ h₁' (hCC.subst₀ (Subst₀.LevelEquiv.single h₂)) ?_ hu⟩
+      exact .transp _ hA h₁ h₂ (.equality _ hl' (.sort s hl) (h₁'.rename _) hCC) hl' ht
+        (.reflProof _ hl' (.sort s hl) h₁')
+  | castLeft hκ₀ hκ _ ih =>
+    obtain ⟨_, _, _, _, _, _, rfl, hκ₀', h₀, hκκ, h₁, h₂, he, hu⟩ := h.cast_inv hκ₀
+    obtain ⟨_, hr, h₁'⟩ := ih h₁
+    exact ⟨_, .castLeft hκ₀' (hκκ.1 ▸ hκ) hr, .cast_intro h₀ hκκ h₁' h₂ he hu⟩
+  | castRight hκ₀ hκ hc _ ih =>
+    obtain ⟨_, _, _, _, _, _, rfl, hκ₀', h₀, hκκ, h₁, h₂, he, hu⟩ := h.cast_inv hκ₀
+    obtain ⟨_, hr, h₂'⟩ := ih h₂
+    exact ⟨_, .castRight hκ₀' (hκκ.1 ▸ hκ) (hc.levelEquiv h₁) hr, .cast_intro h₀ hκκ h₁ h₂' he hu⟩
+  | castTerm hκ₀ hκ hT hT₁ hT₂ hh _ ih =>
+    obtain ⟨_, _, _, _, _, _, rfl, hκ₀', h₀, hκκ, h₁, h₂, he, hu⟩ := h.cast_inv hκ₀
+    obtain ⟨_, hr, hu'⟩ := ih hu
+    have hh' := hh.levelEquiv hκκ h₁ h₂
+    subst hT₁ hT₂
+    have h₁₁ := h₁
+    have h₂₂ := h₂
+    cases h₁
+    cases h₂
+    exact ⟨_, .castTerm hκ₀' (hκκ.1 ▸ hκ) hT rfl rfl hh' hr, .cast_intro h₀ hκκ h₁₁ h₂₂ he hu'⟩
+  | castSort hκ₀ hκ hl =>
+    obtain ⟨_, _, _, _, _, _, rfl, hκ₀', h₀, hκκ, h₁, h₂, he, hu⟩ := h.cast_inv hκ₀
+    cases h₁ with
+    | sort _ hl₁ =>
+      cases h₂ with
+      | sort _ hl₂ =>
+        exact ⟨_, .castSort hκ₀' (hκκ.1 ▸ hκ) (Level.equivalence.trans (Level.equivalence.symm hl₁)
+          (Level.equivalence.trans hl hl₂)), hu⟩
+  | castCtor hκ₀ hκ hT hc hn hI₁ hI₂ hT₁ hT₂ hh ts =>
+    obtain ⟨_, _, _, _, _, _, rfl, hκ₀', h₀, hκκ, h₁, h₂, he, hu⟩ := h.cast_inv hκ₀
+    have hh' := hh.levelEquiv hκκ h₁ h₂
+    subst hT₁ hT₂
+    have h₁₁ := h₁
+    have h₂₂ := h₂
+    cases h₁ with
+    | inst _ _ _ hl₁ has₁ =>
+      cases h₂ with
+      | inst _ _ _ hl₂ has₂ =>
+        cases hu with
+        | ctor _ _ _ _ _ _ hts =>
+          obtain ⟨ts₂, rfl, htse⟩ := Args.exists_of_terms_levelEquiv _ hts
+          refine ⟨_, .castCtor hκ₀' (hκκ.1 ▸ hκ) hT hc hn (hI₁.levelEquiv hl₁)
+            (hI₂.levelEquiv hl₂) rfl rfl hh' ts₂, .ctor _ _ _ _ hl₂ has₂ (Args.LevelEquiv.terms ?_)⟩
+          exact htse.castFields h₁₁ h₂₂ he
+            (Constructor.fieldsAt_levelEquiv _ _ (hI₁.levelSubst_equiv _ hl₁) has₁)
+            (Constructor.fieldsAt_levelEquiv _ _ (hI₂.levelSubst_equiv _ hl₂) has₂)
+            (Universe.ListEquiv.map_subst (hI₁.levelSubst_equiv _ hl₁) _)
+  | @castObs _ _ _ D _ d _ qs _ _ _ _ ps _ _ _ _ _ _ _ _ _ _ _ _ _ _ Θ _ _ _ hκ₀ hκ hT hI₁ hI₂ hT₁
+      hT₂ hh hd hB hκB ts ts' u' hu' hts' =>
+    cases h with
+    | obs _ _ _ _ _ _ h hbs =>
+      subst hu'
+      have hcast := h
+      obtain ⟨_, _, _, _, _, _, rfl, hκ₀', h₀, hκκ, h₁, h₂, he, hu⟩ := h.cast_inv hκ₀
+      have hh' := hh.levelEquiv hκκ h₁ h₂
+      subst hT₁ hT₂ hts'
+      have h₁₁ := h₁
+      have h₂₂ := h₂
+      cases h₁ with
+      | inst _ _ _ hl₁ has₁ =>
+        cases h₂ with
+        | inst _ _ _ hl₂ has₂ =>
+          obtain ⟨ts₂, rfl, htse⟩ := Args.exists_of_terms_levelEquiv _ hbs
+          have hL₁ := hI₁.levelSubst_equiv (hI₁.levelEquiv hl₁) hl₁
+          have hL₂ := hI₂.levelSubst_equiv (hI₂.levelEquiv hl₂) hl₂
+
+          have hts := htse.castArguments (d := d) h₁₁ h₂₂ he hu
+            ((Telescope.substLevels_levelEquiv hL₂ Θ).subst
+              (hd.obsSubstOf_levelEquiv D qs ps hl₂ has₂ hcast))
+            ((Telescope.substLevels_levelEquiv hL₁ Θ).subst
+              (hd.obsSubstOf_levelEquiv D qs ps hl₁ has₁ hu))
+            (Universe.ListEquiv.map_subst hL₁ hd.argumentSorts)
+          refine ⟨_, .castObs hκ₀' (hκκ.1 ▸ hκ) hT (hI₁.levelEquiv hl₁) (hI₂.levelEquiv hl₂) rfl rfl
+            hh' hd hB hκB ts₂ _ _ rfl rfl, .cast_intro ⟨rfl, Level.subst_equiv hL₁ _⟩
+              ⟨rfl, Level.subst_equiv hL₁ _⟩ ?_ ?_
+              (.proj _ h₁₁ h₂₂ he (.cons hu htse.terms)) (.obs _ _ _ _ hl₁ has₁ hu hts.terms)⟩
+          · exact Term.LevelEquiv.instantiate ((Term.substLevels_levelEquiv hL₁ _).subst
+              (Subst.LevelEquiv.liftN _ (hd.obsSubstOf_levelEquiv _ _ _ hl₁ has₁ hu))) hts
+          · exact Term.LevelEquiv.instantiate ((Term.substLevels_levelEquiv hL₂ _).subst
+              (Subst.LevelEquiv.liftN _ (hd.obsSubstOf_levelEquiv _ _ _ hl₂ has₂ hcast))) htse
 
 theorem RedStar.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' u : Term k Γ}
     (hsig : sig.Distinct) (hr : RedStar sig t u) (h : Term.LevelEquiv t t') :
@@ -844,35 +1107,49 @@ theorem Level.closedValue_subst_equiv {k : Nat} {ls₁ ls₂ : Fin k → Level 0
     (l.subst ls₁).closedValue = (l.subst ls₂).closedValue :=
   Level.equal_closed_iff.1 (Level.subst_equiv h l)
 
-/-- `corecRel` relates the terms equal up to the values of their levels to two terms that it
+/-- A term equal to a canonical term of a codata type up to the values of the levels is one, whose
+observations are equal to those of the first up to these values. -/
+theorem Term.CanonicalObservations.levelEquiv {sig : Signature} {D : Name} {v v' : Term 0 []}
+    {o : Observations}
+    (h : v.CanonicalObservations sig D o) (hv : Term.LevelEquiv v v') :
+    ∃ o', v'.CanonicalObservations sig D o' ∧ ∀ d ps, Term.LevelEquiv (o d ps) (o' d ps) := by
+  cases h with
+  | corec =>
+    cases hv with
+    | corec _ _ _ _ hls has hss hSs hgs =>
+      exact ⟨_, .corec .., fun d _ => .obs _ _ _ d hls (has.rename _)
+        (Term.LevelEquiv.rename _ (.corec _ _ _ _ hls has hss hSs hgs)) (Terms.LevelEquiv.refl _)⟩
+  | cast e u hκ₀ hκ hT hh =>
+    have hvv := hv
+    obtain ⟨_, _, _, _, _, _, rfl, hκ₀', -, hκκ, h₁, h₂, -, -⟩ := hv.cast_inv hκ₀
+    have hh' := hh.levelEquiv hκκ h₁ h₂
+    cases h₁
+    cases h₂ with
+    | inst _ _ _ hls has =>
+      exact ⟨_, .cast _ _ hκ₀' (hκκ.1 ▸ hκ) hT hh', fun d _ => .obs _ _ _ d hls (has.rename _)
+        (hvv.rename _) (Terms.LevelEquiv.refl _)⟩
+
+/-- `canonicalRel` relates the terms equal up to the values of their levels to two terms that it
 relates, for an equality of the observations that does so. -/
-theorem corecRel_levelEquiv {D : Name} {S S' : ObsRel}
+theorem canonicalRel_levelEquiv {sig : Signature} {D : Name} {S S' : ObsRel}
     (h : ∀ o₁ o₂ o₁' o₂', S o₁ o₂ → (∀ d ps, Term.LevelEquiv (o₁ d ps) (o₁' d ps)) →
       (∀ d ps, Term.LevelEquiv (o₂ d ps) (o₂' d ps)) → S' o₁' o₂')
-    {v w v' w' : Term 0 []} (hc : corecRel D S v w) (hv : Term.LevelEquiv v v')
-    (hw : Term.LevelEquiv w w') : corecRel D S' v' w' := by
-  obtain ⟨o₁, o₂, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
-    hoo⟩ := hc
-  cases hv with
-  | corec _ _ _ _ hl₁ has₁ _ _ _ =>
-    cases hw with
-    | corec _ _ _ _ hl₂ has₂ _ _ _ =>
-      refine ⟨_, _, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
-        h _ _ _ _ hoo (fun d xs => ?_) (fun d xs => ?_)⟩
-      · exact .obs _ _ _ d hl₁ (has₁.rename _) (Term.LevelEquiv.rename _
-          (.corec _ _ _ _ hl₁ has₁ ‹_› ‹_› ‹_›)) (Terms.LevelEquiv.refl _)
-      · exact .obs _ _ _ d hl₂ (has₂.rename _) (Term.LevelEquiv.rename _
-          (.corec _ _ _ _ hl₂ has₂ ‹_› ‹_› ‹_›)) (Terms.LevelEquiv.refl _)
+    {v w v' w' : Term 0 []} (hc : canonicalRel sig D S v w) (hv : Term.LevelEquiv v v')
+    (hw : Term.LevelEquiv w w') : canonicalRel sig D S' v' w' := by
+  obtain ⟨_, _, h₁, h₂, hoo⟩ := hc
+  obtain ⟨_, h₁, ho₁⟩ := h₁.levelEquiv hv
+  obtain ⟨_, h₂, ho₂⟩ := h₂.levelEquiv hw
+  exact ⟨_, _, h₁, h₂, h _ _ _ _ hoo ho₁ ho₂⟩
 
 /-- `(eq_ν)` given by a datum relates terms equal up to the values of their levels to those that it
 relates, in `(eq_ν)` given by a second datum, at an instance of both supports, when the equalities
 of the destructors do so for families that do so. -/
-theorem CodataType.blockRel_levelEquiv_of {j g k : Nat} {Δ : Scope}
+theorem CodataType.blockRel_levelEquiv_of {sig : Signature} {j g k : Nat} {Δ : Scope}
     {Ts : List (CodataType j g k Δ)} {E₁ E₂ : IndexRel (Term 0 [])}
     (hE₁ : ∀ D, Sic.Math.IsPer (E₁ D)) (hE₂ : ∀ D, Sic.Math.IsPer (E₂ D))
     {G₁ G₂ : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel}
-    (hm₁ : Family.Mono E₁ (CodataType.blockStep Ts G₁))
-    (hb₂ : Family.Bisim E₂ (CodataType.blockStep Ts G₂))
+    (hm₁ : Family.Mono E₁ (CodataType.blockStep sig Ts G₁))
+    (hb₂ : Family.Bisim E₂ (CodataType.blockStep sig Ts G₂))
     (hG : ∀ X Y : BlockFamily, X.Respects E₁ → Y.Respects E₂ →
       (∀ D b v w v' w', X D b (v, w) → Term.LevelEquiv v v' → Term.LevelEquiv w w' →
         Y D b (v', w')) →
@@ -880,12 +1157,12 @@ theorem CodataType.blockRel_levelEquiv_of {j g k : Nat} {Δ : Scope}
         (∀ d ps, Term.LevelEquiv (o₁ d ps) (o₁' d ps)) →
         (∀ d ps, Term.LevelEquiv (o₂ d ps) (o₂' d ps)) → G₂ Y T A o₁' o₂')
     {D : Name} {A : Term 0 []} (h₁ : E₁ D A A) {v w v' w' : Term 0 []}
-    (h : CodataType.blockRel Ts E₁ G₁ D A v w) (hv : Term.LevelEquiv v v')
-    (hw : Term.LevelEquiv w w') : CodataType.blockRel Ts E₂ G₂ D A v' w' :=
+    (h : CodataType.blockRel sig Ts E₁ G₁ D A v w) (hv : Term.LevelEquiv v v')
+    (hw : Term.LevelEquiv w w') : CodataType.blockRel sig Ts E₂ G₂ D A v' w' :=
   Family.gfp_rel (fun a a' => Term.LevelEquiv a.1 a'.1 ∧ Term.LevelEquiv a.2 a'.2) hE₁ hE₂ hm₁
     hb₂
     (fun X Y hX hY hXY _ A hA₁ hA₂ ⟨_, _⟩ ⟨_, _⟩ ⟨T, hT, hD, hc⟩ ⟨hv', hw'⟩ =>
-      ⟨T, hT, hD, corecRel_levelEquiv (hG X Y hX hY
+      ⟨T, hT, hD, canonicalRel_levelEquiv (hG X Y hX hY
         (fun D b v w v' w' h hv hw => hXY D b (v, w) (v', w') h ⟨hv, hw⟩) T hT A (hD ▸ hA₁)
         (hD ▸ hA₂)) hc hv' hw'⟩)
     h₁ h ⟨hv, hw⟩
@@ -905,7 +1182,7 @@ theorem UnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
   | .prop (k := k) _ hk, ⟨b₁, b₂, h₁, h₂, hb⟩, ht, hu =>
     have hL := ih k (hk ▸ Nat.lt_succ_self k)
     ⟨b₁, b₂, hL.prop h₁ ht, hL.prop h₂ hu, hb⟩
-  | .data (decl := decl) h hI _ _ _ E hE _ S hS _ _ hm, hR, ht, hu => by
+  | .data (decl := decl) h hI _ _ _ _ E hE _ S hS _ _ hm, hR, ht, hu => by
     let X : BlockFamily := fun D A a => ∀ v' w', Term.LevelEquiv a.1 v' →
       Term.LevelEquiv a.2 w' → DataType.blockRel decl.dataTypes E S D A v' w'
     have hX : X.Respects E := fun D A A' hA a =>
@@ -934,9 +1211,9 @@ theorem UnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
                 obtain ⟨w₂, hc₂', hw₂⟩ := Computes.levelEquiv hd.interpret hc₂ hu
                 exact ⟨v₂, w₂, hc₁', hc₂', hX _ _ hv₂ hw₂⟩) _)
             hcS hts hus⟩
-  | .codata (decl := decl) h hI _ _ _ E hE _ S hS _ _ hm, hR, ht, hu => by
+  | .codata (decl := decl) h hI _ _ _ _ E hE _ S hS _ _ hm, hR, ht, hu => by
     let Y : BlockFamily := fun D A a => ∃ a₁ a₂,
-      CodataType.blockRel decl.codataTypes E S D A a₁ a₂ ∧
+      CodataType.blockRel sig decl.codataTypes E S D A a₁ a₂ ∧
       Term.LevelEquiv a₁ a.1 ∧ Term.LevelEquiv a₂ a.2
     have hY : Y.Respects E := fun D A A' hA a =>
       exists_congr fun a₁ => exists_congr fun a₂ =>
@@ -945,26 +1222,18 @@ theorem UnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     intro D A hA ⟨v, w⟩ ⟨a₁, a₂, hg, ha₁, ha₂⟩
     obtain ⟨T, hT, rfl, hc⟩ := Family.gfp_consistent hm D A hA (a₁, a₂) hg
     obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
-    obtain ⟨o₁, o₂, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
-      hS'⟩ := hc
-    cases ha₁ with
-    | corec _ _ _ _ hl₁ has₁ _ _ _ =>
-      cases ha₂ with
-      | corec _ _ _ _ hl₂ has₂ _ _ _ =>
-        refine ⟨T, hT, rfl, _, _, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
-          ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
-          DesRel.rel_levelEquiv hd ih (hS _ Family.gfp_respects T hT ls' hI' as' hA) _ _ _
-            (hS Y hY T hT ls' hI' as' hA)
-            (fun _ => Nest.map_rel₃ (fun D A _ _ _ _ h ht hu A' hA => by
-              obtain ⟨v₁, w₁, hc₁, hc₂, hX⟩ := h A' hA
-              obtain ⟨v₂, hc₁', hv₂⟩ := Computes.levelEquiv hd.interpret hc₁ ht
-              obtain ⟨w₂, hc₂', hw₂⟩ := Computes.levelEquiv hd.interpret hc₂ hu
-              exact ⟨v₂, w₂, hc₁', hc₂', v₁, w₁, hX, hv₂, hw₂⟩) _)
-            hS' (fun d xs => ?_) (fun d xs => ?_)⟩
-        · exact .obs _ _ _ d hl₁ (has₁.rename _) (Term.LevelEquiv.rename _ (.corec _ _ _ _ hl₁ has₁
-            ‹_› ‹_› ‹_›)) (Terms.LevelEquiv.refl _)
-        · exact .obs _ _ _ d hl₂ (has₂.rename _) (Term.LevelEquiv.rename _ (.corec _ _ _ _ hl₂ has₂
-            ‹_› ‹_› ‹_›)) (Terms.LevelEquiv.refl _)
+    obtain ⟨_, _, h₁, h₂, hS'⟩ := hc
+    obtain ⟨_, h₁, ho₁⟩ := h₁.levelEquiv ha₁
+    obtain ⟨_, h₂, ho₂⟩ := h₂.levelEquiv ha₂
+    exact ⟨T, hT, rfl, _, _, h₁, h₂,
+      DesRel.rel_levelEquiv hd ih (hS _ Family.gfp_respects T hT ls' hI' as' hA) _ _ _
+        (hS Y hY T hT ls' hI' as' hA)
+        (fun _ => Nest.map_rel₃ (fun D A _ _ _ _ h ht hu A' hA => by
+          obtain ⟨v₁, w₁, hc₁, hc₂, hX⟩ := h A' hA
+          obtain ⟨v₂, hc₁', hv₂⟩ := Computes.levelEquiv hd.interpret hc₁ ht
+          obtain ⟨w₂, hc₂', hw₂⟩ := Computes.levelEquiv hd.interpret hc₂ hu
+          exact ⟨v₂, w₂, hc₁', hc₂', v₁, w₁, hX, hv₂, hw₂⟩) _)
+        hS' ho₁ ho₂⟩
 
 theorem TelRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {s₁ : Quality}
@@ -1232,7 +1501,7 @@ theorem UnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
   | .prop hl hk, h => by
     obtain ⟨_, rfl, hl'⟩ := h.sort_value hl
     exact .prop hl' hk
-  | .data hD hI hv hs hn E hE hv₀ S hS hr hb hm, h => by
+  | .data hD hI hv hadm hs hn E hE hv₀ S hS hr hb hm, h => by
     subst hv
     have hvv := hE.levelEquiv _ _ _ _ hv₀ h
     cases h with
@@ -1240,10 +1509,10 @@ theorem UnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       have hI' := hI.levelEquiv hls
       have hls' := hls.getFin hI.levels hI'.levels
       rw [DataType.blockRel_eq hvv]
-      exact .data hD hI' rfl hs
+      exact .data hD hI' rfl hadm hs
         ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
         (hE.ofListEquiv hls) ((hE.isPer _).right hvv) S hS hr hb hm
-  | .codata hD hI hv hs hn E hE hv₀ S hS hr hb hm, h => by
+  | .codata hD hI hv hadm hs hn E hE hv₀ S hS hr hb hm, h => by
     subst hv
     have hvv := hE.levelEquiv _ _ _ _ hv₀ h
     cases h with
@@ -1251,7 +1520,7 @@ theorem UnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       have hI' := hI.levelEquiv hls
       have hls' := hls.getFin hI.levels hI'.levels
       rw [CodataType.blockRel_eq hvv]
-      exact .codata hD hI' rfl hs
+      exact .codata hD hI' rfl hadm hs
         ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
         (hE.ofListEquiv hls) ((hE.isPer _).right hvv) S hS hr hb hm
 
@@ -1262,7 +1531,7 @@ theorem PropRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     {v v' : Term 0 []} {b : Prop} :
     PropRel sig ι n (fun m _ => levelRel sig ι m) v b → Term.LevelEquiv v v' →
       PropRel sig ι n (fun m _ => levelRel sig ι m) v' b
-  | .data hD hI hv hs hn E hE hv₀ S hS hr hb hm, h => by
+  | .data hD hI hv hadm hs hn E hE hv₀ S hS hr hb hm, h => by
     subst hv
     have hvv := hE.levelEquiv _ _ _ _ hv₀ h
     cases h with
@@ -1270,10 +1539,10 @@ theorem PropRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       have hI' := hI.levelEquiv hls
       have hls' := hls.getFin hI.levels hI'.levels
       rw [DataType.blockTruth_eq hvv]
-      exact .data hD hI' rfl hs
+      exact .data hD hI' rfl hadm hs
         ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
         (hE.ofListEquiv hls) ((hE.isPer _).right hvv) S hS hr hb hm
-  | .codata hD hI hv hs hn E hE hv₀ S hS hr hb hm, h => by
+  | .codata hD hI hv hadm hs hn E hE hv₀ S hS hr hb hm, h => by
     subst hv
     have hvv := hE.levelEquiv _ _ _ _ hv₀ h
     cases h with
@@ -1281,7 +1550,7 @@ theorem PropRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       have hI' := hI.levelEquiv hls
       have hls' := hls.getFin hI.levels hI'.levels
       rw [CodataType.blockTruth_eq hvv]
-      exact .codata hD hI' rfl hs
+      exact .codata hD hI' rfl hadm hs
         ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
         (hE.ofListEquiv hls) ((hE.isPer _).right hvv) S hS hr hb hm
   -- The truth `R.computed sig ι t u` of the case is a pattern of its index only once `R` is named:
@@ -1531,7 +1800,7 @@ theorem RunUnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
   | .prop hl hk, h => by
     obtain ⟨_, rfl, hl'⟩ := h.sort_value hl
     exact .prop hl' hk
-  | .data hD hI hv hs hn E hE hv₀ S hS hr hb hm hF, h => by
+  | .data hD hI hv hadm hs hn E hE hv₀ S hS hr hb hm hF, h => by
     subst hv
     have hvv := hE.levelEquiv _ _ _ _ hv₀ h
     have hF' := hF.levelEquiv h
@@ -1540,10 +1809,10 @@ theorem RunUnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
       have hI' := hI.levelEquiv hls
       have hls' := hls.getFin hI.levels hI'.levels
       rw [DataType.runBlockRel_eq hvv]
-      exact .data hD hI' rfl hs
+      exact .data hD hI' rfl hadm hs
         ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
         (hE.ofListEquiv hls) ((hE.isPer _).right hvv) S hS hr hb hm hF'
-  | .codata hD hI hv hs hn E hE hv₀ S hS hr hb hm hF, h => by
+  | .codata hD hI hv hadm hs hn E hE hv₀ S hS hr hb hm hF, h => by
     subst hv
     have hvv := hE.levelEquiv _ _ _ _ hv₀ h
     have hF' := hF.levelEquiv h
@@ -1552,7 +1821,7 @@ theorem RunUnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
       have hI' := hI.levelEquiv hls
       have hls' := hls.getFin hI.levels hI'.levels
       rw [CodataType.runBlockRel_eq hvv]
-      exact .codata hD hI' rfl hs
+      exact .codata hD hI' rfl hadm hs
         ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
         (hE.ofListEquiv hls) ((hE.isPer _).right hvv) S hS hr hb hm hF'
 

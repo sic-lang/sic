@@ -516,6 +516,57 @@ theorem stableUnderLevels : StableUnderLevels := by
     rw [Term.substLevels_subst₀_single] at hCC' ⊢
     exact .transpSame (κ := κ.substLevels ls') (hA_ih ls') (ht₁_ih ls')
       (ht₂_ih ls') (hC_ih ls') (ht_ih ls') hu' hCC'
+  case eqTerm_transpU =>
+    intro sig k Γ ctx s l l' A t₁ t₂ t u C hA ht₁ ht₂ hC ht hu hA_ih ht₁_ih ht₂_ih hC_ih ht_ih hu_ih
+      k' ls'
+    have hu' := hu_ih ls'
+    rw [Term.substLevels_subst₀_single] at hu'
+    rw [Term.cast_substLevels, Term.motiveProof_substLevels, Term.substLevels_subst₀_single,
+      Term.substLevels_subst₀_single]
+    exact .transpU (hA_ih ls') (ht₁_ih ls') (ht₂_ih ls') (hC_ih ls') (ht_ih ls') hu'
+  case eqTerm_castCtor =>
+    intro sig k Γ ctx decl D T con qs ls₁ ls₂ ps as₁ as₂ l t h hc hI₁ hI₂ hadm has₁ has₂ hl₁ hl₂ ht
+      hκ ts hts has₁_ih has₂_ih ht_ih hts_ih k' ls'
+    have hΘ {ls : List (Level k)} (hI : decl.AsMany qs ls ps) (as : InstanceArgs k Γ decl.scope) :
+        (con.fieldsAt hI.inst hI.levelSubst as).substLevels ls' =
+          con.fieldsAt hI.inst (hI.substLevels ls').levelSubst (as.substLevels ls') := by
+      rw [Constructor.fieldsAt_substLevels, ← Level.getFin_map_subst ls' ls hI.levels]
+    have hs {ls : List (Level k)} (hI : decl.AsMany qs ls ps) :
+        (con.sortsAt hI.inst hI.levelSubst).map (Universe.substLevels ls') =
+          con.sortsAt hI.inst (hI.substLevels ls').levelSubst := by
+      rw [Constructor.sortsAt_substLevels, ← Level.getFin_map_subst ls' ls hI.levels]
+    have hts' := hts_ih ls'
+    rw [hΘ hI₁] at hts'
+    have hκ' := hκ.substLevels ls'
+    rw [hs hI₁, hs hI₂] at hκ'
+    rw [Term.cast_substLevels, Term.ctor_substLevels, Term.ctor_substLevels,
+      Args.castFields_substLevels, hΘ hI₁, hΘ hI₂, hs hI₁]
+    exact .castCtor h hc (hI₁.substLevels ls') (hI₂.substLevels ls') hadm
+      ((has₁_ih ls').params_substLevels hI₁) ((has₂_ih ls').params_substLevels hI₂)
+      (hI₁.sort_substLevels ls' ▸ hl₁.substLevels ls')
+      (hI₂.sort_substLevels ls' ▸ hl₂.substLevels ls') (ht_ih ls') hκ' hts'
+  case eqTerm_castObs =>
+    intro sig k Γ ctx decl D T qs ls₁ ls₂ ps as₁ as₂ l t u u' d p q ς ps' Ξ Θ B ψ h hI₁ hI₂ hadm
+      has₁ has₂ hl₁ hl₂ hd ht hu hu' hκ hκB ts ts' hts hts' has₁_ih has₂_ih ht_ih hu_ih hts_ih k'
+      ls'
+    subst hts'
+    have hts' := hts_ih ls'
+    rw [hd.argumentsAt_substLevels] at hts'
+    have hκ' := hκ.substLevels ls'
+    rw [hd.argumentSortsAt_substLevels, hd.argumentSortsAt_substLevels] at hκ'
+    have hκB' := hκB.substLevels ls'
+    rw [hd.sortAt_substLevels, hd.sortAt_substLevels] at hκB'
+    rw [Term.cast_substLevels]
+    simp only [Term.substLevels, Terms.substLevels, ← Args.terms_substLevels,
+      Term.substLevels_instantiate, Args.castArguments_substLevels,
+      hd.argumentSortsAt_substLevels, hd.sortAt_substLevels]
+    rw [hd.argumentsAt_substLevels, hd.argumentsAt_substLevels, hd.resultAt_substLevels,
+      hd.resultAt_substLevels]
+    exact .castObs h (hI₁.substLevels ls') (hI₂.substLevels ls') hadm
+      ((has₁_ih ls').params_substLevels hI₁) ((has₂_ih ls').params_substLevels hI₂)
+      (hI₁.sort_substLevels ls' ▸ hl₁.substLevels ls')
+      (hI₂.sort_substLevels ls' ▸ hl₂.substLevels ls') hd (ht_ih ls') (hu_ih ls')
+      (congrArg (Term.substLevels ls') hu') hκ' hκB' hts' rfl
   case eqTerm_ctor =>
     intro sig k Γ ctx decl D T con qs ls₁ ls₂ ps as₁ as₂ h hc hI₁ hI₂ hadm has hls ts us hts
       has_ih hts_ih k' ls'

@@ -79,4 +79,12 @@ theorem IsPer.right {α : Type} {R : α → α → Prop} (h : IsPer R) {t u : α
     R u u :=
   h.trans (h.symm htu) htu
 
+/-- Of two elements that are the same or related, the first is related to itself exactly when the
+second is by the same relation. -/
+theorem IsPer.self_iff {α : Type} {R R' : α → α → Prop} (h : IsPer R)
+    (hR : ∀ t u, R t u ↔ R' t u) {t u : α} (htu : t = u ∨ R t u) : R t t ↔ R' u u := by
+  rcases htu with rfl | htu
+  · exact hR _ _
+  · exact iff_of_true (h.left htu) ((hR _ _).1 (h.right htu))
+
 end Sic.Math

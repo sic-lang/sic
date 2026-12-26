@@ -109,7 +109,7 @@ theorem RunUnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
     RunUnivRel sig ι P n (fun m _ => levelRel sig ι m) v R → R.LevelInvariant
   | .univ _ _ => fun _ _ => trivial
   | .prop _ _ => fun _ _ => trivial
-  | .data (decl := decl) _ hI _ _ _ E hE _ S hS _ _ hm hF => fun ⟨htt, h⟩ ht => by
+  | .data (decl := decl) _ hI _ _ _ _ E hE _ S hS _ _ hm hF => fun ⟨htt, h⟩ ht => by
     refine ⟨hF.rel_levelEquiv hd (levelRel_levelInvariant_lt hd _) htt ht ht, ?_⟩
     let X : RunBlockFamily := fun D A x => ∀ w', Term.LevelEquiv x.2.1 w' →
       DataType.runBlockRel sig hI.inst decl.dataTypes E S D A x.1 w' x.2.2
@@ -137,31 +137,27 @@ theorem RunUnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
             (r := fun (x y _ : RunNestLeaf) => ∀ B B', Term.LevelEquiv B B' → x B = y B')
             (fun D _ _ hB => RunBlockFamily.leaf_levelEquiv _ D hB) _)
           H _ _ as hs hts⟩
-  | .codata (decl := decl) _ hI _ _ _ E hE _ S hS _ _ hm hF => fun ⟨htt, h⟩ ht => by
+  | .codata (decl := decl) _ hI _ _ _ _ E hE _ S hS _ _ hm hF => fun ⟨htt, h⟩ ht => by
     refine ⟨hF.rel_levelEquiv hd (levelRel_levelInvariant_lt hd _) htt ht ht, ?_⟩
     let Y : RunBlockFamily := fun D A x => ∃ w, Term.LevelEquiv w x.2.1 ∧
-      CodataType.runBlockRel decl.codataTypes E S D A x.1 w x.2.2
+      CodataType.runBlockRel sig decl.codataTypes E S D A x.1 w x.2.2
     have hY : Y.Respects E := fun D A A' hA x => exists_congr fun w => and_congr_right fun _ =>
       Family.gfp_respects D A A' hA (x.1, w, x.2.2)
     refine Family.gfp_greatest hY ?_ ⟨_, ht, h⟩
     intro D A hA ⟨H, w', a⟩ ⟨w, hww, hw⟩
     obtain ⟨T, hT, rfl, hc⟩ := Family.gfp_consistent hm D A hA (H, w, a) hw
     obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
-    obtain ⟨o, ⟨r, qs, ls, ps, Δ, as, ss, Ss, gs, rfl, rfl⟩, ho⟩ := hc
-    cases hww with
-    | corec _ _ _ _ hl₁ has hss hSs hgs =>
-      refine ⟨T, hT, rfl, _, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
-        RunDesRel.rel_levelEquiv hd ih (hS _ Family.gfp_respects T hT ls' hI' as' hA) _ _
-          (hS Y hY T hT ls' hI' as' hA)
-          (fun _ => Nest.map_rel₃ (fun _ _ _ _ _ _ h ht B hB => RunRel.computed_levelEquiv hd
-            (fun _ _ _ h hv => ⟨_, hv, h⟩) (h B hB) ht) _)
-          (fun _ => Nest.map_rel₃
-            (r := fun (x y _ : RunNestLeaf) => ∀ B B', Term.LevelEquiv B B' → x B = y B')
-            (fun D _ _ hB => RunBlockFamily.leaf_levelEquiv _ D hB) _)
-          H _ _ a ho fun d _ => ?_⟩
-      exact .obs _ _ _ d hl₁ (has.rename _)
-        (Term.LevelEquiv.rename _ (.corec _ _ _ _ hl₁ has hss hSs hgs))
-        (Terms.LevelEquiv.refl _)
+    obtain ⟨_, hv, ho⟩ := hc
+    obtain ⟨_, hv, hoo⟩ := hv.levelEquiv hww
+    exact ⟨T, hT, rfl, _, hv,
+      RunDesRel.rel_levelEquiv hd ih (hS _ Family.gfp_respects T hT ls' hI' as' hA) _ _
+        (hS Y hY T hT ls' hI' as' hA)
+        (fun _ => Nest.map_rel₃ (fun _ _ _ _ _ _ h ht B hB => RunRel.computed_levelEquiv hd
+          (fun _ _ _ h hv => ⟨_, hv, h⟩) (h B hB) ht) _)
+        (fun _ => Nest.map_rel₃
+          (r := fun (x y _ : RunNestLeaf) => ∀ B B', Term.LevelEquiv B B' → x B = y B')
+          (fun D _ _ hB => RunBlockFamily.leaf_levelEquiv _ D hB) _)
+        H _ _ a ho hoo⟩
 
 theorem RunTelRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → RunLevelRel.LevelInvariant ((levelRel sig ι m).run P))
@@ -235,8 +231,8 @@ theorem RunNestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
       subst hA
       refine RunNestRel.codata_inv hd hD hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' _ => ?_
       exact fun H _ _ _ => RunRel.computed_levelEquiv hd fun v v' a hv hvv =>
-        Family.gfp_rel (F₁ := CodataType.runBlockStep _ S)
-          (F₂ := CodataType.runBlockStep _ S') (a := (H, v, a)) (a' := (H, v', a))
+        Family.gfp_rel (F₁ := CodataType.runBlockStep sig _ S)
+          (F₂ := CodataType.runBlockStep sig _ S') (a := (H, v, a)) (a' := (H, v', a))
           (fun x x' => x'.1 = x.1 ∧ Term.LevelEquiv x.2.1 x'.2.1 ∧ x'.2.2 = x.2.2)
           hE.isPer hE'.isPer hm
           (fun X hX _ _ _ hA => CodataType.runBlockStep_congr fun T hT hD =>
@@ -247,21 +243,15 @@ theorem RunNestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
             obtain ⟨rfl, rfl⟩ : H₂ = H₁ ∧ a₂ = a₁ := ⟨hH, ha'⟩
             subst hD
             obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
-            obtain ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩ := hw
-            cases hww with
-            | corec _ _ _ _ hl₁ has hss hSs hgs =>
-              refine ⟨T, hT, rfl, _, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
-                RunNestDesRel.rel_levelEquiv hd ih (hS X hX T hT ls' hI' as' hA₁) _ _ _
-                  (hS' Y hY T hT ls' hI' as' hA₂)
-                  (Nest.marks_rel₃ _ fun D B H t t' a hx ht A' hA' =>
-                    RunRel.computed_levelEquiv hd (fun v v' a hv hvv =>
-                      hXY D A' (H, v, a) (H, v', a) hv ⟨rfl, hvv, rfl⟩) (hx A' hA') ht)
-                  (Nest.marks_rel₃ _ fun D _ _ hB => RunBlockFamily.leaf_levelEquiv Y D hB)
-                  (Nesting.ofArgs_rel₃ hνs) (Nesting.ofArgs_rel₃ hνs₂) _ _ _ _ ho
-                  fun d _ => ?_⟩
-              exact .obs _ _ _ d hl₁ (has.rename _)
-                (Term.LevelEquiv.rename _ (.corec _ _ _ _ hl₁ has hss hSs hgs))
-                (Terms.LevelEquiv.refl _))
+            obtain ⟨_, hw, hoo⟩ := hw.levelEquiv hww
+            exact ⟨T, hT, rfl, _, hw,
+              RunNestDesRel.rel_levelEquiv hd ih (hS X hX T hT ls' hI' as' hA₁) _ _ _
+                (hS' Y hY T hT ls' hI' as' hA₂)
+                (Nest.marks_rel₃ _ fun D B H t t' a hx ht A' hA' =>
+                  RunRel.computed_levelEquiv hd (fun v v' a hv hvv =>
+                    hXY D A' (H, v, a) (H, v', a) hv ⟨rfl, hvv, rfl⟩) (hx A' hA') ht)
+                (Nest.marks_rel₃ _ fun D _ _ hB => RunBlockFamily.leaf_levelEquiv Y D hB)
+                (Nesting.ofArgs_rel₃ hνs) (Nesting.ofArgs_rel₃ hνs₂) _ _ _ _ ho hoo⟩)
           hA₀ hv ⟨rfl, hvv, rfl⟩
   | .codataProp hD hI hA _ hκ _, _, _, h', hτ, _ => by
     cases hτ with

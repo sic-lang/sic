@@ -36,9 +36,9 @@ theorem UnivRel.canonical (hd : sig.Distinct) {n : Nat} {v t u : Term 0 []} {F :
     Computesι sig ι t t ∧ Computesι sig ι u u := by
   have hu := levelRel_univ_iff.2 h
   have hv := h.isTypeOfSort.computes (ι := ι)
-  have ⟨ht, hu⟩ := HasEq.canonical (sig.interpret ι) (.univ n hu)
+  have ⟨ht, hu⟩ := HasEq.canonical (.univ n hu)
     (fun hp => Computesι.not_computesToProp hd hv hu ⟨v, hv, hp⟩) htu
-  exact ⟨ht.computes, hu.computes⟩
+  exact ⟨(Whnf.canonical ht).computes, (Whnf.canonical hu).computes⟩
 
 /-- The relation of run time of the terms of an instance of a declared type of a universe relates
 canonical terms only. -/
@@ -48,8 +48,8 @@ theorem RunUnivRel.inst_canonical (hd : sig.Distinct) {𝒫 : Program} {n : Nat}
     (h : RunUnivRel sig ι 𝒫 n (fun m _ => levelRel sig ι m) (.inst D qs ls ps as) R)
     (ht : R H t a) : Computesι sig ι t t := by
   cases h with
-  | data _ _ _ _ _ _ _ _ _ _ _ _ _ hF => exact (hF.canonical hd ht.1).1
-  | codata _ _ _ _ _ _ _ _ _ _ _ _ _ hF => exact (hF.canonical hd ht.1).1
+  | data _ _ _ _ _ _ _ _ _ _ _ _ _ _ hF => exact (hF.canonical hd ht.1).1
+  | codata _ _ _ _ _ _ _ _ _ _ _ _ _ _ hF => exact (hF.canonical hd ht.1).1
 
 /-- Two instances of declared types of a universe have the same relation of run time of their
 canonical terms when they have the same relation of run time of their terms. -/

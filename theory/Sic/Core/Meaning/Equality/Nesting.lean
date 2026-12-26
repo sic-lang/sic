@@ -147,13 +147,13 @@ theorem FieldRel.codata_type {sig : Signature} {ι : Interpretation} {n : Nat} (
   | prop hu =>
     cases hu with
     | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-    | codata h' _ hv' hs' =>
+    | codata h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv'
       exact nomatch hκ.symm.trans hs'
   | propBelow m hm hu =>
     cases levelRel_prop_iff.1 hu with
     | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-    | codata h' _ hv' hs' =>
+    | codata h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv'
       exact nomatch hκ.symm.trans hs'
 
@@ -173,13 +173,13 @@ theorem FieldRel.codata_prop {sig : Signature} {ι : Interpretation} {n : Nat} (
   | univ _ hu =>
     cases hu with
     | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-    | codata h' _ hv' hs' =>
+    | codata h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv'
       exact nomatch hκ.symm.trans hs'
   | univBelow _ m hm hu =>
     cases levelRel_univ_iff.1 hu with
     | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-    | codata h' _ hv' hs' =>
+    | codata h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv'
       exact nomatch hκ.symm.trans hs'
 
@@ -199,13 +199,13 @@ theorem FieldRel.data_type {sig : Signature} {ι : Interpretation} {n : Nat} (hd
   | prop hu =>
     cases hu with
     | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim
-    | data h' _ hv' hs' =>
+    | data h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hv'
       exact nomatch hκ.symm.trans hs'
   | propBelow m hm hu =>
     cases levelRel_prop_iff.1 hu with
     | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim
-    | data h' _ hv' hs' =>
+    | data h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hv'
       exact nomatch hκ.symm.trans hs'
 
@@ -225,13 +225,13 @@ theorem FieldRel.data_prop {sig : Signature} {ι : Interpretation} {n : Nat} (hd
   | univ _ hu =>
     cases hu with
     | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim
-    | data h' _ hv' hs' =>
+    | data h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hv'
       exact nomatch hκ.symm.trans hs'
   | univBelow _ m hm hu =>
     cases levelRel_univ_iff.1 hu with
     | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim
-    | data h' _ hv' hs' =>
+    | data h' _ hv' _ hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hv'
       exact nomatch hκ.symm.trans hs'
 
@@ -418,16 +418,17 @@ theorem DataType.blockTruth_directed {Ts : List (DataType j g k Δ)}
       (hG False q False.elim id Y X hY hX (fun D b a => ⟨False.elim, fun _ => hXY D b a⟩) T hT c hc
         A h₂ h₁ ts ts).2 hq) h₁⟩
 
-theorem CodataType.blockRel_directed {Ts : List (CodataType j g k Δ)}
+theorem CodataType.blockRel_directed {sig : Signature} {Ts : List (CodataType j g k Δ)}
     {G₁ G₂ : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel}
-    (hm₁ : Family.Mono E₁ (CodataType.blockStep Ts G₁))
-    (hm₂ : Family.Mono E₂ (CodataType.blockStep Ts G₂))
+    (hm₁ : Family.Mono E₁ (CodataType.blockStep sig Ts G₁))
+    (hm₂ : Family.Mono E₂ (CodataType.blockStep sig Ts G₂))
     (hb₁ : CodataType.BlockBisim Ts E₁ G₁) (hb₂ : CodataType.BlockBisim Ts E₂ G₂)
     (hG : ∀ p' q' : Prop, (p' → p) → (q' → q) → ∀ X Y : BlockFamily, X.Respects E₁ →
       Y.Respects E₂ → (∀ D b a, Directed p' q' (X D b a) (Y D b a)) → ∀ T ∈ Ts, ∀ A,
         E₁ T.name A A → E₂ T.name A A → ∀ o₁ o₂, Directed p' q' (G₁ X T A o₁ o₂) (G₂ Y T A o₁ o₂))
     {D : Name} {A : Term 0 []} (h₁ : E₁ D A A) (h₂ : E₂ D A A) (v w : Term 0 []) :
-    Directed p q (CodataType.blockRel Ts E₁ G₁ D A v w) (CodataType.blockRel Ts E₂ G₂ D A v w) :=
+    Directed p q (CodataType.blockRel sig Ts E₁ G₁ D A v w)
+      (CodataType.blockRel sig Ts E₂ G₂ D A v w) :=
   ⟨fun hp => CodataType.blockRel_mono_of hE₁ hE₂ hm₁ hb₂ (fun X Y hX hY hXY T hT A h₁ h₂ o₁ o₂ =>
       (hG p False id False.elim X Y hX hY (fun D b a => ⟨fun _ => hXY D b a, False.elim⟩) T hT A
         h₁ h₂ o₁ o₂).1 hp) h₁,
@@ -529,7 +530,7 @@ theorem NestRel.agree_directed {sig : Signature} {ι : Interpretation} {n : Nat}
         obtain ⟨m, hm', _, hu, rfl⟩ := FieldRel.codata_type hd h hI.toAsMany hκ hF'
         cases hu with
         | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-        | codata h' _ hv' _ _ E' hE' hv₀' _ hS' _ hb' hmr =>
+        | codata h' _ hv' _ _ _ E' hE' hv₀' _ hS' _ hb' hmr =>
         obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
         exact TermRel.computed_directed fun _ _ => CodataType.blockRel_directed hE.isPer hE'.isPer
             hm hmr hb hb'
@@ -567,7 +568,7 @@ theorem NestRel.agree_directed {sig : Signature} {ι : Interpretation} {n : Nat}
         obtain ⟨m, hm', _, hu, rfl⟩ := FieldRel.codata_prop hd h hI.toAsMany hκ hF'
         cases hu with
         | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-        | codata h' _ hv' _ _ E' hE' hv₀' _ hS' _ hb' hmr =>
+        | codata h' _ hv' _ _ _ E' hE' hv₀' _ hS' _ hb' hmr =>
         obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
         exact fun _ _ => CodataType.blockTruth_directed hE.isPer hE'.isPer hm hmr hb hb'
           (fun p' q' hp hq X Y hX hY hXY T hT A hA₁ hA₂ o₁ o₂ => by
@@ -605,7 +606,7 @@ theorem NestRel.agree_directed {sig : Signature} {ι : Interpretation} {n : Nat}
         obtain ⟨m, hm', _, hu, rfl⟩ := FieldRel.data_type hd h hI.toAsMany hκ hF'
         cases hu with
         | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim
-        | data h' _ hv' _ _ E' hE' hv₀' _ hS' _ hb' hmr =>
+        | data h' _ hv' _ _ _ E' hE' hv₀' _ hS' _ hb' hmr =>
         obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
         exact TermRel.computed_directed fun _ _ => DataType.blockRel_directed hE.isPer hE'.isPer
             hm hmr hb hb'
@@ -639,7 +640,7 @@ theorem NestRel.agree_directed {sig : Signature} {ι : Interpretation} {n : Nat}
         obtain ⟨m, hm', _, hu, rfl⟩ := FieldRel.data_prop hd h hI.toAsMany hκ hF'
         cases hu with
         | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim
-        | data h' _ hv' _ _ E' hE' hv₀' _ hS' _ hb' hmr =>
+        | data h' _ hv' _ _ _ E' hE' hv₀' _ hS' _ hb' hmr =>
         obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
         exact fun _ _ => DataType.blockTruth_directed hE.isPer hE'.isPer hm hmr hb hb'
           (fun p' q' hp hq X Y hX hY hXY T hT c hc A hA₁ hA₂ ts us => by
@@ -798,9 +799,9 @@ theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
 /-! ## Codata Types Without Recursive Destructors
 
 The destructors of a codata type none of which is recursive or nested are read at the marks of its
-block as at no mark, so that the equality of `(ty_λD)` and the truth of `(ty_λDΩ)` are `corecRel`
-and `(true_d)` of the relation of these destructors at no mark, and these relations give the
-clauses. -/
+block as at no mark, so that the equality of `(ty_λD)` and the truth of `(ty_λDΩ)` are
+`canonicalRel` and `(true_d)` of the relation of these destructors at no mark, and these relations
+give the clauses. -/
 
 /-- Nested destructors at marks are so at other marks that give the results of the destructors the
 same nestings. -/
@@ -873,8 +874,8 @@ theorem NestDesRel.block_of_plain {sig : Signature} {ι : Interpretation} {n : N
     rw [Destructors.nestInAt_substLevels, Destructors.nestInAt_substLevels]
     exact (hrec.nestInAt_marks _ _ i).symm
 
-/-- `(ty_λD)` gives a codata type none of whose destructors is recursive or nested `corecRel` of the
-relation of its destructors at no mark. -/
+/-- `(ty_λD)` gives a codata type none of whose destructors is recursive or nested `canonicalRel` of
+the relation of its destructors at no mark. -/
 theorem NestRel.codata_of_plain {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality}
     {decl : TypeDeclaration} {D : Name}
@@ -888,20 +889,20 @@ theorem NestRel.codata_of_plain {sig : Signature} {ι : Interpretation} {n : Nat
       (Nesting.ofArgs νs) ((T.body hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
       as.toSubst S₀) :
     NestRel sig ι n (fun m _ => levelRel sig ι m) s (.inst νs) (.inst D qs ls ps as)
-      ((corecRel D S₀).computed sig ι) := by
+      ((canonicalRel sig D S₀).computed sig ι) := by
   have hE := IndexRel.levelClass_indexData (D := D) (qs := qs) (ls := ls) (ps := ps) as
   have hA₀ : IndexRel.levelClass D (.inst D qs ls ps as) D (.inst D qs ls ps as)
       (.inst D qs ls ps as) := ⟨rfl, .refl _, .refl _⟩
   have hm : Family.Mono (IndexRel.levelClass D (.inst D qs ls ps as))
-      (CodataType.blockStep decl.codataTypes fun _ _ _ => S₀) := fun _ _ _ _ _ _ _ _ _ h => h
+      (CodataType.blockStep sig decl.codataTypes fun _ _ _ => S₀) := fun _ _ _ _ _ _ _ _ _ h => h
   have hF := NestRel.codata (s := s) (νs := νs) (below := fun m _ => levelRel sig ι m) h hI rfl
     hadm hs hκ hn _ hE hA₀ (fun _ _ _ => S₀)
     (fun X _ => NestDesRel.block_of_plain hd hP (BlockFamily.leaf sig ι) h hI hrec hνs hS₀ X)
     (fun _ _ _ _ _ _ _ _ => .rfl) (fun _ _ _ _ _ _ _ _ _ => .rfl) hm
   obtain ⟨hdecl, hT, rfl⟩ := h
-  rwa [show CodataType.blockRel decl.codataTypes _ (fun _ _ _ => S₀) T.name _ =
-      corecRel T.name S₀ from funext fun v => funext fun w => propext
-        (CodataType.blockRel_iff_corecRel hE.isPer hm
+  rwa [show CodataType.blockRel sig decl.codataTypes _ (fun _ _ _ => S₀) T.name _ =
+      canonicalRel sig T.name S₀ from funext fun v => funext fun w => propext
+        (CodataType.blockRel_iff_canonicalRel hE.isPer hm
           (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT hA₀
           (fun _ _ _ _ _ _ => .rfl) v w)] at hF
 

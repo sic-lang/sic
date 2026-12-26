@@ -234,7 +234,7 @@ inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : L
           ∀ T' ∈ decl.codataTypes, decl.Reaches hI.inst E T'.name →
             Destructors.Positive (fun _ _ => True) x (T'.body hI.inst))
       (hind : ∀ T' ∈ decl.codataTypes, decl.Reaches hI.inst E T'.name →
-        (T'.body hI.inst).Independent (Nesting.ofArgs (Nest.sources νs)))
+        (T'.body hI.inst).Independent (fun _ => none) (Nesting.ofArgs (Nest.sources νs)))
       (hnest : ∀ c : decl.CodataCase hI.inst, decl.Reaches hI.inst E c.T'.name →
         c.B.nest (fun _ => none)
           (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs (Nest.sources νs)))) =

@@ -149,28 +149,30 @@ def DataType.runBlockRel {j g k : Nat} {Δ : Scope} (sig : Signature) (I : Insta
     (A : Term 0 []) : RunRel :=
   fun H v a => Family.lfp E (DataType.runBlockStep sig I Ts J) D A (H, v, a)
 
-/-- The relation of run time of the corecursors of an instance of the codata type named `D`, given
-the relation `J` of the observations by its destructors. -/
-def runCorecRel (D : Name) (J : RunObsRel) : RunRel :=
-  fun H v a => ∃ o, v.CorecObservations D o ∧ J H o a
+/-- `(®_d)`: the relation of run time of the canonical terms of an instance of the codata type named
+`D`, given the relation `J` of the observations by its destructors.
+RFC: `\circledR_d` -/
+def runCanonicalRel (sig : Signature) (D : Name) (J : RunObsRel) : RunRel :=
+  fun H v a => ∃ o, v.CanonicalObservations sig D o ∧ J H o a
 
-/-- `runCorecRel` at each type of the codata types `Ts` of a block and each closed instance `A`,
+/-- `runCanonicalRel` at each type of the codata types `Ts` of a block and each closed instance `A`,
 where the relation `J X T A` of the destructors of each type `T` relates the results of its
 recursive destructors by the family `X`. -/
-def CodataType.runBlockStep {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
+def CodataType.runBlockStep {j g k : Nat} {Δ : Scope} (sig : Signature)
+    (Ts : List (CodataType j g k Δ))
     (J : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel) :
     RunBlockFamily → RunBlockFamily :=
-  fun X D A x => ∃ T ∈ Ts, T.name = D ∧ runCorecRel D (J X T A) x.1 x.2.1 x.2.2
+  fun X D A x => ∃ T ∈ Ts, T.name = D ∧ runCanonicalRel sig D (J X T A) x.1 x.2.1 x.2.2
 
 /-- `(®_ν)`: the relation of run time of the canonical terms of the instance `A` of the codata type
 named `D` of the block `Ts`, the greatest family that respects `E` and is consistent with
-`runCorecRel` on its support.
+`runCanonicalRel` on its support.
 RFC: `\circledR_\nu` -/
-def CodataType.runBlockRel {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
-    (E : IndexRel (Term 0 []))
+def CodataType.runBlockRel {j g k : Nat} {Δ : Scope} (sig : Signature)
+    (Ts : List (CodataType j g k Δ)) (E : IndexRel (Term 0 []))
     (J : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel) (D : Name)
     (A : Term 0 []) : RunRel :=
-  fun H v a => Family.gfp E (CodataType.runBlockStep Ts J) D A (H, v, a)
+  fun H v a => Family.gfp E (CodataType.runBlockStep sig Ts J) D A (H, v, a)
 
 /-- `(®_x̄)`: the closed abstraction `x̄. B` for the destructor of the case `i` is related at run
 time to the value at the address `ℓ` of the heap `H` when, in each heap that extends `H`, the
@@ -221,12 +223,13 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   The clause also asks that `(®_c)` grow with the family on the support of `E`, which the telescopes
   of run time in `U_n` imply, so that the uniqueness of the relation needs no induction on a second
   derivation.
+  The constraint of the block admits the instance.
   RFC: `\mathsf{rt}_D` -/
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope} {v : Term 0 []}
       (h : sig.HasDataType D decl T) (hI : decl.AsMany qs ls ps)
-      (hv : v = .inst D qs ls ps as)
+      (hv : v = .inst D qs ls ps as) (hadm : decl.constraint hI.inst)
       (hs : hI.sort.quality = .type)
       (hn : hI.sort.level.closedValue = n)
       (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hv₀ : E D v v)
@@ -253,15 +256,16 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   relation `E` between the instances of the block, whatever the family that respects `E` given at
   their recursive destructors, which they read on the support of `E` only, and have the same
   relations at two instances that `E` relates.
-  The clause also asks that `runCorecRel` grow with the family on the support of `E`, which the
+  The clause also asks that `runCanonicalRel` grow with the family on the support of `E`, which the
   destructors of run time in `U_n` imply, so that the uniqueness of the relation needs no induction
   on a second derivation.
+  The constraint of the block admits the instance.
   RFC: `\mathsf{rt}_d` -/
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope} {v : Term 0 []}
       (h : sig.HasCodataType D decl T) (hI : decl.AsMany qs ls ps)
-      (hv : v = .inst D qs ls ps as)
+      (hv : v = .inst D qs ls ps as) (hadm : decl.constraint hI.inst)
       (hs : hI.sort.quality = .type)
       (hn : hI.sort.level.closedValue = n)
       (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hv₀ : E D v v)
@@ -279,10 +283,10 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
         ∀ H o a, S X T' A H o a ↔ S (X.restrict E) T' A H o a)
       (hb : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes,
         ∀ A A', E T'.name A A' → ∀ H o a, S X T' A H o a ↔ S X T' A' H o a)
-      (hm : Family.Mono E (CodataType.runBlockStep decl.codataTypes S))
+      (hm : Family.Mono E (CodataType.runBlockStep sig decl.codataTypes S))
       {F : TermRel} (hF : UnivRel sig ι n below v F) :
       RunUnivRel sig ι P n below v fun H t a =>
-        F t t ∧ CodataType.runBlockRel decl.codataTypes E S D v H t a
+        F t t ∧ CodataType.runBlockRel sig decl.codataTypes E S D v H t a
 
 /--
 `rt(U_n)` for the telescopes: `Θ` is a closed telescope in `U_n`, whose terms of the entries are
@@ -486,9 +490,9 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
         ∀ H o a, S X T' A' H o a ↔ S (X.restrict E) T' A' H o a)
       (hb : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes,
         ∀ A₁ A₂, E T'.name A₁ A₂ → ∀ H o a, S X T' A₁ H o a ↔ S X T' A₂ H o a)
-      (hm : Family.Mono E (CodataType.runBlockStep decl.codataTypes S)) :
+      (hm : Family.Mono E (CodataType.runBlockStep sig decl.codataTypes S)) :
       RunNestRel sig ι P n below (.inst νs) A
-        ((CodataType.runBlockRel decl.codataTypes E S D A).computed sig ι)
+        ((CodataType.runBlockRel sig decl.codataTypes E S D A).computed sig ι)
   /-- `(rt_λDΩ)`: an instance of a codata type of the signature that the constraint of its block
   admits, in a universe of propositions that `Ω_n` bounds, and whose terms, proofs, are erased.
   RFC: `\mathsf{rt}_{\lambda D\Omega}` -/

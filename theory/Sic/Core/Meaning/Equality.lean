@@ -15,8 +15,9 @@ the types of the level below it as terms, equal when they are structurally equal
 program, a relation of run time in common, the universe of propositions `Ω_n` has the propositions
 of the level below it, equal when they have the same truth, an instance of a data type has its
 constructors, equal when they are the same constructor with equal fields, and an instance of a
-codata type has its corecursors, equal when their observations at equal arguments are equal, as the
-partial equivalence relations of the types of functions relate the functions.
+codata type has its corecursors and the casts between two of its instances with the same head, equal
+when their observations at equal arguments are equal, as the partial equivalence relations of the
+types of functions relate the functions.
 A proposition declared as a data type is true when one of its constructors has terms for its fields,
 one declared as a codata type when each of its destructors has a result, and an equality
 `t ∼.{s; l}_A u` when `A` is a type of the sort of the quality `s` at the level of `l` whose
@@ -224,18 +225,36 @@ def ObsEquiv (sig : Signature) (ι : Interpretation) (s : Quality) {k : Nat} {Γ
     ∀ (τ : Subst 0 [] (Scope.extend [] ps.length)) v,
       Computesι sig ι ((f d ps).subst τ) v ↔ Computesι sig ι ((o d ps).subst τ) v
 
-/-- The closed term `v` is a corecursor of the declared type `D`, whose observations at the instance
-it carries are `o`. -/
-def Term.CorecObservations (D : Name) (v : Term 0 []) (o : Observations) : Prop :=
-  ∃ (r : Grade) (qs : List Quality) (ls : List (Level 0)) (ps : List Grade) (Δ : Scope)
-    (as : InstanceArgs 0 [] Δ) (ss : Terms 0 []) (Ss : States 0 []) (gs : DestructorBranches 0 []),
-    v = .corec r D qs ls ps as ss Ss gs ∧ o = v.observation D qs ls ps as
+/-- `(canonical_d)`: the closed term `v` is a canonical term of an instance of the codata type named
+`D`, whose observations at the instance that it carries are `o`: a corecursor, or a cast between two
+instances of the type with the same head, which carries its second type.
+RFC: `\mathsf{canonical}_d` -/
+inductive Term.CanonicalObservations (sig : Signature) (D : Name) :
+    Term 0 [] → Observations → Prop where
+  /-- A corecursor. -/
+  | corec (r : Grade) (qs : List Quality) (ls : List (Level 0)) (ps : List Grade) {Δ : Scope}
+      (as : InstanceArgs 0 [] Δ) (ss : Terms 0 []) (Ss : States 0 [])
+      (gs : DestructorBranches 0 []) :
+      CanonicalObservations sig D (.corec r D qs ls ps as ss Ss gs)
+        ((Term.corec r D qs ls ps as ss Ss gs).observation D qs ls ps as)
+  /-- A cast between two instances with the same head, observed at the second one. -/
+  | cast {κ₀ κ : Universe 0} {decl : TypeDeclaration}
+      {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls₁ ls₂ : List (Level 0)} {ps : List Grade} {as₁ as₂ : InstanceArgs 0 [] decl.scope}
+      (e u : Term 0 []) (hκ₀ : Universe.LevelEquiv κ₀ κ) (hκ : κ.quality = .type)
+      (hT : sig.HasCodataType D decl T)
+      (hh : Term.SameHead sig κ (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)) :
+      CanonicalObservations sig D
+        (.transp (.sort κ₀) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) (.var .zero .nil) κ e u)
+        ((Term.transp (.sort κ₀) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) (.var .zero .nil) κ
+          e u).observation D qs ls₂ ps as₂)
 
-/-- The equality of the corecursors of an instance of the codata type named `D`, given the equality
-`G` of the abstractions for its destructors.
-The instance that a corecursor carries only determines the type of the term, as for `(eq_c)`. -/
-def corecRel (D : Name) (G : ObsRel) : TermRel :=
-  fun v w => ∃ o₁ o₂, v.CorecObservations D o₁ ∧ w.CorecObservations D o₂ ∧ G o₁ o₂
+/-- `(eq_d)`: the equality of the canonical terms of an instance of the codata type named `D`, given
+the equality `G` of the abstractions for its destructors.
+The instance that a canonical term carries only determines the type of the term, as for `(eq_c)`.
+RFC: `\mathsf{eq}_d` -/
+def canonicalRel (sig : Signature) (D : Name) (G : ObsRel) : TermRel :=
+  fun v w => ∃ o₁ o₂, v.CanonicalObservations sig D o₁ ∧ w.CanonicalObservations sig D o₂ ∧ G o₁ o₂
 
 /-- `(true_d)`: the truth of a proposition declared as a codata type, given the equality `G` of the
 abstractions for its destructors.
@@ -250,21 +269,23 @@ def AbstractionRel {ps : List Parameter} (GΘ : FieldsRel) (F : Terms 0 [] → T
   ∀ ts us : Args 0 [] ps, GΘ ts.terms us.terms →
     F ts.terms (f₁.subst ts.toSubst) (f₂.subst us.toSubst)
 
-/-- `corecRel` at each type of the codata types `Ts` of a block and each closed instance `A`, where
-the equality `G X T A` of the destructors of each type `T` relates the results of its recursive
-destructors by the family `X`. -/
-def CodataType.blockStep {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
+/-- `canonicalRel` at each type of the codata types `Ts` of a block and each closed instance `A`,
+where the equality `G X T A` of the destructors of each type `T` relates the results of its
+recursive destructors by the family `X`. -/
+def CodataType.blockStep {j g k : Nat} {Δ : Scope} (sig : Signature)
+    (Ts : List (CodataType j g k Δ))
     (G : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel) : BlockFamily → BlockFamily :=
-  fun X D A a => ∃ T ∈ Ts, T.name = D ∧ corecRel D (G X T A) a.1 a.2
+  fun X D A a => ∃ T ∈ Ts, T.name = D ∧ canonicalRel sig D (G X T A) a.1 a.2
 
 /-- `(eq_ν)`: the equality of the canonical terms of the instance `A` of the codata type named `D`
-of the block `Ts`, the greatest family that respects `E` and is consistent with `corecRel` on its
-support.
+of the block `Ts`, the greatest family that respects `E` and is consistent with `canonicalRel` on
+its support.
 RFC: `\mathsf{eq}_\nu` -/
-def CodataType.blockRel {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
-    (E : IndexRel (Term 0 [])) (G : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel)
-    (D : Name) (A : Term 0 []) : TermRel :=
-  fun v w => Family.gfp E (CodataType.blockStep Ts G) D A (v, w)
+def CodataType.blockRel {j g k : Nat} {Δ : Scope} (sig : Signature)
+    (Ts : List (CodataType j g k Δ)) (E : IndexRel (Term 0 []))
+    (G : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel) (D : Name) (A : Term 0 []) :
+    TermRel :=
+  fun v w => Family.gfp E (CodataType.blockStep sig Ts G) D A (v, w)
 
 /-- `(true_d)` at each proposition of the codata types `Ts` of a block and each closed instance `A`,
 where the equality `G B T A` of the destructors of each type `T` reads the truths `B` of its
@@ -375,12 +396,13 @@ inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   The clause also asks that `(eq_c)` grow with the family on the support of `E`, which the
   telescopes in `U_n` imply, so that the uniqueness of the relation needs no induction on a second
   derivation.
+  The constraint of the block admits the instance.
   RFC: `\mathsf{ty}_D` -/
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope} {v : Term 0 []}
       (h : sig.HasDataType D decl T) (hI : decl.AsMany qs ls ps)
-      (hv : v = .inst D qs ls ps as)
+      (hv : v = .inst D qs ls ps as) (hadm : decl.constraint hI.inst)
       (hs : hI.sort.quality = .type)
       (hn : hI.sort.level.closedValue = n)
       (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hv₀ : E D v v)
@@ -404,15 +426,16 @@ inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   of a relation `E` between the instances of the block, whatever the family that respects `E` given
   at their recursive destructors, which they read on the support of `E` only, and have the same
   equalities at two instances that `E` relates.
-  The clause also asks that `corecRel` grow with the family on the support of `E`, which the
+  The clause also asks that `canonicalRel` grow with the family on the support of `E`, which the
   destructors in `U_n` imply, so that the uniqueness of the relation needs no induction on a second
   derivation.
+  The constraint of the block admits the instance.
   RFC: `\mathsf{ty}_d` -/
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope} {v : Term 0 []}
       (h : sig.HasCodataType D decl T) (hI : decl.AsMany qs ls ps)
-      (hv : v = .inst D qs ls ps as)
+      (hv : v = .inst D qs ls ps as) (hadm : decl.constraint hI.inst)
       (hs : hI.sort.quality = .type)
       (hn : hI.sort.level.closedValue = n)
       (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hv₀ : E D v v)
@@ -430,8 +453,8 @@ inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
         ∀ o₁ o₂, S X T' A o₁ o₂ ↔ S (X.restrict E) T' A o₁ o₂)
       (hb : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes,
         ∀ A A', E T'.name A A' → ∀ o₁ o₂, S X T' A o₁ o₂ ↔ S X T' A' o₁ o₂)
-      (hm : Family.Mono E (CodataType.blockStep decl.codataTypes S)) :
-      UnivRel sig ι n below v (CodataType.blockRel decl.codataTypes E S D v)
+      (hm : Family.Mono E (CodataType.blockStep sig decl.codataTypes S)) :
+      UnivRel sig ι n below v (CodataType.blockRel sig decl.codataTypes E S D v)
 
 /--
 `ty(Ω_n)`: the propositions of `Ω_n`, with their truths, given the relations `below` of the levels
@@ -447,12 +470,13 @@ inductive PropRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   The clause also asks that `(true_D)` grow with the truths on the support of `E`, which the
   telescopes in `Ω_n` imply, so that the uniqueness of the truth needs no induction on a second
   derivation.
+  The constraint of the block admits the instance.
   RFC: `\mathsf{ty}_{D\Omega}` -/
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope} {v : Term 0 []}
       (h : sig.HasDataType D decl T) (hI : decl.AsMany qs ls ps)
-      (hv : v = .inst D qs ls ps as)
+      (hv : v = .inst D qs ls ps as) (hadm : decl.constraint hI.inst)
       (hs : hI.sort.quality = .prop)
       (hn : hI.sort.level.closedValue = n)
       (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hv₀ : E D v v)
@@ -479,12 +503,13 @@ inductive PropRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   The clause also asks that `(true_d)` grow with the truths on the support of `E`, which the
   destructors in `Ω_n` imply, so that the uniqueness of the truth needs no induction on a second
   derivation.
+  The constraint of the block admits the instance.
   RFC: `\mathsf{ty}_{d\Omega}` -/
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope} {v : Term 0 []}
       (h : sig.HasCodataType D decl T) (hI : decl.AsMany qs ls ps)
-      (hv : v = .inst D qs ls ps as)
+      (hv : v = .inst D qs ls ps as) (hadm : decl.constraint hI.inst)
       (hs : hI.sort.quality = .prop)
       (hn : hI.sort.level.closedValue = n)
       (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hv₀ : E D v v)
@@ -715,9 +740,9 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
         ∀ o₁ o₂, S X T' A' o₁ o₂ ↔ S (X.restrict E) T' A' o₁ o₂)
       (hb : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes,
         ∀ A₁ A₂, E T'.name A₁ A₂ → ∀ o₁ o₂, S X T' A₁ o₁ o₂ ↔ S X T' A₂ o₁ o₂)
-      (hm : Family.Mono E (CodataType.blockStep decl.codataTypes S)) :
+      (hm : Family.Mono E (CodataType.blockStep sig decl.codataTypes S)) :
       NestRel sig ι n below s (.inst νs) A
-        ((CodataType.blockRel decl.codataTypes E S D A).computed sig ι)
+        ((CodataType.blockRel sig decl.codataTypes E S D A).computed sig ι)
   /-- `(ty_λDΩ)`: an instance of a codata type of the signature that the constraint of its block
   admits, in a universe of propositions that `Ω_n` bounds, whose truth is `(true_ν)`, as `(ty_dΩ)`
   gives it, with the destructors of its block read at the nestings `λ̄` of the arguments of its

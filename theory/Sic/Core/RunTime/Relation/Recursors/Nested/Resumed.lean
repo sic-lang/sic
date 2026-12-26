@@ -136,7 +136,7 @@ theorem NestedResumesAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     h₁.inst_inv hd h
   obtain ⟨_, ms₁, _, as', -, has₁, -⟩ := hL.inst_inv hd (fun _ h => h) h.1 hDn hI
   obtain rfl := InstanceArgs.Lifts.positions_eq hρ₁ hτ₁ hasR₁ has₁
-  obtain rfl := hasR₁.scope_lifted hρ₁ hI
+  obtain rfl := hasR₁.scope_lifted
   obtain ⟨rfl, rfl⟩ := hL.inst_lifted hd h hτ₁ hI has₁
   have hmsU := has₁
   have hasR₀ := hasR₁
@@ -297,7 +297,7 @@ theorem NestedResumesAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   intro k q w₁ hres hNE nR R' hRn H₄ hH₄
   rw [hμ] at hres hNE hRn
   have hc₁ : Computesι sig ι e₁ e₁ := (Whnf.corec ..).computes
-  have hcor₁ : e₁.CorecObservations (Lifting.name D S) obs₁ := ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩
+  have hcor₁ : e₁.CanonicalObservations sig (Lifting.name D S) obs₁ := .corec ..
   obtain ⟨Z, hZ, hlZ, -, hvZ, stZ⟩ := hres.codata_inv hd hTL hIL hsq
   obtain ⟨v₁, u₁, hw₁, hu₁⟩ := hvZ TL hTLmem _ _ _ _ _ hZ hc₁ hcor₁
   have hclZ := ResumeAction.closed_sum ha hlZ
@@ -330,7 +330,7 @@ theorem NestedResumesAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       (List.pairwise_singleton _ _) hTLmem hA₀ hB
     cases hu₁.unique ho₁
     cases hu₁.unique ho₂
-    let X := Family.gfp EE (CodataType.blockStep declL.codataTypes S₀)
+    let X := Family.gfp EE (CodataType.blockStep sig declL.codataTypes S₀)
     have hDR := hS X Family.gfp_respects TL hTLmem _ hIL _ hA₀
     have hmR := (Nest.marks_map declL.names (Sum.elim Rs (BlockFamily.leaf sig ι X)) .inr).symm
     have hνR := fun (e : Scope.Entry) (x : Var declL.scope e) =>
@@ -366,7 +366,7 @@ theorem NestedResumesAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   subst hA
   cases hτ
   refine ⟨v₁, hw₁, CodataType.runBlockRel_fold hEE.isPer hm hbR hTLmem hA₀ ⟨u₁, hu₁, ?_⟩⟩
-  let X := Family.gfp EE (CodataType.runBlockStep declL.codataTypes S₀)
+  let X := Family.gfp EE (CodataType.runBlockStep sig declL.codataTypes S₀)
   have hDRr := hS X Family.gfp_respects TL hTLmem _ hIL _ hA₀
   have hcellr : H₄[Hc.length]? = some (.resumed m₁ E₁ Ps₁ σ.cases 0 H₁.length) :=
     hH₄.getElem? List.getElem?_concat_length

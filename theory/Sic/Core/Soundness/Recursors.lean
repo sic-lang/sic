@@ -205,12 +205,13 @@ theorem Term.atCtor_subst_append {Γ Δ : Scope} (σ : Subst 0 [] Γ) (C : Term 
   rw [← Term.subst_append, Term.atCtor_subst, ← Term.instantiate_eq_subst, Term.atCtor_instantiate]
 
 /-- The instances of a motive at equal terms are equal in its sort. -/
-theorem ValidTermΓ.motive_sort {Γ : Scope} {ctx : Context 0 Γ} {A : Term 0 Γ}
-    {C : Term 0 (.var :: Γ)} {κ : Universe 0} (hC : ValidTermΓ sig ι (ctx.var A) C (.sort κ))
-    {σ₁ σ₂ : Subst 0 [] Γ} {a₁ a₂ : Term 0 []} (hσ : EqSubst sig ι ctx σ₁ σ₂)
+theorem ValidEqTermΓ.motive_sort {Γ : Scope} {ctx : Context 0 Γ} {A : Term 0 Γ}
+    {C C' : Term 0 (.var :: Γ)} {κ : Universe 0}
+    (hC : ValidEqTermΓ sig ι (ctx.var A) C C' (.sort κ)) {σ₁ σ₂ : Subst 0 [] Γ}
+    {a₁ a₂ : Term 0 []} (hσ : EqSubst sig ι ctx σ₁ σ₂)
     (ha : ValidEqTerm₀ sig ι a₁ a₂ (A.subst σ₁)) :
     ValidEqTerm₀ sig ι ((C.subst (Subst.lift σ₁)).subst₀ (Subst₀.single a₁))
-      ((C.subst (Subst.lift σ₂)).subst₀ (Subst₀.single a₂)) (.sort κ) := by
+      ((C'.subst (Subst.lift σ₂)).subst₀ (Subst₀.single a₂)) (.sort κ) := by
   rw [Term.subst_lift_single, Term.subst_lift_single]
   exact hC.2 _ _ ((EqSubst.var_iff ctx A (Subst.append (n := 1) σ₁ (Subst.closedSingle a₁))
     (Subst.append (n := 1) σ₂ (Subst.closedSingle a₂))).2 ⟨hσ, ha⟩)

@@ -108,17 +108,6 @@ section LevelEquiv
 
 variable {sig : Signature} {ι : Interpretation} {n : Nat}
 
-theorem Universe.ListEquiv.append {k : Nat} {κs₁ κs₂ κs₁' κs₂' : List (Universe k)} :
-    ListEquiv κs₁ κs₂ → ListEquiv κs₁' κs₂' → ListEquiv (κs₁ ++ κs₁') (κs₂ ++ κs₂')
-  | .nil, h => h
-  | .cons s hl h, h' => .cons s hl (h.append h')
-
-theorem Destructors.LevelEquiv.sorts {k : Nat} : {Γ : Scope} → {ns : List Name} →
-    {ds₁ ds₂ : Destructors k Γ ns} → Destructors.LevelEquiv ds₁ ds₂ →
-      Universe.ListEquiv ds₁.sorts ds₂.sorts
-  | _, _, _, _, .nil => .nil
-  | _, _, _, _, .cons _ _ _ s _ _ hκs _ hl hds => hκs.append (.cons s hl hds.sorts)
-
 /-- The types equal up to the values of their levels to two types that `S` relates. -/
 def TermRel.levelClosure (S : TermRel) : TermRel :=
   fun v w => ∃ v' w', Term.LevelEquiv v' v ∧ Term.LevelEquiv w' w ∧ S v' w'

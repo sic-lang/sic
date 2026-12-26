@@ -18,6 +18,7 @@ import Sic.Core.Soundness.Rules
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Typing.Induction
 import Sic.Core.Typing.Lifting.Context
+import Sic.Core.Typing.Placement
 import Sic.Core.Typing.Presuppositions
 import Sic.Core.Typing.Signature
 import Sic.Core.Usage.Inversion
@@ -42,7 +43,8 @@ A projection of an equality, whose type no premise of its rule gives, concludes 
 meaning, by `RunValidRen.equalityProof`.
 A transport, which the erasure replaces by its term, concludes by `RunValidRen.transp`, from the
 validity at run time of its term and from the meaning of its proof, which makes the motive at the
-two terms of the equality equal types.
+two terms of the equality equal types, the positions of the signature being those of a well-formed
+one.
 The induction proves the validity at run time in every environment that binds the scope through a
 renaming, `RunValidRen`, since the erasure of a nested result copies the branches of its recursor,
 renamed, under new binders.
@@ -264,7 +266,7 @@ theorem fundamentalIn : FundamentalIn := by
       have ht' := soundnessIn.hasType hw hι ht ρ
       have hu' := soundnessIn.hasType hw hι hu ρ
       simp only [Term.atLevels, Term.substLevels_subst₀_single] at hur hA' hC' ht' hu' ⊢
-      exact RunValidRen.sub hγ (RunValidRen.transp hA' ht₁' ht₂' hC' ht' hu' hur)
+      exact RunValidRen.sub hγ (RunValidRen.transp hw.positions hA' ht₁' ht₂' hC' ht' hu' hur)
   case hasType_propExt =>
     refine fun hA hB ht hu hA_ih hB_ih ht_ih hu_ih => fun hw hvM hι hP hU => ?_
     exact fun ρ =>

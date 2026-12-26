@@ -286,7 +286,7 @@ theorem FieldRel.codata_inv (hd : sig.Distinct) {n : Nat} {decl : TypeDeclaratio
     fun m R hu => by
       cases hu with
       | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-      | codata h' _ hv' _ hn' =>
+      | codata h' _ hv' _ _ hn' =>
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv'
         exact hn'
   have hb : ∀ m b, PropRel sig ι m (fun k _ => levelRel sig ι k) (.inst D qs ls ps as) b →
@@ -295,7 +295,7 @@ theorem FieldRel.codata_inv (hd : sig.Distinct) {n : Nat} {decl : TypeDeclaratio
     fun m b hb => by
       cases hb with
       | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-      | codata h' _ hv' hs' hn' =>
+      | codata h' _ hv' _ hs' hn' =>
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv'
         exact ⟨hn',
           hs'⟩
@@ -323,7 +323,7 @@ theorem FieldRel.data_inv (hd : sig.Distinct) {n : Nat} {decl : TypeDeclaration}
       hI.sort.level.closedValue = m :=
     fun m R hu => by
       cases hu with
-      | data h' _ hv' _ hn' =>
+      | data h' _ hv' _ _ hn' =>
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hv'
         exact hn'
       | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim
@@ -332,7 +332,7 @@ theorem FieldRel.data_inv (hd : sig.Distinct) {n : Nat} {decl : TypeDeclaration}
         (decl.sort hI.inst).quality = .prop :=
     fun m b hb => by
       cases hb with
-      | data h' _ hv' hs' hn' =>
+      | data h' _ hv' _ hs' hn' =>
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hv'
         exact ⟨hn', hs'⟩
       | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim
@@ -1073,20 +1073,20 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
         have hleafm : ∀ X Y : BlockFamily, (∀ D b a, X D b a → Y D b a) →
             ∀ D A t u, X.leaf sig ι D A t u → Y.leaf sig ι D A t u :=
           fun X Y hXY D A t u h B hB => TermRel.computed_mono (fun v w => hXY D B (v, w)) (h B hB)
-        have hm₁ := (hmono hleafm hS₁ hr₁).step
-        have hm₂ := (hmono hleafm hS₂ hr₂).step
+        have hm₁ := (hmono hleafm hS₁ hr₁).step (sig := sig)
+        have hm₂ := (hmono hleafm hS₂ hr₂).step (sig := sig)
         have heq := fun v w => Family.gfp_iff_of_matches hE₁.isPer hE₂.isPer hM hm₁ hm₂
           (fun X₁ X₂ _ _ hX D' b c hbc a =>
-            ⟨fun ⟨T', hT', e, h⟩ => ⟨T', hT', e, (congrArg (corecRel D' · a.1 a.2)
+            ⟨fun ⟨T', hT', e, h⟩ => ⟨T', hT', e, (congrArg (canonicalRel sig D' · a.1 a.2)
                 (key rfl hinv hleaf X₁ X₂ hX T' hT' D' b c hbc e)).mp h⟩,
-              fun ⟨T', hT', e, h⟩ => ⟨T', hT', e, (congrArg (corecRel D' · a.1 a.2)
+              fun ⟨T', hT', e, h⟩ => ⟨T', hT', e, (congrArg (canonicalRel sig D' · a.1 a.2)
                 (key rfl hinv hleaf X₁ X₂ hX T' hT' D' b c hbc e)).mpr h⟩⟩)
           hRA (v, w)
         refine ⟨_, .codata hT hI rfl hadm (hs hκ) hκ hn _ hE₁ hA₁ _ hS₁ hr₁ hb₁ hm₁, ?_⟩
         have h₂ := NestRel.codata (s := s) (n := n) (below := fun m _ => levelRel sig ι m)
           (νs := νs₂) hT hI rfl hadm (hs hκ) hκ hn _ hE₂ hA₂ _ hS₂ hr₂ hb₂ hm₂
-        rwa [show CodataType.blockRel decl.codataTypes _ _ D (.inst D qs ls ps as₂') =
-            CodataType.blockRel decl.codataTypes _ _ D (.inst D qs ls ps as₁') from
+        rwa [show CodataType.blockRel sig decl.codataTypes _ _ D (.inst D qs ls ps as₂') =
+            CodataType.blockRel sig decl.codataTypes _ _ D (.inst D qs ls ps as₁') from
           funext fun v => funext fun w => propext (heq v w).symm] at h₂
       | prop =>
         rw [hκ] at hfin key

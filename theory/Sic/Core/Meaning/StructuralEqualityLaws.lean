@@ -104,15 +104,12 @@ theorem HasStruct.eq (hd : sig.Distinct) (h : HasStruct sig ι v₁ v₂) (R : T
 
 /-! ## Run Time -/
 
-/-- The relations of run time of two structurally equal types are the same when both types have one.
-The structural equality does not give one to a type from that of the other: it compares what follows
-an entry at the equal terms of this entry only, so that it says nothing of the types after an entry
-without term, which may have no relation.
-RFC: `\mathsf{struct}.\circledR` -/
-theorem HasStruct.run (hd : sig.Distinct) {P : Program} {Q₁ Q₂ : RunRel}
-    (h : HasStruct sig ι v₁ v₂) (h₁ : HasRun sig ι P v₁ Q₁) (h₂ : HasRun sig ι P v₂ Q₂) :
-    Q₁ = Q₂ := by
-  refine funext fun H => funext fun t => funext fun a => propext ?_
+/-- The relations of run time of two structurally equal types relate alike two terms that are the
+same or equal in the first type, when both types have one. -/
+theorem HasStruct.run_iff (hd : sig.Distinct) {P : Program} {Q₁ Q₂ : RunRel}
+    (h : HasStruct sig ι v₁ v₂) (h₁ : HasRun sig ι P v₁ Q₁) (h₂ : HasRun sig ι P v₂ Q₂)
+    {t u : Term 0 []} (htu : t = u ∨ ∃ R, HasEq sig ι v₁ R ∧ R t u) (H : Heap) (a : Nat) :
+    Q₁ H t a ↔ Q₂ H u a := by
   cases h with
   | univ n h =>
     obtain ⟨R₁, hR₁⟩ := (levelRel_struct_iff.1 h).left
@@ -127,11 +124,25 @@ theorem HasStruct.run (hd : sig.Distinct) {P : Program} {Q₁ Q₂ : RunRel}
       | univ _ h₂ =>
         have h₂ := levelRel_run_iff.1 h₂
         cases (hR₂.isTypeOfSort.unique hd h₂.isTypeOfSort).2
-        exact RunUnivRel.struct_iff hd (levelRel_isPer_lt hd n) h₁ h₂ h H t a
+        refine RunUnivRel.struct_iff hd (levelRel_isPer_lt hd n) h₁ h₂ h H a
+          (htu.imp_right fun ⟨R, hR, htu⟩ => ⟨R, ?_, htu⟩)
+        cases hR with
+        | univ _ hR => cases hR₁.level hd (levelRel_univ_iff.1 hR); exact hR
+        | prop _ _ hp => exact (hR₁.not_prop hd (levelRel_prop_iff.1 hp)).elim
   | prop n h =>
     obtain ⟨_, _, hp₁, hp₂, -⟩ := h
-    exact ⟨fun _ => (HasRun.prop_iff hd hp₂ Q₂).1 h₂ H t a,
+    exact ⟨fun _ => (HasRun.prop_iff hd hp₂ Q₂).1 h₂ H u a,
       fun _ => (HasRun.prop_iff hd hp₁ Q₁).1 h₁ H t a⟩
+
+/-- The relations of run time of two structurally equal types are the same when both types have one.
+The structural equality does not give one to a type from that of the other: it compares what follows
+an entry at the equal terms of this entry only, so that it says nothing of the types after an entry
+without term, which may have no relation.
+RFC: `\mathsf{struct}.\circledR` -/
+theorem HasStruct.run (hd : sig.Distinct) {P : Program} {Q₁ Q₂ : RunRel}
+    (h : HasStruct sig ι v₁ v₂) (h₁ : HasRun sig ι P v₁ Q₁) (h₂ : HasRun sig ι P v₂ Q₂) :
+    Q₁ = Q₂ :=
+  funext fun H => funext fun _ => funext fun a => propext (h.run_iff hd h₁ h₂ (.inl rfl) H a)
 
 /-! ## Heads -/
 

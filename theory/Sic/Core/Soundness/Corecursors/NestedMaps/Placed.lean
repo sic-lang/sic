@@ -4,7 +4,6 @@ public import Sic.Core.Soundness.Corecursors.NestedMaps.Mapped
 public import Sic.Core.Soundness.Nesting.Positions.Induction
 import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Levels.Results
-import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Substitution

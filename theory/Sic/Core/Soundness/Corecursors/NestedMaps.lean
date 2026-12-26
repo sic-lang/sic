@@ -138,7 +138,7 @@ inductive Res (sig : Signature) (ι : Interpretation) (k : Prop) (e : Bool) :
   | direct {β : Type} {q : β → Nest Name} {a : ResumeAction β} {b : β} {A t w : Term 0 []}
       (h : a b A t w) : Res sig ι k e q a (.direct b) A t w
   /-- An instance of a codata type of a sort of types: the action `Z` of its block relates only
-  corecursors to corecursors, whose observations are resumed at each destructor. -/
+  canonical terms, corecursors or casts, whose observations are resumed at each destructor. -/
   | codata {β : Type} {q : β → Nest Name} {a : ResumeAction β} {νs : List (Nest β)}
       {A t w : Term 0 []} {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -153,13 +153,13 @@ inductive Res (sig : Signature) (ι : Interpretation) (k : Prop) (e : Bool) :
         Z T'.name (.inst T'.name qs l ps as') x y →
         CodataPositions q νs hI T' hI' as')
       (hv : ∀ T' ∈ decl.codataTypes, ∀ A x y v o, Z T'.name A x y → Computesι sig ι x v →
-        v.CorecObservations T'.name o →
-        ∃ v' o', Computesι sig ι y v' ∧ v'.CorecObservations T'.name o')
+        v.CanonicalObservations sig T'.name o →
+        ∃ v' o', Computesι sig ι y v' ∧ v'.CanonicalObservations sig T'.name o')
       (step : ∀ T' ∈ decl.codataTypes, ∀ (l : List (Level 0)) (hI' : decl.AsMany qs l ps)
         (as' : InstanceArgs 0 [] decl.scope) (x y v v' : Term 0 []) (o o' : Observations),
         Z T'.name (.inst T'.name qs l ps as') x y →
         Computesι sig ι x v → Computesι sig ι y v' →
-        v.CorecObservations T'.name o → v'.CorecObservations T'.name o' →
+        v.CanonicalObservations sig T'.name o → v'.CanonicalObservations sig T'.name o' →
         ∀ f : Observations, Observed sig ι (Nest.marks decl.names .inr) (innerNesting νs)
           ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst f o →
         ∀ (d : Name) (p q' ς : Grade) (ps' : List Parameter) (Ξ : Scope) (Θ : Telescope 0 Ξ ps')
@@ -693,13 +693,13 @@ theorem Res.codata_inv (hd : sig.Distinct)
         Z T'.name (.inst T'.name qs l ps as') x y →
         CodataPositions q νs hI T' hI' as') ∧
       (∀ T' ∈ decl.codataTypes, ∀ A x y v o, Z T'.name A x y → Computesι sig ι x v →
-        v.CorecObservations T'.name o →
-        ∃ v' o', Computesι sig ι y v' ∧ v'.CorecObservations T'.name o') ∧
+        v.CanonicalObservations sig T'.name o →
+        ∃ v' o', Computesι sig ι y v' ∧ v'.CanonicalObservations sig T'.name o') ∧
       ∀ T' ∈ decl.codataTypes, ∀ (l : List (Level 0)) (hI' : decl.AsMany qs l ps)
         (as' : InstanceArgs 0 [] decl.scope) (x y v v' : Term 0 []) (o o' : Observations),
         Z T'.name (.inst T'.name qs l ps as') x y →
         Computesι sig ι x v → Computesι sig ι y v' →
-        v.CorecObservations T'.name o → v'.CorecObservations T'.name o' →
+        v.CanonicalObservations sig T'.name o → v'.CanonicalObservations sig T'.name o' →
         ∀ f : Observations, Observed sig ι (Nest.marks decl.names .inr) (innerNesting νs)
           ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst f o →
         DesSteps sig ι k e (innerBase q νs) (Sum.elim a Z) (Nest.marks decl.names .inr)
@@ -923,9 +923,9 @@ theorem NestRel.related (hd : sig.Distinct) {n : Nat} {s : Quality} {τ : Nest N
         (hI' : decl.AsMany qs ls' ps) (as' : InstanceArgs 0 [] decl.scope),
         T'.name = D ∧ b = .inst T'.name qs ls' ps as' ∧
         ∃ v₁ v₂ o₁ o₂ v₁' v₂' u₁ u₂, Computesι sig ι x₁ v₁ ∧ Computesι sig ι x₂ v₂ ∧
-          v₁.CorecObservations T'.name o₁ ∧ v₂.CorecObservations T'.name o₂ ∧
+          v₁.CanonicalObservations sig T'.name o₁ ∧ v₂.CanonicalObservations sig T'.name o₂ ∧
           Computesι sig ι z₁ v₁' ∧ Computesι sig ι z₂ v₂' ∧
-          v₁'.CorecObservations T'.name u₁ ∧ v₂'.CorecObservations T'.name u₂ ∧
+          v₁'.CanonicalObservations sig T'.name u₁ ∧ v₂'.CanonicalObservations sig T'.name u₂ ∧
           DesSource sig ι (Nest.marks decl.names (BlockFamily.leaf sig ι X₀))
             (Nesting.ofArgs (Nest.bindList σ νs))
             ((T'.body hI.inst).substLevels hI'.levelSubst)

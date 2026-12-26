@@ -49,15 +49,15 @@ variable {sig : Signature} {ι : Interpretation}
 
 An observation of two equal closed terms of an instance of a codata type of a meaningful
 declaration, by a destructor whose result the block records in a universe, computes, by the
-reduction of their terms, then by `(β_⟶)`, as the observations of the corecursors that both
-compute to, which the equality of the instance relates, whatever the instance that an observation
-carries.
+reduction of their terms, then by `(β_⟶)` or by `(transp_d⟶)`, as the observations of the canonical
+terms that both compute to, corecursors or casts, which the equality of the instance relates,
+whatever the instance that an observation carries.
 An observation by a destructor whose result the block records as a proposition takes no step, and
 the equality of the destructors reads its result in a sort of the recorded quality, a proposition,
 whose truth holds of any term.
 The destructors before the one observed are, in its telescope and its result, the observations of
-the term, which compute as those of its corecursor, so that the equality of the destructors relates
-them, from the first destructor to the observed one.
+the term, which compute as those of the canonical term that it computes to, so that the equality of
+the destructors relates them, from the first destructor to the observed one.
 On a proposition, whose proofs need not compute, the truth of the instance gives abstractions that
 its destructors relate, and every result is a proposition, whose truth holds of any term, so that
 the observations of the proofs need not compute.
@@ -79,20 +79,27 @@ theorem RedStar.obs {sig' : Signature} {k : Nat} {Γ Δ : Scope} {D : Name} {qs 
   | refl => exact .refl _
   | step h _ ih => exact .step (.obs h hT hqp hB hκ) ih
 
-theorem Computesι.obs_corec_iff {Δ₁ Δ₂ Δ : Scope} {D₁ D₂ D : Name} {qs₁ qs₂ qs : List Quality}
-    {ls₁ ls₂ ls : List (Level 0)} {ps₁ ps₂ ps : List Grade} {as₁ : InstanceArgs 0 [] Δ₁}
-    {as₂ : InstanceArgs 0 [] Δ₂} {as : InstanceArgs 0 [] Δ} {r : Grade} {ss : Terms 0 []}
-    {Ss : States 0 []} {gs : DestructorBranches 0 []} {d : Name} {bs : Terms 0 []} {v : Term 0 []} :
-    Computesι sig ι (.obs D₁ qs₁ ls₁ ps₁ as₁ (.corec r D qs ls ps as ss Ss gs) d bs) v →
-      Computesι sig ι (.obs D₂ qs₂ ls₂ ps₂ as₂ (.corec r D qs ls ps as ss Ss gs) d bs) v := by
+theorem Computesι.obs_canonical (hd : sig.Distinct) {Δ₁ Δ₂ : Scope} {D₁ D₂ D : Name}
+    {qs₁ qs₂ : List Quality} {ls₁ ls₂ : List (Level 0)} {ps₁ ps₂ : List Grade}
+    {as₁ : InstanceArgs 0 [] Δ₁} {as₂ : InstanceArgs 0 [] Δ₂} {u : Term 0 []} {o : Observations}
+    (hu : u.CanonicalObservations sig D o) {d : Name} {bs : Terms 0 []} {v : Term 0 []} :
+    Computesι sig ι (.obs D₁ qs₁ ls₁ ps₁ as₁ u d bs) v →
+      Computesι sig ι (.obs D₂ qs₂ ls₂ ps₂ as₂ u d bs) v := by
+  have hd := hd.interpret (ι := ι)
+  have hc := hu.canonical.interpret (ι := ι)
   rintro ⟨hs, hv⟩
   cases hs with
-  | refl => cases hv with | ne hn => cases hn with | obs hn => cases hn
+  | refl =>
+    cases hv with
+    | canonical hc' => cases hc'
+    | ne hn => cases hn with | obs hn => exact (hc.not_neutral hd hn).elim
   | step h hs =>
     cases h with
     | beta h hi hD hI hg hv' hd hT hB hκ hw =>
       exact ⟨.step (.beta h hi hD hI hg hv' hd hT hB hκ hw) hs, hv⟩
-    | obs h => exact nomatch h
+    | obs h => exact (hc.not_red hd h).elim
+    | castObs hκ₀ hκ hT hI₁ hI₂ h₁ h₂ hh hd hB hκB ts ts' u' hu' hts' =>
+      exact ⟨.step (.castObs hκ₀ hκ hT hI₁ hI₂ h₁ h₂ hh hd hB hκB ts ts' u hu' hts') hs, hv⟩
 
 /-- The observations compute alike by the first destructor, when its result is not a proposition,
 or when the quality `s` is not that of the propositions and its result is a recursive one, which
@@ -555,8 +562,8 @@ theorem HasEq.instCodata_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : N
               (S X T' (.inst T'.name qs ls' ps as'))) ∧
           CodataType.BlockRestricts decl.codataTypes E S ∧
           CodataType.BlockBisim decl.codataTypes E S ∧
-          Family.Mono E (CodataType.blockStep decl.codataTypes S) ∧
-          R = CodataType.blockRel decl.codataTypes E S D (.inst D qs ls ps as)) ∨
+          Family.Mono E (CodataType.blockStep sig decl.codataTypes S) ∧
+          R = CodataType.blockRel sig decl.codataTypes E S D (.inst D qs ls ps as)) ∨
       ((decl.sort hI.inst).quality = .prop ∧
         ∃ S : BlockTruths → CodataType decl.sorts decl.grades decl.levels decl.scope →
             Term 0 [] → ObsRel,
@@ -577,14 +584,14 @@ theorem HasEq.instCodata_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : N
   | univ n hU =>
     cases levelRel_univ_iff.1 hU with
     | data h' _ hv => exact (hd.inst_data_codata h' h hv.symm).elim
-    | codata h' _ hv hs hn E hE hv₀ S hS hr hb hm =>
+    | codata h' _ hv _ hs hn E hE hv₀ S hS hr hb hm =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv
       subst hn
       exact ⟨E, hE, hv₀, .inl ⟨hs, S, fun X hX T' hT' => hs ▸ hS X hX T' hT', hr, hb, hm, rfl⟩⟩
   | prop n b hP hRb =>
     cases levelRel_prop_iff.1 hP with
     | data h' _ hv => exact (hd.inst_data_codata h' h hv.symm).elim
-    | codata h' _ hv hs hn E hE hv₀ S hS hr hb hm =>
+    | codata h' _ hv _ hs hn E hE hv₀ S hS hr hb hm =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv
       subst hn
       exact ⟨E, hE, hv₀, .inr ⟨hs, S, fun B hB T' hT' => hs ▸ hS B hB T' hT', hr, hb, hm, hRb⟩⟩
@@ -595,7 +602,20 @@ theorem Term.observation_subst_args {Δ : Scope} (D : Name) (qs : List Quality)
     (t.observation D qs ls ps as d ps').subst ts.toSubst = .obs D qs ls ps as t d ts.terms := by
   rw [← Term.instantiate_eq_subst, Term.observation_instantiate]
 
-/-- The observations of a term that computes to a corecursor compute as those of the corecursor by
+/-- The observation of a canonical term computes as its own observations at any instance that the
+observation carries, which it does not read. -/
+theorem Term.CanonicalObservations.computes_obs_iff (hd : sig.Distinct) {D' D : Name}
+    {v : Term 0 []} {o : Observations} (h : v.CanonicalObservations sig D' o) {Δ : Scope}
+    {qs : List Quality} {ls : List (Level 0)}
+    {ps : List Grade} {as : InstanceArgs 0 [] Δ} {d : Name} {ps' : List Parameter}
+    {ts : Args 0 [] ps'} {w : Term 0 []} :
+    Computesι sig ι (.obs D qs ls ps as v d ts.terms) w ↔
+      Computesι sig ι ((o d ps').subst ts.toSubst) w := by
+  have h' := h
+  cases h <;> rw [Term.observation_subst_args] <;>
+    exact ⟨Computesι.obs_canonical hd h', Computesι.obs_canonical hd h'⟩
+
+/-- The observations of a term that computes to a canonical term compute as those of this one by
 each destructor whose result the block of the type of the observation records in a universe, at the
 instance that the observation carries, since the observation then reduces the term. -/
 theorem ObsEquiv.of_computes (hd : sig.Distinct) {s : Quality} {decl : TypeDeclaration} {D : Name}
@@ -603,24 +623,23 @@ theorem ObsEquiv.of_computes (hd : sig.Distinct) {s : Quality} {decl : TypeDecla
     {qs : List Quality} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
     (L : Fin decl.levels → Level 0) {Δ : Scope} {D' : Name} {ls : List (Level 0)}
     {as : InstanceArgs 0 [] Δ} {t w : Term 0 []} {o : Observations} (ht : Computesι sig ι t w)
-    (hw : w.CorecObservations D' o) :
+    (hw : w.CanonicalObservations sig D' o) :
     ObsEquiv sig ι s ((T.body hqp.inst).substLevels L) (t.observation D qs ls ps as) o := by
-  obtain ⟨r, qs', ls', ps', Δ', as', ss, Ss, gs, rfl, rfl⟩ := hw
   refine .inr fun {d} _ _ _ {xs} _ _ _ _ hpos hq τ v => ?_
   have hB := (hpos.resultSort (hd.destructors_nodup hT)).symm.trans
     (Destructors.resultSort_substLevels L (T.body hqp.inst) d)
   obtain ⟨κ_B, hB, hκ⟩ := Option.map_eq_some_iff.1 hB.symm
   obtain ⟨ts, rfl⟩ := Subst.exists_args xs @τ
-  rw [Term.observation_subst_args, Term.observation_subst_args,
+  rw [Term.observation_subst_args,
     Computesι.redStar_iff hd
       (RedStar.obs hT.interpret hqp hB ((congrArg Universe.quality hκ).trans hq) ht.1)]
-  exact ⟨Computesι.obs_corec_iff, Computesι.obs_corec_iff⟩
+  exact hw.computes_obs_iff hd
 
 /-- The observations of two equal terms of an instance of a codata type of a meaningful
 declaration are related by the equality of the destructors of the type at the values of its levels,
 which gives each recursive destructor the relation of the block at each instance that the relation
-of the instances relates; when the sort of the block is a universe, they are those of the
-corecursors that the terms compute to. -/
+of the instances relates; when the sort of the block is a universe, they are those of the canonical
+terms that the terms compute to. -/
 theorem ValidEqTerm₀.relatedObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
@@ -659,7 +678,8 @@ theorem ValidEqTerm₀.relatedObs (hd : sig.Distinct) {decl : TypeDeclaration} {
             fun i => (hI.levelSubst i).closedValue) D' B₁ B₂ → ∀ t u, R D' B₁ t u ↔ R D' B₂ t u) ∧
       (∀ D', Term.LevelInvariant (R D')) ∧
       ((decl.sort hI.inst).quality = .type → ∃ w₁ w₂, Computesι sig ι t₁ w₁ ∧
-        w₁.CorecObservations D o₁ ∧ Computesι sig ι t₂ w₂ ∧ w₂.CorecObservations D o₂) := by
+        w₁.CanonicalObservations sig D o₁ ∧ Computesι sig ι t₂ w₂ ∧
+          w₂.CanonicalObservations sig D o₂) := by
   let L := hI.levelSubst
   let ρ : Fin decl.levels → Nat := fun i => (L i).closedValue
   let Lρ : Fin decl.levels → Level 0 := fun i => .ofNat (ρ i)
@@ -1717,24 +1737,24 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
         ⟨fun h => (hE.isPer D').trans h hbb,
           fun h => (hE.isPer D').trans h ((hE.isPer D').symm hbb)⟩
     have hXr : Family.Respects (decl.instanceRel sig ι I ρ) (fun D b a =>
-        Family.gfp (decl.instanceRel sig ι I ρ) (CodataType.blockStep decl.codataTypes
+        Family.gfp (decl.instanceRel sig ι I ρ) (CodataType.blockStep sig decl.codataTypes
           fun X => decl.desRelAt sig ι hI (X.leaf sig ι)) D b a ∨ Z D b a) :=
       fun D b b' hbb a => or_congr (Family.gfp_respects D b b' hbb a) (hZ D b b' hbb a)
     have hcons : ∀ D' b, decl.instanceRel sig ι I ρ D' b b → ∀ a, Z D' b a →
-        CodataType.blockStep decl.codataTypes
+        CodataType.blockStep sig decl.codataTypes
           (fun X => decl.desRelAt sig ι hI (X.leaf sig ι))
-          (fun D b a => Family.gfp (decl.instanceRel sig ι I ρ) (CodataType.blockStep
+          (fun D b a => Family.gfp (decl.instanceRel sig ι I ρ) (CodataType.blockStep sig
             decl.codataTypes fun X => decl.desRelAt sig ι hI (X.leaf sig ι)) D b a ∨
             Z D b a) D' b a := by
       rintro D' b - ⟨v₀, w₀⟩ ⟨⟨T', hT', rfl⟩, a₁, hAb, hab⟩
-      refine ⟨T', hT', rfl, corecRel_mono (fun o₁ o₂ => (hb _ hXr T' hT' _ _ hAb o₁ o₂).1) _ _ ?_⟩
+      refine ⟨T', hT', rfl,
+        canonicalRel_mono (fun o₁ o₂ => (hb _ hXr T' hT' _ _ hAb o₁ o₂).1) _ _ ?_⟩
       obtain ⟨a₂, r₁, r₂, ss₁, ss₂, Ss₁, Ss₂, gs₁, gs₂, has, rfl, rfl, hob⟩ :=
         pair_obs T' hT' a₁ v₀ w₀ hab
       have hDs := hv.destructorsAtClosedLevels hI hadm has
       have hDs₁ := hv.destructorsAtClosedLevels hI hadm
         ((decl.eqArgs_isPer hI (hv.params I hadm _)).left has)
-      refine ⟨_, _, ⟨r₁, qs, ls, ps, _, a₁, ss₁, Ss₁, gs₁, rfl, rfl⟩,
-        ⟨r₂, qs, ls, ps, _, a₂, ss₂, Ss₂, gs₂, rfl, rfl⟩, ?_⟩
+      refine ⟨_, _, .corec r₁ qs ls ps a₁ ss₁ Ss₁ gs₁, .corec r₂ qs ls ps a₂ ss₂ Ss₂ gs₂, ?_⟩
       refine DesRel.of_obsRel hd (decl.sort_atLevels_closedValue hI).symm rfl
         (fun D _ _ h => (hE.isPer D).left h) (fun _ _ _ h => h.1)
         (hv.gfpLeaf_fieldRel hd hdecl hT hI hadm hs)
@@ -2243,8 +2263,8 @@ def CorecBranchesValid (sig : Signature) (ι : Interpretation) {Γ : Scope} (ctx
 
 Two terms of an instance of a codata type whose observations are equal, destructor by destructor,
 are equal, since the equality of the destructors relates their observations, as it relates those of
-two corecursors, and then the observations of the corecursors they compute to, which compute as
-theirs.
+two canonical terms, and then the observations of the canonical terms they compute to, which compute
+as theirs.
 On a proposition, the observations of the first term, related to themselves, make it true. -/
 
 /-- The pairs of observations that the relation `S` of the destructors relates are those that
@@ -2390,15 +2410,15 @@ theorem BlockFamily.leaf_congr_computes {X : BlockFamily} {D : Name} {A a a' b b
   ⟨fun h A' hA' => have ⟨v, w, hv, hw, h'⟩ := h A' hA'; ⟨v, w, (ha v).1 hv, (hb w).1 hw, h'⟩,
     fun h A' hA' => have ⟨v, w, hv, hw, h'⟩ := h A' hA'; ⟨v, w, (ha v).2 hv, (hb w).2 hw, h'⟩⟩
 
-theorem ValidEqTerm₀.computes_corec (hd : sig.Distinct) {j g k : Nat} {Δ : Scope}
+theorem ValidEqTerm₀.computes_canonical (hd : sig.Distinct) {j g k : Nat} {Δ : Scope}
     {Ts : List (CodataType j g k Δ)} {E : IndexRel (Term 0 [])}
     {S : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel}
-    (hmono : Family.Mono E (CodataType.blockStep Ts S)) (hn : (Ts.map (·.name)).Nodup)
+    (hmono : Family.Mono E (CodataType.blockStep sig Ts S)) (hn : (Ts.map (·.name)).Nodup)
     {T : CodataType j g k Δ} (hT : T ∈ Ts) {A t u : Term 0 []} (hE : E T.name A A) {n : Nat}
     (hA : Computesι sig ι A A)
-    (hU : (levelRel sig ι n).univ A (CodataType.blockRel Ts E S T.name A))
+    (hU : (levelRel sig ι n).univ A (CodataType.blockRel sig Ts E S T.name A))
     (ht : ValidEqTerm₀ sig ι t u A) :
-    ∃ w o, Computesι sig ι t w ∧ w.CorecObservations T.name o := by
+    ∃ w o, Computesι sig ι t w ∧ w.CanonicalObservations sig T.name o := by
   have hnp := Computesι.not_computesToProp hd hA hU
   obtain ⟨v, w₁, w₂, R, hv, hw₁, -, hR, hrel⟩ := ht.2.1 hnp
   cases Computesι.det hd hA hv
@@ -2471,11 +2491,13 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
       (hv.codataUnivRel_at hd hdecl hI hadm hs hT (Level.ListEquiv.refl _) (hA T.name))
     have hnp := Computesι.not_computesToProp hd hinst hU
     have hmono := hv.codataBlockMono hd hI hadm
-    obtain ⟨w₁, o₁, hw₁, hc₁⟩ := ValidEqTerm₀.computes_corec hd hmono hn hT (hA T.name) hinst hU ht
-    obtain ⟨w₂, o₂, hw₂, hc₂⟩ := ValidEqTerm₀.computes_corec hd hmono hn hT (hA T.name) hinst hU hu
+    obtain ⟨w₁, o₁, hw₁, hc₁⟩ := ValidEqTerm₀.computes_canonical hd hmono hn hT (hA T.name)
+      hinst hU ht
+    obtain ⟨w₂, o₂, hw₂, hc₂⟩ := ValidEqTerm₀.computes_canonical hd hmono hn hT (hA T.name)
+      hinst hU hu
     have hDS := hlev (fun _ => Nest.map_rel₃
       (fun D' _ _ hB => BlockFamily.leaf_levelEquiv _ D' hB) _)
-      (hS (Family.gfp _ (CodataType.blockStep decl.codataTypes
+      (hS (Family.gfp _ (CodataType.blockStep sig decl.codataTypes
         fun X => decl.desRelAt sig ι hI (X.leaf sig ι))) Family.gfp_respects T hT ls hI as
         (hA T.name))
     have hS₁ := DesRel.of_obs hd (fun D _ _ h => (hE.isPer D).left h) (fun _ _ _ h => h.1)

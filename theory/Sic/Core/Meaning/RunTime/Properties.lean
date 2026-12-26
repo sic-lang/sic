@@ -247,40 +247,43 @@ theorem DataType.runBlockRel_meet_of {j g k : Nat} {Δ : Scope} {sig : Signature
         (hD ▸ hA₂) (hD ▸ hA₃) _ ts as hs hs'⟩)
     h₃ h h' rfl
 
-theorem runCorecRel_mono {D : Name} {S S' : RunObsRel} {H H' : Heap}
+theorem runCanonicalRel_mono {sig : Signature} {D : Name} {S S' : RunObsRel} {H H' : Heap}
     (h : ∀ o a, S H o a → S' H' o a) {v : Term 0 []} {a : Nat} :
-    runCorecRel D S H v a → runCorecRel D S' H' v a :=
+    runCanonicalRel sig D S H v a → runCanonicalRel sig D S' H' v a :=
   fun ⟨o, hv, hs⟩ => ⟨o, hv, h o a hs⟩
 
-/-- `runCorecRel` at two families and two instances is the same when the relations of the
+/-- `runCanonicalRel` at two families and two instances is the same when the relations of the
 observations of the type named `D` are. -/
-theorem CodataType.runBlockStep_congr {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
+theorem CodataType.runBlockStep_congr {sig : Signature} {j g k : Nat} {Δ : Scope} {Ts : List
+    (CodataType j g k Δ)}
     {J J' : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel} {X Y : RunBlockFamily}
     {D : Name} {A A' : Term 0 []}
     (h : ∀ T ∈ Ts, T.name = D → ∀ H o a, J X T A H o a ↔ J' Y T A' H o a)
     (x : Heap × Term 0 [] × Nat) :
-    CodataType.runBlockStep Ts J X D A x ↔ CodataType.runBlockStep Ts J' Y D A' x :=
+    CodataType.runBlockStep sig Ts J X D A x ↔ CodataType.runBlockStep sig Ts J' Y D A' x :=
   ⟨fun ⟨T, hT, hD, hc⟩ =>
-      ⟨T, hT, hD, runCorecRel_mono (fun o a => (h T hT hD _ o a).1) hc⟩,
+      ⟨T, hT, hD, runCanonicalRel_mono (fun o a => (h T hT hD _ o a).1) hc⟩,
     fun ⟨T, hT, hD, hc⟩ =>
-      ⟨T, hT, hD, runCorecRel_mono (fun o a => (h T hT hD _ o a).2) hc⟩⟩
+      ⟨T, hT, hD, runCanonicalRel_mono (fun o a => (h T hT hD _ o a).2) hc⟩⟩
 
 /-- `(®_ν)` is the same at two instances that `E` relates. -/
-theorem CodataType.runBlockRel_eq {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
+theorem CodataType.runBlockRel_eq {sig : Signature} {j g k : Nat} {Δ : Scope} {Ts : List
+    (CodataType j g k Δ)}
     {E : IndexRel (Term 0 [])} {J : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel}
     {D : Name} {A A' : Term 0 []} (hA : E D A A') :
-    CodataType.runBlockRel Ts E J D A = CodataType.runBlockRel Ts E J D A' := by
+    CodataType.runBlockRel sig Ts E J D A = CodataType.runBlockRel sig Ts E J D A' := by
   unfold CodataType.runBlockRel
   rw [Family.Respects.eq Family.gfp_respects hA]
 
 /-- `(®_ν)` is the same at an instance of the supports of two relations between the instances,
 when the relations of the destructors are the same on both supports. -/
-theorem CodataType.runBlockRel_iff {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
+theorem CodataType.runBlockRel_iff {sig : Signature} {j g k : Nat} {Δ : Scope} {Ts : List
+    (CodataType j g k Δ)}
     {E₁ E₂ : IndexRel (Term 0 [])}
     {J₁ J₂ : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel}
     (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D))
-    (hm₁ : Family.Mono E₁ (CodataType.runBlockStep Ts J₁))
-    (hm₂ : Family.Mono E₂ (CodataType.runBlockStep Ts J₂))
+    (hm₁ : Family.Mono E₁ (CodataType.runBlockStep sig Ts J₁))
+    (hm₂ : Family.Mono E₂ (CodataType.runBlockStep sig Ts J₂))
     (hb₁ : ∀ X : RunBlockFamily, X.Respects E₁ → ∀ T ∈ Ts,
       ∀ A A', E₁ T.name A A' → ∀ H o a, J₁ X T A H o a ↔ J₁ X T A' H o a)
     (hb₂ : ∀ X : RunBlockFamily, X.Respects E₂ → ∀ T ∈ Ts,
@@ -289,8 +292,8 @@ theorem CodataType.runBlockRel_iff {j g k : Nat} {Δ : Scope} {Ts : List (Codata
       E₁ T.name A A → E₂ T.name A A → ∀ H o a, J₁ X T A H o a ↔ J₂ X T A H o a)
     {D : Name} {A : Term 0 []} (h₁ : E₁ D A A) (h₂ : E₂ D A A) (H : Heap) (v : Term 0 [])
     (a : Nat) :
-    CodataType.runBlockRel Ts E₁ J₁ D A H v a ↔ CodataType.runBlockRel Ts E₂ J₂ D A H v a :=
-  Family.gfp_iff (F₁ := CodataType.runBlockStep Ts J₁) (F₂ := CodataType.runBlockStep Ts J₂)
+    CodataType.runBlockRel sig Ts E₁ J₁ D A H v a ↔ CodataType.runBlockRel sig Ts E₂ J₂ D A H v a :=
+  Family.gfp_iff (F₁ := CodataType.runBlockStep sig Ts J₁) (F₂ := CodataType.runBlockStep sig Ts J₂)
     hE₁ hE₂ (fun X hX _ _ _ hA => CodataType.runBlockStep_congr fun T hT hD =>
       hb₁ X hX T hT _ _ (hD ▸ hA))
     (fun X hX _ _ _ hA => CodataType.runBlockStep_congr fun T hT hD =>
@@ -300,41 +303,44 @@ theorem CodataType.runBlockRel_iff {j g k : Nat} {Δ : Scope} {Ts : List (Codata
       hag X hX₁ hX₂ T hT _ (hD ▸ hA₁) (hD ▸ hA₂))
     h₁ h₂ (H, v, a)
 
-/-- `(®_ν)` is consistent with `runCorecRel` on the support of `E`. -/
-theorem CodataType.runBlockRel_unfold {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
+/-- `(®_ν)` is consistent with `runCanonicalRel` on the support of `E`. -/
+theorem CodataType.runBlockRel_unfold {sig : Signature} {j g k : Nat} {Δ : Scope} {Ts : List
+    (CodataType j g k Δ)}
     {E : IndexRel (Term 0 [])} {J : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel}
-    (hm : Family.Mono E (CodataType.runBlockStep Ts J)) (hn : (Ts.map (·.name)).Nodup)
+    (hm : Family.Mono E (CodataType.runBlockStep sig Ts J)) (hn : (Ts.map (·.name)).Nodup)
     {T : CodataType j g k Δ} (hT : T ∈ Ts) {A : Term 0 []} (hA : E T.name A A) {H : Heap}
-    {v : Term 0 []} {a : Nat} (h : CodataType.runBlockRel Ts E J T.name A H v a) :
-    runCorecRel T.name (J (Family.gfp E (CodataType.runBlockStep Ts J)) T A) H v a :=
+    {v : Term 0 []} {a : Nat} (h : CodataType.runBlockRel sig Ts E J T.name A H v a) :
+    runCanonicalRel sig T.name (J (Family.gfp E (CodataType.runBlockStep sig Ts J)) T A) H v a :=
   have ⟨_, hT', hD, hc⟩ := Family.gfp_consistent hm T.name A hA (H, v, a) h
   List.eq_of_nodup_map hn hT' hT hD ▸ hc
 
-/-- `(®_ν)` is closed under `runCorecRel` on the support of `E`. -/
-theorem CodataType.runBlockRel_fold {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
+/-- `(®_ν)` is closed under `runCanonicalRel` on the support of `E`. -/
+theorem CodataType.runBlockRel_fold {sig : Signature} {j g k : Nat} {Δ : Scope} {Ts : List
+    (CodataType j g k Δ)}
     {E : IndexRel (Term 0 [])} {J : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel}
-    (hE : ∀ D, IsPer (E D)) (hm : Family.Mono E (CodataType.runBlockStep Ts J))
+    (hE : ∀ D, IsPer (E D)) (hm : Family.Mono E (CodataType.runBlockStep sig Ts J))
     (hb : ∀ X : RunBlockFamily, X.Respects E → ∀ T ∈ Ts,
       ∀ A A', E T.name A A' → ∀ H o a, J X T A H o a ↔ J X T A' H o a)
     {T : CodataType j g k Δ} (hT : T ∈ Ts) {A : Term 0 []} (hA : E T.name A A) {H : Heap}
     {v : Term 0 []} {a : Nat}
-    (h : runCorecRel T.name (J (Family.gfp E (CodataType.runBlockStep Ts J)) T A) H v a) :
-    CodataType.runBlockRel Ts E J T.name A H v a :=
+    (h : runCanonicalRel sig T.name (J (Family.gfp E (CodataType.runBlockStep sig Ts J)) T A) H v
+      a) :
+    CodataType.runBlockRel sig Ts E J T.name A H v a :=
   Family.gfp_fold hE hm (fun X hX _ _ _ hA => CodataType.runBlockStep_congr fun T hT hD =>
     hb X hX T hT _ _ (hD ▸ hA)) hA ⟨T, hT, rfl, h⟩
 
-/-- Reads `(®_ν)` as `runCorecRel` for a type whose relation of the destructors reads no relation of
-the block, such as a type without recursive destructor. -/
-theorem CodataType.runBlockRel_iff_runCorecRel {j g k : Nat} {Δ : Scope}
+/-- Reads `(®_ν)` as `runCanonicalRel` for a type whose relation of the destructors reads no
+relation of the block, such as a type without recursive destructor. -/
+theorem CodataType.runBlockRel_iff_runCanonicalRel {sig : Signature} {j g k : Nat} {Δ : Scope}
     {Ts : List (CodataType j g k Δ)} {E : IndexRel (Term 0 [])}
     {J : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel} (hE : ∀ D, IsPer (E D))
-    (hm : Family.Mono E (CodataType.runBlockStep Ts J)) (hn : (Ts.map (·.name)).Nodup)
+    (hm : Family.Mono E (CodataType.runBlockStep sig Ts J)) (hn : (Ts.map (·.name)).Nodup)
     {T : CodataType j g k Δ} (hT : T ∈ Ts) {A : Term 0 []} (hA : E T.name A A) {S₀ : RunObsRel}
     (h : ∀ X : RunBlockFamily, X.Respects E → ∀ A', E T.name A A' →
       ∀ H o a, J X T A' H o a ↔ S₀ H o a) (H : Heap) (v : Term 0 []) (a : Nat) :
-    CodataType.runBlockRel Ts E J T.name A H v a ↔ runCorecRel T.name S₀ H v a := by
+    CodataType.runBlockRel sig Ts E J T.name A H v a ↔ runCanonicalRel sig T.name S₀ H v a := by
   let P : RunBlockFamily := fun D b x =>
-    D = T.name ∧ E D A b ∧ runCorecRel T.name S₀ x.1 x.2.1 x.2.2
+    D = T.name ∧ E D A b ∧ runCanonicalRel sig T.name S₀ x.1 x.2.1 x.2.2
   have hP : P.Respects E := fun D b b' hb x => and_congr_right fun _ =>
     and_congr_left' ⟨fun h => (hE D).trans h hb, fun h => (hE D).trans h ((hE D).symm hb)⟩
   refine ⟨fun hv => ?_, fun hc => ?_⟩
@@ -348,25 +354,26 @@ theorem CodataType.runBlockRel_iff_runCorecRel {j g k : Nat} {Δ : Scope}
 /-- `(®_ν)` given by a datum is contained in the one that a second datum gives, at an instance of
 both supports, when the relations of the destructors are so contained at an instance of both
 supports for families so contained. -/
-theorem CodataType.runBlockRel_mono_of {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
+theorem CodataType.runBlockRel_mono_of {sig : Signature} {j g k : Nat} {Δ : Scope} {Ts : List
+    (CodataType j g k Δ)}
     {E₁ E₂ : IndexRel (Term 0 [])}
     {J₁ J₂ : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel}
     (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D))
-    (hm₁ : Family.Mono E₁ (CodataType.runBlockStep Ts J₁))
+    (hm₁ : Family.Mono E₁ (CodataType.runBlockStep sig Ts J₁))
     (hb₂ : ∀ X : RunBlockFamily, X.Respects E₂ → ∀ T ∈ Ts,
       ∀ A A', E₂ T.name A A' → ∀ H o a, J₂ X T A H o a ↔ J₂ X T A' H o a)
     (hJ : ∀ X Y : RunBlockFamily, X.Respects E₁ → Y.Respects E₂ → (∀ D b x, X D b x → Y D b x) →
       ∀ T ∈ Ts, ∀ A, E₁ T.name A A → E₂ T.name A A → ∀ H o a, J₁ X T A H o a → J₂ Y T A H o a)
     {D : Name} {A : Term 0 []} (h₁ : E₁ D A A) {H : Heap} {v : Term 0 []}
-    {a : Nat} (h : CodataType.runBlockRel Ts E₁ J₁ D A H v a) :
-    CodataType.runBlockRel Ts E₂ J₂ D A H v a :=
-  Family.gfp_rel (F₁ := CodataType.runBlockStep Ts J₁) (F₂ := CodataType.runBlockStep Ts J₂)
+    {a : Nat} (h : CodataType.runBlockRel sig Ts E₁ J₁ D A H v a) :
+    CodataType.runBlockRel sig Ts E₂ J₂ D A H v a :=
+  Family.gfp_rel (F₁ := CodataType.runBlockStep sig Ts J₁) (F₂ := CodataType.runBlockStep sig Ts J₂)
     (fun x x' => x' = x) hE₁ hE₂ hm₁
     (fun X hX _ _ _ hA => CodataType.runBlockStep_congr fun T hT hD =>
       hb₂ X hX T hT _ _ (hD ▸ hA))
     (fun X Y hX hY hXY _ A hA₁ hA₂ _ _ ⟨T, hT, hD, hc⟩ hx => by
       subst hx
-      exact ⟨T, hT, hD, runCorecRel_mono (fun o a => hJ X Y hX hY
+      exact ⟨T, hT, hD, runCanonicalRel_mono (fun o a => hJ X Y hX hY
         (fun D b x h => hXY D b x x h rfl) T hT A (hD ▸ hA₁) (hD ▸ hA₂) _ o a) hc⟩)
     h₁ h rfl
 
@@ -374,13 +381,13 @@ theorem CodataType.runBlockRel_mono_of {j g k : Nat} {Δ : Scope} {Ts : List (Co
 three supports, on the terms that `(eq_ν)` given by a second datum relates to themselves, when the
 relations of the destructors are so contained at an instance of the three supports for families
 so contained. -/
-theorem CodataType.runBlockRel_meet_of {j g k : Nat} {Δ : Scope}
+theorem CodataType.runBlockRel_meet_of {sig : Signature} {j g k : Nat} {Δ : Scope}
     {Ts : List (CodataType j g k Δ)} {E₁ E₂ E₃ : IndexRel (Term 0 [])}
     {J₁ J₃ : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel}
     {G : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel}
     (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D)) (hE₃ : ∀ D, IsPer (E₃ D))
-    (hm₁ : Family.Mono E₁ (CodataType.runBlockStep Ts J₁))
-    (hm₂ : Family.Mono E₂ (CodataType.blockStep Ts G))
+    (hm₁ : Family.Mono E₁ (CodataType.runBlockStep sig Ts J₁))
+    (hm₂ : Family.Mono E₂ (CodataType.blockStep sig Ts G))
     (hb₃ : ∀ X : RunBlockFamily, X.Respects E₃ → ∀ T ∈ Ts,
       ∀ A A', E₃ T.name A A' → ∀ H o a, J₃ X T A H o a ↔ J₃ X T A' H o a)
     (hn : (Ts.map (·.name)).Nodup)
@@ -390,11 +397,11 @@ theorem CodataType.runBlockRel_meet_of {j g k : Nat} {Δ : Scope}
       ∀ T ∈ Ts, ∀ A, E₁ T.name A A → E₂ T.name A A → E₃ T.name A A →
         ∀ H o a, J₁ X T A H o a → G Y T A o o → J₃ Z T A H o a)
     {D : Name} {A : Term 0 []} (h₁ : E₁ D A A) (h₂ : E₂ D A A) {H : Heap} {v : Term 0 []}
-    {a : Nat} (h : CodataType.runBlockRel Ts E₁ J₁ D A H v a)
-    (h' : CodataType.blockRel Ts E₂ G D A v v) :
-    CodataType.runBlockRel Ts E₃ J₃ D A H v a :=
-  Family.gfp_meet (F₁ := CodataType.runBlockStep Ts J₁) (F₂ := CodataType.blockStep Ts G)
-    (F₃ := CodataType.runBlockStep Ts J₃) (fun x y => y = (x.2.1, x.2.1)) hE₁ hE₂ hE₃ hm₁ hm₂
+    {a : Nat} (h : CodataType.runBlockRel sig Ts E₁ J₁ D A H v a)
+    (h' : CodataType.blockRel sig Ts E₂ G D A v v) :
+    CodataType.runBlockRel sig Ts E₃ J₃ D A H v a :=
+  Family.gfp_meet (F₁ := CodataType.runBlockStep sig Ts J₁) (F₂ := CodataType.blockStep sig Ts G)
+    (F₃ := CodataType.runBlockStep sig Ts J₃) (fun x y => y = (x.2.1, x.2.1)) hE₁ hE₂ hE₃ hm₁ hm₂
     (fun X hX _ _ _ hA => CodataType.runBlockStep_congr fun T hT hD =>
       hb₃ X hX T hT _ _ (hD ▸ hA))
     (fun X Y Z hX hY hZ hXYZ _ A hA₁ hA₂ hA₃ x y ⟨T, hT, hD, o, hv, hs⟩
@@ -489,9 +496,9 @@ theorem RunUnivRel.isTypeOfSort {sig : Signature} {ι : Interpretation} {P : Pro
   cases h with
   | univ hl hk => subst hk; exact .univ _ hl rfl
   | prop hl hk => subst hk; exact .univ _ hl rfl
-  | data h hI hv hs hn =>
+  | data h hI hv _ hs hn =>
     exact hs ▸ hn ▸ .inst h.1 (h.2.2 ▸ TypeDeclaration.name_mem_names h.2.1) hI hv
-  | codata h hI hv hs hn =>
+  | codata h hI hv _ hs hn =>
     exact hs ▸ hn ▸ .inst h.1 (h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1) hI hv
 
 theorem RunUnivRel.level {sig : Signature} {ι : Interpretation} {P : Program} {n m : Nat}
@@ -779,11 +786,11 @@ theorem RunUnivRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
     | prop => exact fun _ _ _ => .rfl
     | data _ _ hv => cases hv
     | codata _ _ hv => cases hv
-  | .data h hI hv _ _ _ hE hv₀ _ hS _ hb hm hF, _, h' => by
+  | .data h hI hv _ _ _ _ hE hv₀ _ hS _ hb hm hF, _, h' => by
     cases h' with
     | univ => cases hv
     | prop => cases hv
-    | data h' _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' hF' =>
+    | data h' _ hv' _ _ _ _ hE' hv₀' _ hS' _ hb' hm' hF' =>
       subst hv
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
       exact fun H t a => and_congr (UnivRel.unique hd ihm hF _ hF' t t)
@@ -795,12 +802,12 @@ theorem RunUnivRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
             (fun _ => Nest.rel₃_refl (fun _ _ _ _ _ => .rfl) _) H ts as)
         hv₀ hv₀' H t a)
     | codata h' _ hv' => subst hv; exact (hd.inst_data_codata h h' hv').elim
-  | .codata h hI hv _ _ _ hE hv₀ _ hS _ hb hm hF, _, h' => by
+  | .codata h hI hv _ _ _ _ hE hv₀ _ hS _ hb hm hF, _, h' => by
     cases h' with
     | univ => cases hv
     | prop => cases hv
     | data h' _ hv' => subst hv; exact (hd.inst_data_codata h' h hv'.symm).elim
-    | codata h' _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' hF' =>
+    | codata h' _ hv' _ _ _ _ hE' hv₀' _ hS' _ hb' hm' hF' =>
       subst hv
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
       exact fun H t a => and_congr (UnivRel.unique hd ihm hF _ hF' t t)
