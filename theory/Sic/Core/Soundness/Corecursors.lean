@@ -49,15 +49,15 @@ variable {sig : Signature} {ι : Interpretation}
 
 An observation of two equal closed terms of an instance of a codata type of a meaningful
 declaration, by a destructor whose result the block records in a universe, computes, by the
-reduction of their terms, then by `(β_⟶)`, as the observations of the corecursors that both
-compute to, which the equality of the instance relates, whatever the instance that an observation
-carries.
+reduction of their terms, then by `(β_⟶)` or by `(transp_d⟶)`, as the observations of the canonical
+terms that both compute to, corecursors or casts, which the equality of the instance relates,
+whatever the instance that an observation carries.
 An observation by a destructor whose result the block records as a proposition takes no step, and
 the equality of the destructors reads its result in a sort of the recorded quality, a proposition,
 whose truth holds of any term.
 The destructors before the one observed are, in its telescope and its result, the observations of
-the term, which compute as those of its corecursor, so that the equality of the destructors relates
-them, from the first destructor to the observed one.
+the term, which compute as those of the canonical term that it computes to, so that the equality of
+the destructors relates them, from the first destructor to the observed one.
 On a proposition, whose proofs need not compute, the truth of the instance gives abstractions that
 its destructors relate, and every result is a proposition, whose truth holds of any term, so that
 the observations of the proofs need not compute.
@@ -638,8 +638,8 @@ theorem ObsEquiv.of_computes (hd : sig.Distinct) {s : Quality} {decl : TypeDecla
 /-- The observations of two equal terms of an instance of a codata type of a meaningful
 declaration are related by the equality of the destructors of the type at the values of its levels,
 which gives each recursive destructor the relation of the block at each instance that the relation
-of the instances relates; when the sort of the block is a universe, they are those of the
-corecursors that the terms compute to. -/
+of the instances relates; when the sort of the block is a universe, they are those of the canonical
+terms that the terms compute to. -/
 theorem ValidEqTerm₀.relatedObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
@@ -2263,8 +2263,8 @@ def CorecBranchesValid (sig : Signature) (ι : Interpretation) {Γ : Scope} (ctx
 
 Two terms of an instance of a codata type whose observations are equal, destructor by destructor,
 are equal, since the equality of the destructors relates their observations, as it relates those of
-two corecursors, and then the observations of the corecursors they compute to, which compute as
-theirs.
+two canonical terms, and then the observations of the canonical terms they compute to, which compute
+as theirs.
 On a proposition, the observations of the first term, related to themselves, make it true. -/
 
 /-- The pairs of observations that the relation `S` of the destructors relates are those that
