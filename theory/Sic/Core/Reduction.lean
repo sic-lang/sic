@@ -66,7 +66,7 @@ open Sic.Grading
 at an equal level, and `C` its variable.
 The levels are compared by their equality, as everywhere in the reduction, so that two transports
 equal up to their levels take the same steps. -/
-def Term.IsCast {k : Nat} {Γ : Scope} (A : Term k Γ) (C : Term k (Γ.extend 1)) (κ : Universe k) :
+def Term.IsCast {k : Nat} {Γ : Scope} (A : Term k Γ) (C : Term k (.var :: Γ)) (κ : Universe k) :
     Prop :=
   ∃ κ₀, A = .sort κ₀ ∧ Universe.LevelEquiv κ₀ κ ∧ C = .var .zero .nil
 
@@ -507,7 +507,7 @@ theorem Term.IsCast.of {k : Nat} {Γ : Scope} {κ₀ κ : Universe k} (h : Unive
 instance {k : Nat} (κ₀ κ : Universe k) : Decidable (Universe.LevelEquiv κ₀ κ) :=
   inferInstanceAs (Decidable (_ ∧ _))
 
-instance {k : Nat} {Γ : Scope} (A : Term k Γ) (C : Term k (Γ.extend 1)) (κ : Universe k) :
+instance {k : Nat} {Γ : Scope} (A : Term k Γ) (C : Term k (.var :: Γ)) (κ : Universe k) :
     Decidable (Term.IsCast A C κ) :=
   match A with
   | .sort κ₀ =>
