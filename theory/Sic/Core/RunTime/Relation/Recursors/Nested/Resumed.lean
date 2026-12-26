@@ -136,7 +136,7 @@ theorem NestedResumesAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     h₁.inst_inv hd h
   obtain ⟨_, ms₁, _, as', -, has₁, -⟩ := hL.inst_inv hd (fun _ h => h) h.1 hDn hI
   obtain rfl := InstanceArgs.Lifts.positions_eq hρ₁ hτ₁ hasR₁ has₁
-  obtain rfl := hasR₁.scope_lifted hρ₁ hI
+  obtain rfl := hasR₁.scope_lifted
   obtain ⟨rfl, rfl⟩ := hL.inst_lifted hd h hτ₁ hI has₁
   have hmsU := has₁
   have hasR₀ := hasR₁
