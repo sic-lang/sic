@@ -366,11 +366,7 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       (hκ : κ.quality = .type) (hC : ¬ Term.IsCast A C κ) :
       Red sig (.transp A t₁ t₂ C κ t u)
         (.cast κ (C.subst₀ (Subst₀.single t₁)) (C.subst₀ (Subst₀.single t₂))
-          (.transp A t₁ t₂
-            (.equality .type (.succ κ.level) (.sort κ)
-              ((C.subst₀ (Subst₀.single t₁)).rename Ren.weaken) C)
-            ⟨.prop, .succ κ.level⟩ t
-            (.refl .type (.succ κ.level) (.sort κ) (C.subst₀ (Subst₀.single t₁)))) u)
+          (.motiveProof A t₁ t₂ C κ t) u)
   /-- A cast reduces its first type.
   RFC: `\mathsf{transp}_{T_1\longrightarrow}` -/
   | castLeft {κ₀ κ : Universe k} {T₁ T₁' T₂ e u : Term k Γ} (hκ₀ : Universe.LevelEquiv κ₀ κ)

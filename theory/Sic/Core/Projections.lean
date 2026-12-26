@@ -7,10 +7,11 @@ import Sic.Core.Substitution.Rules
 /-!
 # Entries of the Projections
 
-This module defines what the rules of the projections of annex 15 of RFC 36 read: the cast of a term
-along the equality of two types, and, at a position of a telescope `Θ`, the entries `Θ_{<i}` before
-the entry `i` and the type `A_i` of this entry, over them, and the casts of the terms of a telescope
-to another one along the projections before each of them.
+This module defines what the rules of the projections and of the casts of annex 15 of RFC 36 read:
+the cast of a term along the equality of two types, the proof of the equality of the two instances
+of the motive of a transport, and, at a position of a telescope `Θ`, the entries `Θ_{<i}` before the
+entry `i` and the type `A_i` of this entry, over them, and the casts of the terms of a telescope to
+another one along the projections before each of them.
 The entries, their types and the casts commute with the substitutions and the instantiation of the
 levels.
 The entries of a telescope are numbered from `0`, while the RFC numbers them from `1`.
@@ -28,6 +29,49 @@ variable {k : Nat}
 along the proof `e` of the equality of these two types of the sort `κ`. -/
 abbrev Term.cast {Γ : Scope} (κ : Universe k) (A B e u : Term k Γ) : Term k Γ :=
   .transp (.sort κ) A B (.var₀ .zero) κ e u
+
+theorem Term.cast_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) (κ : Universe k) (A B e u : Term k Δ) :
+    (Term.cast κ A B e u).subst θ =
+      .cast κ (A.subst θ) (B.subst θ) (e.subst θ) (u.subst θ) := rfl
+
+theorem Term.cast_substLevels {k' : Nat} (ls : Fin k → Level k') {Γ : Scope} (κ : Universe k)
+    (A B e u : Term k Γ) :
+    (Term.cast κ A B e u).substLevels ls =
+      .cast (κ.substLevels ls) (A.substLevels ls) (B.substLevels ls) (e.substLevels ls)
+        (u.substLevels ls) := rfl
+
+/-- `e_C`: the proof of the equality of the motive `C` of the sort `κ` at the two terms `t₁` and
+`t₂` of the type `A`, which transports the proof by reflexivity of the first along the proof `t` of
+the equality of the two terms. -/
+abbrev Term.motiveProof {Γ : Scope} (A t₁ t₂ : Term k Γ) (C : Term k (.var :: Γ)) (κ : Universe k)
+    (t : Term k Γ) : Term k Γ :=
+  .transp A t₁ t₂
+    (.equality .type (.succ κ.level) (.sort κ) ((C.subst₀ (Subst₀.single t₁)).rename Ren.weaken) C)
+    ⟨.prop, .succ κ.level⟩ t
+    (.refl .type (.succ κ.level) (.sort κ) (C.subst₀ (Subst₀.single t₁)))
+
+theorem Term.motiveProof_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) (A t₁ t₂ : Term k Δ)
+    (C : Term k (.var :: Δ)) (κ : Universe k) (t : Term k Δ) :
+    (Term.motiveProof A t₁ t₂ C κ t).subst θ =
+      .motiveProof (A.subst θ) (t₁.subst θ) (t₂.subst θ) (C.subst (Subst.lift θ)) κ
+        (t.subst θ) := by
+  have h := Term.subst_subst₀_of (Subst₀.Swaps.single t₁ θ) C
+  exact congr (congrArg (fun X Y => Term.transp (A.subst θ) (t₁.subst θ) (t₂.subst θ)
+      (.equality .type (.succ κ.level) (.sort κ) X (C.subst (Subst.lift θ)))
+      ⟨.prop, .succ κ.level⟩ (t.subst θ) (.refl .type (.succ κ.level) (.sort κ) Y))
+    ((Term.subst_lift_rename_weaken θ _).trans (congrArg (Term.rename Ren.weaken) h))) h
+
+theorem Term.motiveProof_substLevels {k' : Nat} (ls : Fin k → Level k') {Γ : Scope}
+    (A t₁ t₂ : Term k Γ) (C : Term k (.var :: Γ)) (κ : Universe k) (t : Term k Γ) :
+    (Term.motiveProof A t₁ t₂ C κ t).substLevels ls =
+      .motiveProof (A.substLevels ls) (t₁.substLevels ls) (t₂.substLevels ls) (C.substLevels ls)
+        (κ.substLevels ls) (t.substLevels ls) := by
+  have h := Term.substLevels_subst₀_single C (t := t₁) (ls' := ls)
+  exact congr (congrArg (fun X Y => Term.transp (A.substLevels ls) (t₁.substLevels ls)
+      (t₂.substLevels ls) (.equality .type (.succ (κ.level.subst ls)) (.sort (κ.substLevels ls)) X
+        (C.substLevels ls)) ⟨.prop, .succ (κ.level.subst ls)⟩ (t.substLevels ls)
+      (.refl .type (.succ (κ.level.subst ls)) (.sort (κ.substLevels ls)) Y))
+    ((Term.substLevels_rename ls _ _).trans (congrArg (Term.rename Ren.weaken) h))) h
 
 /-! ## Entries of a Telescope -/
 
@@ -155,17 +199,17 @@ section
 
 variable {Γ : Scope} {ps : List Parameter}
 
-/-- `t̄'` of `(proj_c)`: the fields `t̄` of the constructor `c`, of the types `Θ₁` at the instance
-`T₁`, cast to their types `Θ₂` at the instance `T₂`, each along the projection at its own field of
-the proof `t` of the equality of the two instances. -/
+/-- `t̄'` of `(proj_c)` and `(transp_c)`: the fields `t̄` of the constructor `c`, of the types `Θ₁`
+at the instance `T₁`, cast to their types `Θ₂` at the instance `T₂`, each along the projection at
+its own field of the proof `t` of the equality of the two instances. -/
 def Args.castFields (c : Name) (T₁ T₂ t : Term k Γ) (Θ₁ Θ₂ : Telescope k Γ ps)
     (κs : List (Universe k)) (ts : Args k Γ ps) : Args k Γ ps :=
   ts.cast (fun us => .proj (.field c us.length) T₁ T₂ t us) Θ₁ Θ₂ κs
 
-/-- `t̄'` of `(proj_{d.i})` and `(proj_d)`: the arguments `t̄` of the destructor `d`, of the types
-`Θ₂` at the instance `T₂`, cast back to their types `Θ₁` at the instance `T₁`, each along the
-projection at its own argument of the proof `t` of the equality of the two instances, over the term
-`u` that the destructor observes. -/
+/-- `t̄'` of `(proj_{d.i})`, `(proj_d)` and `(transp_d)`: the arguments `t̄` of the destructor `d`,
+of the types `Θ₂` at the instance `T₂`, cast back to their types `Θ₁` at the instance `T₁`, each
+along the projection at its own argument of the proof `t` of the equality of the two instances, over
+the term `u` that the destructor observes. -/
 def Args.castArguments (d : Name) (T₁ T₂ t u : Term k Γ) (Θ₂ Θ₁ : Telescope k Γ ps)
     (κs : List (Universe k)) (ts : Args k Γ ps) : Args k Γ ps :=
   ts.cast (fun us => .proj (.argument d us.length) T₁ T₂ t (.cons u us)) Θ₂ Θ₁ κs
