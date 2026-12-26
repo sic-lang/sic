@@ -315,6 +315,11 @@ theorem stableUnderExtension : StableUnderExtension := by
         fun hs hw =>
       .castCtor ⟨hs h.1, h.2⟩ hc hI₁ hI₂ hadm (has₁_ih hs hw) (has₂_ih hs hw) hl₁ hl₂ (ht_ih hs hw)
         hκ (hts_ih hs hw)
+  case eqTerm_castObs =>
+    exact fun h hI₁ hI₂ hadm has₁ has₂ hl₁ hl₂ hd ht hu hu' hκ hκB _ _ hts hts' has₁_ih has₂_ih
+        ht_ih hu_ih hts_ih => fun hs hw =>
+      .castObs ⟨hs h.1, h.2⟩ hI₁ hI₂ hadm (has₁_ih hs hw) (has₂_ih hs hw) hl₁ hl₂ hd (ht_ih hs hw)
+        (hu_ih hs hw) hu' hκ hκB (hts_ih hs hw) hts'
   case eqTerm_ctor =>
     refine fun h hc hI₁ hI₂ hadm has hls _ _ hts has_ih hts_ih => fun hs hw => ?_
     exact .ctor ⟨hs h.1, h.2⟩ hc hI₁ hI₂ hadm (has_ih hs hw) hls

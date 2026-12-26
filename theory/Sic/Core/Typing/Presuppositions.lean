@@ -287,6 +287,9 @@ theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
   case eqTerm_castCtor =>
     exact fun h hc hI₁ hI₂ hadm has₁ has₂ hl₁ hl₂ ht hκ _ hts has₁_ih has₂_ih ht_ih hts_ih =>
       has₁_ih
+  case eqTerm_castObs =>
+    exact fun h hI₁ hI₂ hadm has₁ has₂ hl₁ hl₂ hd ht hu hu' hκ hκB _ _ hts hts' has₁_ih has₂_ih
+        ht_ih hu_ih hts_ih => has₁_ih
   case eqTerm_ctor => exact fun h hc hI₁ hI₂ hadm has hls _ _ hts has_ih hts_ih => has_ih
   case eqTerm_recursor =>
     exact fun h hI₁ hI₂ hadm has hls ht hh hC hCl₁ hCl₂ hCs₁ hCs₂ hCt hul₁ hul₂ hus₁ hus₂ hes

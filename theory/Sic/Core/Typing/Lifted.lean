@@ -856,6 +856,18 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
     rw [Term.cast_subst, Term.ctor_subst, Term.ctor_subst, Args.castFields_subst,
       Constructor.fieldsAt_subst, Constructor.fieldsAt_subst]
     exact .castCtor h hc hI₁ hI₂ hadm (has₁_ih hL hθ) (has₂_ih hL hθ) hl₁ hl₂ (ht_ih hL hθ) hκ hts'
+  case eqTerm_castObs =>
+    intro sig k Δ ctx decl D T qs ls₁ ls₂ ps as₁ as₂ l t u u' d p q ς ps' Ξ Θ B ψ h hI₁ hI₂ hadm
+      has₁ has₂ hl₁ hl₂ hd ht hu hu' hκ hκB ts ts' hts hts' has₁_ih has₂_ih ht_ih hu_ih hts_ih Base
+      Γ ctx' θ hL hθ
+    subst hts'
+    have hts' := hts_ih hL hθ
+    rw [hd.argumentsAt_subst] at hts'
+    rw [Term.cast_subst]
+    simp only [Term.subst, Terms.subst, ← Args.terms_subst, Term.instantiate_subst,
+      Args.castArguments_subst, hd.argumentsAt_subst, hd.resultAt_subst]
+    exact .castObs h hI₁ hI₂ hadm (has₁_ih hL hθ) (has₂_ih hL hθ) hl₁ hl₂ hd (ht_ih hL hθ)
+      (hu_ih hL hθ) (congrArg (Term.subst θ) hu') hκ hκB hts' rfl
   case eqTerm_ctor =>
     refine fun h hc hI₁ hI₂ hadm has hls _ _ hts has_ih hts_ih => fun hL hθ => ?_
     rw [Term.ctor_subst, Term.ctor_subst]

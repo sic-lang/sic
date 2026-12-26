@@ -763,6 +763,40 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
             (con.fieldsAt hI₁.inst hI₁.levelSubst as₁) (con.fieldsAt hI₂.inst hI₂.levelSubst as₂)
             (con.sortsAt hI₁.inst hI₁.levelSubst)).terms)
         (.inst D qs ls₂ ps as₂)
+  /-- The observation of the cast `u'` of a term `u` between two instances of its codata type in a
+  universe, at the same qualities and grades, is the cast of the observation of `u` at the casts of
+  the arguments back, along the projection at the result of the destructor.
+  The sorts that the declaration records for the arguments and for the result are the same at the
+  two instances.
+  RFC: `\mathsf{transp}_d` -/
+  | castObs {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
+      {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
+      {l : Level k} {t u u' : Term k Γ} {d : Name} {p q ς : Grade} {ps' : List Parameter}
+      {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
+      {ψ : ResultOwnership Grade ps'.length} (h : sig.HasCodataType D decl T)
+      (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+      (hadm : decl.constraint hI₁.inst)
+      (has₁ : HasInstanceArgs sig ctx as₁ hI₁.params)
+      (has₂ : HasInstanceArgs sig ctx as₂ hI₂.params)
+      (hl₁ : Universe.LevelEquiv hI₁.sort ⟨.type, l⟩)
+      (hl₂ : Universe.LevelEquiv hI₂.sort ⟨.type, l⟩)
+      (hd : (T.body hI₁.inst).Pos d p q ς Ξ Θ B ψ)
+      (ht : HasType sig ctx t (.equality .type (.succ l) (.sort ⟨.type, l⟩)
+        (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)))
+      (hu : HasType sig ctx u (.inst D qs ls₁ ps as₁))
+      (hu' : u' = .cast ⟨.type, l⟩ (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) t u)
+      (hκ : Universe.ListEquiv (hd.argumentSortsAt hI₁) (hd.argumentSortsAt hI₂))
+      (hκB : Universe.LevelEquiv (hd.sortAt hI₁) (hd.sortAt hI₂)) {ts ts' : Args k Γ ps'}
+      (hts : HasArgs sig ctx ts (hd.argumentsAt D hI₂ as₂ u'))
+      (hts' : ts' = ts.castArguments d (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) t u
+        (hd.argumentsAt D hI₂ as₂ u') (hd.argumentsAt D hI₁ as₁ u) (hd.argumentSortsAt hI₁)) :
+      EqTerm sig ctx (.obs D qs ls₂ ps as₂ u' d ts.terms)
+        (.cast (hd.sortAt hI₁) ((hd.resultAt D hI₁ as₁ u).instantiate ts')
+          ((hd.resultAt D hI₂ as₂ u').instantiate ts)
+          (.proj (.result d) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) t (.cons u ts.terms))
+          (.obs D qs ls₁ ps as₁ u d ts'.terms))
+        ((hd.resultAt D hI₂ as₂ u').instantiate ts)
   /-- Two applications of the same constructor at equal arguments of its fields are equal.
   RFC: `c_\equiv` -/
   | ctor {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}

@@ -20,6 +20,7 @@ import Sic.Core.Soundness.Rules
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Soundness.Transport
 import Sic.Core.Soundness.Transport.Constructors
+import Sic.Core.Soundness.Transport.Destructors
 import Sic.Core.Typing.Induction
 import Sic.Core.Typing.Inversion
 import Sic.Core.Typing.Lifting
@@ -41,7 +42,7 @@ them, which commutes with the substitutions and the entries of the contexts and 
 and concludes by the rule of the same name in `Sic/Core/Soundness/Rules.lean`,
 `Sic/Core/Soundness/Recursors.lean`, `Sic/Core/Soundness/Corecursors.lean`,
 `Sic/Core/Soundness/Transport.lean`, `Sic/Core/Soundness/Transport/Constructors.lean`,
-`Sic/Core/Soundness/Projections/Rules.lean` or
+`Sic/Core/Soundness/Transport/Destructors.lean`, `Sic/Core/Soundness/Projections/Rules.lean` or
 `Sic/Core/Soundness/Coinduction.lean`.
 A premise that is not a subterm of the derivation, such as the well-formed signature that
 `presuppositions` gives, has no hypothesis of the induction, so the meaningful signature and context
@@ -820,6 +821,27 @@ theorem soundnessIn : SoundnessIn := by
         ((has₁_ih hwf hι).atLevels hI₁ η) ((has₂_ih hwf hι).atLevels hI₂ η)
         (hI₁.sort_substLevels L ▸ hl₁.substLevels L) (hI₂.sort_substLevels L ▸ hl₂.substLevels L)
         (ht_ih hwf hι η) hts'
+  case eqTerm_castObs =>
+    intro sig k Γ ctx decl D T qs ls₁ ls₂ ps as₁ as₂ l t u u' d p q ς ps' Ξ Θ B ψ h hI₁ hI₂ hadm
+      has₁ has₂ hl₁ hl₂ hd ht hu hu' hκ hκB ts ts' hts hts' has₁_ih has₂_ih ht_ih hu_ih hts_ih ι
+      sigM hwf hι
+    exact fun η => by
+      let L : Fin k → Level 0 := fun i => .ofNat (η i)
+      subst hts'
+      have hts' := hts_ih hwf hι η
+      simp only [Telescope.atLevels] at hts'
+      rw [hd.argumentsAt_substLevels] at hts'
+      simp only [Term.atLevels]
+      rw [Term.cast_substLevels]
+      simp only [Term.substLevels, Terms.substLevels, ← Args.terms_substLevels,
+        Term.substLevels_instantiate, Args.castArguments_substLevels,
+        hd.argumentSortsAt_substLevels, hd.sortAt_substLevels]
+      rw [hd.argumentsAt_substLevels, hd.argumentsAt_substLevels, hd.resultAt_substLevels,
+        hd.resultAt_substLevels]
+      exact ValidEqTermΓ.castObs hι hwf.positions h (hI₁.substLevels L) (hI₂.substLevels L) hadm hd
+        ((has₁_ih hwf hι).atLevels hI₁ η) ((has₂_ih hwf hι).atLevels hI₂ η)
+        (hI₁.sort_substLevels L ▸ hl₁.substLevels L) (hI₂.sort_substLevels L ▸ hl₂.substLevels L)
+        (ht_ih hwf hι η) (hu_ih hwf hι η) (congrArg (Term.substLevels L) hu') hts' rfl
   case eqTerm_ctor =>
     intro sig k Γ ctx decl D T con qs ls₁ ls₂ ps as₁ as₂ h hc hI₁ hI₂ hadm has hls ts us hts
       has_ih hts_ih ι sigM hwf hι
