@@ -19,6 +19,7 @@ import Sic.Core.Soundness.Resumption
 import Sic.Core.Soundness.Rules
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Soundness.Transport
+import Sic.Core.Soundness.Transport.Constructors
 import Sic.Core.Typing.Induction
 import Sic.Core.Typing.Inversion
 import Sic.Core.Typing.Lifting
@@ -39,7 +40,8 @@ Each case takes the values `η` of the level variables, instantiates the levels 
 them, which commutes with the substitutions and the entries of the contexts and of the signature,
 and concludes by the rule of the same name in `Sic/Core/Soundness/Rules.lean`,
 `Sic/Core/Soundness/Recursors.lean`, `Sic/Core/Soundness/Corecursors.lean`,
-`Sic/Core/Soundness/Transport.lean`, `Sic/Core/Soundness/Projections/Rules.lean` or
+`Sic/Core/Soundness/Transport.lean`, `Sic/Core/Soundness/Transport/Constructors.lean`,
+`Sic/Core/Soundness/Projections/Rules.lean` or
 `Sic/Core/Soundness/Coinduction.lean`.
 A premise that is not a subterm of the derivation, such as the well-formed signature that
 `presuppositions` gives, has no hypothesis of the induction, so the meaningful signature and context
@@ -796,6 +798,28 @@ theorem soundnessIn : SoundnessIn := by
       rw [Term.cast_substLevels, Term.substLevels_subst₀_single, Term.substLevels_subst₀_single]
       exact ValidEqTermΓ.transpU hwf.positions (hA_ih hwf hι η) (ht₁_ih hwf hι η) (ht₂_ih hwf hι η)
         (hC_ih hwf hι η) (ht_ih hwf hι η) hu' _
+  case eqTerm_castCtor =>
+    intro sig k Γ ctx decl D T con qs ls₁ ls₂ ps as₁ as₂ l t h hc hI₁ hI₂ hadm has₁ has₂ hl₁ hl₂ ht
+      hκ ts hts has₁_ih has₂_ih ht_ih hts_ih ι sigM hwf hι
+    exact fun η => by
+      let L : Fin k → Level 0 := fun i => .ofNat (η i)
+      have hΘ {ls : List (Level k)} (hI : decl.AsMany qs ls ps) (as : InstanceArgs k Γ decl.scope) :
+          (con.fieldsAt hI.inst hI.levelSubst as).substLevels L =
+            con.fieldsAt hI.inst (hI.substLevels L).levelSubst (as.substLevels L) := by
+        rw [Constructor.fieldsAt_substLevels, ← Level.getFin_map_subst L ls hI.levels]
+      have hs : (con.sortsAt hI₁.inst hI₁.levelSubst).map (Universe.substLevels L) =
+          con.sortsAt hI₁.inst (hI₁.substLevels L).levelSubst := by
+        rw [Constructor.sortsAt_substLevels, ← Level.getFin_map_subst L ls₁ hI₁.levels]
+      have hts' := hts_ih hwf hι η
+      simp only [Telescope.atLevels] at hts'
+      rw [hΘ hI₁] at hts'
+      simp only [Term.atLevels]
+      rw [Term.cast_substLevels, Term.ctor_substLevels, Term.ctor_substLevels,
+        Args.castFields_substLevels, hΘ hI₁, hΘ hI₂, hs]
+      exact ValidEqTermΓ.castCtor hι hwf.positions h hc (hI₁.substLevels L) (hI₂.substLevels L) hadm
+        ((has₁_ih hwf hι).atLevels hI₁ η) ((has₂_ih hwf hι).atLevels hI₂ η)
+        (hI₁.sort_substLevels L ▸ hl₁.substLevels L) (hI₂.sort_substLevels L ▸ hl₂.substLevels L)
+        (ht_ih hwf hι η) hts'
   case eqTerm_ctor =>
     intro sig k Γ ctx decl D T con qs ls₁ ls₂ ps as₁ as₂ h hc hI₁ hI₂ hadm has hls ts us hts
       has_ih hts_ih ι sigM hwf hι

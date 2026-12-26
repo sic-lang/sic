@@ -524,6 +524,27 @@ theorem stableUnderLevels : StableUnderLevels := by
     rw [Term.cast_substLevels, Term.motiveProof_substLevels, Term.substLevels_subst₀_single,
       Term.substLevels_subst₀_single]
     exact .transpU (hA_ih ls') (ht₁_ih ls') (ht₂_ih ls') (hC_ih ls') (ht_ih ls') hu'
+  case eqTerm_castCtor =>
+    intro sig k Γ ctx decl D T con qs ls₁ ls₂ ps as₁ as₂ l t h hc hI₁ hI₂ hadm has₁ has₂ hl₁ hl₂ ht
+      hκ ts hts has₁_ih has₂_ih ht_ih hts_ih k' ls'
+    have hΘ {ls : List (Level k)} (hI : decl.AsMany qs ls ps) (as : InstanceArgs k Γ decl.scope) :
+        (con.fieldsAt hI.inst hI.levelSubst as).substLevels ls' =
+          con.fieldsAt hI.inst (hI.substLevels ls').levelSubst (as.substLevels ls') := by
+      rw [Constructor.fieldsAt_substLevels, ← Level.getFin_map_subst ls' ls hI.levels]
+    have hs {ls : List (Level k)} (hI : decl.AsMany qs ls ps) :
+        (con.sortsAt hI.inst hI.levelSubst).map (Universe.substLevels ls') =
+          con.sortsAt hI.inst (hI.substLevels ls').levelSubst := by
+      rw [Constructor.sortsAt_substLevels, ← Level.getFin_map_subst ls' ls hI.levels]
+    have hts' := hts_ih ls'
+    rw [hΘ hI₁] at hts'
+    have hκ' := hκ.substLevels ls'
+    rw [hs hI₁, hs hI₂] at hκ'
+    rw [Term.cast_substLevels, Term.ctor_substLevels, Term.ctor_substLevels,
+      Args.castFields_substLevels, hΘ hI₁, hΘ hI₂, hs hI₁]
+    exact .castCtor h hc (hI₁.substLevels ls') (hI₂.substLevels ls') hadm
+      ((has₁_ih ls').params_substLevels hI₁) ((has₂_ih ls').params_substLevels hI₂)
+      (hI₁.sort_substLevels ls' ▸ hl₁.substLevels ls')
+      (hI₂.sort_substLevels ls' ▸ hl₂.substLevels ls') (ht_ih ls') hκ' hts'
   case eqTerm_ctor =>
     intro sig k Γ ctx decl D T con qs ls₁ ls₂ ps as₁ as₂ h hc hI₁ hI₂ hadm has hls ts us hts
       has_ih hts_ih k' ls'

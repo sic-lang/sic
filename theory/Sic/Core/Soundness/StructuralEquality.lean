@@ -351,6 +351,22 @@ theorem ValidEqTerm₀.hasStruct {κ : Universe 0}
     obtain ⟨rfl, rfl⟩ := k₁.unique hd h₁
     exact ⟨F, hF₁, hF₂⟩
 
+/-- Two equal types of a universe compute to types that have the same head at its sort. -/
+theorem ValidEqTerm₀.sameHead {l : Level 0} {A B v w : Term 0 []}
+    (h : ValidEqTerm₀ sig ι A B (.sort ⟨.type, l⟩)) (hA : Computesι sig ι A v)
+    (hB : Computesι sig ι B w) : Term.SameHead sig ⟨.type, l⟩ v w := by
+  have hd := h.1.1
+  obtain ⟨_, _, hv, hw, h₁, -, hs⟩ := h.hasStruct
+  cases Computesι.det hd hA hv
+  cases Computesι.det hd hB hw
+  cases hs with
+  | prop _ hs =>
+    obtain ⟨_, _, h, -⟩ := hs
+    exact nomatch (h₁.unique hd (levelRel_prop_iff.1 h).isTypeOfSort).1
+  | univ n hs =>
+    obtain ⟨_, hR⟩ := (levelRel_struct_iff.1 hs).left
+    exact levelRel_struct_head hd (h₁.unique hd hR.isTypeOfSort).2 hs
+
 /-- Two equal types of a sort are those of an entry. -/
 theorem StructEntry.of_valid {n : Nat}
     (ih : StructClosure.Below sig ι n) {κ : Universe 0} (hκ : κ.level.closedValue ≤ n)

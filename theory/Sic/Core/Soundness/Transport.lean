@@ -27,6 +27,8 @@ The motive then gives equal types at them, and the term, a term of the motive at
 of the motive at the second.
 The casts read the positions of the signature, which its formation checks, so that these rules ask
 for them.
+The modules below `Sic/Core/Soundness/Transport/` state the rules of the casts between two
+instances of a declared type.
 
 ADE transport by their eliminator [`J`][ADE], whose motive also binds the proof, and which computes
 only on the reflexivity, in `Definition/LogicalRelation/Substitution/Introductions/Identity.agda`.

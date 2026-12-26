@@ -732,6 +732,37 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
         (.cast ⟨.type, l'⟩ (C.subst₀ (Subst₀.single t₁)) (C.subst₀ (Subst₀.single t₂))
           (.motiveProof A t₁ t₂ C ⟨.type, l'⟩ t) u)
         (C.subst₀ (Subst₀.single t₂))
+  /-- The cast of a constructor between two instances of its data type in a universe, at the same
+  qualities and grades, is the constructor at the second instance applied to the casts of its
+  fields, each along the projection at its own field.
+  The sorts that the declaration records for the fields are the same at the two instances.
+  RFC: `\mathsf{transp}_c` -/
+  | castCtor {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
+      {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
+      {con : Constructor decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
+      {l : Level k} {t : Term k Γ}
+      (h : sig.HasDataType D decl T) (hc : con ∈ T.constructors)
+      (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+      (hadm : decl.constraint hI₁.inst)
+      (has₁ : HasInstanceArgs sig ctx as₁ hI₁.params)
+      (has₂ : HasInstanceArgs sig ctx as₂ hI₂.params)
+      (hl₁ : Universe.LevelEquiv hI₁.sort ⟨.type, l⟩)
+      (hl₂ : Universe.LevelEquiv hI₂.sort ⟨.type, l⟩)
+      (ht : HasType sig ctx t (.equality .type (.succ l) (.sort ⟨.type, l⟩)
+        (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)))
+      (hκ : Universe.ListEquiv (con.sortsAt hI₁.inst hI₁.levelSubst)
+        (con.sortsAt hI₂.inst hI₂.levelSubst))
+      {ts : Args k Γ (con.params hI₁.inst)}
+      (hts : HasArgs sig ctx ts (con.fieldsAt hI₁.inst hI₁.levelSubst as₁)) :
+      EqTerm sig ctx
+        (.cast ⟨.type, l⟩ (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) t
+          (.ctor D qs ls₁ ps as₁ con.name ts.terms))
+        (.ctor D qs ls₂ ps as₂ con.name
+          (ts.castFields con.name (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) t
+            (con.fieldsAt hI₁.inst hI₁.levelSubst as₁) (con.fieldsAt hI₂.inst hI₂.levelSubst as₂)
+            (con.sortsAt hI₁.inst hI₁.levelSubst)).terms)
+        (.inst D qs ls₂ ps as₂)
   /-- Two applications of the same constructor at equal arguments of its fields are equal.
   RFC: `c_\equiv` -/
   | ctor {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}

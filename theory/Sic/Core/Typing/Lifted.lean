@@ -848,6 +848,14 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       Term.subst_subst₀_of (Subst₀.Swaps.single t₂ θ)]
     exact .transpU (hA_ih hL hθ) (ht₁_ih hL hθ) (ht₂_ih hL hθ) (hC_ih hL (hθ.var _)) (ht_ih hL hθ)
       hu'
+  case eqTerm_castCtor =>
+    intro sig k Δ ctx decl D T con qs ls₁ ls₂ ps as₁ as₂ l t h hc hI₁ hI₂ hadm has₁ has₂ hl₁ hl₂ ht
+      hκ ts hts has₁_ih has₂_ih ht_ih hts_ih Base Γ ctx' θ hL hθ
+    have hts' := hts_ih hL hθ
+    rw [Constructor.fieldsAt_subst] at hts'
+    rw [Term.cast_subst, Term.ctor_subst, Term.ctor_subst, Args.castFields_subst,
+      Constructor.fieldsAt_subst, Constructor.fieldsAt_subst]
+    exact .castCtor h hc hI₁ hI₂ hadm (has₁_ih hL hθ) (has₂_ih hL hθ) hl₁ hl₂ (ht_ih hL hθ) hκ hts'
   case eqTerm_ctor =>
     refine fun h hc hI₁ hI₂ hadm has hls _ _ hts has_ih hts_ih => fun hL hθ => ?_
     rw [Term.ctor_subst, Term.ctor_subst]

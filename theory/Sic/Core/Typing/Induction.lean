@@ -185,7 +185,7 @@ theorem Derivations.induction :
       (eqTerm_refl : _) (eqTerm_symm : _) (eqTerm_trans : _) (eqTerm_conv : _) (eqTerm_irr : _)
         (eqTerm_secondOrder : _) (eqTerm_delta : _) (eqTerm_const : _) (eqTerm_univ : _)
         (eqTerm_prop : _) (eqTerm_inst : _) (eqTerm_equality : _) (eqTerm_transp : _)
-        (eqTerm_transpSame : _) (eqTerm_transpU : _) 
+        (eqTerm_transpSame : _) (eqTerm_transpU : _) (eqTerm_castCtor : _) 
         (eqTerm_ctor : _) (eqTerm_recursor : _) (eqTerm_obs : _) (eqTerm_corec : _)
         (eqTerm_iota : _) (eqTerm_etaCtor : _) (eqTerm_beta : _) (eqTerm_etaObs : _)
       (hasArgs_nil : _) (hasArgs_cons : _)
@@ -225,7 +225,7 @@ theorem Derivations.induction :
           hasType_ctor hasType_recursor hasType_obs hasType_corec hasType_conv eqTerm_refl
           eqTerm_symm eqTerm_trans eqTerm_conv eqTerm_irr eqTerm_secondOrder eqTerm_delta
           eqTerm_const eqTerm_univ eqTerm_prop eqTerm_inst eqTerm_equality eqTerm_transp
-          eqTerm_transpSame eqTerm_transpU eqTerm_ctor
+          eqTerm_transpSame eqTerm_transpU eqTerm_castCtor eqTerm_ctor
           eqTerm_recursor eqTerm_obs eqTerm_corec eqTerm_iota eqTerm_etaCtor eqTerm_beta
           eqTerm_etaObs hasArgs_nil hasArgs_cons eqArgs_nil eqArgs_cons hasInstanceArgs_nil
           hasInstanceArgs_var hasInstanceArgs_secondOrder eqInstanceArgs_nil eqInstanceArgs_var
