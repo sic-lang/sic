@@ -387,9 +387,9 @@ section
 variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
 
 /-- The term `t` of the instance `A` of the codata type `D` computes to a term that a family `X₀`
-relates to the value at `a`, each element of which is a canonical term of an instance of the block and a
-value that has its observations at the nestings `τ̄` of the arguments, with `X₀` at the positions of
-the block. -/
+relates to the value at `a`, each element of which is a canonical term of an instance of the block and
+a value that has its observations at the nestings `τ̄` of the arguments, with `X₀` at the positions
+of the block. -/
 def RunCodataSource (sig : Signature) (ι : Interpretation) (P : Program)
     (hI : decl.AsMany qs ls ps) (τs : List (Nest RunNestLeaf)) (D : Name) (A : Term 0 []) :
     RunRel := fun H t a =>

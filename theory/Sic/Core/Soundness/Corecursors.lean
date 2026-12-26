@@ -615,8 +615,8 @@ theorem Term.CanonicalObservations.computes_obs_iff (hd : sig.Distinct) {D' D : 
   cases h <;> rw [Term.observation_subst_args] <;>
     exact ⟨Computesι.obs_canonical hd h', Computesι.obs_canonical hd h'⟩
 
-/-- The observations of a term that computes to a canonical term compute as those of this one by each
-destructor whose result the block of the type of the observation records in a universe, at the
+/-- The observations of a term that computes to a canonical term compute as those of this one by
+each destructor whose result the block of the type of the observation records in a universe, at the
 instance that the observation carries, since the observation then reduces the term. -/
 theorem ObsEquiv.of_computes (hd : sig.Distinct) {s : Quality} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hT : sig.HasCodataType D decl T)
