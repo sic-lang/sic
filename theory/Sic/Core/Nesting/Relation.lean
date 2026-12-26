@@ -458,7 +458,8 @@ theorem Term.nest_marks_rel₃ {r : α → β → γ → Prop} {m₁ : Name → 
   | _, _, _, _, _, .obs _ _ _ _ _ _ _ _ => .plain
   | _, _, _, _, _, .corec _ _ _ _ _ _ _ _ _ => .plain
   | _, _, _, _, _, .equality .. | _, _, _, _, _, .refl ..
-  | _, _, _, _, _, .transp .. | _, _, _, _, _, .propExt .. | _, _, _, _, _, .coind .. => .plain
+  | _, _, _, _, _, .transp .. | _, _, _, _, _, .propExt .. | _, _, _, _, _, .proj ..
+  | _, _, _, _, _, .coind .. => .plain
 
 theorem InstanceArgs.nest_marks_rel₃ {r : α → β → γ → Prop} {m₁ : Name → Option α}
     {m₂ : Name → Option β} {m₃ : Name → Option γ} (hm : Nest.MarksRel₃ r m₁ m₂ m₃) :
@@ -540,7 +541,8 @@ theorem Term.nest_all {p : α → Prop} {mark : Name → Option α}
   | _, _, _, .recursor _ _ _ _ _ _ _ _ _ _ _ _ => .plain
   | _, _, _, .obs _ _ _ _ _ _ _ _ => .plain
   | _, _, _, .corec _ _ _ _ _ _ _ _ _ => .plain
-  | _, _, _, .equality .. | _, _, _, .refl .. | _, _, _, .transp .. | _, _, _, .propExt .. => .plain
+  | _, _, _, .equality .. | _, _, _, .refl .. | _, _, _, .transp .. | _, _, _, .propExt ..
+  | _, _, _, .proj .. => .plain
   | _, _, _, .coind .. => .plain
 
 theorem InstanceArgs.nest_all {p : α → Prop} {mark : Name → Option α}
@@ -577,7 +579,7 @@ theorem Term.nest_all_of_holds {p : α → Prop} {names : List Name} {f : Name �
   | _, _, _, .obs _ _ _ _ _ _ _ _, _ => .plain
   | _, _, _, .corec _ _ _ _ _ _ _ _ _, _ => .plain
   | _, _, _, .equality .., _ | _, _, _, .refl .., _ | _, _, _, .transp .., _ => .plain
-  | _, _, _, .propExt .., _ | _, _, _, .coind .., _ => .plain
+  | _, _, _, .propExt .., _ | _, _, _, .proj .., _ | _, _, _, .coind .., _ => .plain
 
 theorem InstanceArgs.nest_all_of_holds {p : α → Prop} {names : List Name} {f : Name → α} :
     {Γ Δ : Scope} → {ν : Nesting α Γ} → Nesting.All p @ν → (as : InstanceArgs k Γ Δ) →
@@ -863,7 +865,7 @@ theorem Term.nest_drop₃ {p : α → Prop} {r : α → β → γ → Prop} {m�
   | _, _, _, _, _, .obs _ _ _ _ _ _ _ _ => .plain .plain
   | _, _, _, _, _, .corec _ _ _ _ _ _ _ _ _ => .plain .plain
   | _, _, _, _, _, .equality .. | _, _, _, _, _, .refl .. | _, _, _, _, _, .transp ..
-  | _, _, _, _, _, .propExt .. | _, _, _, _, _, .coind .. => .plain .plain
+  | _, _, _, _, _, .propExt .. | _, _, _, _, _, .proj .. | _, _, _, _, _, .coind .. => .plain .plain
 
 theorem InstanceArgs.nest_drop₃ {p : α → Prop} {r : α → β → γ → Prop} {m₁ : Name → Option α}
     {m₂ : Name → Option β} {m₃ : Name → Option γ} (hm : Nest.MarksRel₃ r m₁ m₂ m₃) :

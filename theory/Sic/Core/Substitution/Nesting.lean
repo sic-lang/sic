@@ -64,7 +64,7 @@ theorem Term.nest_rename (mark : Name → Option α) :
   | _, _, _, _, _, _, .obs _ _ _ _ _ _ _ _ => rfl
   | _, _, _, _, _, _, .corec _ _ _ _ _ _ _ _ _ => rfl
   | _, _, _, _, _, _, .equality .. | _, _, _, _, _, _, .refl ..
-  | _, _, _, _, _, _, .transp .. | _, _, _, _, _, _, .propExt ..
+  | _, _, _, _, _, _, .transp .. | _, _, _, _, _, _, .propExt .. | _, _, _, _, _, _, .proj ..
   | _, _, _, _, _, _, .coind .. => rfl
 
 theorem InstanceArgs.nest_rename (mark : Name → Option α) :
@@ -128,7 +128,8 @@ theorem Term.nest_substLevels {k' : Nat} (mark : Name → Option α) (ls' : Fin 
   | _, _, .obs _ _ _ _ _ _ _ _ => by rw [Term.substLevels]; rfl
   | _, _, .corec _ _ _ _ _ _ _ _ _ => by rw [Term.substLevels]; rfl
   | _, _, .equality .. | _, _, .refl ..
-  | _, _, .transp .. | _, _, .propExt .. | _, _, .coind .. => by rw [Term.substLevels]; rfl
+  | _, _, .transp .. | _, _, .propExt .. | _, _, .proj ..
+  | _, _, .coind .. => by rw [Term.substLevels]; rfl
 
 theorem InstanceArgs.nest_substLevels {k' : Nat} (mark : Name → Option α)
     (ls' : Fin k → Level k') :
@@ -255,7 +256,8 @@ theorem Term.nest_subst₀ (mark : Name → Option α) :
   | _, _, _, _, _, _, .obs _ _ _ _ _ _ _ _ => by rw [Term.subst₀]; rfl
   | _, _, _, _, _, _, .corec _ _ _ _ _ _ _ _ _ => by rw [Term.subst₀]; rfl
   | _, _, _, _, _, _, .equality .. | _, _, _, _, _, _, .refl ..
-  | _, _, _, _, _, _, .transp .. | _, _, _, _, _, _, .propExt .. | _, _, _, _, _, _, .coind .. => by
+  | _, _, _, _, _, _, .transp .. | _, _, _, _, _, _, .propExt .. | _, _, _, _, _, _, .proj ..
+  | _, _, _, _, _, _, .coind .. => by
     rw [Term.subst₀]; rfl
 
 theorem InstanceArgs.nest_subst₀ (mark : Name → Option α) :
@@ -360,7 +362,8 @@ theorem Term.nest_map {β : Type} (f : α → β) (mark : Name → Option α) :
   | _, _, _, _, .obs _ _ _ _ _ _ _ _ => rfl
   | _, _, _, _, .corec _ _ _ _ _ _ _ _ _ => rfl
   | _, _, _, _, .equality .. | _, _, _, _, .refl ..
-  | _, _, _, _, .transp .. | _, _, _, _, .propExt .. | _, _, _, _, .coind .. => rfl
+  | _, _, _, _, .transp .. | _, _, _, _, .propExt .. | _, _, _, _, .proj ..
+  | _, _, _, _, .coind .. => rfl
 
 theorem InstanceArgs.nest_map {β : Type} (f : α → β) (mark : Name → Option α) :
     {Γ Δ : Scope} → {ν : Nesting α Γ} → {ν' : Nesting β Γ} →
@@ -505,7 +508,8 @@ theorem Term.nest_subst_marked {mark : Name → Option α} :
   | _, _, _, _, _, _, .obs _ _ _ _ _ _ _ _ => by rw [Term.subst]; rfl
   | _, _, _, _, _, _, .corec _ _ _ _ _ _ _ _ _ => by rw [Term.subst]; rfl
   | _, _, _, _, _, _, .equality .. | _, _, _, _, _, _, .refl ..
-  | _, _, _, _, _, _, .transp .. | _, _, _, _, _, _, .propExt .. | _, _, _, _, _, _, .coind .. => by
+  | _, _, _, _, _, _, .transp .. | _, _, _, _, _, _, .propExt .. | _, _, _, _, _, _, .proj ..
+  | _, _, _, _, _, _, .coind .. => by
     rw [Term.subst]; rfl
 
 theorem InstanceArgs.nest_subst_marked {mark : Name → Option α} :
@@ -536,7 +540,7 @@ theorem Term.instancesAt_rename :
   | _, _, _, .direct _, .equality .., h
   | _, _, _, .direct _, .refl .., h
   | _, _, _, .direct _, .transp .., h
-  | _, _, _, .direct _, .propExt .., h
+  | _, _, _, .direct _, .propExt .., h | _, _, _, .direct _, .proj .., h
   | _, _, _, .direct _, .coind .., h
   | _, _, _, .inst _, .var .., h
   | _, _, _, .inst _, .sort _, h
@@ -548,7 +552,7 @@ theorem Term.instancesAt_rename :
   | _, _, _, .inst _, .equality .., h
   | _, _, _, .inst _, .refl .., h
   | _, _, _, .inst _, .transp .., h
-  | _, _, _, .inst _, .propExt .., h
+  | _, _, _, .inst _, .propExt .., h | _, _, _, .inst _, .proj .., h
   | _, _, _, .inst _, .coind .., h => h.elim
   | _, _, ρ, .inst _, .inst _ _ _ _ as, h => InstanceArgs.instancesAt_rename ρ (A := as) h
 
@@ -579,7 +583,7 @@ theorem Term.instancesAt_subst :
   | _, _, _, .direct _, .equality .., h
   | _, _, _, .direct _, .refl .., h
   | _, _, _, .direct _, .transp .., h
-  | _, _, _, .direct _, .propExt .., h
+  | _, _, _, .direct _, .propExt .., h | _, _, _, .direct _, .proj .., h
   | _, _, _, .direct _, .coind .., h
   | _, _, _, .inst _, .var .., h
   | _, _, _, .inst _, .sort _, h
@@ -591,7 +595,7 @@ theorem Term.instancesAt_subst :
   | _, _, _, .inst _, .equality .., h
   | _, _, _, .inst _, .refl .., h
   | _, _, _, .inst _, .transp .., h
-  | _, _, _, .inst _, .propExt .., h
+  | _, _, _, .inst _, .propExt .., h | _, _, _, .inst _, .proj .., h
   | _, _, _, .inst _, .coind .., h => h.elim
   | _, _, θ, .inst _, .inst _ _ _ _ as, h => InstanceArgs.instancesAt_subst θ (A := as) h
 
@@ -622,7 +626,7 @@ theorem Term.instancesAt_subst₀ :
   | _, _, _, .direct _, .equality .., h
   | _, _, _, .direct _, .refl .., h
   | _, _, _, .direct _, .transp .., h
-  | _, _, _, .direct _, .propExt .., h
+  | _, _, _, .direct _, .propExt .., h | _, _, _, .direct _, .proj .., h
   | _, _, _, .direct _, .coind .., h
   | _, _, _, .inst _, .var .., h
   | _, _, _, .inst _, .sort _, h
@@ -634,7 +638,7 @@ theorem Term.instancesAt_subst₀ :
   | _, _, _, .inst _, .equality .., h
   | _, _, _, .inst _, .refl .., h
   | _, _, _, .inst _, .transp .., h
-  | _, _, _, .inst _, .propExt .., h
+  | _, _, _, .inst _, .propExt .., h | _, _, _, .inst _, .proj .., h
   | _, _, _, .inst _, .coind .., h => h.elim
   | _, _, σ, .inst _, .inst _ _ _ _ as, h => InstanceArgs.instancesAt_subst₀ σ (A := as) h
 
@@ -665,7 +669,7 @@ theorem Term.instancesAt_substLevels {k' : Nat} (ls' : Fin k → Level k') :
   | _, .direct _, .equality .., h
   | _, .direct _, .refl .., h
   | _, .direct _, .transp .., h
-  | _, .direct _, .propExt .., h
+  | _, .direct _, .propExt .., h | _, .direct _, .proj .., h
   | _, .direct _, .coind .., h
   | _, .inst _, .var .., h
   | _, .inst _, .sort _, h
@@ -677,7 +681,7 @@ theorem Term.instancesAt_substLevels {k' : Nat} (ls' : Fin k → Level k') :
   | _, .inst _, .equality .., h
   | _, .inst _, .refl .., h
   | _, .inst _, .transp .., h
-  | _, .inst _, .propExt .., h
+  | _, .inst _, .propExt .., h | _, .inst _, .proj .., h
   | _, .inst _, .coind .., h => h.elim
   | _, .inst _, .inst _ _ _ _ as, h => InstanceArgs.instancesAt_substLevels ls' (A := as) h
 
@@ -814,7 +818,7 @@ theorem Term.instancesAt_nest_subst (mark : Name → Option α) :
   | _, _, _, _, _, .sort _ | _, _, _, _, _, .const .. | _, _, _, _, _, .ctor ..
   | _, _, _, _, _, .recursor .. | _, _, _, _, _, .obs .. | _, _, _, _, _, .corec ..
   | _, _, _, _, _, .equality .. | _, _, _, _, _, .refl .. | _, _, _, _, _, .transp ..
-  | _, _, _, _, _, .propExt .. | _, _, _, _, _, .coind .. => trivial
+  | _, _, _, _, _, .propExt .. | _, _, _, _, _, .proj .. | _, _, _, _, _, .coind .. => trivial
 
 /-- A substitution that gives each variable an instance at each position of its nesting gives
 arguments such instances at their own nestings. -/

@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Meaning
+public import Sic.Core.Projections
 import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Soundness.Closed
@@ -21,6 +22,8 @@ At two equal closed substitutions, the equality of the two terms of the transpor
 `(ty_∼)` makes their equality as terms of their type.
 The motive then gives equal types at them, and the term, a term of the motive at the first, is one
 of the motive at the second.
+The cast of the projections is the transport along an equality of types whose motive is its bound
+variable, and its closed form is stated alone, for the terms that the projections cast.
 
 ADE transport by their eliminator [`J`][ADE], whose motive also binds the proof, and which computes
 only on the reflexivity, in `Definition/LogicalRelation/Substitution/Introductions/Identity.agda`.
@@ -109,6 +112,29 @@ theorem ValidEqTermΓ.transpSame {Γ : Scope} {ctx : Context 0 Γ} {κ : Univers
   cases hq : κ.quality
   case prop => exact (hu₂.2 σ₁ σ₂ hσ).prop_any hd ((hCC.symm.2 σ₁ σ₂ hσ).computesToProp hq)
   exact (ValidEqTerm₀.red_iff hd (.transp hq)).2 (hu₂.2 σ₁ σ₂ hσ)
+
+/-- A cast of a closed term is equal, in a closed type of the sort that the cast carries, to the
+terms equal to this term in it, whatever the two types that the cast carries and its proof: it
+reduces to its term in a universe, and is a proof like any other in a sort of propositions. -/
+theorem ValidEqTerm₀.cast_left {κ : Universe 0} {C u₁ u₂ : Term 0 []}
+    (hu : ValidEqTerm₀ sig ι u₁ u₂ C) (hC : ValidTerm₀ sig ι C (.sort κ)) (A B e : Term 0 []) :
+    ValidEqTerm₀ sig ι (.cast κ A B e u₁) u₂ C := by
+  cases hq : κ.quality
+  case prop => exact hu.prop_any hC.1.1 (hC.computesToProp hq)
+  exact (ValidEqTerm₀.red_iff hC.1.1 (.transp hq)).2 hu
+
+/-- The cast of a closed term along the equality of two closed types is equal, in the second type,
+to the terms equal to this term in the first.
+The lemma asks nothing of the proof of the cast, which no step reads. -/
+theorem ValidEqTerm₀.cast {κ : Universe 0} {A B u₁ u₂ : Term 0 []} (e : Term 0 [])
+    (hT : ValidEqTerm₀ sig ι A B (.sort κ)) (hu : ValidEqTerm₀ sig ι u₁ u₂ A) :
+    ValidEqTerm₀ sig ι (.cast κ A B e u₁) u₂ B := by
+  have hAB : ValidEqType₀ sig ι A B := by
+    obtain ⟨q, l⟩ := κ
+    cases q
+    · exact hT.univType
+    · exact hT.propType
+  exact (hu.conv hAB).cast_left (hT.symm.trans hT) A B e
 
 end
 

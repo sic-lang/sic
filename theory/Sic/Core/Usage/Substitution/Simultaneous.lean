@@ -366,6 +366,16 @@ where
       have ihu := usage hu (Mode.Bounds.zero _ _) (Subst.Uses.liftN 1 hθ)
       rw [GradeVector.subst_zero] at ihA ihB iht ihu ⊢
       exact .propExt ihA ihB iht ihu
+    | .proj hT₁ hT₂ ht hts, _, hθ => by
+      have ihT₁ := usage hT₁ (Mode.Bounds.zero _ _) hθ
+      have ihT₂ := usage hT₂ (Mode.Bounds.zero _ _) hθ
+      have iht := usage ht (Mode.Bounds.zero _ _) hθ
+      rw [GradeVector.subst_zero] at ihT₁ ihT₂ iht ⊢
+      refine .proj ihT₁ ihT₂ iht fun j u hu => ?_
+      obtain ⟨u₀, hu₀, rfl⟩ := Terms.get_subst_inv _ hu
+      have ih := usage (hts j u₀ hu₀) (Mode.Bounds.zero _ _) hθ
+      rw [GradeVector.subst_zero] at ih
+      exact ih
     | .coind has ht₁ ht₂ hAs ht hgs, _, hθ => by
       have ihas := usageInstanceArgs has (Mode.Bounds.zero _ _) hθ
       have iht₁ := usage ht₁ (Mode.Bounds.zero _ _) hθ

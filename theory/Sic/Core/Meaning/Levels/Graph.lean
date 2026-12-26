@@ -332,7 +332,8 @@ theorem Term.LevelEquiv.instancesAt {k : Nat} {α : Type} :
   | _, _, _, .equality .., .direct _, h | _, _, _, .equality .., .inst _, h
   | _, _, _, .transp .., .direct _, h | _, _, _, .transp .., .inst _, h
   | _, _, _, .reflProof .., .direct _, h | _, _, _, .reflProof .., .inst _, h
-  | _, _, _, .propExt .., .direct _, h | _, _, _, .propExt .., .inst _, h
+  | _, _, _, .propExt .., .direct _, h | _, _, _, .proj .., .direct _, h
+  | _, _, _, .propExt .., .inst _, h | _, _, _, .proj .., .inst _, h
   | _, _, _, .ctor .., .direct _, h | _, _, _, .ctor .., .inst _, h
   | _, _, _, .recursor .., .direct _, h | _, _, _, .recursor .., .inst _, h
   | _, _, _, .obs .., .direct _, h | _, _, _, .obs .., .inst _, h
@@ -746,7 +747,7 @@ theorem Term.LevelEquiv.nest {k : Nat} {α : Type} (mark : Name → Option α) {
   | .recursor _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl
   | .obs _ _ _ _ _ _ _ _ => rfl
   | .corec _ _ _ _ _ _ _ _ _ => rfl
-  | .equality .. | .reflProof .. | .transp .. | .propExt .. | .coind .. => rfl
+  | .equality .. | .reflProof .. | .transp .. | .propExt .. | .proj .. | .coind .. => rfl
 
 theorem InstanceArgs.LevelEquiv.nest {k : Nat} {α : Type} (mark : Name → Option α) {Γ Δ : Scope}
     {ν : Nesting α Γ} {as₁ as₂ : InstanceArgs k Γ Δ} :

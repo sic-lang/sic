@@ -292,7 +292,8 @@ theorem Term.sameHeads_subst {l : Nat} (mark : Name → Option β)
   | _, _, _, _, _, _, _, .recursor .. | _, _, _, _, _, _, _, .obs ..
   | _, _, _, _, _, _, _, .corec .. | _, _, _, _, _, _, _, .equality ..
   | _, _, _, _, _, _, _, .refl .. | _, _, _, _, _, _, _, .transp ..
-  | _, _, _, _, _, _, _, .propExt .. | _, _, _, _, _, _, _, .coind .. => trivial
+  | _, _, _, _, _, _, _, .propExt .. | _, _, _, _, _, _, _, .proj ..
+  | _, _, _, _, _, _, _, .coind .. => trivial
 
 /-- Arguments at two substitutions, and at levels that give any levels related ones, have the same
 declared types down to the positions of their nestings when each variable has them down to those of

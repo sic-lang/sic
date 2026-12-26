@@ -95,7 +95,8 @@ theorem Term.Instanced.nest_of_fresh {α : Type} {sig : Signature} (mark : Name 
     exact congrArg Nest.ofArgs (InstanceArgs.Instanced.nest_of_fresh mark hmark has)
   | _, _, .var .., _ | _, _, .sort _, _ | _, _, .const .., _ | _, _, .ctor .., _
   | _, _, .recursor .., _ | _, _, .obs .., _ | _, _, .corec .., _ | _, _, .equality .., _
-  | _, _, .refl .., _ | _, _, .transp .., _ | _, _, .propExt .., _ | _, _, .coind .., _ => rfl
+  | _, _, .refl .., _ | _, _, .transp .., _ | _, _, .propExt .., _ | _, _, .proj .., _
+  | _, _, .coind .., _ => rfl
 
 theorem InstanceArgs.Instanced.nest_of_fresh {α : Type} {sig : Signature} (mark : Name → Option α)
     (hmark : ∀ e ∈ sig, ∀ D ∈ e.names, mark D = none) :
@@ -188,7 +189,7 @@ theorem Term.InBlock.rename {Γ Γ' : Scope} (α : Ren Γ' Γ) {as : InstanceArg
     cases h
     rw [InstanceArgs.withVarying_rename, InstanceArgs.uniform_rename]
   | .var .., _ | .sort _, _ | .const .., _ | .ctor .., _ | .recursor .., _ | .obs .., _
-  | .corec .., _ | .equality .., _ | .refl .., _ | .transp .., _ | .propExt .., _
+  | .corec .., _ | .equality .., _ | .refl .., _ | .transp .., _ | .propExt .., _ | .proj .., _
   | .coind .., _ => trivial
 
 theorem InstanceArgs.InBlock.rename {E : Name} {Γ Γ' : Scope} (α : Ren Γ' Γ)
@@ -300,6 +301,7 @@ theorem Term.Instanced.subst_inBlock (fresh : ∀ e ∈ sig, ∀ D ∈ decl.name
   | _, _, _, _, _, _, .obs .., _, _ | _, _, _, _, _, _, .corec .., _, _
   | _, _, _, _, _, _, .equality .., _, _ | _, _, _, _, _, _, .refl .., _, _
   | _, _, _, _, _, _, .transp .., _, _ | _, _, _, _, _, _, .propExt .., _, _
+  | _, _, _, _, _, _, .proj .., _, _
   | _, _, _, _, _, _, .coind .., _, _ => by
     rw [Term.subst]
     trivial
@@ -483,7 +485,8 @@ theorem Term.InBlock.blockPositive :
     exact h.imp (fun h => h.1) fun h => InstanceArgs.InBlock.blockPositive h.2.2
   | _, _, .var .., _ | _, _, .sort _, _ | _, _, .const .., _ | _, _, .ctor .., _
   | _, _, .recursor .., _ | _, _, .obs .., _ | _, _, .corec .., _ | _, _, .equality .., _
-  | _, _, .refl .., _ | _, _, .transp .., _ | _, _, .propExt .., _ | _, _, .coind .., _ => trivial
+  | _, _, .refl .., _ | _, _, .transp .., _ | _, _, .propExt .., _ | _, _, .proj .., _
+  | _, _, .coind .., _ => trivial
 
 theorem InstanceArgs.InBlock.blockPositive {E : Name} :
     {Γ Δ : Scope} → {as : InstanceArgs k Γ decl.scope} → {as' : InstanceArgs k Γ Δ} →

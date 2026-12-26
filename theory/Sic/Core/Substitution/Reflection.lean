@@ -140,6 +140,11 @@ theorem Term.rename_eq_of_reflects {Ξ Ξ' Ψ Ψ' : Scope} {L : Fin k → Level 
     obtain ⟨e₁, e₂, e₃, e₄⟩ := e
     simp only [Term.rename, Term.rename_eq_of_reflects h A e₁, Term.rename_eq_of_reflects h B e₂,
       Term.rename_eq_of_reflects (h.liftN 1) t e₃, Term.rename_eq_of_reflects (h.liftN 1) u e₄]
+  | .proj _ T₁ T₂ t ts, e => by
+    simp only [Term.substLevels, Term.subst, Term.rename, Term.proj.injEq, true_and] at e
+    obtain ⟨e₁, e₂, e₃, e₄⟩ := e
+    simp only [Term.rename, Term.rename_eq_of_reflects h T₁ e₁, Term.rename_eq_of_reflects h T₂ e₂,
+      Term.rename_eq_of_reflects h t e₃, Terms.rename_eq_of_reflects h ts e₄]
   | .coind _ _ _ _ as t₁ t₂ nv As t gs, e => by
     simp only [Term.substLevels, Term.subst, Term.rename, Term.coind.injEq, true_and,
       heq_eq_eq] at e

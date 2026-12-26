@@ -241,6 +241,7 @@ theorem Term.Positive.of_subst :
   | _, _, _, _, _, _, h, .obs .., hA | _, _, _, _, _, _, h, .corec .., hA
   | _, _, _, _, _, _, h, .equality .., hA | _, _, _, _, _, _, h, .refl .., hA
   | _, _, _, _, _, _, h, .transp .., hA | _, _, _, _, _, _, h, .propExt .., hA
+  | _, _, _, _, _, _, h, .proj .., hA
   | _, _, _, _, _, _, h, .coind .., hA => by
     refine .absent (Term.Avoids.of_subst h ?_)
     rw [Term.subst] at hA ⊢

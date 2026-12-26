@@ -165,6 +165,31 @@ theorem StructType.inGraph {A B : Term 0 []} (h : StructType sig ι n A B) : InG
     exact ⟨.type, _, .plain hv ((FieldRel.univ rfl hR).levelLe hm)⟩
   · exact ⟨.type, _, .plain hv ((FieldRel.prop (levelRel_prop_iff.1 h)).levelLe hm)⟩
 
+/-- Two types that the unfolding relates at a sort are structurally equal types of exactly this
+sort. -/
+theorem StructAt.hasStruct {κ : Universe 0} {v w : Term 0 []}
+    (h : StructAt sig ι n (fun m _ => levelRel sig ι m) (levelRel sig ι n).struct κ v w) :
+    v.IsTypeOfSort sig κ.quality κ.level.closedValue ∧
+      w.IsTypeOfSort sig κ.quality κ.level.closedValue ∧ HasStruct sig ι v w := by
+  have type : ∀ {m}, (levelRel sig ι m).struct v w →
+      v.IsTypeOfSort sig .type m ∧ w.IsTypeOfSort sig .type m := fun h =>
+    have ⟨_, h₁⟩ := (levelRel_struct_iff.1 h).left
+    have ⟨_, h₂⟩ := (levelRel_struct_iff.1 h).symm.left
+    ⟨h₁.isTypeOfSort, h₂.isTypeOfSort⟩
+  cases h with
+  | univ hs hn h => rw [hs, hn]; exact ⟨(type h).1, (type h).2, .univ _ h⟩
+  | univBelow hs _ h => rw [hs]; exact ⟨(type h).1, (type h).2, .univ _ h⟩
+  | prop hs hn h =>
+    obtain ⟨b₁, b₂, h₁, h₂, hb⟩ := h
+    rw [hs, hn]
+    exact ⟨h₁.isTypeOfSort, h₂.isTypeOfSort,
+      .prop _ ⟨b₁, b₂, levelRel_prop_iff.2 h₁, levelRel_prop_iff.2 h₂, hb⟩⟩
+  | propBelow hs _ h =>
+    obtain ⟨b₁, b₂, h₁, h₂, hb⟩ := h
+    rw [hs]
+    exact ⟨(levelRel_prop_iff.1 h₁).isTypeOfSort, (levelRel_prop_iff.1 h₂).isTypeOfSort,
+      .prop _ ⟨b₁, b₂, h₁, h₂, hb⟩⟩
+
 theorem StructAt.canonical {κ : Universe 0} {v w : Term 0 []} :
     StructAt sig ι n (fun m _ => levelRel sig ι m) (levelRel sig ι n).struct κ v w →
       StructCanonical sig ι n v w

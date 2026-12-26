@@ -752,6 +752,16 @@ theorem ObsRel.truth_mono {S S' : ObsRel} (h : ∀ o₁ o₂, S o₁ o₂ → S'
     S.truth → S'.truth :=
   fun ⟨o, ho⟩ => ⟨o, h o o ho⟩
 
+/-- The observations by the destructors after the first one compute alike when those by all of them
+do. -/
+theorem ObsEquiv.tail {sig : Signature} {ι : Interpretation} {s : Quality} {k : Nat} {Γ : Scope}
+    {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ ps}
+    {κs : List (Universe k)} {B : Term k (Γ.extend ps.length)} {κ : Universe k}
+    {ψ : ResultOwnership Grade ps.length}
+    {ds : Destructors k (.secondOrder ps ψ :: Γ) ns} {f o : Observations}
+    (h : ObsEquiv sig ι s (.cons (d := d) p q ς Θ κs B κ ψ ds) f o) : ObsEquiv sig ι s ds f o :=
+  h.imp_right fun h _ _ _ _ _ _ _ _ _ hpos hq => h (.there hpos) hq
+
 /-! ### Greatest Fixed Points
 
 The equality `(eq_ν)` of the terms of the instances of a block of codata types is the greatest

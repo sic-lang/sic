@@ -1340,7 +1340,7 @@ def Term.erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] {k :
         (((sig.destructorArguments D qs ps).getD []).map fun ⟨j, as⟩ =>
           ((Ss.get j).elim [] fun ⟨_, ps, _⟩ => ps.map fun p => ⟨r * p.usage, p.requirement⟩,
             as)))
-  | .equality .. | .refl .. | .propExt .. | .coind .. => .erased
+  | .equality .. | .refl .. | .propExt .. | .proj .. | .coind .. => .erased
   | .transp _ _ _ _ _ _ u => u.erase sig S hΓ
 
 /-- `⌊t̄⌋_{S, p̄}`: the erasure of the fields of a constructor, of the arguments of an observation
@@ -1707,7 +1707,7 @@ theorem Term.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade} [Decida
     (t : Term k Γ) → t.erase sig S₂ hΓ ⊑ t.erase sig S₁ hΓ
   | .var (e := .var) .. => by simp only [Term.erase]; constructor
   | .var (e := .secondOrder ..) x _ => nomatch hΓ _ x.mem
-  | .sort _ | .inst .. | .equality .. | .refl .. | .propExt .. | .coind .. => .erased
+  | .sort _ | .inst .. | .equality .. | .refl .. | .propExt .. | .proj .. | .coind .. => .erased
   | .const .. => .const
   | .ctor D _ _ _ _ c ts => by
     simp only [Term.erase]

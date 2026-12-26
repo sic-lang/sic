@@ -174,6 +174,19 @@ def Var.level : {Γ : Scope} → {e : Scope.Entry} → Var Γ e → Nat
   | _ :: Γ, _, .zero => Γ.length
   | _, _, .succ x => x.level
 
+/-- `ζ`: the position of a projection in a declaration, a field of a constructor, an argument of a
+destructor or the result of a destructor; the fields and the arguments are numbered from `0`, the
+first one first, while the RFC numbers them from `1`.
+RFC: `\mathsf{syntax}_\zeta` -/
+inductive ProjectionPosition where
+  /-- `c.i`: the field `i` of the constructor `c`. -/
+  | field (c : Name) (i : Nat)
+  /-- `d.i`: the argument `i` of the destructor `d`. -/
+  | argument (d : Name) (i : Nat)
+  /-- `d`: the result of the destructor `d`. -/
+  | result (d : Name)
+  deriving DecidableEq
+
 mutual
 
 /--
@@ -244,6 +257,14 @@ inductive Term (k : Nat) : Scope → Type where
   from a proof `y` of `B`; the proof carries the level and the two propositions, so that the term
   determines its type, and the two implications are terms over a new variable, the hypothesis. -/
   | propExt {Γ : Scope} (l : Level k) (A B : Term k Γ) (t u : Term k (Γ.extend 1)) : Term k Γ
+  /-- `proj_ζ(T₁, T₂, t, t̄)`: the projection of the proof `t` of the equality of two instances `T₁`
+  and `T₂` of a declared type at the position `ζ` of its declaration, a proof of the equality of the
+  types of a field, of an argument or of the result of a destructor at the two instances, from the
+  terms `t̄`: for a field, the fields before it at the first instance, and for an argument or the
+  result of a destructor, the term of the first instance that the destructor observes, followed by
+  the arguments before it, or by all the arguments for the result, at the second instance; the
+  projection carries the two instances, so that the term determines its type. -/
+  | proj {Γ : Scope} (ζ : ProjectionPosition) (T₁ T₂ t : Term k Γ) (ts : Terms k Γ) : Term k Γ
   /-- `coind(T, t₁, t₂, (w̄, x₁, x₂). Ā, t, ḡ)`: the proof by coinduction of the equality of the
   terms `t₁` and `t₂` of the instance `T = D.{s̄; l̄; p̄} ā` of a codata type, with a relation `A_j`
   for each type of the block, a proposition over a new variable for each of the `n` parameters that

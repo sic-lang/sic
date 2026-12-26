@@ -803,29 +803,6 @@ theorem ValidDestructorsΓ.nestedBlock {Γ Δ : Scope} {d : Name} {ns : List Nam
 
 The rules of the instances and of the constructors of the declared types keep the meaning. -/
 
-/-- The instances of the types of a block of codata types that the relation between its instances
-relates are equal types of the sort of the block at the values of its levels. -/
-theorem ValidTypeDeclaration.codataInstanceRel_sort (hd : sig.Distinct) {decl : TypeDeclaration}
-    (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
-    {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hT : T ∈ decl.codataTypes)
-    {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
-    (hI : decl.AsMany qs ls ps)
-    (hadm : decl.constraint hI.inst) :
-    ∀ D' ∈ decl.names, ∀ B₁ B₂,
-      ((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue).instanceRel sig ι
-        (fun D => (decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
-          fun i => (hI.levelSubst i).closedValue) D' B₁ B₂ →
-      ValidEqTerm₀ sig ι B₁ B₂
-        (.sort ((decl.sort hI.inst).atLevels fun i => (hI.levelSubst i).closedValue)) :=
-  fun D' hD' B₁ B₂ hB => by
-    obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT hD'
-    obtain ⟨_, _, b₁, b₂, rfl, rfl, h₁, h₂, hb⟩ :=
-      decl.instanceRel_inv hI (hv.params hI.inst hadm _) hB
-    exact (ValidEqTerm₀.instCodata hd ⟨hdecl, hT', rfl⟩ hv hI hadm hb).levelEquiv
-      (.inst _ _ _ h₁ (InstanceArgs.LevelEquiv.refl _))
-      (.inst _ _ _ h₂ (InstanceArgs.LevelEquiv.refl _))
-      (.sort _ (Level.equal_closed_iff.2 (decl.sort_atLevels_closedValue hI).symm))
-
 /-- `(D_≡)` keeps the meaning, and `(D)` with it. -/
 theorem ValidEqTermΓ.inst {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hent : sig.ValidEntries ι sigT) {decl : TypeDeclaration} {D : Name}

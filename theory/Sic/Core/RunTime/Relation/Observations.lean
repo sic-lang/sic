@@ -12,7 +12,7 @@ import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Nesting.Common.Types
-import Sic.Core.Soundness.Rules
+import Sic.Core.Soundness.StructuralEquality
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Syntax.Signature
 
@@ -717,7 +717,7 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     .inr fun _ _ _ _ => .rfl
   have hEp : ∀ D' B₁ B₂, decl.instanceRel sig ι I ρ D' B₁ B₂ →
       decl.instanceRel sig ι I ρ D' B₁ B₁ := fun D' _ _ hB => (hE.isPer D').left hB
-  have hIs := hv.codataInstanceRel_sort hd hdecl hT hI hadm
+  have hIs := hv.instanceRel_sort hd hdecl hI hadm
   have hsound := fun {d' p' q' ς' ps'' Ξ'} {Θ' : Telescope 0 Ξ' ps''}
       {B' : Term 0 (Ξ'.extend ps''.length)} {ψ' : ResultOwnership Grade ps''.length}
       (hpos' : ((T.body I).atLevels ρ).Pos d' p' q' ς' Ξ' Θ' B' ψ') {f : Observations}
@@ -733,10 +733,10 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     (fun D hD B hB => hv.gfpRunLeaf_runsAs hd hdecl hT hI hadm hs hD hB)
     (fun D _ _ h => RunBlockFamily.leaf_levelEquiv _ D h) hIs hs (hDs T hT)
     (Destructors.nestAt_all decl.names _) hSρ hSo hpr
-    fun ts hτ => (hsound (hpos.substLevels Lρ) hf₂).2 ts ts hτ
+    fun ts hτ => (hsound (hpos.substLevels Lρ) hf₂).2.2 ts ts hτ
   have htel := (hpos.substLevels Lρ).validEqTelescope (hDs T hT)
-    fun _ _ _ _ _ _ _ _ _ hpos' => (hsound hpos' hf₁).2
-  obtain ⟨⟨κ₁, -, hBeq⟩, hres⟩ := hsound (hpos.substLevels Lρ) hf₁
+    fun _ _ _ _ _ _ _ _ _ hpos' => (hsound hpos' hf₁).2.2
+  obtain ⟨-, hBeq, hres⟩ := hsound (hpos.substLevels Lρ) hf₁
   have hcE : Subst.LevelEquiv
       ((hpos.substLevels Lρ).obsSubstOf T.name qs ls ps as t)
       (hpos.obsSubstOf T.name qs ls ps as t) := by

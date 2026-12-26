@@ -91,6 +91,8 @@ where
     | .transp hA ht₁ ht₂ hC ht hu =>
       .transp (usage hs hA) (usage hs ht₁) (usage hs ht₂) (usage hs hC) (usage hs ht) (usage hs hu)
     | .propExt hA hB ht hu => .propExt (usage hs hA) (usage hs hB) (usage hs ht) (usage hs hu)
+    | .proj hT₁ hT₂ ht hts => .proj (usage hs hT₁) (usage hs hT₂) (usage hs ht)
+        fun j u hu => usage hs (hts j u hu)
     | .coind has ht₁ ht₂ hAs ht hgs =>
       .coind (usageInstanceArgs hs has) (usage hs ht₁) (usage hs ht₂)
         (fun j A hA => usage hs (hAs j A hA)) (usage hs ht)

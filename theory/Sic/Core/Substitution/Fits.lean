@@ -102,7 +102,7 @@ theorem Term.fits_nest {l : Nat} (mark : Name → Option β) (L : Fin l → Leve
   | _, _, _, _, _, .sort _ | _, _, _, _, _, .const .. | _, _, _, _, _, .ctor ..
   | _, _, _, _, _, .recursor .. | _, _, _, _, _, .obs .. | _, _, _, _, _, .corec ..
   | _, _, _, _, _, .equality .. | _, _, _, _, _, .refl .. | _, _, _, _, _, .transp ..
-  | _, _, _, _, _, .propExt .. | _, _, _, _, _, .coind .. => trivial
+  | _, _, _, _, _, .propExt .. | _, _, _, _, _, .proj .. | _, _, _, _, _, .coind .. => trivial
 
 theorem InstanceArgs.fits_nest {l : Nat} (mark : Name → Option β) (L : Fin l → Level k) :
     {Γ Δ Ξ : Scope} → (θ : Subst k Γ Δ) → {ν : Nesting β Δ} →

@@ -135,6 +135,7 @@ theorem Term.shift_resumedNest (hm : maps.Shifts) (hk : ∀ D, (mark D).map (·.
       · exact hm _ _ _ _ _
   | _, _, .sort _ | _, _, .const .. | _, _, .ctor .. | _, _, .recursor .. | _, _, .obs ..
   | _, _, .corec .. | _, _, .equality .. | _, _, .refl .. | _, _, .transp .. | _, _, .propExt ..
+  | _, _, .proj ..
   | _, _, .coind .. => rfl
 
 theorem InstanceArgs.shift_resumedNests (hm : maps.Shifts)

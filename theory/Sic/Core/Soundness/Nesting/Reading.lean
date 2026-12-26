@@ -255,6 +255,7 @@ theorem Term.nestSort (hS : TypingSound sig ι) {sigT : Signature}
   | .corec _ _ _ _ _ _ _ _ _, _, _, _, _, hpl, _, _, _, _, _
   | .equality .., _, _, _, _, hpl, _, _, _, _, _ | .refl .., _, _, _, _, hpl, _, _, _, _, _
   | .transp .., _, _, _, _, hpl, _, _, _, _, _ | .propExt .., _, _, _, _, hpl, _, _, _, _, _
+  | .proj .., _, _, _, _, hpl, _, _, _, _, _
   | .coind .., _, _, _, _, hpl, _, _, _, _, _ => nomatch hpl
 
 /-! ## Nestings Without the Names of a Block
@@ -1387,6 +1388,7 @@ theorem Term.nestReads (hS : TypingSound sig ι) {sigT : Signature}
   | .corec _ _ _ _ _ _ _ _ _, _, hpos, _, hNS, _, hr
   | .equality .., _, hpos, _, hNS, _, hr | .refl .., _, hpos, _, hNS, _, hr
   | .transp .., _, hpos, _, hNS, _, hr | .propExt .., _, hpos, _, hNS, _, hr
+  | .proj .., _, hpos, _, hNS, _, hr
   | .coind .., _, hpos, _, hNS, _, hr =>
     hNS.reads_of_plain ρ hpos rfl hr
 

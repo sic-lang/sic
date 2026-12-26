@@ -255,6 +255,7 @@ theorem Telescope.nest_of_nestedShapes {lookup : Shape.Lookup}
       | refl _ _ _ _ => exact nomatch h
       | transp _ _ _ _ _ _ => exact nomatch h
       | propExt _ _ _ _ _ => exact nomatch h
+      | proj _ _ _ _ _ => exact nomatch h
       | coind _ _ _ _ _ _ _ _ _ _ => exact nomatch h
 
 theorem Constructor.nest_of_nestedShapes {j g k' : Nat} {Δ : Scope} {sig : Signature}

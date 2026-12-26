@@ -240,7 +240,8 @@ theorem Term.nest_plain :
   | _, _, _, .recursor _ _ _ _ _ _ _ _ _ _ _ _ => rfl
   | _, _, _, .obs _ _ _ _ _ _ _ _ => rfl
   | _, _, _, .corec _ _ _ _ _ _ _ _ _ => rfl
-  | _, _, _, .equality .. | _, _, _, .refl .. | _, _, _, .transp .. | _, _, _, .propExt .. => rfl
+  | _, _, _, .equality .. | _, _, _, .refl .. | _, _, _, .transp .. | _, _, _, .propExt ..
+  | _, _, _, .proj .. => rfl
   | _, _, _, .coind .. => rfl
 
 theorem InstanceArgs.nest_plain :
@@ -275,7 +276,7 @@ theorem Term.instancesAt_nest (mark : Name → Option α) :
   | _, _, _, .sort _ | _, _, _, .const _ _ _ _ | _, _, _, .ctor _ _ _ _ _ _ _
   | _, _, _, .recursor _ _ _ _ _ _ _ _ _ _ _ _ | _, _, _, .obs _ _ _ _ _ _ _ _
   | _, _, _, .corec _ _ _ _ _ _ _ _ _ | _, _, _, .equality .. | _, _, _, .refl ..
-  | _, _, _, .transp .. | _, _, _, .propExt .. | _, _, _, .coind .. => trivial
+  | _, _, _, .transp .. | _, _, _, .propExt .. | _, _, _, .proj .. | _, _, _, .coind .. => trivial
 
 theorem InstanceArgs.instancesAt_nest (mark : Name → Option α) :
     {Γ Δ : Scope} → {ν : Nesting α Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), ν x = .plain) →
@@ -369,7 +370,7 @@ theorem Term.nest_marks_isPlain_mono {β : Type} {m : Name → Option α} {m' : 
   | _, _, _, _, .obs _ _ _ _ _ _ _ _ => fun _ => rfl
   | _, _, _, _, .corec _ _ _ _ _ _ _ _ _ => fun _ => rfl
   | _, _, _, _, .equality .. | _, _, _, _, .refl .. | _, _, _, _, .transp ..
-  | _, _, _, _, .propExt .. | _, _, _, _, .coind .. => fun _ => rfl
+  | _, _, _, _, .propExt .. | _, _, _, _, .proj .. | _, _, _, _, .coind .. => fun _ => rfl
 
 theorem InstanceArgs.nest_marks_isPlain_mono {β : Type} {m : Name → Option α}
     {m' : Name → Option β} (hm : ∀ D, m' D = none → m D = none) :
@@ -538,7 +539,7 @@ theorem Term.nest_of_unmarked {α β : Type} {k : Nat} {m : Name → Option α} 
   | _, _, _, _, .sort _, _ | _, _, _, _, .const .., _ | _, _, _, _, .ctor .., _
   | _, _, _, _, .recursor .., _ | _, _, _, _, .obs .., _ | _, _, _, _, .corec .., _
   | _, _, _, _, .equality .., _ | _, _, _, _, .refl .., _ | _, _, _, _, .transp .., _
-  | _, _, _, _, .propExt .., _ | _, _, _, _, .coind .., _ => rfl
+  | _, _, _, _, .propExt .., _ | _, _, _, _, .proj .., _ | _, _, _, _, .coind .., _ => rfl
 
 /-- Arguments without position at some marks have the same nestings at any marks of the same names.
 -/
@@ -985,7 +986,7 @@ theorem Term.blockNest_eq_direct {Γ : Scope} {names : List Name} {D : Name} :
     · simp only [Nest.marks, hD, ite_false, reduceCtorEq, iff_false]
       exact Nest.ofArgs_ne_direct _ _
   | .var .. | .sort _ | .const .. | .ctor .. | .recursor .. | .obs .. | .corec .. | .equality ..
-  | .refl .. | .transp .. | .propExt .. | .coind .. =>
+  | .refl .. | .transp .. | .propExt .. | .proj .. | .coind .. =>
     ⟨(fun h => nomatch h), fun h => nomatch h⟩
 
 theorem Term.blockName_eq_none_of_plain {Γ : Scope} {names : List Name} {A : Term k Γ}
@@ -1010,7 +1011,8 @@ theorem Term.blockNest_direct_inv {k : Nat} {Γ : Scope} {names : List Name} {D 
       exact absurd h (Nest.ofArgs_ne_direct _ _)
   | .var _ _, h => nomatch h
   | .sort _, h | .const .., h | .ctor .., h | .recursor .., h | .obs .., h | .corec .., h
-  | .equality .., h | .refl .., h | .transp .., h | .propExt .., h | .coind .., h => nomatch h
+  | .equality .., h | .refl .., h | .transp .., h | .propExt .., h | .proj .., h
+  | .coind .., h => nomatch h
 
 /-- A type whose nesting in the block is a position holds the mark of its type at any marks of the
 block, and no position without them. -/

@@ -76,6 +76,7 @@ theorem Term.shape_subst_nest (mark : Name → Option Name) :
   | _, _, _, _, _, _, _, _, _, .corec _ _ _ _ _ _ _ _ _ => by rw [Term.subst]; rfl
   | _, _, _, _, _, _, _, _, _, .equality .. | _, _, _, _, _, _, _, _, _, .refl ..
   | _, _, _, _, _, _, _, _, _, .transp .. | _, _, _, _, _, _, _, _, _, .propExt ..
+  | _, _, _, _, _, _, _, _, _, .proj ..
   | _, _, _, _, _, _, _, _, _, .coind .. => by rw [Term.subst]; rfl
 
 theorem InstanceArgs.shapes_subst_nest (mark : Name → Option Name) :
@@ -339,7 +340,7 @@ theorem Term.nested_shape_direct {sig : Signature} {md : Mode} {ax : Grade → M
     split <;> rfl
   | .sort _ | .const _ _ _ _ | .ctor _ _ _ _ _ _ _ | .recursor _ _ _ _ _ _ _ _ _ _ _ _
   | .obs _ _ _ _ _ _ _ _ | .corec _ _ _ _ _ _ _ _ _ | .equality .. | .refl .. | .transp ..
-  | .propExt .. | .coind .. => rfl
+  | .propExt .. | .proj .. | .coind .. => rfl
 
 theorem Term.shape_inst_lifting {lookup : Shape.Lookup} {block : Name → Option Shape.Motive}
     {Γ : Scope} {ms : List (Nest Name)} {m : Shape.Motive} :

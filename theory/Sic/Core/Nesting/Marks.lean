@@ -44,7 +44,7 @@ theorem Term.nest_marks_singleton {names : List Name} {D : Name}
       · exact fun ν hν => Nest.AllHoldOnly.mem h hν
   | _, _, .sort _, _ | _, _, .const .., _ | _, _, .ctor .., _ | _, _, .recursor .., _
   | _, _, .obs .., _ | _, _, .corec .., _ | _, _, .equality .., _ | _, _, .refl .., _
-  | _, _, .transp .., _ | _, _, .propExt .., _ | _, _, .coind .., _ => rfl
+  | _, _, .transp .., _ | _, _, .propExt .., _ | _, _, .proj .., _ | _, _, .coind .., _ => rfl
 
 theorem InstanceArgs.nest_marks_singleton {names : List Name} {D : Name}
     (hD : D ∈ names) (f : Name → α) : {Γ Δ : Scope} → (Λ : Nesting α Γ) →
@@ -83,7 +83,8 @@ theorem Term.holds_of_marked {D : Name} {a : α} :
         exact .ofArgs hμ ha
   | _, _, .sort _, h | _, _, .const .., h | _, _, .ctor .., h | _, _, .recursor .., h
   | _, _, .obs .., h | _, _, .corec .., h | _, _, .equality .., h | _, _, .refl .., h
-  | _, _, .transp .., h | _, _, .propExt .., h | _, _, .coind .., h => absurd rfl h
+  | _, _, .transp .., h | _, _, .propExt .., h | _, _, .proj .., h
+  | _, _, .coind .., h => absurd rfl h
 
 theorem InstanceArgs.holds_of_marked {D : Name} {a : α} :
     {Γ Δ : Scope} → (Λ : Nesting α Γ) → (as : InstanceArgs k Γ Δ) →
@@ -115,6 +116,6 @@ theorem Term.nest_marks_ne_direct {Γ : Scope} {names : List Name} {D : Name}
   | .var _ _, h => nomatch h
   | .sort _, h | .const .., h | .ctor .., h | .recursor .., h
   | .obs .., h | .corec .., h | .equality .., h | .refl .., h
-  | .transp .., h | .propExt .., h | .coind .., h => nomatch h
+  | .transp .., h | .propExt .., h | .proj .., h | .coind .., h => nomatch h
 
 end Sic.Core

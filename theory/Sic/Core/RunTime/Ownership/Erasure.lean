@@ -759,7 +759,7 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
           (((hΓ.extend _).extend _).extend _) (hag _ fun _ => rfl) hm'
           (hgr c ps'' S' g hSj hg hbp gs hal))).rename _
             (MultiplicityVector.extendBinders_lift _ hdv _ _)
-  | .equality | .reflProof | .propExt | .coind => .erased _
+  | .equality | .reflProof | .propExt | .proj | .coind => .erased _
   | .transp (u := u) hu => Ownership.erase_ownership (t := u) hd hs hΩ hΓ hφ hm hu
   | .sub h hle => .sub (Ownership.erase_ownership hd hs hΩ hΓ hφ hm h) (Grade.run_le hle)
 

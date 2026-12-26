@@ -352,6 +352,12 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   | propExt {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {l : Level k}
       {A B : Term k Γ} {t u : Term k (Γ.extend 1)} :
       Ownership sig φ m .linearLinear (.propExt l A B t u)
+  /-- A projection, which erases to a value that refers to no address, has the ownership `11ᵖ` of a
+  new value, as a constructor does.
+  RFC: `\mathsf{proj}_{◀}` -/
+  | proj {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {ζ : ProjectionPosition}
+      {T₁ T₂ t : Term k Γ} {ts : Terms k Γ} :
+      Ownership sig φ m .linearLinear (.proj ζ T₁ T₂ t ts)
   /-- A proof by coinduction, which erases to a value that refers to no address, has the ownership
   `11ᵖ` of a new value, as a constructor does.
   RFC: `\mathsf{coind}_{◀}` -/

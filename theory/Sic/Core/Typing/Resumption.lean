@@ -273,6 +273,7 @@ theorem Term.resumable_of
   | _, _, .obs .., _, _, _, _, _, _, _ | _, _, .corec .., _, _, _, _, _, _, _
   | _, _, .equality .., _, _, _, _, _, _, _ | _, _, .refl .., _, _, _, _, _, _, _
   | _, _, .transp .., _, _, _, _, _, _, _ | _, _, .propExt .., _, _, _, _, _, _, _
+  | _, _, .proj .., _, _, _, _, _, _, _
   | _, _, .coind .., _, _, _, _, _, _, _ => Term.Resumable.plain _
 termination_by structural _ _ A => A
 
@@ -638,6 +639,7 @@ theorem Term.InBlock.nest_source (hlen : νs.length = decl.scope.length)
   | _, .obs .., _, _, _, _, _, _, _ | _, .corec .., _, _, _, _, _, _, _
   | _, .equality .., _, _, _, _, _, _, _ | _, .refl .., _, _, _, _, _, _, _
   | _, .transp .., _, _, _, _, _, _, _ | _, .propExt .., _, _, _, _, _, _, _
+  | _, .proj .., _, _, _, _, _, _, _
   | _, .coind .., _, _, _, _, _, _, _ => rfl
 
 theorem InstanceArgs.InBlock.nest_source (hlen : νs.length = decl.scope.length)

@@ -376,6 +376,7 @@ theorem Term.ReadsAs.of_subst {marks : Name → Nat → Prop} {k : Nat} {L L' : 
   | _, .obs .., _, _, _, h, hpos, _ | _, .corec .., _, _, _, h, hpos, _
   | _, .equality .., _, _, _, h, hpos, _ | _, .refl .., _, _, _, h, hpos, _
   | _, .transp .., _, _, _, h, hpos, _ | _, .propExt .., _, _, _, h, hpos, _
+  | _, .proj .., _, _, _, h, hpos, _
   | _, .coind .., _, _, _, h, hpos, _ => Term.ReadsAs.levelEquiv_subst hL h hpos rfl
 
 theorem InstanceArgs.ReadsAs.of_subst {marks : Name → Nat → Prop} {k : Nat}

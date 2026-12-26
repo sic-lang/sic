@@ -52,7 +52,7 @@ theorem Term.shape_agree {v : Lifting.Variables} {lookup : Shape.Lookup}
   | _, _, _, _, .var .. | _, _, _, _, .sort _ | _, _, _, _, .const .. | _, _, _, _, .ctor ..
   | _, _, _, _, .recursor .. | _, _, _, _, .obs .. | _, _, _, _, .corec ..
   | _, _, _, _, .equality .. | _, _, _, _, .refl .. | _, _, _, _, .transp ..
-  | _, _, _, _, .propExt .. | _, _, _, _, .coind .. => rfl
+  | _, _, _, _, .propExt .. | _, _, _, _, .proj .. | _, _, _, _, .coind .. => rfl
 
 theorem InstanceArgs.shapes_agree {v : Lifting.Variables} {lookup : Shape.Lookup}
     {block block' : Name → Option Shape.Motive} :

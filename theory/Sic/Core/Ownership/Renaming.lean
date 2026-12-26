@@ -163,6 +163,7 @@ where
     | .reflProof, _, _ => .reflProof
     | .transp hu, hθ, hφ => .transp (ownership hu hθ hφ)
     | .propExt, _, _ => .propExt
+    | .proj, _, _ => .proj
     | .coind, _, _ => .coind
     | .sub h hle, hθ, hφ => .sub (ownership h hθ hφ) hle
   ownershipArgs {sig : Signature} {k : Nat} {Γ Δ : Scope} {θ : Subst k Γ Δ} {α : Ren Γ Δ}

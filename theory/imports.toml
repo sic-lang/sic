@@ -58,6 +58,10 @@ name = "Prelude"
 modules = ["Sic.Core.Prelude"]
 
 [[group]]
+name = "Projections"
+modules = ["Sic.Core.Projections"]
+
+[[group]]
 name = "Resumption"
 modules = ["Sic.Core.Resumption"]
 
@@ -214,6 +218,21 @@ allowed = [
 
 [[rule]]
 reason = """\
+  the casts and the entries of the projections are defined on the syntax and the substitution, and \
+  read no judgment, so that each judgment proves its properties on them"""
+modules = ["Sic.Core.Projections"]
+allowed = [
+  "Sic.Core.Level",
+  "Sic.Core.Projections",
+  "Sic.Core.Substitution",
+  "Sic.Core.Syntax",
+  "Sic.Core.Universe",
+  "Sic.Grading",
+  "Sic.Math",
+]
+
+[[rule]]
+reason = """\
   the resumption is defined on the syntax, the nesting of a type, the strict positivity and the \
   prelude, and reads no judgment, so that each judgment proves its properties on it"""
 modules = ["Sic.Core.Resumption"]
@@ -334,6 +353,7 @@ modules = [
   "Sic.Core.Soundness.DeclaredTypes",
   "Sic.Core.Soundness.Levels",
   "Sic.Core.Soundness.Packing",
+  "Sic.Core.Soundness.Projections",
   "Sic.Core.Soundness.Recursors",
   "Sic.Core.Soundness.Rules",
   "Sic.Core.Soundness.Signature",

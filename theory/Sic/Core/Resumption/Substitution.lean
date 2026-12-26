@@ -53,13 +53,14 @@ theorem Term.targetIn_subst {κ : Universe k} {χ : Grade} : {Γ Δ : Scope} →
   | _, _, _, _, .direct (.next _ _), .equality .., hT
   | _, _, _, _, .direct (.next _ _), .refl .., hT
   | _, _, _, _, .direct (.next _ _), .transp .., hT
-  | _, _, _, _, .direct (.next _ _), .propExt .., hT
+  | _, _, _, _, .direct (.next _ _), .propExt .., hT | _, _, _, _, .direct (.next _ _), .proj .., hT
   | _, _, _, _, .direct (.next _ _), .coind .., hT | _, _, _, _, .inst _, .var .., hT
   | _, _, _, _, .inst _, .sort .., hT | _, _, _, _, .inst _, .const .., hT
   | _, _, _, _, .inst _, .ctor .., hT | _, _, _, _, .inst _, .recursor .., hT
   | _, _, _, _, .inst _, .obs .., hT | _, _, _, _, .inst _, .corec .., hT
   | _, _, _, _, .inst _, .equality .., hT | _, _, _, _, .inst _, .refl .., hT
   | _, _, _, _, .inst _, .transp .., hT | _, _, _, _, .inst _, .propExt .., hT
+  | _, _, _, _, .inst _, .proj .., hT
   | _, _, _, _, .inst _, .coind .., hT => absurd hT id
 termination_by structural _ _ _ _ _ T => T
 
@@ -103,11 +104,13 @@ theorem Term.targetIn_substLevels {k' : Nat} (L : Fin k → Level k') {κ : Univ
   | _, _, .direct (.next _ _), .recursor .. | _, _, .direct (.next _ _), .obs ..
   | _, _, .direct (.next _ _), .corec .. | _, _, .direct (.next _ _), .equality ..
   | _, _, .direct (.next _ _), .refl .. | _, _, .direct (.next _ _), .transp ..
-  | _, _, .direct (.next _ _), .propExt .. | _, _, .direct (.next _ _), .coind ..
+  | _, _, .direct (.next _ _), .propExt .. | _, _, .direct (.next _ _), .proj ..
+  | _, _, .direct (.next _ _), .coind ..
   | _, _, .inst _, .var .. | _, _, .inst _, .sort .. | _, _, .inst _, .const ..
   | _, _, .inst _, .ctor .. | _, _, .inst _, .recursor .. | _, _, .inst _, .obs ..
   | _, _, .inst _, .corec .. | _, _, .inst _, .equality .. | _, _, .inst _, .refl ..
-  | _, _, .inst _, .transp .. | _, _, .inst _, .propExt .. | _, _, .inst _, .coind .. => by
+  | _, _, .inst _, .transp .. | _, _, .inst _, .propExt .. | _, _, .inst _, .proj ..
+  | _, _, .inst _, .coind .. => by
     simp only [Term.targetIn, Term.substLevels]
 termination_by structural _ _ _ T => T
 

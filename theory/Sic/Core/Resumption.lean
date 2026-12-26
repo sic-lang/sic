@@ -793,7 +793,8 @@ theorem Term.resumedNest_isPlain
       · exact hm _ _ _ _
   | _, _, _, _, .sort _ | _, _, _, _, .const .. | _, _, _, _, .ctor .. | _, _, _, _, .recursor ..
   | _, _, _, _, .obs .. | _, _, _, _, .corec .. | _, _, _, _, .equality .. | _, _, _, _, .refl ..
-  | _, _, _, _, .propExt .. | _, _, _, _, .coind .. | _, _, _, _, .transp .. => rfl
+  | _, _, _, _, .propExt .. | _, _, _, _, .proj .. | _, _, _, _, .coind ..
+  | _, _, _, _, .transp .. => rfl
 
 theorem InstanceArgs.resumedNests_isPlain
     (hm : ∀ D qs ps ϰs, (maps D qs ps ϰs).isPlain = false) :

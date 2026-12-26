@@ -243,6 +243,8 @@ where
     | .transp hA ht₁ ht₂ hC ht hu => .transp hA ht₁ ht₂ hC ht (usage m' hu)
     | .propExt hA hB ht hu => by
       rw [(GradeVector.module Grade.modality).smul_zero]; exact .propExt hA hB ht hu
+    | .proj hT₁ hT₂ ht hts => by
+      rw [(GradeVector.module Grade.modality).smul_zero]; exact .proj hT₁ hT₂ ht hts
     | .coind has ht₁ ht₂ hAs ht hgs => by
       rw [(GradeVector.module Grade.modality).smul_zero]; exact .coind has ht₁ ht₂ hAs ht hgs
     | .sub h hle => .sub (usage m' h) (Math.Vector.smul_le_smul Grade.modality _ hle)
