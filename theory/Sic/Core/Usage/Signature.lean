@@ -28,7 +28,10 @@ namespace Sic.Core
 open Sic.Grading
 
 /-- The judgments of usage hold in every signature that has more entries before theirs, all of
-distinct names. -/
+distinct names.
+The RFC takes every signature of distinct names that has the entries of theirs, in any order, while
+the factor of a declared type reads here the entries declared before it, which another order could
+change. -/
 structure UsageStableUnderExtension : Prop where
   /-- A term uses its variables in the same way in a signature with more entries before theirs, all
   of distinct names.
