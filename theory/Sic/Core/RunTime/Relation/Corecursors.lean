@@ -232,7 +232,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     have h₀ : sig.HasCodataType T₁.name decl T₁ := ⟨hdecl, hT₁, rfl⟩
     refine ⟨T₁, hT₁, rfl,
       runCanonicalRel_mono (fun o b' h' => (hb X hXr T₁ hT₁ _ _ hAb H₁ o b').1 h')
-      ⟨_, ⟨r, qs, ls, ps, _, a₁, ts₁.terms, Ss.subst σ, gs.subst σ, rfl, rfl⟩, ?_⟩⟩
+      ⟨_, .corec .., ?_⟩⟩
     have hSρ : RunDesRel sig ι P ((decl.sort I).atLevels ρ).level.closedValue
         (fun m _ => levelRel sig ι m) T₁.name
         (fun i => ((T₁.body I).nestAt decl.names i).map (X.leaf sig ι))
