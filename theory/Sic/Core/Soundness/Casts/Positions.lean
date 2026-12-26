@@ -80,6 +80,20 @@ inductive Destructors.Held (sig : Signature) : (Nat → Nest (Term 0 [] → Prop
       (h : ∀ f, Destructors.Held sig (fun i => σs (i + 1)) ds (Subst.snoc θ f)) :
       Destructors.Held sig σs (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ
 
+theorem Destructors.Held.cons_inv {sig : Signature} {σs : Nat → Nest (Term 0 [] → Prop)}
+    {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
+    {Θ : Telescope 0 Γ ps} {κs : List (Universe 0)} {B : Term 0 (Γ.extend ps.length)}
+    {κ : Universe 0} {ψ : ResultOwnership Grade ps.length}
+    {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ}
+    (h : Destructors.Held sig σs (.cons (d := d) p q ς Θ κs B κ ψ ds) @θ) :
+    (∀ τ : Subst 0 [] (Scope.extend [] ps.length),
+      Core.Held sig (σs 0) (B.subst (Subst.append θ τ))) ∧
+      (σs 0 ≠ .plain → ∃ ds' : Destructors 0 Γ ns, ds = ds'.rename Ren.weaken) ∧
+      ∀ f, Destructors.Held sig (fun i => σs (i + 1)) ds
+        (Subst.snoc (e := .secondOrder ps ψ) θ f) := by
+  cases h with
+  | cons hB hds h => exact ⟨hB, hds, h⟩
+
 /-- What the nestings `λ̄` ask of the closed types of a block at its positions: what they ask of the
 arguments of the parameters. -/
 abbrev Held.mark (sig : Signature) (names : List Name) (σs : List (Nest (Term 0 [] → Prop))) :
