@@ -230,15 +230,41 @@ theorem RunValidRen.conv {sig : Signature} {ι : Interpretation} {P : Program} {
 /-! ## Transports
 
 A transport erases to the erasure of its term, which is valid at run time at the motive at the
-second term of the equality, since a proof of the equality makes the motive at its two terms equal
-types, which have the same relations of run time. -/
+second term of the equality.
+A proof of the equality makes the motive at its two terms equal types, which have the same relations
+of run time, and the transport is equal to its term in the second, by `(cast_⊨)` when the motive is
+in a universe, so that both are related to the same addresses. -/
+
+/-- A closed transport between two equal instances of its motive is related at the second to the
+addresses to which its term is related at the first, whatever its proof. -/
+theorem RunsAs.transp {sig : Signature} {ι : Interpretation} (hp : sig.Positions) {P : Program}
+    {H : Heap} {a : Nat} {κ : Universe 0} {A t₁ t₂ : Term 0 []} {C : Term 0 (.var :: [])}
+    (t : Term 0 []) {u : Term 0 []}
+    (hC : ValidEqTerm₀ sig ι (C.subst₀ (Subst₀.single t₁)) (C.subst₀ (Subst₀.single t₂)) (.sort κ))
+    (hu : ValidTerm₀ sig ι u (C.subst₀ (Subst₀.single t₁)))
+    (h : RunsAs sig ι P H u a (C.subst₀ (Subst₀.single t₁))) :
+    RunsAs sig ι P H (.transp A t₁ t₂ C κ t u) a (C.subst₀ (Subst₀.single t₂)) :=
+  have hB := hC.symm.left
+  .congr hB.sortType (ValidEqTerm₀.transp hp t hC hu) (h.conv hC.1.1 hC.sortType.2 hB)
+
+/-- The cast of a term between two equal types is related at the second to the addresses to which
+the term is related at the first, whatever its proof.
+The positions of the signature are those that `(cast_⊨)` reads, and the meaning of the term in the
+first type, which the relation of run time does not give, is that of the case of the transport.
+
+RFC: `\circledR_{\mathsf{cast}}` -/
+theorem RunsAs.cast {sig : Signature} {ι : Interpretation} (hp : sig.Positions) {P : Program}
+    {H : Heap} {a : Nat} {κ : Universe 0} {A B : Term 0 []} (e : Term 0 []) {u : Term 0 []}
+    (hT : ValidEqTerm₀ sig ι A B (.sort κ)) (hu : ValidTerm₀ sig ι u A)
+    (h : RunsAs sig ι P H u a A) : RunsAs sig ι P H (.cast κ A B e u) a B :=
+  .transp hp e hT hu h
 
 /-- The transport of a term valid at run time at the motive at `t₁` is valid at run time at the
-motive at `t₂`, with the grades of its term: its erasure is that of its term, the truth clause of
-the equality makes the motive at `t₁` and at `t₂` equal types, and the transport reduces to its term
-when its motive is in a universe, and is a proof when its motive is a proposition. -/
-theorem RunValidRen.transp {sig : Signature} {ι : Interpretation} {P : Program} {Γ : Scope}
-    {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ} {γ : GradeVector Γ.length} {s : Quality}
+motive at `t₂`, with the grades of its term: its erasure is that of its term, and the truth clause
+of the equality makes the motive at `t₁` and at `t₂` equal types. -/
+theorem RunValidRen.transp {sig : Signature} {ι : Interpretation} (hp : sig.Positions)
+    {P : Program} {Γ : Scope} {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ}
+    {γ : GradeVector Γ.length} {s : Quality}
     {l : Level 0} {κ : Universe 0} {A t₁ t₂ t u : Term 0 Γ} {C : Term 0 (.var :: Γ)}
     (hA : ValidTermΓ sig ι ctx A (.sort ⟨s, l⟩)) (ht₁ : ValidTermΓ sig ι ctx t₁ A)
     (ht₂ : ValidTermΓ sig ι ctx t₂ A) (hC : ValidTermΓ sig ι (ctx.var A) C (.sort κ))
@@ -248,14 +274,9 @@ theorem RunValidRen.transp {sig : Signature} {ι : Interpretation} {P : Program}
     RunValidRen sig ι P hΓ ctx γ (.transp A t₁ t₂ C κ t u) (C.subst₀ (Subst₀.single t₂)) := by
   intro w σ H E V hσ hEV hE _ g E' hg
   obtain ⟨a, H', R, hev, hH, hrun⟩ := h w σ H E V hσ hEV hE g E' hg
-  have hd := (hu.2 σ σ hσ).1.1
-  have h₁₂ := ValidTermΓ.equality_eq hA ht₁ ht₂ ht hσ
-  rw [Term.subst_subst₀_of (Subst₀.Swaps.single _ _)] at hrun ⊢
-  have hrun₂ := hrun.conv hd (hC.motive hσ h₁₂).2
-    (hC.motive_sort hσ (ValidEqTerm₀.trans (ValidEqTerm₀.symm h₁₂) h₁₂))
-  refine ⟨a, H', R, hev, hH, ?_⟩
-  cases hq : κ.quality
-  case prop => exact RunsAs.of_computesToProp (hC.motive_prop hq hσ (ht₂.2 σ σ hσ))
-  exact (RunsAs.redStar_iff hd (.step (.transp hq) (.refl _))).2 hrun₂
+  have hu' := hu.2 σ σ hσ
+  rw [Term.subst_subst₀_of (Subst₀.Swaps.single _ _)] at hrun hu' ⊢
+  exact ⟨a, H', R, hev, hH, .transp hp _
+    (hC.motive_sort hσ (ValidTermΓ.equality_eq hA ht₁ ht₂ ht hσ)) hu' hrun⟩
 
 end Sic.Core
