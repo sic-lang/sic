@@ -22,6 +22,7 @@ import Sic.Core.Soundness.Transport
 import Sic.Core.Typing.Induction
 import Sic.Core.Typing.Inversion
 import Sic.Core.Typing.Lifting
+import Sic.Core.Typing.Placement
 import Sic.Core.Typing.Presuppositions
 import Sic.Core.Typing.Signature
 
@@ -423,7 +424,7 @@ theorem soundnessIn : SoundnessIn := by
       simp only [Term.atLevels] at hu' ⊢
       rw [Term.substLevels_subst₀_single] at hu'
       rw [Term.substLevels_subst₀_single]
-      exact ValidEqTermΓ.transp (hA_ih hwf hι η) (ht₁_ih hwf hι η)
+      exact ValidEqTermΓ.transp hwf.positions (hA_ih hwf hι η) (ht₁_ih hwf hι η)
         (ht₂_ih hwf hι η) (hC_ih hwf hι η) (ht_ih hwf hι η) hu'
   case hasType_propExt =>
     refine fun hA hB ht hu hA_ih hB_ih ht_ih hu_ih => fun hwf hι => ?_
@@ -460,7 +461,7 @@ theorem soundnessIn : SoundnessIn := by
       have hA₂' : (con.fieldsAt hI₂.inst (hI₂.substLevels L).levelSubst (as₂.substLevels L)).entry
           i = some (A₂.substLevels L) := by
         rw [← hΘ hI₂, Telescope.entry_substLevels, hA₂]; rfl
-      exact ValidTermΓ.projField hι h hc (hI₁.substLevels L) (hI₂.substLevels L) hadm
+      exact ValidTermΓ.projField hι hwf.positions h hc (hI₁.substLevels L) (hI₂.substLevels L) hadm
         ((has₁_ih hwf hι).atLevels hI₁ η) ((has₂_ih hwf hι).atLevels hI₂ η)
         (hI₁.sort_substLevels L ▸ hl₁.substLevels L) (hI₂.sort_substLevels L ▸ hl₂.substLevels L)
         (ht_ih hwf hι η) hκ' hA₁' hA₂' hts' _
@@ -485,7 +486,8 @@ theorem soundnessIn : SoundnessIn := by
       have hA₂' : (hd.argumentsAt D (hI₂.substLevels L) (as₂.substLevels L)
           (u'.substLevels L)).entry i = some (A₂.substLevels L) := by
         rw [← hd.argumentsAt_substLevels L D hI₂, Telescope.entry_substLevels, hA₂]; rfl
-      exact ValidTermΓ.projArgument hι h (hI₁.substLevels L) (hI₂.substLevels L) hadm hd
+      exact ValidTermΓ.projArgument hι hwf.positions h (hI₁.substLevels L) (hI₂.substLevels L)
+        hadm hd
         ((has₁_ih hwf hι).atLevels hI₁ η) ((has₂_ih hwf hι).atLevels hI₂ η)
         (hI₁.sort_substLevels L ▸ hl₁.substLevels L) (hI₂.sort_substLevels L ▸ hl₂.substLevels L)
         (ht_ih hwf hι η) (hu_ih hwf hι η) (congrArg (Term.substLevels L) hu')
@@ -505,7 +507,7 @@ theorem soundnessIn : SoundnessIn := by
         Args.castArguments_substLevels, hd.argumentSortsAt_substLevels, hd.sortAt_substLevels]
       rw [hlB, hd.argumentsAt_substLevels, hd.argumentsAt_substLevels, hd.resultAt_substLevels,
         hd.resultAt_substLevels]
-      exact ValidTermΓ.projResult hι h (hI₁.substLevels L) (hI₂.substLevels L) hadm hd
+      exact ValidTermΓ.projResult hι hwf.positions h (hI₁.substLevels L) (hI₂.substLevels L) hadm hd
         ((has₁_ih hwf hι).atLevels hI₁ η) ((has₂_ih hwf hι).atLevels hI₂ η)
         (hI₁.sort_substLevels L ▸ hl₁.substLevels L) (hI₂.sort_substLevels L ▸ hl₂.substLevels L)
         (ht_ih hwf hι η) (hu_ih hwf hι η) (congrArg (Term.substLevels L) hu') hts' _
@@ -529,7 +531,7 @@ theorem soundnessIn : SoundnessIn := by
       simp only [Term.atLevels]
       rw [Term.substLevels, show hI.sort.level.subst L = _ from hsort]
       refine ValidTermΓ.coind (l' := l'.atLevels η) (κs := fun i => (κs i).atLevels η)
-        hι h hI' hadm ?_ has' hh (Terms.get_substLevels_of L hA)
+        hι hwf.positions h hI' hadm ?_ has' hh (Terms.get_substLevels_of L hA)
         ((Terms.length_substLevels L As).trans hAl) ?_
         (ht₁_ih hwf hι η) (ht₂_ih hwf hι η) ?_ ?_
         ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
@@ -772,7 +774,7 @@ theorem soundnessIn : SoundnessIn := by
       simp only [Term.atLevels] at hu' ⊢
       rw [Term.substLevels_subst₀_single] at hu'
       rw [Term.substLevels_subst₀_single]
-      exact ValidEqTermΓ.transp (hA_ih hwf hι η) (ht₁_ih hwf hι η)
+      exact ValidEqTermΓ.transp hwf.positions (hA_ih hwf hι η) (ht₁_ih hwf hι η)
         (ht₂_ih hwf hι η) (hC_ih hwf hι η) (ht_ih hwf hι η) hu'
   case eqTerm_transpSame =>
     intro sig k Γ ctx s l κ A t₁ t₂ t u C hA ht₁ ht₂ hC ht hu hCC hA_ih ht₁_ih ht₂_ih hC_ih ht_ih
@@ -783,7 +785,7 @@ theorem soundnessIn : SoundnessIn := by
       simp only [Term.atLevels] at hu' hCC' ⊢
       rw [Term.substLevels_subst₀_single] at hu' hCC'
       rw [Term.substLevels_subst₀_single] at hCC' ⊢
-      exact ValidEqTermΓ.transpSame hu' hCC'
+      exact ValidEqTermΓ.transpSame hwf.positions hu' hCC'
   case eqTerm_ctor =>
     intro sig k Γ ctx decl D T con qs ls₁ ls₂ ps as₁ as₂ h hc hI₁ hI₂ hadm has hls ts us hts
       has_ih hts_ih ι sigM hwf hι
