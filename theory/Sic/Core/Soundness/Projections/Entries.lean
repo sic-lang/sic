@@ -7,6 +7,7 @@ import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.StructuralEqualityLaws
+import Sic.Core.Soundness.Casts
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.Nesting.Common.Types
@@ -14,7 +15,6 @@ import Sic.Core.Soundness.Packing
 import Sic.Core.Soundness.Projections
 import Sic.Core.Soundness.StructuralEquality
 import Sic.Core.Soundness.Substitution
-import Sic.Core.Soundness.Transport
 
 /-!
 # Entries of Two Equal Instances
@@ -30,8 +30,9 @@ The meaning of the declaration at each instance makes each of these types a type
 has a relation of run time in each program, and two structurally equal types have the same one, by
 `(struct.ⓡ)`.
 
-The casts of the terms of a telescope are equal to them whatever the types and the proofs that they
-carry, so that the entries over the casts are those over the terms.
+The casts of the terms of a telescope to another one, whose entries are equal types, are equal to
+them whatever the proofs that they carry, so that the entries over the casts are those over the
+terms.
 -/
 
 @[expose] public section
@@ -225,21 +226,25 @@ theorem EqSubst.args_symm {l : Level 0} :
 
 /-! ## Casts -/
 
-/-- The casts of the terms of a telescope meaningful at the sorts of the casts are equal to them,
-whatever the types and the proofs that the casts carry. -/
-theorem EqSubst.cast_right {l : Level 0} :
-    {ps : List Parameter} → {Θ Θ' : Telescope 0 [] ps} → {κs : List (Universe 0)} →
-      ValidEqTelescopeSorts₀ sig ι l Θ Θ' κs → {e : Terms 0 [] → Term 0 []} →
-      {Θ₁ Θ₂ : Telescope 0 [] ps} → {ts us : Args 0 [] ps} →
+/-- The casts of the terms of a telescope to another one, whose entries are equal types at the sorts
+of the casts, are equal to them, whatever the proofs that the casts carry. -/
+theorem EqSubst.cast_right (hp : sig.Positions) {l l₁ : Level 0} :
+    {ps : List Parameter} → {Θ Θ₁ Θ₂ : Telescope 0 [] ps} → {κs : List (Universe 0)} →
+      ValidEqTelescopeSorts₀ sig ι l Θ Θ₂ κs → ValidEqTelescopeSorts₀ sig ι l₁ Θ₁ Θ₂ κs →
+      {e : Terms 0 [] → Term 0 []} → {ts us : Args 0 [] ps} →
       EqSubst sig ι (Context.empty.append Θ) ts.toSubst us.toSubst →
       EqSubst sig ι (Context.empty.append Θ) ts.toSubst (us.cast e Θ₁ Θ₂ κs).toSubst
-  | [], .nil, .nil, _, _, _, .nil, .nil, .nil, .nil, h => h
-  | _ :: _, .cons .., .cons .., [], h, _, .cons .., .cons .., .cons .., .cons .., _ => h.elim
-  | _ :: _, .cons .., .cons .., _ :: _, hΘ, _, .cons .., .cons .., .cons t _, .cons _ _, h => by
+  | [], .nil, .nil, .nil, _, _, _, _, .nil, .nil, h => h
+  | _ :: _, .cons .., .cons .., .cons .., [], h, _, _, _, _, _ => h.elim
+  | _ :: _, .cons .., .cons .., .cons .., _ :: _, hΘ, hΘ₁, e, .cons t _, .cons u _, h => by
     obtain ⟨ht, hts⟩ := EqSubst.args_cons_iff.1 h
     obtain ⟨-, hA, -, hΘ⟩ := hΘ
-    exact EqSubst.args_cons_iff.2 ⟨(ht.symm.cast_left (hA.trans hA.symm) _ _ _).symm,
-      EqSubst.cast_right (hΘ t t ht.left) hts⟩
+    obtain ⟨-, hA₁, -, hΘ₁⟩ := hΘ₁
+    have hu := (ht.symm.trans ht).conv (hA.trans hA₁.symm).sortType
+    have hc := (ValidEqTerm₀.cast hp (e .nil) hA₁ hu).symm
+    have htc := ht.trans (hc.conv hA.symm.sortType)
+    exact EqSubst.args_cons_iff.2 ⟨htc,
+      EqSubst.cast_right hp (hΘ t _ htc) (hΘ₁ u _ (hc.conv hA₁.symm.sortType)) hts⟩
 
 /-! ## Entries of Two Equal Instances -/
 

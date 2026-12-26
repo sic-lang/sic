@@ -3,6 +3,7 @@ module
 public import Sic.Core.Projections
 public import Sic.Core.Soundness.Signature
 import Sic.Core.Meaning.Levels
+import Sic.Core.Soundness.Casts
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Projections.Entries
 import Sic.Core.Soundness.Rules
@@ -18,6 +19,8 @@ keep the meaning.
 The meaning of a proof of the equality of two instances makes them equal types, whose entries are
 equal types, over the terms of the telescope at one instance and over their casts at the other, so
 that every term is a proof of the equality of these entries.
+The casts read the positions of the signature, which its formation checks, so that the three rules
+ask for them.
 -/
 
 @[expose] public section
@@ -67,8 +70,17 @@ theorem ValidTermΓ.instances_eq (hent : sig.ValidEntries ι sigT) (h : sigT.Has
         hσ).levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) hl.sort⟩
   exact ValidTermΓ.eqTerm_of_equality hU (side hI₁ hadm has₁ hl₁) (side hI₂ hadm has₂ hl₂) ht
 
+/-- The cast of a term between two equal types is equal to it, at equal closed substitutions. -/
+theorem ValidTermΓ.eq_cast (hs : sig.Positions) {κ : Universe 0} {A B u : Term 0 Γ}
+    (hT : ValidEqTermΓ sig ι ctx A B (.sort κ)) (hu : ValidTermΓ sig ι ctx u A) (e : Term 0 Γ)
+    {σ₁ σ₂ : Subst 0 [] Γ} (hσ : EqSubst sig ι ctx σ₁ σ₂) :
+    ValidEqTerm₀ sig ι (u.subst σ₁) ((Term.cast κ A B e u).subst σ₂) (A.subst σ₁) :=
+  have hσ' := hσ.symm hT.1.1
+  (ValidEqTerm₀.cast hs (e.subst σ₂) (hT.2 σ₂ σ₂ (hσ.right hT.1.1)) (hu.2 σ₂ σ₁ hσ')).symm.conv
+    (hT.2 σ₁ σ₂ hσ).symm.sortType
+
 /-- `(proj_c)` keeps the meaning. -/
-theorem ValidTermΓ.projField (hent : sig.ValidEntries ι sigT)
+theorem ValidTermΓ.projField (hent : sig.ValidEntries ι sigT) (hs : sig.Positions)
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
     (h : sigT.HasDataType D decl T) (hc : con ∈ T.constructors)
@@ -99,15 +111,20 @@ theorem ValidTermΓ.projField (hent : sig.ValidEntries ι sigT)
   refine ValidEqTermΓ.equality_sort (κ := κ)
     ⟨⟨hctx, fun _ _ _ => ValidType₀.sort ι hd _⟩, fun σ₁ σ₂ hσ => ?_⟩ p
   have hσ₁ := hσ.left hctx
+  have hσ₂ := hσ.right hctx
   have hΘ := ValidEqTerm₀.fields hd h' hv hc hI₁ hI₂ hadm hl₁.1 (has₁.2 σ₁ σ₁ hσ₁)
-    (has₂.2 σ₂ σ₂ (hσ.right hctx)) (hT.2 σ₁ σ₂ hσ)
+    (has₂.2 σ₂ σ₂ hσ₂) (hT.2 σ₁ σ₂ hσ)
+  have hΘ₂ := ValidEqTerm₀.fields hd h' hv hc hI₁ hI₂ hadm hl₁.1 (has₁.2 σ₂ σ₂ hσ₂)
+    (has₂.2 σ₂ σ₂ hσ₂) (hT.2 σ₂ σ₂ hσ₂)
   have hts' := hts.2 σ₁ σ₂ hσ
   rw [← Telescope.before_subst, Constructor.fieldsAt_subst] at hts'
-  rw [Term.instantiate_subst, Term.instantiate_subst, Args.castFields_subst]
+  rw [Term.instantiate_subst, Term.instantiate_subst, Args.castFields_subst,
+    ← Telescope.before_subst, ← Telescope.before_subst, Constructor.fieldsAt_subst,
+    Constructor.fieldsAt_subst]
   exact hΘ.entry hκᵢ
     (by rw [← Constructor.fieldsAt_subst, Telescope.entry_subst, hA₁]; rfl)
     (by rw [← Constructor.fieldsAt_subst, Telescope.entry_subst, hA₂]; rfl)
-    (EqSubst.cast_right (hΘ.before hd i) hts')
+    (EqSubst.cast_right hs (hΘ.before hd i) (hΘ₂.before hd i) hts')
 
 variable {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {d : Name} {p q ς : Grade}
   {ps' : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps'}
@@ -115,7 +132,8 @@ variable {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {d : Nam
   {u : Term 0 Γ}
 
 /-- `(proj_{d.i})` keeps the meaning. -/
-theorem ValidTermΓ.projArgument (hent : sig.ValidEntries ι sigT) (h : sigT.HasCodataType D decl T)
+theorem ValidTermΓ.projArgument (hent : sig.ValidEntries ι sigT) (hs : sig.Positions)
+    (h : sigT.HasCodataType D decl T)
     (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps) (hadm : decl.constraint hI₁.inst)
     (hpos : (T.body hI₁.inst).Pos d p q ς Ξ Θ B ψ)
     (has₁ : ValidInstanceArgsΓ sig ι ctx as₁ hI₁.params)
@@ -144,14 +162,17 @@ theorem ValidTermΓ.projArgument (hent : sig.ValidEntries ι sigT) (h : sigT.Has
   refine ValidEqTermΓ.equality_sort (κ := κ)
     ⟨⟨hctx, fun _ _ _ => ValidType₀.sort ι hd _⟩, fun σ₁ σ₂ hσ => ?_⟩ e
   have hσ' := hσ.symm hctx
-  have huu := ((hu.2 σ₁ σ₂ hσ).cast_left (hT.trans hT.symm |>.2 σ₁ σ₁ (hσ.left hctx))
-    ((Term.inst D qs ls₁ ps as₁).subst σ₁) ((Term.inst D qs ls₂ ps as₂).subst σ₁)
-    (t.subst σ₁)).symm.conv (hu.1.2 σ₁ σ₂ hσ)
-  have hΘ := ValidEqTerm₀.arguments hd h' hv hI₁ hI₂ hadm hl₁.1 hpos
-    (has₁.2 σ₂ σ₂ (hσ.right hctx)) (has₂.2 σ₁ σ₁ (hσ.left hctx)) (hT.2 σ₂ σ₁ hσ') huu
+  have hσ₂ := hσ.right hctx
+  have h₁ := has₁.2 σ₂ σ₂ hσ₂
+  have hΘ := ValidEqTerm₀.arguments hd h' hv hI₁ hI₂ hadm hl₁.1 hpos h₁
+    (has₂.2 σ₁ σ₁ (hσ.left hctx)) (hT.2 σ₂ σ₁ hσ') (hu.eq_cast hs hT t hσ')
+  have hΘ₂ := ValidEqTerm₀.arguments hd h' hv hI₁ hI₂ hadm hl₁.1 hpos h₁ (has₂.2 σ₂ σ₂ hσ₂)
+    (hT.2 σ₂ σ₂ hσ₂) (hu.eq_cast hs hT t hσ₂)
   have hts' := hts.2 σ₁ σ₂ hσ
   rw [← Telescope.before_subst, hpos.argumentsAt_subst] at hts'
-  rw [Term.instantiate_subst, Term.instantiate_subst, Args.castArguments_subst]
+  rw [Term.instantiate_subst, Term.instantiate_subst, Args.castArguments_subst,
+    ← Telescope.before_subst, ← Telescope.before_subst, hpos.argumentsAt_subst,
+    hpos.argumentsAt_subst]
   exact hΘ.entry hκᵢ
     (by
       have := congrArg (Option.map (Term.subst (Subst.liftN _ σ₁))) hA₂
@@ -161,10 +182,11 @@ theorem ValidTermΓ.projArgument (hent : sig.ValidEntries ι sigT) (h : sigT.Has
       have := congrArg (Option.map (Term.subst (Subst.liftN _ σ₂))) hA₁
       rw [← Telescope.entry_subst, hpos.argumentsAt_subst] at this
       exact this)
-    (EqSubst.cast_right (hΘ.before hd i) hts')
+    (EqSubst.cast_right hs (hΘ.before hd i) (hΘ₂.before hd i) hts')
 
 /-- `(proj_d)` keeps the meaning. -/
-theorem ValidTermΓ.projResult (hent : sig.ValidEntries ι sigT) (h : sigT.HasCodataType D decl T)
+theorem ValidTermΓ.projResult (hent : sig.ValidEntries ι sigT) (hs : sig.Positions)
+    (h : sigT.HasCodataType D decl T)
     (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps) (hadm : decl.constraint hI₁.inst)
     (hpos : (T.body hI₁.inst).Pos d p q ς Ξ Θ B ψ)
     (has₁ : ValidInstanceArgsΓ sig ι ctx as₁ hI₁.params)
@@ -192,17 +214,18 @@ theorem ValidTermΓ.projResult (hent : sig.ValidEntries ι sigT) (h : sigT.HasCo
   refine ValidEqTermΓ.equality_sort (κ := hpos.sortAt hI₁)
     ⟨⟨hctx, fun _ _ _ => ValidType₀.sort ι hd _⟩, fun σ₁ σ₂ hσ => ?_⟩ e
   have hσ' := hσ.symm hctx
-  have h₁ := has₁.2 σ₁ σ₁ (hσ.left hctx)
+  have hσ₁ := hσ.left hctx
+  have h₁ := has₁.2 σ₁ σ₁ hσ₁
   have h₂ := has₂.2 σ₂ σ₂ (hσ.right hctx)
-  have huu := ((hu.2 σ₂ σ₁ hσ').cast_left (hT.trans hT.symm |>.2 σ₂ σ₂ (hσ.right hctx))
-    ((Term.inst D qs ls₁ ps as₁).subst σ₂) ((Term.inst D qs ls₂ ps as₂).subst σ₂)
-    (t.subst σ₂)).symm.conv (hu.1.2 σ₂ σ₁ hσ')
+  have huu := hu.eq_cast hs hT t hσ
   have hΘ := ValidEqTerm₀.arguments hd h' hv hI₁ hI₂ hadm hl₁.1 hpos h₁ h₂ (hT.2 σ₁ σ₂ hσ) huu
+  have hΘ₁ := ValidEqTerm₀.arguments hd h' hv hI₁ hI₂ hadm hl₁.1 hpos h₁ (has₂.2 σ₁ σ₁ hσ₁)
+    (hT.2 σ₁ σ₁ hσ₁) (hu.eq_cast hs hT t hσ₁)
   have hts' := hts.2 σ₂ σ₁ hσ'
   rw [hpos.argumentsAt_subst] at hts'
   rw [Term.instantiate_subst, Term.instantiate_subst, Args.castArguments_subst,
-    hpos.resultAt_subst, hpos.resultAt_subst]
+    hpos.resultAt_subst, hpos.resultAt_subst, hpos.argumentsAt_subst, hpos.argumentsAt_subst]
   exact ValidEqTerm₀.result hd h' hv hI₁ hI₂ hadm hl₁.1 hpos h₁ h₂ (hT.2 σ₁ σ₂ hσ) huu
-    (EqSubst.cast_right hΘ hts')
+    (EqSubst.cast_right hs hΘ hΘ₁ hts')
 
 end Sic.Core
