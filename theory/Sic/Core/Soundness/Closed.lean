@@ -67,18 +67,18 @@ theorem DataType.blockRel_whnf {sig' : Signature} {j g k : Nat} {Δ : Scope}
   Family.lfp_least (X := fun _ _ a => Whnf sig' a.1 ∧ Whnf sig' a.2) (fun _ _ _ _ _ => .rfl)
     (fun _ _ _ _ ⟨_, _, _, hc⟩ => DataType.ctorRel_whnf hc) h
 
-theorem corecRel_whnf {sig' : Signature} {D : Name} {S : ObsRel} {v w : Term 0 []}
-    (h : corecRel D S v w) : Whnf sig' v ∧ Whnf sig' w :=
+theorem canonicalRel_whnf {sig' : Signature} {D : Name} {S : ObsRel} {v w : Term 0 []}
+    (h : canonicalRel sig D S v w) : Whnf sig' v ∧ Whnf sig' w :=
   have ⟨_, _, h₁, h₂, _⟩ := h
   ⟨h₁.whnf, h₂.whnf⟩
 
 theorem CodataType.blockRel_whnf {sig' : Signature} {j g k : Nat} {Δ : Scope}
     {Ts : List (CodataType j g k Δ)} {E : IndexRel (Term 0 [])}
     {G : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel} {D : Name} {A v w : Term 0 []}
-    (hA : E D A A) (h : CodataType.blockRel Ts E G D A v w) : Whnf sig' v ∧ Whnf sig' w :=
+    (hA : E D A A) (h : CodataType.blockRel sig Ts E G D A v w) : Whnf sig' v ∧ Whnf sig' w :=
   have ⟨_, _, hc, hx⟩ := h
   have ⟨_, _, _, hcr⟩ := hc D A hA _ hx
-  corecRel_whnf hcr
+  canonicalRel_whnf hcr
 
 /-- The terms that the equality of a type that is not a proposition relates are head normal forms
 of the signature of the meaning. -/
@@ -261,16 +261,6 @@ interpretation.
 `Red.interpret` gives the steps of the signature itself.
 -/
 
-theorem Signature.HasCodataType.interpret {sig : Signature} {ι : Interpretation} {D : Name}
-    {decl : TypeDeclaration} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasCodataType D decl T) : (sig.interpret ι).HasCodataType D decl T :=
-  ⟨List.mem_map_of_mem (f := Entry.interpret ι) h.1, h.2⟩
-
-theorem Signature.HasDataType.interpret {sig : Signature} {ι : Interpretation} {D : Name}
-    {decl : TypeDeclaration} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasDataType D decl T) : (sig.interpret ι).HasDataType D decl T :=
-  ⟨List.mem_map_of_mem (f := Entry.interpret ι) h.1, h.2⟩
-
 theorem Red.interpret {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}
     {t u : Term k Γ} : Red sig t u → Red (sig.interpret ι) t u
   | .delta h hqp hl hκ => .delta (List.mem_map_of_mem (f := Entry.interpret ι) h) hqp hl hκ
@@ -284,7 +274,17 @@ theorem Red.interpret {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Sc
       (hw.ofTypeDeclarations fun _ hdecl => List.mem_map_of_mem (f := Entry.interpret ι) hdecl)
   | .obs h hT hqp hB hκ =>
     .obs h.interpret hT.interpret hqp hB hκ
-  | .transp hκ => .transp hκ
+  | .transpU hκ hC => .transpU hκ hC
+  | .castLeft hκ₀ hκ h => .castLeft hκ₀ hκ h.interpret
+  | .castRight hκ₀ hκ hc h => .castRight hκ₀ hκ hc.interpret h.interpret
+  | .castTerm hκ₀ hκ hT h₁ h₂ hh h =>
+    .castTerm hκ₀ hκ hT.interpret h₁ h₂ (Term.SameHead.interpret_iff.2 hh) h.interpret
+  | .castSort hκ₀ hκ hl => .castSort hκ₀ hκ hl
+  | .castCtor hκ₀ hκ hT hc hn hI₁ hI₂ h₁ h₂ hh ts =>
+    .castCtor hκ₀ hκ hT.interpret hc hn hI₁ hI₂ h₁ h₂ (Term.SameHead.interpret_iff.2 hh) ts
+  | .castObs hκ₀ hκ hT hI₁ hI₂ h₁ h₂ hh hd hB hκB ts ts' u' hu' hts' =>
+    .castObs hκ₀ hκ hT.interpret hI₁ hI₂ h₁ h₂ (Term.SameHead.interpret_iff.2 hh) hd hB hκB ts ts'
+      u' hu' hts'
 
 open Sic.Grading in
 theorem Red.iota_plain {sig : Signature} {k : Nat} {Γ : Scope} {decl : TypeDeclaration}

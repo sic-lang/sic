@@ -750,9 +750,9 @@ theorem ResultSoundAt.inst (he : LiftingPremises sig ι)
   obtain ⟨-, vA, R, hcA, hR⟩ := id hA'
   have hIA : Computesι sig ι (instL bs₁ t₁) (instL bs₁ t₁) := (Whnf.inst ..).computes
   cases Computesι.det hd hIA hcA
-  have hcor₁ : ∀ b t, (cor₁ b t).CorecObservations (Lifting.name D S) (obs₁ b t) :=
+  have hcor₁ : ∀ b t, (cor₁ b t).CanonicalObservations sig (Lifting.name D S) (obs₁ b t) :=
     fun _ _ => ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩
-  have hcor₂ : ∀ b t, (cor₂ b t).CorecObservations (Lifting.name D S) (obs₂ b t) :=
+  have hcor₂ : ∀ b t, (cor₂ b t).CanonicalObservations sig (Lifting.name D S) (obs₂ b t) :=
     fun _ _ => ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩
   refine HasEq.validEqTerm_whnf hd hIA hR (.corec ..) (.corec ..) ?_
   obtain ⟨E, hEd, hEA, hcases⟩ := HasEq.instCodata_inv hd hTL hIL hR

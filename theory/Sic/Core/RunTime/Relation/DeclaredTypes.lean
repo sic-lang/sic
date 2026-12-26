@@ -329,10 +329,10 @@ theorem HasRun.codata (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           (S X T' (.inst T'.name qs ls' ps as'))) ∧
       (∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes,
         ∀ A A', E T'.name A A' → ∀ H o a, S X T' A H o a ↔ S X T' A' H o a) ∧
-      Family.Mono E (CodataType.runBlockStep decl.codataTypes S) ∧
+      Family.Mono E (CodataType.runBlockStep sig decl.codataTypes S) ∧
       ∃ F, UnivRel sig ι n (fun m _ => levelRel sig ι m) (.inst D qs ls ps as) F ∧
         R = fun H t a => F t t ∧
-          CodataType.runBlockRel decl.codataTypes E S D (.inst D qs ls ps as) H t a := by
+          CodataType.runBlockRel sig decl.codataTypes E S D (.inst D qs ls ps as) H t a := by
   cases hR with
   | prop n b hb _ =>
     cases levelRel_prop_iff.1 hb with

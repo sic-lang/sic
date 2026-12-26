@@ -1095,13 +1095,13 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
                       (X.restrict ((decl.varyingRel sig ι hI as₀ as₀' as₀ as₀').on S))))
                     (Nesting.ofArgs νs) T' A H o a) →
             Family.Mono ((decl.varyingRel sig ι hI as₀ as₀' as₀ as₀').on S)
-              (CodataType.runBlockStep decl.codataTypes fun X =>
+              (CodataType.runBlockStep sig decl.codataTypes fun X =>
                 decl.runNestDesRelAt sig ι hI.toAsMany 𝒫 n (Nest.marks decl.names (X.leaf sig ι))
                   (Nesting.ofArgs νs)) := by
           intro as₀ as₀' _ hS hr X Y hX hY hXY _ A hA ⟨H, _, _⟩ ⟨T', hT', hD, h⟩
           subst hD
           have hE := (decl.varyingRel_indexData (sig := sig) (ι := ι) hctx as₀ as₀').on S
-          refine ⟨T', hT', rfl, runCorecRel_mono (fun o a h' => ?_) h⟩
+          refine ⟨T', hT', rfl, runCanonicalRel_mono (fun o a h' => ?_) h⟩
           obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
           exact (hr Y hY T' hT' _ hA H o a).2 (RunNestDesRel.mono hd
             (levelRel_run_mono_lt hd _) (K := Eq) (fun h => h ▸ List.prefix_refl _)
@@ -1127,8 +1127,8 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
         refine ⟨_, .codata hT hI rfl hadm hκ hn _ hE₁ hA₁ _ hS₁ hr₁ hb₁ hm₁, ?_⟩
         have h₂ := RunNestRel.codata (P := 𝒫) (n := n) (below := fun m _ => levelRel sig ι m)
           (νs := νs₂) hT hI rfl hadm hκ hn _ hE₂ hA₂ _ hS₂ hr₂ hb₂ hm₂
-        rwa [show CodataType.runBlockRel decl.codataTypes _ _ D (.inst D qs ls ps as₂') =
-            CodataType.runBlockRel decl.codataTypes _ _ D (.inst D qs ls ps as₁') from
+        rwa [show CodataType.runBlockRel sig decl.codataTypes _ _ D (.inst D qs ls ps as₂') =
+            CodataType.runBlockRel sig decl.codataTypes _ _ D (.inst D qs ls ps as₁') from
           funext fun H => funext fun v => funext fun a => propext (heq (H, v, a)).symm] at h₂
   tr _ m₁ m₂ _ _ ν₁ ν₂ Θ _ := RunNestTelReads sig ι 𝒫 n m₁ m₂ ν₁ ν₂ Θ
   tr_nil := fun _ _ _ _ => ⟨RunFieldsRel.nil, .nil, .nil⟩

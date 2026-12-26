@@ -1077,16 +1077,16 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
         have hm₂ := (hmono hleafm hS₂ hr₂).step
         have heq := fun v w => Family.gfp_iff_of_matches hE₁.isPer hE₂.isPer hM hm₁ hm₂
           (fun X₁ X₂ _ _ hX D' b c hbc a =>
-            ⟨fun ⟨T', hT', e, h⟩ => ⟨T', hT', e, (congrArg (corecRel D' · a.1 a.2)
+            ⟨fun ⟨T', hT', e, h⟩ => ⟨T', hT', e, (congrArg (canonicalRel sig D' · a.1 a.2)
                 (key rfl hinv hleaf X₁ X₂ hX T' hT' D' b c hbc e)).mp h⟩,
-              fun ⟨T', hT', e, h⟩ => ⟨T', hT', e, (congrArg (corecRel D' · a.1 a.2)
+              fun ⟨T', hT', e, h⟩ => ⟨T', hT', e, (congrArg (canonicalRel sig D' · a.1 a.2)
                 (key rfl hinv hleaf X₁ X₂ hX T' hT' D' b c hbc e)).mpr h⟩⟩)
           hRA (v, w)
         refine ⟨_, .codata hT hI rfl hadm (hs hκ) hκ hn _ hE₁ hA₁ _ hS₁ hr₁ hb₁ hm₁, ?_⟩
         have h₂ := NestRel.codata (s := s) (n := n) (below := fun m _ => levelRel sig ι m)
           (νs := νs₂) hT hI rfl hadm (hs hκ) hκ hn _ hE₂ hA₂ _ hS₂ hr₂ hb₂ hm₂
-        rwa [show CodataType.blockRel decl.codataTypes _ _ D (.inst D qs ls ps as₂') =
-            CodataType.blockRel decl.codataTypes _ _ D (.inst D qs ls ps as₁') from
+        rwa [show CodataType.blockRel sig decl.codataTypes _ _ D (.inst D qs ls ps as₂') =
+            CodataType.blockRel sig decl.codataTypes _ _ D (.inst D qs ls ps as₁') from
           funext fun v => funext fun w => propext (heq v w).symm] at h₂
       | prop =>
         rw [hκ] at hfin key

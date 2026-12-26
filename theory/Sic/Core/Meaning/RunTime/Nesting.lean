@@ -977,8 +977,8 @@ theorem RunNestDesRel.runDesRel {sig : Signature} {ι : Interpretation} {P : Pro
 /-! ## Codata Types Without Recursive Destructors
 
 The destructors of a codata type none of which is recursive or nested are read at the marks of its
-block as at no mark, so that the relation of run time of `(rt_λD)` is `runCorecRel` of the relation
-of these destructors at no mark, and this relation gives the clause. -/
+block as at no mark, so that the relation of run time of `(rt_λD)` is `runCanonicalRel` of the
+relation of these destructors at no mark, and this relation gives the clause. -/
 
 /-- Nested destructors of run time at marks are so at other marks that give the results of the
 destructors the same nestings. -/
@@ -1001,8 +1001,8 @@ theorem RunNestDesRel.of_nestInAt_eq {sig : Signature} {ι : Interpretation} {P 
     exact .nested hi hν hΘ hRΘ R hR G
       (fun f => RunNestDesRel.of_nestInAt_eq (hG f) fun i => h (i + 1)) hκB
 
-/-- `(rt_λD)` gives a codata type none of whose destructors is recursive or nested `runCorecRel` of
-the relation of its destructors at no mark. -/
+/-- `(rt_λD)` gives a codata type none of whose destructors is recursive or nested `runCanonicalRel`
+of the relation of its destructors at no mark. -/
 theorem RunNestRel.codata_of_plain {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -1016,12 +1016,12 @@ theorem RunNestRel.codata_of_plain {sig : Signature} {ι : Interpretation} {P : 
       (Nesting.ofArgs νs) ((T.body hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
       as.toSubst S₀) :
     RunNestRel sig ι P n (fun m _ => levelRel sig ι m) (.inst νs) (.inst D qs ls ps as)
-      ((runCorecRel D S₀).computed sig ι) := by
+      ((runCanonicalRel sig D S₀).computed sig ι) := by
   have hE := IndexRel.levelClass_indexData (D := D) (qs := qs) (ls := ls) (ps := ps) as
   have hA₀ : IndexRel.levelClass D (.inst D qs ls ps as) D (.inst D qs ls ps as)
       (.inst D qs ls ps as) := ⟨rfl, .refl _, .refl _⟩
   have hm : Family.Mono (IndexRel.levelClass D (.inst D qs ls ps as))
-      (CodataType.runBlockStep decl.codataTypes fun _ _ _ => S₀) := fun _ _ _ _ _ _ _ _ _ h => h
+      (CodataType.runBlockStep sig decl.codataTypes fun _ _ _ => S₀) := fun _ _ _ _ _ _ _ _ _ h => h
   have hS : ∀ X : RunBlockFamily, ∀ T' ∈ decl.codataTypes,
       ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps) (as' : InstanceArgs 0 [] decl.scope),
       IndexRel.levelClass D (.inst D qs ls ps as) T'.name (.inst T'.name qs ls' ps as')
@@ -1049,9 +1049,9 @@ theorem RunNestRel.codata_of_plain {sig : Signature} {ι : Interpretation} {P : 
     hadm hκ hn _ hE hA₀ (fun _ _ _ => S₀) (fun X _ => hS X)
     (fun _ _ _ _ _ _ _ _ _ => .rfl) (fun _ _ _ _ _ _ _ _ _ _ => .rfl) hm
   obtain ⟨hdecl, hT, rfl⟩ := h
-  rwa [show CodataType.runBlockRel decl.codataTypes _ (fun _ _ _ => S₀) T.name _ =
-      runCorecRel T.name S₀ from funext fun H => funext fun v => funext fun a => propext
-        (CodataType.runBlockRel_iff_runCorecRel hE.isPer hm
+  rwa [show CodataType.runBlockRel sig decl.codataTypes _ (fun _ _ _ => S₀) T.name _ =
+      runCanonicalRel sig T.name S₀ from funext fun H => funext fun v => funext fun a => propext
+        (CodataType.runBlockRel_iff_runCanonicalRel hE.isPer hm
           (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT hA₀
           (fun _ _ _ _ _ _ _ => .rfl) H v a)] at hF
 

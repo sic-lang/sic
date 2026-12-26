@@ -671,24 +671,40 @@ end LeastFixedPoints
 
 /-! ### Observations
 
-A closed term has the observations of one corecursor at most, and is then a head normal form.
+A closed term has the observations of one canonical term at most, and is then a head normal form.
 The relations of the observations and of the abstractions for the destructors, the equality
-`corecRel` of the corecursors and the truth of the observations grow with the relations that they
-read.
+`canonicalRel` of the canonical terms and the truth of the observations grow with the relations that
+they read.
 These relations are partial equivalence relations when the relations that they read are, and invert
 and compose them as these do. -/
 
-theorem Term.CorecObservations.unique {D D' : Name} {v : Term 0 []} {o o' : Observations}
-    (h : v.CorecObservations D o) (h' : v.CorecObservations D' o') : o = o' := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩ := h
-  obtain ⟨_, _, _, _, _, _, _, _, _, h', rfl⟩ := h'
-  cases h'
-  rfl
+theorem Term.CanonicalObservations.unique {sig : Signature} {D D' : Name} {v : Term 0 []}
+    {o o' : Observations}
+    (h : v.CanonicalObservations sig D o) (h' : v.CanonicalObservations sig D' o') : o = o' := by
+  have inst : ∀ {Δ Δ' : Scope} {qs qs' : List Quality} {ls ls' : List (Level 0)}
+      {ps ps' : List Grade} {as : InstanceArgs 0 [] Δ} {as' : InstanceArgs 0 [] Δ'},
+      Term.inst D qs ls ps as = .inst D' qs' ls' ps' as' →
+      v.observation D qs ls ps as = v.observation D' qs' ls' ps' as' := fun h => by cases h; rfl
+  generalize hv : v = v' at h'
+  cases h with
+  | corec => cases h' <;> cases hv; rfl
+  | cast =>
+    cases h' with
+    | corec => cases hv
+    | cast =>
+      have h := inst (Term.transp.inj hv).2.2.1
+      rw [h, hv]
 
-theorem Term.CorecObservations.whnf {sig : Signature} {D : Name} {v : Term 0 []} {o : Observations}
-    (h : v.CorecObservations D o) : Whnf sig v := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, rfl, -⟩ := h
-  exact .corec _ _ _ _ _ _ _ _ _
+theorem Term.CanonicalObservations.canonical {sig : Signature} {D : Name} {v : Term 0 []}
+    {o : Observations} (h : v.CanonicalObservations sig D o) : Canonical sig v := by
+  cases h with
+  | corec => exact .corec ..
+  | cast _ _ hκ₀ hκ hT hh => exact .cast hκ₀ hκ hT rfl rfl hh
+
+theorem Term.CanonicalObservations.computes {sig : Signature} {ι : Interpretation} {D : Name}
+    {v : Term 0 []} {o : Observations} (h : v.CanonicalObservations sig D o) :
+    Computesι sig ι v v :=
+  (Whnf.canonical h.canonical.interpret).computes
 
 theorem AbstractionRel.isPer {ps : List Parameter} {SΘ : FieldsRel} {F : Terms 0 [] → TermRel}
     (hS : IsPer SΘ) (hF : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → IsPer (F ts.terms))
@@ -733,25 +749,28 @@ theorem ObsRel.cons_congr {d : Name} {ps : List Parameter}
         have h₁' := (hW _ _).2 h₁
         ⟨h₁', (hG _ (hWp.left h₁') _ _).2 h₂⟩⟩
 
-theorem corecRel_mono {D : Name} {S S' : ObsRel} (h : ∀ o₁ o₂, S o₁ o₂ → S' o₁ o₂) :
-    ∀ v w, corecRel D S v w → corecRel D S' v w :=
+theorem canonicalRel_mono {sig : Signature} {D : Name} {S S' : ObsRel}
+    (h : ∀ o₁ o₂, S o₁ o₂ → S' o₁ o₂) :
+    ∀ v w, canonicalRel sig D S v w → canonicalRel sig D S' v w :=
   fun _ _ ⟨o₁, o₂, hv, hw, hS⟩ => ⟨o₁, o₂, hv, hw, h _ _ hS⟩
 
-theorem corecRel_symm {D : Name} {S S' : ObsRel} (h : ∀ o₁ o₂, S o₁ o₂ → S' o₂ o₁) :
-    ∀ v w, corecRel D S v w → corecRel D S' w v :=
+theorem canonicalRel_symm {sig : Signature} {D : Name} {S S' : ObsRel}
+    (h : ∀ o₁ o₂, S o₁ o₂ → S' o₂ o₁) :
+    ∀ v w, canonicalRel sig D S v w → canonicalRel sig D S' w v :=
   fun _ _ ⟨o₁, o₂, hv, hw, hS⟩ => ⟨o₂, o₁, hw, hv, h _ _ hS⟩
 
-theorem corecRel_trans {D : Name} {S S' S'' : ObsRel}
+theorem canonicalRel_trans {sig : Signature} {D : Name} {S S' S'' : ObsRel}
     (h : ∀ o₁ o₂ o₃, S o₁ o₂ → S' o₂ o₃ → S'' o₁ o₃) :
-    ∀ u v w, corecRel D S u v → corecRel D S' v w → corecRel D S'' u w :=
+    ∀ u v w, canonicalRel sig D S u v → canonicalRel sig D S' v w → canonicalRel sig D S'' u w :=
   fun _ _ _ ⟨o₁, o₂, hu, hv, hS⟩ ⟨o₂', o₃, hv', hw, hS'⟩ => by
     cases hv.unique hv'
     exact ⟨o₁, o₃, hu, hw, h _ _ _ hS hS'⟩
 
-theorem corecRel_congr {D : Name} {S S' : ObsRel} (h : ∀ o₁ o₂, S o₁ o₂ ↔ S' o₁ o₂) :
-    ∀ v w, corecRel D S v w ↔ corecRel D S' v w :=
-  fun _ _ => ⟨corecRel_mono (fun o₁ o₂ => (h o₁ o₂).1) _ _,
-    corecRel_mono (fun o₁ o₂ => (h o₁ o₂).2) _ _⟩
+theorem canonicalRel_congr {sig : Signature} {D : Name} {S S' : ObsRel}
+    (h : ∀ o₁ o₂, S o₁ o₂ ↔ S' o₁ o₂) :
+    ∀ v w, canonicalRel sig D S v w ↔ canonicalRel sig D S' v w :=
+  fun _ _ => ⟨canonicalRel_mono (fun o₁ o₂ => (h o₁ o₂).1) _ _,
+    canonicalRel_mono (fun o₁ o₂ => (h o₁ o₂).2) _ _⟩
 
 theorem ObsRel.truth_mono {S S' : ObsRel} (h : ∀ o₁ o₂, S o₁ o₂ → S' o₁ o₂) :
     S.truth → S'.truth :=
@@ -861,76 +880,77 @@ theorem CodataType.BlockTrans.of_restrict (hE : ∀ D, IsPer (E D))
       (fun D b u v h => ⟨h.1, hXZ D b h.1 u v h.2⟩) T hT A hA o₁ o₂ o₃
       ((hr X hX T hT A hA o₁ o₂).1 hs) ((hr Y hY T hT A hA o₂ o₃).1 hs'))
 
-theorem CodataType.BlockMono.step (h : CodataType.BlockMono Ts E G) :
-    Family.Mono E (CodataType.blockStep Ts G) :=
+theorem CodataType.BlockMono.step {sig : Signature} (h : CodataType.BlockMono Ts E G) :
+    Family.Mono E (CodataType.blockStep sig Ts G) :=
   fun X Y hX hY hXY _ A hA _ ⟨T, hT, hD, hc⟩ =>
-    ⟨T, hT, hD, corecRel_mono (h X Y hX hY hXY T hT A (hD ▸ hA)) _ _ hc⟩
+    ⟨T, hT, hD, canonicalRel_mono (h X Y hX hY hXY T hT A (hD ▸ hA)) _ _ hc⟩
 
-theorem CodataType.BlockBisim.step (h : CodataType.BlockBisim Ts E G) :
-    Family.Bisim E (CodataType.blockStep Ts G) :=
+theorem CodataType.BlockBisim.step {sig : Signature} (h : CodataType.BlockBisim Ts E G) :
+    Family.Bisim E (CodataType.blockStep sig Ts G) :=
   fun X hX _ A A' hA _ =>
     ⟨fun ⟨T, hT, hD, hc⟩ => ⟨T, hT, hD,
-        corecRel_mono (fun o₁ o₂ => (h X hX T hT A A' (hD ▸ hA) o₁ o₂).1) _ _ hc⟩,
+        canonicalRel_mono (fun o₁ o₂ => (h X hX T hT A A' (hD ▸ hA) o₁ o₂).1) _ _ hc⟩,
       fun ⟨T, hT, hD, hc⟩ => ⟨T, hT, hD,
-        corecRel_mono (fun o₁ o₂ => (h X hX T hT A A' (hD ▸ hA) o₁ o₂).2) _ _ hc⟩⟩
+        canonicalRel_mono (fun o₁ o₂ => (h X hX T hT A A' (hD ▸ hA) o₁ o₂).2) _ _ hc⟩⟩
 
-theorem CodataType.BlockSymm.step (h : CodataType.BlockSymm Ts E G) :
-    Family.Symm E (CodataType.blockStep Ts G) :=
+theorem CodataType.BlockSymm.step {sig : Signature} (h : CodataType.BlockSymm Ts E G) :
+    Family.Symm E (CodataType.blockStep sig Ts G) :=
   fun X Y hX hY hXY _ A hA _ _ ⟨T, hT, hD, hc⟩ =>
-    ⟨T, hT, hD, corecRel_symm (h X Y hX hY hXY T hT A (hD ▸ hA)) _ _ hc⟩
+    ⟨T, hT, hD, canonicalRel_symm (h X Y hX hY hXY T hT A (hD ▸ hA)) _ _ hc⟩
 
-theorem CodataType.BlockTrans.step (h : CodataType.BlockTrans Ts E G)
-    (hn : (Ts.map (·.name)).Nodup) : Family.TransIncl E (CodataType.blockStep Ts G) :=
+theorem CodataType.BlockTrans.step {sig : Signature} (h : CodataType.BlockTrans Ts E G)
+    (hn : (Ts.map (·.name)).Nodup) : Family.TransIncl E (CodataType.blockStep sig Ts G) :=
   fun X Y Z hX hY hZ hXYZ hXZ _ A hA _ _ _ ⟨T, hT, hD, hc⟩ ⟨T', hT', hD', hc'⟩ => by
     cases List.eq_of_nodup_map hn hT' hT (hD'.trans hD.symm)
     exact ⟨T, hT, hD,
-      corecRel_trans (h X Y Z hX hY hZ hXYZ hXZ T hT A (hD ▸ hA)) _ _ _ hc hc'⟩
+      canonicalRel_trans (h X Y Z hX hY hZ hXYZ hXZ T hT A (hD ▸ hA)) _ _ _ hc hc'⟩
 
 /-- `(eq_ν)` is the same at two instances that `E` relates. -/
-theorem CodataType.blockRel_eq {D : Name} {A A' : Term 0 []} (hA : E D A A') :
-    CodataType.blockRel Ts E G D A = CodataType.blockRel Ts E G D A' := by
+theorem CodataType.blockRel_eq {sig : Signature} {D : Name} {A A' : Term 0 []} (hA : E D A A') :
+    CodataType.blockRel sig Ts E G D A = CodataType.blockRel sig Ts E G D A' := by
   unfold CodataType.blockRel
   rw [Family.Respects.eq Family.gfp_respects hA]
 
-theorem CodataType.blockRel_unfold (hm : Family.Mono E (CodataType.blockStep Ts G))
+theorem CodataType.blockRel_unfold {sig : Signature} (hm : Family.Mono E
+    (CodataType.blockStep sig Ts G))
     (hn : (Ts.map (·.name)).Nodup) {T : CodataType j g k Δ} (hT : T ∈ Ts) {A : Term 0 []}
-    (hA : E T.name A A) {v w : Term 0 []} (h : CodataType.blockRel Ts E G T.name A v w) :
-    corecRel T.name (G (Family.gfp E (CodataType.blockStep Ts G)) T A) v w :=
+    (hA : E T.name A A) {v w : Term 0 []} (h : CodataType.blockRel sig Ts E G T.name A v w) :
+    canonicalRel sig T.name (G (Family.gfp E (CodataType.blockStep sig Ts G)) T A) v w :=
   have ⟨_, hT', hD, hc⟩ := Family.gfp_consistent hm T.name A hA (v, w) h
   List.eq_of_nodup_map hn hT' hT hD ▸ hc
 
-theorem CodataType.blockRel_fold (hE : ∀ D, IsPer (E D))
-    (hm : Family.Mono E (CodataType.blockStep Ts G))
+theorem CodataType.blockRel_fold {sig : Signature} (hE : ∀ D, IsPer (E D))
+    (hm : Family.Mono E (CodataType.blockStep sig Ts G))
     (hb : CodataType.BlockBisim Ts E G) {T : CodataType j g k Δ} (hT : T ∈ Ts) {A : Term 0 []}
     (hA : E T.name A A) {v w : Term 0 []}
-    (h : corecRel T.name (G (Family.gfp E (CodataType.blockStep Ts G)) T A) v w) :
-    CodataType.blockRel Ts E G T.name A v w :=
+    (h : canonicalRel sig T.name (G (Family.gfp E (CodataType.blockStep sig Ts G)) T A) v w) :
+    CodataType.blockRel sig Ts E G T.name A v w :=
   Family.gfp_fold hE hm hb.step hA ⟨T, hT, rfl, h⟩
 
-theorem CodataType.blockRel_isPer
-    (hs : CodataType.BlockSymm Ts E G) (hm : Family.Mono E (CodataType.blockStep Ts G))
+theorem CodataType.blockRel_isPer {sig : Signature}
+    (hs : CodataType.BlockSymm Ts E G) (hm : Family.Mono E (CodataType.blockStep sig Ts G))
     (ht : CodataType.BlockTrans Ts E G) (hn : (Ts.map (·.name)).Nodup) (D : Name)
-    (A : Term 0 []) : IsPer (CodataType.blockRel Ts E G D A) :=
+    (A : Term 0 []) : IsPer (CodataType.blockRel sig Ts E G D A) :=
   Family.gfp_isPer hs.step hm (ht.step hn)
 
-/-- Reads `(eq_ν)` as `corecRel` for a type whose equality of the destructors reads no relation of
-the block, such as a type without recursive destructor. -/
-theorem CodataType.blockRel_iff_corecRel (hE : ∀ D, IsPer (E D))
-    (hm : Family.Mono E (CodataType.blockStep Ts G)) (hn : (Ts.map (·.name)).Nodup)
+/-- Reads `(eq_ν)` as `canonicalRel` for a type whose equality of the destructors reads no relation
+of the block, such as a type without recursive destructor. -/
+theorem CodataType.blockRel_iff_canonicalRel {sig : Signature} (hE : ∀ D, IsPer (E D))
+    (hm : Family.Mono E (CodataType.blockStep sig Ts G)) (hn : (Ts.map (·.name)).Nodup)
     {T : CodataType j g k Δ} (hT : T ∈ Ts) {A : Term 0 []} (hA : E T.name A A) {S₀ : ObsRel}
     (h : ∀ X : BlockFamily, X.Respects E → ∀ A', E T.name A A' →
       ∀ o₁ o₂, G X T A' o₁ o₂ ↔ S₀ o₁ o₂) :
-    ∀ v w, CodataType.blockRel Ts E G T.name A v w ↔ corecRel T.name S₀ v w := by
-  let P : BlockFamily := fun D b a => D = T.name ∧ E D A b ∧ corecRel T.name S₀ a.1 a.2
+    ∀ v w, CodataType.blockRel sig Ts E G T.name A v w ↔ canonicalRel sig T.name S₀ v w := by
+  let P : BlockFamily := fun D b a => D = T.name ∧ E D A b ∧ canonicalRel sig T.name S₀ a.1 a.2
   have hP : P.Respects E := fun D b b' hb a => and_congr_right fun _ =>
     and_congr_left' ⟨fun h => (hE D).trans h hb, fun h => (hE D).trans h ((hE D).symm hb)⟩
   exact fun v w => ⟨fun hv =>
-      corecRel_mono (fun o₁ o₂ => (h _ Family.gfp_respects A hA o₁ o₂).1) _ _
+      canonicalRel_mono (fun o₁ o₂ => (h _ Family.gfp_respects A hA o₁ o₂).1) _ _
         (CodataType.blockRel_unfold hm hn hT hA hv),
     fun hc => Family.gfp_coind hE hm hP
       (fun D b _ a ⟨hD, hAb, hc⟩ => by
         subst hD
-        exact ⟨T, hT, rfl, corecRel_mono (fun o₁ o₂ => (h _ (fun D b b' hb a =>
+        exact ⟨T, hT, rfl, canonicalRel_mono (fun o₁ o₂ => (h _ (fun D b b' hb a =>
           or_congr (Family.gfp_respects D b b' hb a) (hP D b b' hb a)) b hAb o₁ o₂).2) _ _ hc⟩)
       hA ⟨rfl, hA, hc⟩⟩
 
@@ -1001,15 +1021,15 @@ section Agree
 
 variable {E₁ E₂ : IndexRel (Term 0 [])} (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D))
 
-theorem CodataType.BlockAgree.step
+theorem CodataType.BlockAgree.step {sig : Signature}
     {G₁ G₂ : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel}
     (h : CodataType.BlockAgree Ts E₁ E₂ G₁ G₂) :
-    Family.Agree E₁ E₂ (CodataType.blockStep Ts G₁) (CodataType.blockStep Ts G₂) :=
+    Family.Agree E₁ E₂ (CodataType.blockStep sig Ts G₁) (CodataType.blockStep sig Ts G₂) :=
   fun X hX₁ hX₂ _ A hA₁ hA₂ _ =>
     ⟨fun ⟨T, hT, hD, hc⟩ => ⟨T, hT, hD,
-        (corecRel_congr (h X hX₁ hX₂ T hT A (hD ▸ hA₁) (hD ▸ hA₂)) _ _).1 hc⟩,
+        (canonicalRel_congr (h X hX₁ hX₂ T hT A (hD ▸ hA₁) (hD ▸ hA₂)) _ _).1 hc⟩,
       fun ⟨T, hT, hD, hc⟩ => ⟨T, hT, hD,
-        (corecRel_congr (h X hX₁ hX₂ T hT A (hD ▸ hA₁) (hD ▸ hA₂)) _ _).2 hc⟩⟩
+        (canonicalRel_congr (h X hX₁ hX₂ T hT A (hD ▸ hA₁) (hD ▸ hA₂)) _ _).2 hc⟩⟩
 
 theorem CodataType.BlockAgree.truthStep
     {G₁ G₂ : BlockTruths → CodataType j g k Δ → Term 0 [] → ObsRel}
@@ -1024,13 +1044,14 @@ theorem CodataType.BlockAgree.truthStep
 include hE₁ hE₂ in
 /-- `(eq_ν)` is the same at an instance of the supports of two relations between the instances,
 when the equalities of the destructors are the same on both supports. -/
-theorem CodataType.blockRel_iff {G₁ G₂ : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel}
-    (hm₁ : Family.Mono E₁ (CodataType.blockStep Ts G₁))
-    (hm₂ : Family.Mono E₂ (CodataType.blockStep Ts G₂))
+theorem CodataType.blockRel_iff {sig : Signature}
+    {G₁ G₂ : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel}
+    (hm₁ : Family.Mono E₁ (CodataType.blockStep sig Ts G₁))
+    (hm₂ : Family.Mono E₂ (CodataType.blockStep sig Ts G₂))
     (hb₁ : CodataType.BlockBisim Ts E₁ G₁) (hb₂ : CodataType.BlockBisim Ts E₂ G₂)
     (hag : CodataType.BlockAgree Ts E₁ E₂ G₁ G₂) {D : Name} {A : Term 0 []} (h₁ : E₁ D A A)
     (h₂ : E₂ D A A) (v w : Term 0 []) :
-    CodataType.blockRel Ts E₁ G₁ D A v w ↔ CodataType.blockRel Ts E₂ G₂ D A v w :=
+    CodataType.blockRel sig Ts E₁ G₁ D A v w ↔ CodataType.blockRel sig Ts E₂ G₂ D A v w :=
   Family.gfp_iff hE₁ hE₂ hb₁.step hb₂.step hm₁ hm₂ hag.step h₁ h₂ (v, w)
 
 include hE₁ hE₂ in
@@ -1059,39 +1080,39 @@ section Compared
 variable {E₁ E₂ E₃ : IndexRel (Term 0 [])} (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D))
 
 include hE₁ hE₂ in
-theorem CodataType.blockRel_mono_of
+theorem CodataType.blockRel_mono_of {sig : Signature}
     {G₁ G₂ : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel}
-    (hm₁ : Family.Mono E₁ (CodataType.blockStep Ts G₁)) (hb₂ : CodataType.BlockBisim Ts E₂ G₂)
+    (hm₁ : Family.Mono E₁ (CodataType.blockStep sig Ts G₁)) (hb₂ : CodataType.BlockBisim Ts E₂ G₂)
     (hG : ∀ X Y : BlockFamily, X.Respects E₁ → Y.Respects E₂ → (∀ D b a, X D b a → Y D b a) →
       ∀ T ∈ Ts, ∀ A, E₁ T.name A A → E₂ T.name A A → ∀ o₁ o₂,
         G₁ X T A o₁ o₂ → G₂ Y T A o₁ o₂)
     {D : Name} {A : Term 0 []} (h₁ : E₁ D A A) {v w : Term 0 []}
-    (h : CodataType.blockRel Ts E₁ G₁ D A v w) : CodataType.blockRel Ts E₂ G₂ D A v w :=
+    (h : CodataType.blockRel sig Ts E₁ G₁ D A v w) : CodataType.blockRel sig Ts E₂ G₂ D A v w :=
   Family.gfp_rel (fun a a' => a' = a) hE₁ hE₂ hm₁ hb₂.step
     (fun X Y hX hY hXY _ A hA₁ hA₂ _ _ ⟨T, hT, hD, hc⟩ ha => ha ▸
-      ⟨T, hT, hD, corecRel_mono (hG X Y hX hY (fun D b a h => hXY D b a a h rfl) T hT A
+      ⟨T, hT, hD, canonicalRel_mono (hG X Y hX hY (fun D b a h => hXY D b a a h rfl) T hT A
         (hD ▸ hA₁) (hD ▸ hA₂)) _ _ hc⟩) h₁ h rfl
 
 include hE₁ hE₂ in
-theorem CodataType.blockRel_symm_of
+theorem CodataType.blockRel_symm_of {sig : Signature}
     {G₁ G₂ : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel}
-    (hm₁ : Family.Mono E₁ (CodataType.blockStep Ts G₁)) (hb₂ : CodataType.BlockBisim Ts E₂ G₂)
+    (hm₁ : Family.Mono E₁ (CodataType.blockStep sig Ts G₁)) (hb₂ : CodataType.BlockBisim Ts E₂ G₂)
     (hG : ∀ X Y : BlockFamily, X.Respects E₁ → Y.Respects E₂ →
       (∀ D b v w, X D b (v, w) → Y D b (w, v)) → ∀ T ∈ Ts, ∀ A, E₁ T.name A A →
         E₂ T.name A A → ∀ o₁ o₂, G₁ X T A o₁ o₂ → G₂ Y T A o₂ o₁)
     {D : Name} {A : Term 0 []} (h₁ : E₁ D A A) {v w : Term 0 []}
-    (h : CodataType.blockRel Ts E₁ G₁ D A v w) : CodataType.blockRel Ts E₂ G₂ D A w v :=
+    (h : CodataType.blockRel sig Ts E₁ G₁ D A v w) : CodataType.blockRel sig Ts E₂ G₂ D A w v :=
   Family.gfp_rel (fun a a' => a' = a.swap) hE₁ hE₂ hm₁ hb₂.step
     (fun X Y hX hY hXY _ A hA₁ hA₂ _ _ ⟨T, hT, hD, hc⟩ ha => ha ▸
-      ⟨T, hT, hD, corecRel_symm (hG X Y hX hY (fun D b _ _ h => hXY D b _ _ h rfl) T hT A
+      ⟨T, hT, hD, canonicalRel_symm (hG X Y hX hY (fun D b _ _ h => hXY D b _ _ h rfl) T hT A
         (hD ▸ hA₁) (hD ▸ hA₂)) _ _ hc⟩) h₁ h rfl
 
 include hE₁ hE₂ in
-theorem CodataType.blockRel_trans_of (hE₃ : ∀ D, IsPer (E₃ D))
+theorem CodataType.blockRel_trans_of {sig : Signature} (hE₃ : ∀ D, IsPer (E₃ D))
     {G₁ G₂ G₃ : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel}
-    (hm₁ : Family.Mono E₁ (CodataType.blockStep Ts G₁))
-    (hm₂ : Family.Mono E₂ (CodataType.blockStep Ts G₂))
-    (hm₃ : Family.Mono E₃ (CodataType.blockStep Ts G₃)) (hb₃ : CodataType.BlockBisim Ts E₃ G₃)
+    (hm₁ : Family.Mono E₁ (CodataType.blockStep sig Ts G₁))
+    (hm₂ : Family.Mono E₂ (CodataType.blockStep sig Ts G₂))
+    (hm₃ : Family.Mono E₃ (CodataType.blockStep sig Ts G₃)) (hb₃ : CodataType.BlockBisim Ts E₃ G₃)
     (hn : (Ts.map (·.name)).Nodup)
     (hG : ∀ X Y : BlockFamily, X.Respects E₁ → Y.Respects E₃ → (∀ D b a, X D b a → Y D b a) →
       ∀ T ∈ Ts, ∀ A, E₁ T.name A A → E₃ T.name A A → ∀ o₁ o₂,
@@ -1102,13 +1123,13 @@ theorem CodataType.blockRel_trans_of (hE₃ : ∀ D, IsPer (E₃ D))
         E₁ T.name A A → E₂ T.name A A → E₃ T.name A A → ∀ o₁ o₂ o₃,
           G₁ X T A o₁ o₂ → G₂ Y T A o₂ o₃ → G₃ Z T A o₁ o₃)
     {D : Name} {A : Term 0 []} (h₁ : E₁ D A A) (h₂ : E₂ D A A) {u v w : Term 0 []}
-    (h : CodataType.blockRel Ts E₁ G₁ D A u v) (h' : CodataType.blockRel Ts E₂ G₂ D A v w) :
-    CodataType.blockRel Ts E₃ G₃ D A u w :=
+    (h : CodataType.blockRel sig Ts E₁ G₁ D A u v) (h' : CodataType.blockRel sig Ts E₂ G₂ D A v w) :
+    CodataType.blockRel sig Ts E₃ G₃ D A u w :=
   Family.gfp_trans hE₁ hE₂ hE₃ hm₁ hm₂ hm₃ hb₃.step
     (fun _ _ hA₁ hA₃ _ h => CodataType.blockRel_mono_of hE₁ hE₃ hm₁ hb₃ hG hA₁ h)
     (fun X Y Z hX hY hZ hXYZ hXZ _ A hA₁ hA₂ hA₃ _ _ _ ⟨T, hT, hD, hc⟩ ⟨T', hT', hD', hc'⟩ => by
       cases List.eq_of_nodup_map hn hT' hT (hD'.trans hD.symm)
-      exact ⟨T, hT, hD, corecRel_trans (hG' X Y Z hX hY hZ hXYZ hXZ T hT A (hD ▸ hA₁)
+      exact ⟨T, hT, hD, canonicalRel_trans (hG' X Y Z hX hY hZ hXYZ hXZ T hT A (hD ▸ hA₁)
         (hD ▸ hA₂) (hD ▸ hA₃)) _ _ _ hc hc'⟩) h₁ h₂ h h'
 
 include hE₁ hE₂ in

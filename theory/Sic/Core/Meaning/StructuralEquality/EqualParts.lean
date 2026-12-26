@@ -233,15 +233,15 @@ section Instances
 variable {decl : TypeDeclaration} {D : Name} {qs : List Quality} {ls : List (Level 0)}
   {ps : List Grade} {as : InstanceArgs 0 [] decl.scope} {w : Term 0 []}
 
-/-- Two terms equal in an instance of a codata type compute to corecursors, and observations that
-compute as those of these corecursors are equal. -/
+/-- Two terms equal in an instance of a codata type compute to canonical terms, and observations
+that compute as those of these canonical terms are equal. -/
 theorem GraphEq.graphEqDes (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig ι m).IsPer)
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hT : sig.HasCodataType D decl T)
     (hI : decl.AsMany qs ls ps) (hκ : hI.sort.quality = .type)
     (hs : StructUpTo sig ι n (.inst D qs ls ps as) w) {t₁ t₂ : Term 0 []}
     (ht : GraphEq sig ι n (.inst D qs ls ps as) t₁ t₂) :
-    ∃ v₁ v₂ o₁ o₂, Computesι sig ι t₁ v₁ ∧ Computesι sig ι t₂ v₂ ∧ v₁.CorecObservations D o₁ ∧
-      v₂.CorecObservations D o₂ ∧ ∀ f₁ f₂,
+    ∃ v₁ v₂ o₁ o₂, Computesι sig ι t₁ v₁ ∧ Computesι sig ι t₂ v₂ ∧
+      v₁.CanonicalObservations sig D o₁ ∧ v₂.CanonicalObservations sig D o₂ ∧ ∀ f₁ f₂,
         ObsEquiv sig ι .type ((T.body hI.inst).substLevels hI.levelSubst) f₁ o₁ →
         ObsEquiv sig ι .type ((T.body hI.inst).substLevels hI.levelSubst) f₂ o₂ →
         GraphEqDes sig ι n ((T.body hI.inst).substLevels hI.levelSubst) as.toSubst f₁ f₂ := by
@@ -276,13 +276,13 @@ theorem GraphEq.observations (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRe
     (hI : decl.AsMany qs ls ps) (hκ : hI.sort.quality = .type)
     (hs : StructUpTo sig ι n (.inst D qs ls ps as) w) {v v' : Term 0 []}
     {o : Observations} (hv : GraphEq sig ι n (.inst D qs ls ps as) v v')
-    (hv' : Computesι sig ι v' v') (ho : v.CorecObservations D o) :
-    ∃ o', v'.CorecObservations D o' ∧
+    (hv' : Computesι sig ι v' v') (ho : v.CanonicalObservations sig D o) :
+    ∃ o', v'.CanonicalObservations sig D o' ∧
       GraphEqDes sig ι n ((T.body hI.inst).substLevels hI.levelSubst) as.toSubst o o' := by
   obtain ⟨v₁, v₂, o₁, o₂, h₁, h₂, ho₁, ho₂, h⟩ := hv.graphEqDes hd hP hT hI hκ hs
-  cases Computesι.det hd h₁ ho.whnf.computes
+  cases Computesι.det hd h₁ ho.computes
   cases Computesι.det hd h₂ hv'
-  cases Term.CorecObservations.unique ho ho₁
+  cases Term.CanonicalObservations.unique ho ho₁
   exact ⟨o₂, ho₂, h _ _ (.inr fun _ _ _ _ => .rfl) (.inr fun _ _ _ _ => .rfl)⟩
 
 /-- Two canonical terms equal in an instance of a data type are constructors of the same name, whose
@@ -351,6 +351,6 @@ theorem UnivRel.graphEq_inst {D : Name} {Δ : Scope} {qs : List Quality} {ls : L
     exact ⟨(Whnf.ctor _ _ _ _ _ _ _).computes, (Whnf.ctor _ _ _ _ _ _ _).computes⟩
   | codata _ _ _ _ _ _ E hE hv₀ S _ _ hb hm =>
     obtain ⟨_, _, _, _, _, ho, ho', _⟩ := Family.gfp_consistent hm _ _ hv₀ _ ht
-    exact ⟨ho.whnf.computes, ho'.whnf.computes⟩
+    exact ⟨ho.computes, ho'.computes⟩
 
 end Sic.Core

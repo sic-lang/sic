@@ -40,6 +40,63 @@ RFC: `\mathsf{interpret}_\Sigma` -/
 def Signature.interpret (ι : Interpretation) (sig : Signature) : Signature :=
   sig.map (Entry.interpret ι)
 
+/-- The interpretation of the constants keeps the declarations of the types. -/
+theorem Signature.mem_interpret_typeDeclaration {sig : Signature} {ι : Interpretation}
+    {decl : TypeDeclaration} :
+    .typeDeclaration decl ∈ sig.interpret ι ↔ .typeDeclaration decl ∈ sig := by
+  refine ⟨fun h => ?_, List.mem_map_of_mem (f := Entry.interpret ι)⟩
+  obtain ⟨e, he, h⟩ := List.mem_map.1 h
+  cases e <;> cases h
+  exact he
+
+theorem Signature.HasCodataType.interpret {sig : Signature} {ι : Interpretation} {D : Name}
+    {decl : TypeDeclaration} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : sig.HasCodataType D decl T) : (sig.interpret ι).HasCodataType D decl T :=
+  ⟨List.mem_map_of_mem (f := Entry.interpret ι) h.1, h.2⟩
+
+theorem Signature.HasDataType.interpret {sig : Signature} {ι : Interpretation} {D : Name}
+    {decl : TypeDeclaration} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : sig.HasDataType D decl T) : (sig.interpret ι).HasDataType D decl T :=
+  ⟨List.mem_map_of_mem (f := Entry.interpret ι) h.1, h.2⟩
+
+theorem Signature.HasCodataType.of_interpret {sig : Signature} {ι : Interpretation} {D : Name}
+    {decl : TypeDeclaration} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : (sig.interpret ι).HasCodataType D decl T) : sig.HasCodataType D decl T :=
+  ⟨Signature.mem_interpret_typeDeclaration.1 h.1, h.2⟩
+
+theorem Signature.HasDataType.of_interpret {sig : Signature} {ι : Interpretation} {D : Name}
+    {decl : TypeDeclaration} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : (sig.interpret ι).HasDataType D decl T) : sig.HasDataType D decl T :=
+  ⟨Signature.mem_interpret_typeDeclaration.1 h.1, h.2⟩
+
+theorem Term.SameHead.interpret_iff {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}
+    {κ : Universe k} {T₁ T₂ : Term k Γ} :
+    Term.SameHead (sig.interpret ι) κ T₁ T₂ ↔ Term.SameHead sig κ T₁ T₂ := by
+  constructor
+  · intro h
+    cases h with
+    | sort hl => exact .sort hl
+    | data h hI₁ hI₂ hs₁ hs₂ hκ => exact .data h.of_interpret hI₁ hI₂ hs₁ hs₂ hκ
+    | codata h hI₁ hI₂ hs₁ hs₂ hκ => exact .codata h.of_interpret hI₁ hI₂ hs₁ hs₂ hκ
+  · intro h
+    cases h with
+    | sort hl => exact .sort hl
+    | data h hI₁ hI₂ hs₁ hs₂ hκ => exact .data h.interpret hI₁ hI₂ hs₁ hs₂ hκ
+    | codata h hI₁ hI₂ hs₁ hs₂ hκ => exact .codata h.interpret hI₁ hI₂ hs₁ hs₂ hκ
+
+/-- The canonical forms read the declared types of the signature only, which the interpretation
+keeps, while a neutral term may be stuck on a constant, which it unfolds. -/
+theorem Canonical.interpret {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}
+    {t : Term k Γ} (h : Canonical sig t) : Canonical (sig.interpret ι) t := by
+  cases h with
+  | sort => exact .sort _
+  | inst => exact .inst ..
+  | ctor => exact .ctor ..
+  | corec => exact .corec ..
+  | equality => exact .equality ..
+  | cast hκ₀ hκ hT h₁ h₂ hh =>
+    exact .cast hκ₀ hκ hT.interpret h₁ h₂ (Term.SameHead.interpret_iff.2 hh)
+
 /-- `t ⇓ v` in the meaning: the closed term `t` computes to the canonical term `v`, each constant
 computing to its interpretation. -/
 def Computesι (sig : Signature) (ι : Interpretation) (t v : Term 0 []) : Prop :=

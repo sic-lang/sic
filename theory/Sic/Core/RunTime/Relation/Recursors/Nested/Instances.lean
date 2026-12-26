@@ -187,7 +187,7 @@ theorem NestedRunsAt.inst_coind (he : LiftingPremises sig ι)
   let obs : Args 0 [] decl.varyingParams → Term 0 [] → Observations := fun b t =>
     (cor b t).observation (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms₁.map (·.level))
       (v.grades ps ms₁) (as'.withVarying (b.snocVarying t))
-  have hcor : ∀ b t, (cor b t).CorecObservations (Lifting.name D S) (obs b t) :=
+  have hcor : ∀ b t, (cor b t).CanonicalObservations sig (Lifting.name D S) (obs b t) :=
     fun _ _ => ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩
   have hwe : ∀ b t, Computesι sig ι (cor b t) (cor b t) := fun _ _ => Whnf.computes (.corec ..)
   have hIA : ∀ b t, Computesι sig ι (instL b t) (instL b t) := fun _ _ => (Whnf.inst ..).computes
@@ -217,7 +217,7 @@ theorem NestedRunsAt.inst_coind (he : LiftingPremises sig ι)
   obtain ⟨EE, hEEd, hEE, hcases⟩ := HasEq.instCodata_inv hd hTL hIL hRE
   obtain ⟨-, SE, hSE, hSEr, hbE, hmE, rfl⟩ :=
     hcases.resolve_right fun ⟨hsp, _⟩ => absurd (hs.symm.trans hsp) (by decide)
-  let G := Family.gfp EE (CodataType.blockStep declL.codataTypes SE)
+  let G := Family.gfp EE (CodataType.blockStep sig declL.codataTypes SE)
   have hGr : G.Respects EE := Family.gfp_respects
   have hEp := hEr.isPer
   -- The equality of the terms of the block does not read their levels.

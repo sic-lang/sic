@@ -140,7 +140,7 @@ theorem RunUnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
   | .codata (decl := decl) _ hI _ _ _ _ E hE _ S hS _ _ hm hF => fun ⟨htt, h⟩ ht => by
     refine ⟨hF.rel_levelEquiv hd (levelRel_levelInvariant_lt hd _) htt ht ht, ?_⟩
     let Y : RunBlockFamily := fun D A x => ∃ w, Term.LevelEquiv w x.2.1 ∧
-      CodataType.runBlockRel decl.codataTypes E S D A x.1 w x.2.2
+      CodataType.runBlockRel sig decl.codataTypes E S D A x.1 w x.2.2
     have hY : Y.Respects E := fun D A A' hA x => exists_congr fun w => and_congr_right fun _ =>
       Family.gfp_respects D A A' hA (x.1, w, x.2.2)
     refine Family.gfp_greatest hY ?_ ⟨_, ht, h⟩
@@ -231,8 +231,8 @@ theorem RunNestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
       subst hA
       refine RunNestRel.codata_inv hd hD hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' _ => ?_
       exact fun H _ _ _ => RunRel.computed_levelEquiv hd fun v v' a hv hvv =>
-        Family.gfp_rel (F₁ := CodataType.runBlockStep _ S)
-          (F₂ := CodataType.runBlockStep _ S') (a := (H, v, a)) (a' := (H, v', a))
+        Family.gfp_rel (F₁ := CodataType.runBlockStep sig _ S)
+          (F₂ := CodataType.runBlockStep sig _ S') (a := (H, v, a)) (a' := (H, v', a))
           (fun x x' => x'.1 = x.1 ∧ Term.LevelEquiv x.2.1 x'.2.1 ∧ x'.2.2 = x.2.2)
           hE.isPer hE'.isPer hm
           (fun X hX _ _ _ hA => CodataType.runBlockStep_congr fun T hT hD =>

@@ -255,7 +255,7 @@ def CodataSource (sig : Signature) (ι : Interpretation) (hI : decl.AsMany qs ls
     ∀ D b v w, X₀ D b (v, w) → ∃ T' ∈ decl.codataTypes, ∃ (ls' : List (Level 0))
       (hI' : decl.AsMany qs ls' ps) (as' : InstanceArgs 0 [] decl.scope),
       T'.name = D ∧ b = .inst T'.name qs ls' ps as' ∧
-        ∃ o₁ o₂, v.CorecObservations T'.name o₁ ∧ w.CorecObservations T'.name o₂ ∧
+        ∃ o₁ o₂, v.CanonicalObservations sig T'.name o₁ ∧ w.CanonicalObservations sig T'.name o₂ ∧
         DesSource sig ι (Nest.marks decl.names (BlockFamily.leaf sig ι X₀)) (Nesting.ofArgs τs)
           ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst o₁ o₂
 
@@ -313,11 +313,11 @@ theorem CodataSource.of_blockRel
           ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst o₁ o₂)
     (hr : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes, ∀ A', E T'.name A' A' →
       ∀ o₁ o₂, S X T' A' o₁ o₂ ↔ S (X.restrict E) T' A' o₁ o₂)
-    (hm : Family.Mono E (CodataType.blockStep decl.codataTypes S)) {t u : Term 0 []}
-    (h : (CodataType.blockRel decl.codataTypes E S D A).computed sig ι t u) :
+    (hm : Family.Mono E (CodataType.blockStep sig decl.codataTypes S)) {t u : Term 0 []}
+    (h : (CodataType.blockRel sig decl.codataTypes E S D A).computed sig ι t u) :
     CodataSource sig ι hI τs D A t u := by
   obtain ⟨v, w, hv, hw, hvw⟩ := h
-  refine ⟨Family.restrict (Family.gfp E (CodataType.blockStep decl.codataTypes S)) E,
+  refine ⟨Family.restrict (Family.gfp E (CodataType.blockStep sig decl.codataTypes S)) E,
     ⟨v, w, hv, hw, hA, hvw⟩, ?_⟩
   rintro D b v w ⟨hE', hvw⟩
   obtain ⟨T', hT', rfl, o₁, o₂, ho₁, ho₂, hS'⟩ := Family.gfp_consistent hm _ _ hE' _ hvw

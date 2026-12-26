@@ -268,10 +268,10 @@ theorem NestRel.induction (hd : sig.Distinct)
     subst hA
     cases hτ with
     | inst hτs =>
-    have hXR := Family.gfp_respects (E := Eb) (F := CodataType.blockStep decl.codataTypes Sb)
+    have hXR := Family.gfp_respects (E := Eb) (F := CodataType.blockStep sig decl.codataTypes Sb)
     have hX := Family.Respects.restrict hEb.isPer hXR
     have hXtype := CodataType.gfp_restrict_isTypeOfSort h hI hκ hEb hm
-    let X := (Family.gfp Eb (CodataType.blockStep decl.codataTypes Sb)).restrict Eb
+    let X := (Family.gfp Eb (CodataType.blockStep sig decl.codataTypes Sb)).restrict Eb
     refine hK.codata (n := n) (lf := BlockFamily.leaf sig ι X) h hI hadm
       (LeafCongr.blockFamily hd hXtype)
       (fun {ls'} hI' as' s₁ s₂ hl l₁ a₁ l₂ a₂ => ?_) ?_

@@ -99,7 +99,7 @@ theorem ValidTypeDeclaration.gfpRunLeaf_runsAs (hd : sig.Distinct) {decl : TypeD
     (hB : decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) D B B) :
     let Q := RunBlockFamily.leaf sig ι
       (Family.gfp (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
-        (CodataType.runBlockStep decl.codataTypes
+        (CodataType.runBlockStep sig decl.codataTypes
           fun X => decl.runDesRelAt sig ι hI P (X.leaf sig ι)))
     RunRel.ReadsRunsAs sig ι P (Q D B) B := by
   have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hI (hv.params hI.inst hadm _)
@@ -689,7 +689,7 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   have hYD' := ((HasRun.unique hd hR (.univ _ (levelRel_run_iff.2 hU)) H v' a).1 hYD).2
   obtain ⟨o', hco', hSo⟩ := CodataType.runBlockRel_unfold hm hn hT (hA T.name) hYD'
   let Y : RunBlockFamily := Family.gfp (decl.instanceRel sig ι I ρ)
-    (CodataType.runBlockStep decl.codataTypes fun X => decl.runDesRelAt sig ι hI
+    (CodataType.runBlockStep sig decl.codataTypes fun X => decl.runDesRelAt sig ι hI
       P (X.leaf sig ι))
   have hSρ : RunDesRel sig ι P ((decl.sort I).atLevels ρ).level.closedValue
       (fun m _ => levelRel sig ι m) T.name

@@ -555,8 +555,8 @@ theorem HasEq.instCodata_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : N
               (S X T' (.inst T'.name qs ls' ps as'))) ∧
           CodataType.BlockRestricts decl.codataTypes E S ∧
           CodataType.BlockBisim decl.codataTypes E S ∧
-          Family.Mono E (CodataType.blockStep decl.codataTypes S) ∧
-          R = CodataType.blockRel decl.codataTypes E S D (.inst D qs ls ps as)) ∨
+          Family.Mono E (CodataType.blockStep sig decl.codataTypes S) ∧
+          R = CodataType.blockRel sig decl.codataTypes E S D (.inst D qs ls ps as)) ∨
       ((decl.sort hI.inst).quality = .prop ∧
         ∃ S : BlockTruths → CodataType decl.sorts decl.grades decl.levels decl.scope →
             Term 0 [] → ObsRel,
@@ -597,8 +597,8 @@ theorem Term.observation_subst_args {Δ : Scope} (D : Name) (qs : List Quality)
 
 /-- The observation of a canonical corecursor computes as its own observations at any instance that
 the observation carries, which it does not read. -/
-theorem Term.CorecObservations.computes_obs_iff {D' D : Name} {v : Term 0 []} {o : Observations}
-    (h : v.CorecObservations D' o) {Δ : Scope} {qs : List Quality} {ls : List (Level 0)}
+theorem Term.CanonicalObservations.computes_obs_iff {D' D : Name} {v : Term 0 []} {o : Observations}
+    (h : v.CanonicalObservations sig D' o) {Δ : Scope} {qs : List Quality} {ls : List (Level 0)}
     {ps : List Grade} {as : InstanceArgs 0 [] Δ} {d : Name} {ps' : List Parameter}
     {ts : Args 0 [] ps'} {w : Term 0 []} :
     Computesι sig ι (.obs D qs ls ps as v d ts.terms) w ↔
@@ -615,7 +615,7 @@ theorem ObsEquiv.of_computes (hd : sig.Distinct) {s : Quality} {decl : TypeDecla
     {qs : List Quality} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
     (L : Fin decl.levels → Level 0) {Δ : Scope} {D' : Name} {ls : List (Level 0)}
     {as : InstanceArgs 0 [] Δ} {t w : Term 0 []} {o : Observations} (ht : Computesι sig ι t w)
-    (hw : w.CorecObservations D' o) :
+    (hw : w.CanonicalObservations sig D' o) :
     ObsEquiv sig ι s ((T.body hqp.inst).substLevels L) (t.observation D qs ls ps as) o := by
   refine .inr fun {d} _ _ _ {xs} _ _ _ _ hpos hq τ v => ?_
   have hB := (hpos.resultSort (hd.destructors_nodup hT)).symm.trans
@@ -670,7 +670,8 @@ theorem ValidEqTerm₀.relatedObs (hd : sig.Distinct) {decl : TypeDeclaration} {
             fun i => (hI.levelSubst i).closedValue) D' B₁ B₂ → ∀ t u, R D' B₁ t u ↔ R D' B₂ t u) ∧
       (∀ D', Term.LevelInvariant (R D')) ∧
       ((decl.sort hI.inst).quality = .type → ∃ w₁ w₂, Computesι sig ι t₁ w₁ ∧
-        w₁.CorecObservations D o₁ ∧ Computesι sig ι t₂ w₂ ∧ w₂.CorecObservations D o₂) := by
+        w₁.CanonicalObservations sig D o₁ ∧ Computesι sig ι t₂ w₂ ∧
+          w₂.CanonicalObservations sig D o₂) := by
   let L := hI.levelSubst
   let ρ : Fin decl.levels → Nat := fun i => (L i).closedValue
   let Lρ : Fin decl.levels → Level 0 := fun i => .ofNat (ρ i)
@@ -1728,17 +1729,18 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
         ⟨fun h => (hE.isPer D').trans h hbb,
           fun h => (hE.isPer D').trans h ((hE.isPer D').symm hbb)⟩
     have hXr : Family.Respects (decl.instanceRel sig ι I ρ) (fun D b a =>
-        Family.gfp (decl.instanceRel sig ι I ρ) (CodataType.blockStep decl.codataTypes
+        Family.gfp (decl.instanceRel sig ι I ρ) (CodataType.blockStep sig decl.codataTypes
           fun X => decl.desRelAt sig ι hI (X.leaf sig ι)) D b a ∨ Z D b a) :=
       fun D b b' hbb a => or_congr (Family.gfp_respects D b b' hbb a) (hZ D b b' hbb a)
     have hcons : ∀ D' b, decl.instanceRel sig ι I ρ D' b b → ∀ a, Z D' b a →
-        CodataType.blockStep decl.codataTypes
+        CodataType.blockStep sig decl.codataTypes
           (fun X => decl.desRelAt sig ι hI (X.leaf sig ι))
-          (fun D b a => Family.gfp (decl.instanceRel sig ι I ρ) (CodataType.blockStep
+          (fun D b a => Family.gfp (decl.instanceRel sig ι I ρ) (CodataType.blockStep sig
             decl.codataTypes fun X => decl.desRelAt sig ι hI (X.leaf sig ι)) D b a ∨
             Z D b a) D' b a := by
       rintro D' b - ⟨v₀, w₀⟩ ⟨⟨T', hT', rfl⟩, a₁, hAb, hab⟩
-      refine ⟨T', hT', rfl, corecRel_mono (fun o₁ o₂ => (hb _ hXr T' hT' _ _ hAb o₁ o₂).1) _ _ ?_⟩
+      refine ⟨T', hT', rfl,
+        canonicalRel_mono (fun o₁ o₂ => (hb _ hXr T' hT' _ _ hAb o₁ o₂).1) _ _ ?_⟩
       obtain ⟨a₂, r₁, r₂, ss₁, ss₂, Ss₁, Ss₂, gs₁, gs₂, has, rfl, rfl, hob⟩ :=
         pair_obs T' hT' a₁ v₀ w₀ hab
       have hDs := hv.destructorsAtClosedLevels hI hadm has
@@ -2404,12 +2406,12 @@ theorem BlockFamily.leaf_congr_computes {X : BlockFamily} {D : Name} {A a a' b b
 theorem ValidEqTerm₀.computes_corec (hd : sig.Distinct) {j g k : Nat} {Δ : Scope}
     {Ts : List (CodataType j g k Δ)} {E : IndexRel (Term 0 [])}
     {S : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel}
-    (hmono : Family.Mono E (CodataType.blockStep Ts S)) (hn : (Ts.map (·.name)).Nodup)
+    (hmono : Family.Mono E (CodataType.blockStep sig Ts S)) (hn : (Ts.map (·.name)).Nodup)
     {T : CodataType j g k Δ} (hT : T ∈ Ts) {A t u : Term 0 []} (hE : E T.name A A) {n : Nat}
     (hA : Computesι sig ι A A)
-    (hU : (levelRel sig ι n).univ A (CodataType.blockRel Ts E S T.name A))
+    (hU : (levelRel sig ι n).univ A (CodataType.blockRel sig Ts E S T.name A))
     (ht : ValidEqTerm₀ sig ι t u A) :
-    ∃ w o, Computesι sig ι t w ∧ w.CorecObservations T.name o := by
+    ∃ w o, Computesι sig ι t w ∧ w.CanonicalObservations sig T.name o := by
   have hnp := Computesι.not_computesToProp hd hA hU
   obtain ⟨v, w₁, w₂, R, hv, hw₁, -, hR, hrel⟩ := ht.2.1 hnp
   cases Computesι.det hd hA hv
@@ -2486,7 +2488,7 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
     obtain ⟨w₂, o₂, hw₂, hc₂⟩ := ValidEqTerm₀.computes_corec hd hmono hn hT (hA T.name) hinst hU hu
     have hDS := hlev (fun _ => Nest.map_rel₃
       (fun D' _ _ hB => BlockFamily.leaf_levelEquiv _ D' hB) _)
-      (hS (Family.gfp _ (CodataType.blockStep decl.codataTypes
+      (hS (Family.gfp _ (CodataType.blockStep sig decl.codataTypes
         fun X => decl.desRelAt sig ι hI (X.leaf sig ι))) Family.gfp_respects T hT ls hI as
         (hA T.name))
     have hS₁ := DesRel.of_obs hd (fun D _ _ h => (hE.isPer D).left h) (fun _ _ _ h => h.1)

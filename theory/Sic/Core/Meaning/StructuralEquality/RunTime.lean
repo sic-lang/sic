@@ -102,7 +102,7 @@ theorem CodataType.runBlockRel_struct (hd : sig.Distinct)
       ∀ H o a, S₁ X T A H o a ↔ S₁ (X.restrict E₁) T A H o a)
     (hr₂ : ∀ X : RunBlockFamily, X.Respects E₂ → ∀ T ∈ decl.codataTypes, ∀ A, E₂ T.name A A →
       ∀ H o a, S₂ X T A H o a ↔ S₂ (X.restrict E₂) T A H o a)
-    (hm₁ : Family.Mono E₁ (CodataType.runBlockStep decl.codataTypes S₁))
+    (hm₁ : Family.Mono E₁ (CodataType.runBlockStep sig decl.codataTypes S₁))
     (hb₂ : ∀ X : RunBlockFamily, X.Respects E₂ → ∀ T ∈ decl.codataTypes, ∀ A A', E₂ T.name A A' →
       ∀ H o a, S₂ X T A H o a ↔ S₂ X T A' H o a)
     (step : ∀ X Y : RunBlockFamily, X.Respects E₁ → Y.Respects E₂ →
@@ -118,8 +118,8 @@ theorem CodataType.runBlockRel_struct (hd : sig.Distinct)
     {D : Name} {A₁ A₂ : Term 0 []} (hA₁ : E₁ D A₁ A₁) (hA₂ : E₂ D A₂ A₂)
     (hs : StructUpTo sig ι n A₁ A₂) {H : Heap} {v v' : Term 0 []} {a : Nat}
     (hv' : Computesι sig ι v' v') (hv : GraphEq sig ι n A₁ v v')
-    (h : CodataType.runBlockRel decl.codataTypes E₁ S₁ D A₁ H v a) :
-    CodataType.runBlockRel decl.codataTypes E₂ S₂ D A₂ H v' a := by
+    (h : CodataType.runBlockRel sig decl.codataTypes E₁ S₁ D A₁ H v a) :
+    CodataType.runBlockRel sig decl.codataTypes E₂ S₂ D A₂ H v' a := by
   refine Family.gfp_rel_within (fun _ => StructEqAt sig ι n) hE₂.isPer hm₁
     (fun X hX D A A' hA => CodataType.runBlockStep_congr (D := D) fun T hT hD =>
       hb₂ X hX T hT A A' (hD ▸ hA))
@@ -200,8 +200,8 @@ theorem CodataType.runBlockRel_structDirected (hd : sig.Distinct)
       ∀ H o a, S₁ X T A H o a ↔ S₁ (X.restrict E₁) T A H o a)
     (hr₂ : ∀ X : RunBlockFamily, X.Respects E₂ → ∀ T ∈ decl.codataTypes, ∀ A, E₂ T.name A A →
       ∀ H o a, S₂ X T A H o a ↔ S₂ (X.restrict E₂) T A H o a)
-    (hm₁ : Family.Mono E₁ (CodataType.runBlockStep decl.codataTypes S₁))
-    (hm₂ : Family.Mono E₂ (CodataType.runBlockStep decl.codataTypes S₂))
+    (hm₁ : Family.Mono E₁ (CodataType.runBlockStep sig decl.codataTypes S₁))
+    (hm₂ : Family.Mono E₂ (CodataType.runBlockStep sig decl.codataTypes S₂))
     (hb₁ : ∀ X : RunBlockFamily, X.Respects E₁ → ∀ T ∈ decl.codataTypes, ∀ A A', E₁ T.name A A' →
       ∀ H o a, S₁ X T A H o a ↔ S₁ X T A' H o a)
     (hb₂ : ∀ X : RunBlockFamily, X.Respects E₂ → ∀ T ∈ decl.codataTypes, ∀ A A', E₂ T.name A A' →
@@ -227,8 +227,8 @@ theorem CodataType.runBlockRel_structDirected (hd : sig.Distinct)
     (hs : StructUpTo sig ι n A₁ A₂) {H : Heap} {v v' : Term 0 []} {a : Nat}
     (hv : Computesι sig ι v v) (hv' : Computesι sig ι v' v') (hv₁ : GraphEq sig ι n A₁ v v')
     (hv₂ : GraphEq sig ι n A₂ v' v) :
-    Directed p q (CodataType.runBlockRel decl.codataTypes E₁ S₁ D A₁ H v a)
-      (CodataType.runBlockRel decl.codataTypes E₂ S₂ D A₂ H v' a) :=
+    Directed p q (CodataType.runBlockRel sig decl.codataTypes E₁ S₁ D A₁ H v a)
+      (CodataType.runBlockRel sig decl.codataTypes E₂ S₂ D A₂ H v' a) :=
   ⟨fun hp => CodataType.runBlockRel_struct hd hP hdecl hI₁ hI₂ hκ hE₁ hE₂ hr₁ hr₂ hm₁ hb₂
       (fun X Y hX hY hle T hT l₁ l₂ h₁ h₂ a₁ a₂ e₁ e₂ hds H o o' a ho =>
         (step True False (fun _ => hp) False.elim X Y hX hY

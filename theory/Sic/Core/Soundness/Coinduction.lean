@@ -463,7 +463,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
     have hU : ∀ T' ∈ decl.codataTypes, ∀ {a₁ : InstanceArgs 0 [] decl.scope},
         EqSubst sig ι ((decl.params I).substLevels L) a₁.toSubst a₁.toSubst →
         (levelRel sig ι (decl.sortAt I L).level.closedValue).univ (.inst T'.name qs ls ps a₁)
-          (CodataType.blockRel decl.codataTypes (decl.instanceRel sig ι I ρ)
+          (CodataType.blockRel sig decl.codataTypes (decl.instanceRel sig ι I ρ)
             (fun X => decl.desRelAt sig ι hI (X.leaf sig ι)) T'.name
             (.inst T'.name qs ls ps a₁)) := fun T' hT' _ has₁ =>
       levelRel_univ_iff.2 (hv.codataUnivRel_at hd hdecl hI hadm hs hT' (Level.ListEquiv.refl _)
@@ -475,7 +475,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
     have computes_to_corec : ∀ T' ∈ decl.codataTypes, ∀ {a₁ : InstanceArgs 0 [] decl.scope},
         EqSubst sig ι ((decl.params I).substLevels L) a₁.toSubst a₁.toSubst → ∀ {x v : Term 0 []},
         ValidEqTerm₀ sig ι x x (.inst T'.name qs ls ps a₁) → Computesι sig ι x v →
-        ∃ o, v.CorecObservations T'.name o := fun T' hT' _ has₁ {x v} hx hxv => by
+        ∃ o, v.CanonicalObservations sig T'.name o := fun T' hT' _ has₁ {x v} hx hxv => by
       obtain ⟨w, o, hw, hc⟩ := ValidEqTerm₀.computes_corec hd hmono hn hT' (hAI _ has₁) (hcI _ _)
         (hU T' hT' has₁) hx
       cases Computesι.det hd hw hxv
@@ -535,19 +535,20 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
         ⟨fun h => (hE.isPer D').trans h hbb,
           fun h => (hE.isPer D').trans h ((hE.isPer D').symm hbb)⟩
     have hXr : Family.Respects (decl.instanceRel sig ι I ρ) (fun D b a =>
-        Family.gfp (decl.instanceRel sig ι I ρ) (CodataType.blockStep decl.codataTypes
+        Family.gfp (decl.instanceRel sig ι I ρ) (CodataType.blockStep sig decl.codataTypes
           fun X => decl.desRelAt sig ι hI (X.leaf sig ι)) D b a ∨ Z D b a) :=
       fun D b b' hbb a => or_congr (Family.gfp_respects D b b' hbb a) (hZ D b b' hbb a)
     have hcons : ∀ D' b, decl.instanceRel sig ι I ρ D' b b → ∀ x, Z D' b x →
-        CodataType.blockStep decl.codataTypes
+        CodataType.blockStep sig decl.codataTypes
           (fun X => decl.desRelAt sig ι hI (X.leaf sig ι))
-          (fun D b a => Family.gfp (decl.instanceRel sig ι I ρ) (CodataType.blockStep
+          (fun D b a => Family.gfp (decl.instanceRel sig ι I ρ) (CodataType.blockStep sig
             decl.codataTypes fun X => decl.desRelAt sig ι hI (X.leaf sig ι)) D b a ∨
             Z D b a) D' b x := by
       rintro D' b - ⟨v, w⟩ ⟨-, a₁, hAb, j, T', A', x, y, z, hj, rfl, hA', hu, hx, hy, hz, hxv, hyw⟩
       have hT' := List.mem_of_getElem? hj
       have has₁ := has_of T'.name hAb
-      refine ⟨T', hT', rfl, corecRel_mono (fun o₁ o₂ => (hb _ hXr T' hT' _ _ hAb o₁ o₂).1) _ _ ?_⟩
+      refine ⟨T', hT', rfl,
+        canonicalRel_mono (fun o₁ o₂ => (hb _ hXr T' hT' _ _ hAb o₁ o₂).1) _ _ ?_⟩
       obtain ⟨o₁, hc₁⟩ := computes_to_corec T' hT' has₁ hx hxv
       obtain ⟨o₂, hc₂⟩ := computes_to_corec T' hT' has₁ hy hyw
       have hDs := hv.destructorsAtClosedLevels hI hadm has₁ T' hT'
@@ -555,7 +556,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
         (fun D' _ _ hB => BlockFamily.leaf_levelEquiv _ D' hB) _)
         (hS _ hXr T' hT' ls hI a₁ (hAI T'.name has₁))
       have obs_related : decl.desRelAt sig ι hI (BlockFamily.leaf sig ι fun D b a =>
-          Family.gfp (decl.instanceRel sig ι I ρ) (CodataType.blockStep decl.codataTypes
+          Family.gfp (decl.instanceRel sig ι I ρ) (CodataType.blockStep sig decl.codataTypes
             fun X => decl.desRelAt sig ι hI (X.leaf sig ι)) D b a ∨ Z D b a) T'
           (.inst T'.name qs ls ps a₁)
           (x.observation T'.name qs ls ps a₁) (y.observation T'.name qs ls ps a₁) := by

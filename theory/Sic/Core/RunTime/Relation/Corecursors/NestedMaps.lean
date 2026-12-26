@@ -191,7 +191,7 @@ theorem RunNestRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
       z.1[z.2.2]? = some (.resumed m E₀ Ps (ds.erase leaf) (decl.names.idxOf D₁) c)
     let X : RunBlockFamily := fun D c a => ∃ b, Q₁ D b a ∧ IndexRel.Near E D b c
     have hX : X.Respects E := IndexRel.Near.exists_respects hE.isPer Q₁
-    have hbi : Family.Bisim E (CodataType.runBlockStep decl.codataTypes S) :=
+    have hbi : Family.Bisim E (CodataType.runBlockStep sig decl.codataTypes S) :=
       fun X hX _ _ _ hA => CodataType.runBlockStep_congr fun T hT hD => hb X hX T hT _ _ (hD ▸ hA)
     have hEv' : EvaluatesPositions sig ι P names κ r Ss E₀ Ps leaf (innerBase q νs)
         (Sum.elim σ fun D => .direct (RunBlockFamily.leaf sig ι X₀ D)) (Sum.elim a Z)

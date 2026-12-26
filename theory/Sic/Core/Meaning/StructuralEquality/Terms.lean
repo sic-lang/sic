@@ -259,10 +259,10 @@ theorem CodataType.blockRel_graphEq (hdecl : .typeDeclaration decl ∈ sig)
       ∀ hI' : decl.AsMany qs ls ps, hI'.sort.level.closedValue = hI.sort.level.closedValue →
       decl.IndexData qs ls ps E₁ → E₁ D (.inst D qs ls ps as) (.inst D qs ls ps as) →
       InGraph sig ι n (.inst D qs ls ps as) → ∀ t u,
-      (CodataType.blockRel decl.codataTypes E₁ S D (.inst D qs ls ps as)).computed sig ι t u →
+      (CodataType.blockRel sig decl.codataTypes E₁ S D (.inst D qs ls ps as)).computed sig ι t u →
         GraphEq sig ι n (.inst D qs ls ps as) t u)
     {D : Name} {A : Term 0 []} (hA : E₁ D A A) (hG : InGraph sig ι n A) {t u : Term 0 []}
-    (hx : (CodataType.blockRel decl.codataTypes E₁ S D A).computed sig ι t u) :
+    (hx : (CodataType.blockRel sig decl.codataTypes E₁ S D A).computed sig ι t u) :
     GraphEq sig ι n A t u := by
   obtain ⟨l, hI', a, rfl⟩ := hE.inst hI hA
   obtain ⟨l₀, a₀, hl₀, he⟩ := hE.support _ _ hA
@@ -314,10 +314,11 @@ theorem CodataType.blockRel_struct (hd : sig.Distinct)
       ObsRel}
     (hr₁ : CodataType.BlockRestricts decl.codataTypes E₁ S₁)
     (hr₂ : CodataType.BlockRestricts decl.codataTypes E₂ S₂)
-    (hm₁ : Family.Mono E₁ (CodataType.blockStep decl.codataTypes S₁))
+    (hm₁ : Family.Mono E₁ (CodataType.blockStep sig decl.codataTypes S₁))
     (hb₂ : CodataType.BlockBisim decl.codataTypes E₂ S₂)
     (hG : ∀ D b, E₁ D b b → InGraph sig ι n b → ∀ t u,
-      (CodataType.blockRel decl.codataTypes E₁ S₁ D b).computed sig ι t u → GraphEq sig ι n b t u)
+      (CodataType.blockRel sig decl.codataTypes E₁ S₁ D b).computed sig ι t u →
+        GraphEq sig ι n b t u)
     (step : ∀ X Y : BlockFamily, X.Respects E₁ → Y.Respects E₂ →
       (∀ D ∈ decl.names, NestLeaf.StructLe sig ι n (X.leaf sig ι D) (Y.leaf sig ι D)) →
       ∀ T ∈ decl.codataTypes, ∀ (l₁ l₂ : List (Level 0)) (h₁ : decl.AsMany qs l₁ ps)
@@ -329,8 +330,8 @@ theorem CodataType.blockRel_struct (hd : sig.Distinct)
       ∀ o₁ o₂, S₁ X T (.inst T.name qs l₁ ps a₁) o₁ o₂ → S₂ Y T (.inst T.name qs l₂ ps a₂) o₁ o₂)
     {D : Name} {A₁ A₂ : Term 0 []} (hA₁ : E₁ D A₁ A₁) (hA₂ : E₂ D A₂ A₂)
     (hs : StructUpTo sig ι n A₁ A₂) {v w : Term 0 []}
-    (h : CodataType.blockRel decl.codataTypes E₁ S₁ D A₁ v w) :
-    CodataType.blockRel decl.codataTypes E₂ S₂ D A₂ v w := by
+    (h : CodataType.blockRel sig decl.codataTypes E₁ S₁ D A₁ v w) :
+    CodataType.blockRel sig decl.codataTypes E₂ S₂ D A₂ v w := by
   refine Family.gfp_rel_within (fun _ b c a a' => StructUpTo sig ι n b c ∧ a = a') hE₂.isPer hm₁
     hb₂.step (fun X Y hX hY hle hXY D b c hb hc a a' h₀ hρ => ?_) hA₁ hA₂ h ⟨hs, rfl⟩
   obtain ⟨hs, rfl⟩ := hρ
@@ -398,14 +399,16 @@ theorem CodataType.blockRel_structDirected (hd : sig.Distinct)
       ObsRel}
     (hr₁ : CodataType.BlockRestricts decl.codataTypes E₁ S₁)
     (hr₂ : CodataType.BlockRestricts decl.codataTypes E₂ S₂)
-    (hm₁ : Family.Mono E₁ (CodataType.blockStep decl.codataTypes S₁))
-    (hm₂ : Family.Mono E₂ (CodataType.blockStep decl.codataTypes S₂))
+    (hm₁ : Family.Mono E₁ (CodataType.blockStep sig decl.codataTypes S₁))
+    (hm₂ : Family.Mono E₂ (CodataType.blockStep sig decl.codataTypes S₂))
     (hb₁ : CodataType.BlockBisim decl.codataTypes E₁ S₁)
     (hb₂ : CodataType.BlockBisim decl.codataTypes E₂ S₂)
     (hG₁ : p → ∀ D b, E₁ D b b → InGraph sig ι n b → ∀ t u,
-      (CodataType.blockRel decl.codataTypes E₁ S₁ D b).computed sig ι t u → GraphEq sig ι n b t u)
+      (CodataType.blockRel sig decl.codataTypes E₁ S₁ D b).computed sig ι t u →
+        GraphEq sig ι n b t u)
     (hG₂ : q → ∀ D b, E₂ D b b → InGraph sig ι n b → ∀ t u,
-      (CodataType.blockRel decl.codataTypes E₂ S₂ D b).computed sig ι t u → GraphEq sig ι n b t u)
+      (CodataType.blockRel sig decl.codataTypes E₂ S₂ D b).computed sig ι t u →
+        GraphEq sig ι n b t u)
     (step : ∀ p' q' : Prop, (p' → p) → (q' → q) → ∀ X Y : BlockFamily, X.Respects E₁ →
       Y.Respects E₂ →
       (∀ D ∈ decl.names, NestLeaf.StructDirected sig ι n p' q' (X.leaf sig ι D) (Y.leaf sig ι D)) →
@@ -421,8 +424,8 @@ theorem CodataType.blockRel_structDirected (hd : sig.Distinct)
         (S₂ Y T (.inst T.name qs l₂ ps a₂) o₁ o₂))
     {D : Name} {A₁ A₂ : Term 0 []} (hA₁ : E₁ D A₁ A₁) (hA₂ : E₂ D A₂ A₂)
     (hs : StructUpTo sig ι n A₁ A₂) (v w : Term 0 []) :
-    Directed p q (CodataType.blockRel decl.codataTypes E₁ S₁ D A₁ v w)
-      (CodataType.blockRel decl.codataTypes E₂ S₂ D A₂ v w) :=
+    Directed p q (CodataType.blockRel sig decl.codataTypes E₁ S₁ D A₁ v w)
+      (CodataType.blockRel sig decl.codataTypes E₂ S₂ D A₂ v w) :=
   ⟨fun hp => CodataType.blockRel_struct hd hP hdecl hI₁ hI₂ hκ hE₁ hE₂ hr₁ hr₂ hm₁ hb₂ (hG₁ hp)
       (fun X Y hX hY hle T hT l₁ l₂ h₁ h₂ a₁ a₂ e₁ e₂ hds o₁ o₂ =>
         (step True False (fun _ => hp) False.elim X Y hX hY

@@ -296,7 +296,7 @@ theorem RunNestRel.instances (hd : sig.Distinct) {n : Nat} {decl : TypeDeclarati
   obtain ⟨hdecl, hT, rfl⟩ := id h
   have hnd := TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)
   let Xr : RunBlockFamily :=
-    (Family.gfp Eb (CodataType.runBlockStep decl.codataTypes Sb)).restrict Eb
+    (Family.gfp Eb (CodataType.runBlockStep sig decl.codataTypes Sb)).restrict Eb
   have hXr : Xr.Respects Eb := Family.Respects.restrict hEb.isPer Family.gfp_respects
   have hleaf : ∀ y, RunLeaf sig ι (Xr.leaf sig ι y) := fun y => {
     congr := fun _ H a a' w hc => forall_congr' fun _ => imp_congr_right fun _ =>

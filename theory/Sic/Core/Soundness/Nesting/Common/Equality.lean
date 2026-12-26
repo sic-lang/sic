@@ -299,7 +299,8 @@ theorem NestRel.codata_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls ps} 
     have side : ∀ v, v = v₁ ∨ v = v₂ → ∀ t, t = .inst v ∨ t = .plain ∧ v.all Nest.isPlain = true →
         ∀ A, IndexRel.generated P D A A →
         NestRel sig ι n (fun m _ => levelRel sig ι m) .type t A
-          ((CodataType.blockRel decl.codataTypes (IndexRel.generated P) S D A).computed sig ι) := by
+          ((CodataType.blockRel sig decl.codataTypes (IndexRel.generated P) S D A).computed
+            sig ι) := by
       intro v hv t ht A hA
       obtain ⟨ls', as', hl, rfl⟩ := hE.support D A hA
       have hI' := hI.levelEquiv hl.symm

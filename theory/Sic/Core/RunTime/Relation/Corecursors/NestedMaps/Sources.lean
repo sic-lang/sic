@@ -396,7 +396,7 @@ def RunCodataSource (sig : Signature) (ι : Interpretation) (P : Program)
   ∃ X₀ : RunBlockFamily, RunRel.computed sig ι (fun H v a => X₀ D A (H, v, a)) H t a ∧
     ∀ D b H v a, X₀ D b (H, v, a) → ∃ T' ∈ decl.codataTypes, ∃ (ls' : List (Level 0))
       (hI' : decl.AsMany qs ls' ps) (as' : InstanceArgs 0 [] decl.scope),
-      T'.name = D ∧ b = .inst T'.name qs ls' ps as' ∧ ∃ o, v.CorecObservations T'.name o ∧
+      T'.name = D ∧ b = .inst T'.name qs ls' ps as' ∧ ∃ o, v.CanonicalObservations sig T'.name o ∧
         RunDesSource sig ι P T'.name (Nest.marks decl.names (RunBlockFamily.leaf sig ι X₀))
           (Nesting.ofArgs τs) ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst H o a
 
@@ -434,11 +434,11 @@ theorem RunCodataSource.of_runBlockRel
           (Nesting.ofArgs τs) ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst H o a)
     (hr : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes, ∀ A', E T'.name A' A' →
       ∀ H o a, S X T' A' H o a ↔ S (X.restrict E) T' A' H o a)
-    (hm : Family.Mono E (CodataType.runBlockStep decl.codataTypes S)) {H : Heap} {t : Term 0 []}
-    {a : Nat} (h : (CodataType.runBlockRel decl.codataTypes E S D A).computed sig ι H t a) :
+    (hm : Family.Mono E (CodataType.runBlockStep sig decl.codataTypes S)) {H : Heap} {t : Term 0 []}
+    {a : Nat} (h : (CodataType.runBlockRel sig decl.codataTypes E S D A).computed sig ι H t a) :
     RunCodataSource sig ι P hI τs D A H t a := by
   obtain ⟨v, hv, hx⟩ := h
-  refine ⟨Family.restrict (Family.gfp E (CodataType.runBlockStep decl.codataTypes S)) E,
+  refine ⟨Family.restrict (Family.gfp E (CodataType.runBlockStep sig decl.codataTypes S)) E,
     ⟨v, hv, hA, hx⟩, ?_⟩
   rintro D b H v a ⟨hE', hx⟩
   obtain ⟨T', hT', rfl, o, ho, hS'⟩ := Family.gfp_consistent hm _ _ hE' _ hx

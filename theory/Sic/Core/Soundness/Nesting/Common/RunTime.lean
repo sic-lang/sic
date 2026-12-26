@@ -355,10 +355,11 @@ theorem RunNestRel.codata_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls p
         ∀ T' ∈ decl.codataTypes, ∀ A A', IndexRel.generated P T'.name A A' →
         ∀ H o a, S X T' A H o a ↔ S X T' A' H o a :=
       fun X hX T' hT' A A' hA _ _ _ => by rw [hb X hX _ T' ⟨hT', rfl⟩ A A' hA]
-    have hm : Family.Mono (IndexRel.generated P) (CodataType.runBlockStep decl.codataTypes S) := by
+    have hm : Family.Mono (IndexRel.generated P)
+        (CodataType.runBlockStep sig decl.codataTypes S) := by
       intro X Y hX hY hXY _ A hA ⟨H, _, _⟩ ⟨T', hT', hD, h⟩
       subst hD
-      refine ⟨T', hT', rfl, runCorecRel_mono (fun o a h' => ?_) h⟩
+      refine ⟨T', hT', rfl, runCanonicalRel_mono (fun o a h' => ?_) h⟩
       obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
       exact (hr' Y hY T' hT' _ hA H o a).2 (RunNestDesRel.mono hd (levelRel_run_mono_lt hd _)
         (K := Eq) (fun h => h ▸ List.prefix_refl _) (fun _ => rfl)
@@ -372,13 +373,13 @@ theorem RunNestRel.codata_of_pairs (hd : sig.Distinct) {hI : decl.AsMany qs ls p
         H H rfl o a ((hr' X hX T' hT' _ hA H o a).1 h'))
     have side : ∀ v, v = v₁ ∨ v = v₂ → ∀ A, IndexRel.generated P D A A →
         RunNestRel sig ι 𝒫 n (fun m _ => levelRel sig ι m) (.inst v) A
-          ((CodataType.runBlockRel decl.codataTypes (IndexRel.generated P) S D A).computed
+          ((CodataType.runBlockRel sig decl.codataTypes (IndexRel.generated P) S D A).computed
             sig ι) ∧
         (v.all Nest.isPlain = true → ∀ F',
           UnivRel sig ι hI.sort.level.closedValue (fun m _ => levelRel sig ι m) A F' →
           RunUnivRel sig ι 𝒫 hI.sort.level.closedValue (fun m _ => levelRel sig ι m) A
             fun H t a => F' t t ∧
-              CodataType.runBlockRel decl.codataTypes (IndexRel.generated P) S D A H t a) := by
+              CodataType.runBlockRel sig decl.codataTypes (IndexRel.generated P) S D A H t a) := by
       intro v hv A hA
       obtain ⟨ls', as', hl, rfl⟩ := hE.support D A hA
       have hI' := hI.levelEquiv hl.symm

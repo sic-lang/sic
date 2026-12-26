@@ -565,8 +565,8 @@ theorem ResultResumedAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder) (hvq 
   intro k k' q q₂ nL s F w₁ w₂ hF hr₁ hr₂
   have hc₁ : Computesι sig ι e₁ e₁ := (Whnf.corec ..).computes
   have hc₂ : Computesι sig ι e₂ e₂ := (Whnf.corec ..).computes
-  have hcor₁ : e₁.CorecObservations (Lifting.name D S) obs₁ := ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩
-  have hcor₂ : e₂.CorecObservations (Lifting.name D S) obs₂ := ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩
+  have hcor₁ : e₁.CanonicalObservations sig (Lifting.name D S) obs₁ := .corec ..
+  have hcor₂ : e₂.CanonicalObservations sig (Lifting.name D S) obs₂ := .corec ..
   obtain ⟨Z₁, hZ₁, hl₁, -, hv₁, st₁⟩ := hr₁.codata_inv hd hTL hIL hsq
   obtain ⟨Z₂, hZ₂, hl₂, -, hv₂, st₂⟩ := hr₂.codata_inv hd hTL hIL hsq
   obtain ⟨v₁', u₁, hz₁, hu₁⟩ := hv₁ TL hTLmem _ _ _ _ _ hZ₁ hc₁ hcor₁
