@@ -12,8 +12,8 @@ import Sic.Core.Typing.Signature
 # Positions of a Well-Formed Signature
 
 This module proves that the positions of the fields of the constructors and of the results of the
-destructors of the types of a well-formed signature are independent and placed, as annex 21 of RFC 36
-states: they lie, at every depth, at parameters in which their types are declared strictly
+destructors of the types of a well-formed signature are independent and placed, as annex 21 of RFC
+36 states: they lie, at every depth, at parameters in which their types are declared strictly
 positive.
 A type that holds a type of the block, or a parameter in which the type is strictly positive, holds
 it below declared types that have a map at its parameter, and such a type declares this parameter.
