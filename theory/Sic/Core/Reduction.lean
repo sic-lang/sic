@@ -4,7 +4,6 @@ public import Sic.Core.Results
 public import Sic.Core.Projections
 public import Sic.Core.Resumption
 public import Sic.Core.Substitution.Levels
-public import Sic.Core.Syntax.LevelEquiv
 import Sic.Core.Results.Functionality
 import Sic.Core.Resumption.Functionality
 import Sic.Core.Syntax.Signature

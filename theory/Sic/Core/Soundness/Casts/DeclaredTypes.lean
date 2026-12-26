@@ -1,15 +1,12 @@
 module
 
 public import Sic.Core.Soundness.Casts.Observations
-import Sic.Core.Meaning.Equality.Nesting
-import Sic.Core.Meaning.Levels.Results
 public import Sic.Core.Meaning.StructuralEquality.Terms
 import Sic.Core.Meaning.StructuralEquality.Unfolding
 import Sic.Core.Meaning.StructuralEqualityLaws
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.Substitution
-import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
 
 /-!

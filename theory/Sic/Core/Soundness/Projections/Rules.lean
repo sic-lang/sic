@@ -1,6 +1,5 @@
 module
 
-public import Sic.Core.Projections
 public import Sic.Core.Soundness.Signature
 import Sic.Core.Meaning.Levels
 import Sic.Core.Soundness.Casts

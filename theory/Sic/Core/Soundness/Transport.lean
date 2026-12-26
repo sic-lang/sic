@@ -1,7 +1,6 @@
 module
 
 public import Sic.Core.Meaning
-public import Sic.Core.Projections
 import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Uniqueness

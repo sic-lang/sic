@@ -3,11 +3,6 @@ module
 public import Sic.Core.Soundness.Casts.Positions
 public import Sic.Core.Soundness.Casts.Terms
 import Sic.Core.Meaning.StructuralEquality.Terms
-import Sic.Core.Meaning.StructuralEquality.Unfolding
-import Sic.Core.Soundness.Closed
-import Sic.Core.Soundness.Corecursors
-import Sic.Core.Soundness.Substitution
-import Sic.Core.Substitution.Closed
 
 /-!
 # Observations of the Casts

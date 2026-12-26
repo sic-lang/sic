@@ -1,15 +1,9 @@
 module
 
 public import Sic.Core.Soundness.Casts.DeclaredTypes
-import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Exactness
-import Sic.Core.Meaning.Levels.Results
-import Sic.Core.Meaning.StructuralEquality.Terms
-import Sic.Core.Meaning.StructuralEquality.Unfolding
-import Sic.Core.Meaning.StructuralEqualityLaws
 import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Soundness.Closed
-import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.StructuralEquality
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature

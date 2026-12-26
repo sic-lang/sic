@@ -3,10 +3,8 @@ module
 public import Sic.Core.Meaning.StructuralEquality.Graph
 import Sic.Core.Meaning.StructuralEquality.Terms
 import Sic.Core.Meaning.StructuralEquality.Unfolding
-import Sic.Core.Meaning.StructuralEqualityLaws
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors
-import Sic.Core.Syntax.Signature
 
 /-!
 # Computation of the Casts

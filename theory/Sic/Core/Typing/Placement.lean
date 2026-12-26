@@ -4,8 +4,6 @@ public import Sic.Core.Typing.Block
 import Sic.Core.Positivity.Nesting
 import Sic.Core.Positivity.Substitution
 import Sic.Core.Resumption.Positivity
-import Sic.Core.Substitution.Nesting
-import Sic.Core.Syntax.Signature
 import Sic.Core.Typing.Independence
 import Sic.Core.Typing.Presuppositions
 import Sic.Core.Typing.Signature

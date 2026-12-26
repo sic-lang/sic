@@ -1,7 +1,6 @@
 module
 
 public import Sic.Core.Meaning.StructuralEquality.EqualParts
-public import Sic.Core.Projections
 import Sic.Core.Meaning.StructuralEquality.Transitivity
 import Sic.Core.Meaning.StructuralEquality.Unfolding
 import Sic.Core.Meaning.Uniqueness.Per
