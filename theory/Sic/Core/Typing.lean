@@ -719,6 +719,19 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       (hu : HasType sig ctx u (C.subst₀ (Subst₀.single t₁)))
       (hCC : EqTerm sig ctx (C.subst₀ (Subst₀.single t₁)) (C.subst₀ (Subst₀.single t₂)) (.sort κ)) :
       EqTerm sig ctx (.transp A t₁ t₂ C κ t u) u (C.subst₀ (Subst₀.single t₂))
+  /-- A transport whose motive is in a universe is the cast of its term between the two instances of
+  its motive, along the proof of their equality that the transport of the reflexivity gives.
+  RFC: `\mathsf{transp}_U` -/
+  | transpU {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {s : Quality}
+      {l l' : Level k} {A t₁ t₂ t u : Term k Γ} {C : Term k (.var :: Γ)}
+      (hA : HasType sig ctx A (.sort ⟨s, l⟩)) (ht₁ : HasType sig ctx t₁ A)
+      (ht₂ : HasType sig ctx t₂ A) (hC : HasType sig (ctx.var A) C (.sort ⟨.type, l'⟩))
+      (ht : HasType sig ctx t (.equality s l A t₁ t₂))
+      (hu : HasType sig ctx u (C.subst₀ (Subst₀.single t₁))) :
+      EqTerm sig ctx (.transp A t₁ t₂ C ⟨.type, l'⟩ t u)
+        (.cast ⟨.type, l'⟩ (C.subst₀ (Subst₀.single t₁)) (C.subst₀ (Subst₀.single t₂))
+          (.motiveProof A t₁ t₂ C ⟨.type, l'⟩ t) u)
+        (C.subst₀ (Subst₀.single t₂))
   /-- Two applications of the same constructor at equal arguments of its fields are equal.
   RFC: `c_\equiv` -/
   | ctor {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}

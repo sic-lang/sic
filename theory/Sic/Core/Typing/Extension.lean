@@ -306,6 +306,10 @@ theorem stableUnderExtension : StableUnderExtension := by
         fun hs hw => ?_
     exact .transpSame (hA_ih hs hw) (ht₁_ih hs hw) (ht₂_ih hs hw) (hC_ih hs hw)
         (ht_ih hs hw) (hu_ih hs hw) (hCC_ih hs hw)
+  case eqTerm_transpU =>
+    exact fun hA ht₁ ht₂ hC ht hu hA_ih ht₁_ih ht₂_ih hC_ih ht_ih hu_ih => fun hs hw =>
+      .transpU (hA_ih hs hw) (ht₁_ih hs hw) (ht₂_ih hs hw) (hC_ih hs hw) (ht_ih hs hw)
+        (hu_ih hs hw)
   case eqTerm_ctor =>
     refine fun h hc hI₁ hI₂ hadm has hls _ _ hts has_ih hts_ih => fun hs hw => ?_
     exact .ctor ⟨hs h.1, h.2⟩ hc hI₁ hI₂ hadm (has_ih hs hw) hls

@@ -516,6 +516,14 @@ theorem stableUnderLevels : StableUnderLevels := by
     rw [Term.substLevels_subst₀_single] at hCC' ⊢
     exact .transpSame (κ := κ.substLevels ls') (hA_ih ls') (ht₁_ih ls')
       (ht₂_ih ls') (hC_ih ls') (ht_ih ls') hu' hCC'
+  case eqTerm_transpU =>
+    intro sig k Γ ctx s l l' A t₁ t₂ t u C hA ht₁ ht₂ hC ht hu hA_ih ht₁_ih ht₂_ih hC_ih ht_ih hu_ih
+      k' ls'
+    have hu' := hu_ih ls'
+    rw [Term.substLevels_subst₀_single] at hu'
+    rw [Term.cast_substLevels, Term.motiveProof_substLevels, Term.substLevels_subst₀_single,
+      Term.substLevels_subst₀_single]
+    exact .transpU (hA_ih ls') (ht₁_ih ls') (ht₂_ih ls') (hC_ih ls') (ht_ih ls') hu'
   case eqTerm_ctor =>
     intro sig k Γ ctx decl D T con qs ls₁ ls₂ ps as₁ as₂ h hc hI₁ hI₂ hadm has hls ts us hts
       has_ih hts_ih k' ls'

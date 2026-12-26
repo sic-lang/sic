@@ -282,6 +282,8 @@ theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
   case eqTerm_transpSame =>
     exact fun hA ht₁ ht₂ hC ht hu hCC hA_ih ht₁_ih ht₂_ih hC_ih ht_ih hu_ih hCC_ih =>
       hA_ih
+  case eqTerm_transpU =>
+    exact fun hA ht₁ ht₂ hC ht hu hA_ih ht₁_ih ht₂_ih hC_ih ht_ih hu_ih => hA_ih
   case eqTerm_ctor => exact fun h hc hI₁ hI₂ hadm has hls _ _ hts has_ih hts_ih => has_ih
   case eqTerm_recursor =>
     exact fun h hI₁ hI₂ hadm has hls ht hh hC hCl₁ hCl₂ hCs₁ hCs₂ hCt hul₁ hul₂ hus₁ hus₂ hes

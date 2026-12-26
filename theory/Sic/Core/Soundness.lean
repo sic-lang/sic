@@ -786,6 +786,16 @@ theorem soundnessIn : SoundnessIn := by
       rw [Term.substLevels_subst₀_single] at hu' hCC'
       rw [Term.substLevels_subst₀_single] at hCC' ⊢
       exact ValidEqTermΓ.transpSame hwf.positions hu' hCC'
+  case eqTerm_transpU =>
+    intro sig k Γ ctx s l l' A t₁ t₂ t u C hA ht₁ ht₂ hC ht hu hA_ih ht₁_ih ht₂_ih hC_ih ht_ih hu_ih
+      ι sigM hwf hι
+    exact fun η => by
+      have hu' := hu_ih hwf hι η
+      simp only [Term.atLevels] at hu' ⊢
+      rw [Term.substLevels_subst₀_single] at hu'
+      rw [Term.cast_substLevels, Term.substLevels_subst₀_single, Term.substLevels_subst₀_single]
+      exact ValidEqTermΓ.transpU hwf.positions (hA_ih hwf hι η) (ht₁_ih hwf hι η) (ht₂_ih hwf hι η)
+        (hC_ih hwf hι η) (ht_ih hwf hι η) hu' _
   case eqTerm_ctor =>
     intro sig k Γ ctx decl D T con qs ls₁ ls₂ ps as₁ as₂ h hc hI₁ hI₂ hadm has hls ts us hts
       has_ih hts_ih ι sigM hwf hι

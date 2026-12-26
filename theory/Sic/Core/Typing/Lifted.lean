@@ -839,6 +839,15 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
     rw [Term.subst_subst₀_of (Subst₀.Swaps.single t₂ θ)] at hCC' ⊢
     exact .transpSame (hA_ih hL hθ) (ht₁_ih hL hθ) (ht₂_ih hL hθ) (hC_ih hL (hθ.var _))
       (ht_ih hL hθ) hu' hCC'
+  case eqTerm_transpU =>
+    intro sig k Δ ctx s l l' A t₁ t₂ t u C hA ht₁ ht₂ hC ht hu hA_ih ht₁_ih ht₂_ih hC_ih ht_ih hu_ih
+      Base Γ ctx' θ hL hθ
+    have hu' := hu_ih hL hθ
+    rw [Term.subst_subst₀_of (Subst₀.Swaps.single t₁ θ)] at hu'
+    rw [Term.cast_subst, Term.motiveProof_subst, Term.subst_subst₀_of (Subst₀.Swaps.single t₁ θ),
+      Term.subst_subst₀_of (Subst₀.Swaps.single t₂ θ)]
+    exact .transpU (hA_ih hL hθ) (ht₁_ih hL hθ) (ht₂_ih hL hθ) (hC_ih hL (hθ.var _)) (ht_ih hL hθ)
+      hu'
   case eqTerm_ctor =>
     refine fun h hc hI₁ hI₂ hadm has hls _ _ hts has_ih hts_ih => fun hL hθ => ?_
     rw [Term.ctor_subst, Term.ctor_subst]
