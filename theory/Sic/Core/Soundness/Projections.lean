@@ -198,19 +198,12 @@ theorem GraphEq.struct_pos (hd : sig.Distinct)
     {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hI₁.inst).Pos d p q ς Ξ Θ B ψ)
     {u₁ u₂ : Term 0 []} (hu : GraphEq sig ι n (.inst D qs ls₁ ps as₁) u₁ u₂) :
     TelStruct sig ι n (fun m _ => levelRel sig ι m) (levelRel sig ι n).struct
-      (hpos.argumentSorts.map (Universe.substLevels hI₁.levelSubst))
-      ((Θ.substLevels hI₁.levelSubst).subst (hpos.obsSubstOf D qs ls₁ ps as₁ u₁))
-      ((Θ.substLevels hI₂.levelSubst).subst (hpos.obsSubstOf D qs ls₂ ps as₂ u₂)) ∧
-    (∀ ts us : Args 0 [] ps', EqSubst sig ι (Context.empty.append
-        ((Θ.substLevels hI₁.levelSubst).subst (hpos.obsSubstOf D qs ls₁ ps as₁ u₁))) ts.toSubst
-        us.toSubst →
-      EqTypeClauseAt sig ι (hpos.sort.substLevels hI₁.levelSubst)
-        ((B.substLevels hI₁.levelSubst).subst
-          (Subst.append (hpos.obsSubstOf D qs ls₁ ps as₁ u₁) ts.toSubst))
-        ((B.substLevels hI₂.levelSubst).subst
-          (Subst.append (hpos.obsSubstOf D qs ls₂ ps as₂ u₂) us.toSubst))) ∧
-    Universe.ListEquiv (hpos.argumentSorts.map (Universe.substLevels hI₁.levelSubst))
-      (hpos.argumentSorts.map (Universe.substLevels hI₂.levelSubst)) := by
+      (hpos.argumentSortsAt hI₁) (hpos.argumentsAt D hI₁ as₁ u₁) (hpos.argumentsAt D hI₂ as₂ u₂) ∧
+    (∀ ts us : Args 0 [] ps',
+      EqSubst sig ι (Context.empty.append (hpos.argumentsAt D hI₁ as₁ u₁)) ts.toSubst us.toSubst →
+      EqTypeClauseAt sig ι (hpos.sortAt hI₁) ((hpos.resultAt D hI₁ as₁ u₁).instantiate ts)
+        ((hpos.resultAt D hI₂ as₂ u₂).instantiate us)) ∧
+    Universe.ListEquiv (hpos.argumentSortsAt hI₁) (hpos.argumentSortsAt hI₂) := by
   obtain ⟨v₁, v₂, o₁, o₂, h₁, h₂, ho₁, ho₂, hf⟩ :=
     hu.graphEqDes hd (levelRel_isPer_lt hd n) h hI₁ hκ ⟨n, Nat.le_refl n, hs⟩
   have hf := hf (u₁.observation D qs ls₁ ps as₁) (u₂.observation D qs ls₂ ps as₂)
@@ -224,7 +217,10 @@ theorem GraphEq.struct_pos (hd : sig.Distinct)
     obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h hT' hv
     cases hw
     have hp := hpos.struct hd (hds.mono fun h => levelRel_struct_iff.2 h) hf
-    exact ⟨hp.1, hp.2, hpos.argumentSorts_equiv hκs⟩
+    refine ⟨hp.1, fun ts us h => ?_, hpos.argumentSorts_equiv hκs⟩
+    rw [Destructors.Pos.resultAt, Destructors.Pos.resultAt, Term.instantiate_eq_subst,
+      Term.instantiate_eq_subst, Term.subst_append, Term.subst_append]
+    exact hp.2 ts us h
 
 section Destructors
 
@@ -243,15 +239,13 @@ theorem HasStruct.argument (hd : sig.Distinct) (h : sig.HasCodataType D decl T)
     (hpos : (T.body hI₁.inst).Pos d p q ς Ξ Θ B ψ)
     (hT : HasStruct sig ι (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂))
     (hu : ValidEqTerm₀ sig ι u₁ u₂ (.inst D qs ls₁ ps as₁)) {i : Nat} {κ : Universe 0}
-    (hκᵢ : (hpos.argumentSorts.map (Universe.substLevels hI₁.levelSubst))[i]? = some κ)
+    (hκᵢ : (hpos.argumentSortsAt hI₁)[i]? = some κ)
     {A₁ A₂ : Term 0 (Scope.extend [] (ps'.take i).length)}
-    (hA₁ : ((Θ.substLevels hI₁.levelSubst).subst (hpos.obsSubstOf D qs ls₁ ps as₁ u₁)).entry i =
-      some A₁)
-    (hA₂ : ((Θ.substLevels hI₂.levelSubst).subst (hpos.obsSubstOf D qs ls₂ ps as₂ u₂)).entry i =
-      some A₂)
+    (hA₁ : (hpos.argumentsAt D hI₁ as₁ u₁).entry i = some A₁)
+    (hA₂ : (hpos.argumentsAt D hI₂ as₂ u₂).entry i = some A₂)
     {bs₁ bs₂ : Args 0 [] (ps'.take i)}
-    (hbs : EqSubst sig ι (Context.empty.append (((Θ.substLevels hI₂.levelSubst).subst
-      (hpos.obsSubstOf D qs ls₂ ps as₂ u₂)).before i)) bs₂.toSubst bs₁.toSubst) :
+    (hbs : EqSubst sig ι (Context.empty.append ((hpos.argumentsAt D hI₂ as₂ u₂).before i))
+      bs₂.toSubst bs₁.toSubst) :
     EqTypeClauseAt sig ι κ (A₂.instantiate bs₂) (A₁.instantiate bs₁) := by
   obtain ⟨n, hs⟩ := hT.struct_of_inst hd h.1 h.hasDeclaredType.mem_names hI₁ hκ
   have hP := levelRel_isPer_lt (ι := ι) hd n
@@ -273,15 +267,11 @@ theorem HasStruct.result (hd : sig.Distinct) (h : sig.HasCodataType D decl T)
     (hpos : (T.body hI₁.inst).Pos d p q ς Ξ Θ B ψ)
     (hT : HasStruct sig ι (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂))
     (hu : ValidEqTerm₀ sig ι u₁ u₂ (.inst D qs ls₁ ps as₁)) {bs₁ bs₂ : Args 0 [] ps'}
-    (hbs : EqSubst sig ι (Context.empty.append ((Θ.substLevels hI₁.levelSubst).subst
-      (hpos.obsSubstOf D qs ls₁ ps as₁ u₁))) bs₁.toSubst bs₂.toSubst) :
-    EqTypeClauseAt sig ι (hpos.sort.substLevels hI₁.levelSubst)
-      (((B.substLevels hI₁.levelSubst).subst
-        (Subst.liftN _ (hpos.obsSubstOf D qs ls₁ ps as₁ u₁))).instantiate bs₁)
-      (((B.substLevels hI₂.levelSubst).subst
-        (Subst.liftN _ (hpos.obsSubstOf D qs ls₂ ps as₂ u₂))).instantiate bs₂) := by
+    (hbs : EqSubst sig ι (Context.empty.append (hpos.argumentsAt D hI₁ as₁ u₁)) bs₁.toSubst
+      bs₂.toSubst) :
+    EqTypeClauseAt sig ι (hpos.sortAt hI₁) ((hpos.resultAt D hI₁ as₁ u₁).instantiate bs₁)
+      ((hpos.resultAt D hI₂ as₂ u₂).instantiate bs₂) := by
   obtain ⟨n, hs⟩ := hT.struct_of_inst hd h.1 h.hasDeclaredType.mem_names hI₁ hκ
-  rw [Term.instantiate_eq_subst, Term.instantiate_eq_subst, Term.subst_append, Term.subst_append]
   exact ((hu.graphEq computesι_inst hs).struct_pos hd h hI₁ hI₂ hκ hs hpos).2.1 bs₁ bs₂ hbs
 
 end Destructors

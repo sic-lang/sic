@@ -827,6 +827,64 @@ theorem Destructors.Pos.obsSubstOf_rename {k' : Nat} {Γ' Γ'' Δ : Scope}
     hd.obsSubstOf_subst (Ren.toSubst α) D qs ls ps as t x, ← Term.rename_eq_subst,
     ← InstanceArgs.rename_eq_subst]
 
+/-! ## Destructors at an Instance
+
+The arguments and the result of a destructor at an instance of its codata type and at a term of it,
+with their sorts, commute with the substitutions and the instantiation of the levels. -/
+
+section
+
+variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+  {d : Name} {p q ς : Grade} {ps' : List Parameter} {ns : List Name}
+  {ds : Destructors decl.levels decl.scope ns} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps'}
+  {B : Term decl.levels (Ξ.extend ps'.length)} {ψ : ResultOwnership Grade ps'.length}
+
+theorem Destructors.Pos.argumentsAt_subst {Γ Δ : Scope} (θ : Subst k Δ Γ)
+    (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) (D : Name) (hI : decl.AsMany qs ls ps)
+    (as : InstanceArgs k Γ decl.scope) (u : Term k Γ) :
+    (hd.argumentsAt D hI as u).subst θ = hd.argumentsAt D hI (as.subst θ) (u.subst θ) :=
+  Telescope.subst_subst_of (hd.obsSubstOf_subst θ D qs ls ps as u) _
+
+theorem Destructors.Pos.resultAt_subst {Γ Δ : Scope} (θ : Subst k Δ Γ)
+    (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) (D : Name) (hI : decl.AsMany qs ls ps)
+    (as : InstanceArgs k Γ decl.scope) (u : Term k Γ) :
+    (hd.resultAt D hI as u).subst (Subst.liftN ps'.length θ) =
+      hd.resultAt D hI (as.subst θ) (u.subst θ) :=
+  Term.subst_subst_of (Subst.liftN_subst_of _ (hd.obsSubstOf_subst θ D qs ls ps as u)) _
+
+theorem Destructors.Pos.argumentsAt_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope}
+    (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) (D : Name) (hI : decl.AsMany qs ls ps)
+    (as : InstanceArgs k Γ decl.scope) (u : Term k Γ) :
+    (hd.argumentsAt D hI as u).substLevels ls' =
+      hd.argumentsAt D (hI.substLevels ls') (as.substLevels ls') (u.substLevels ls') := by
+  rw [Destructors.Pos.argumentsAt,
+    Telescope.substLevels_subst_of (hd.obsSubstOf_substLevels ls' D qs ls ps as u),
+    Telescope.substLevels_substLevels_getFin]
+  rfl
+
+theorem Destructors.Pos.resultAt_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope}
+    (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) (D : Name) (hI : decl.AsMany qs ls ps)
+    (as : InstanceArgs k Γ decl.scope) (u : Term k Γ) :
+    (hd.resultAt D hI as u).substLevels ls' =
+      hd.resultAt D (hI.substLevels ls') (as.substLevels ls') (u.substLevels ls') := by
+  rw [Destructors.Pos.resultAt, Term.substLevels_subst_of (Subst.liftN_substLevels_of _
+      (hd.obsSubstOf_substLevels ls' D qs ls ps as u)), Term.substLevels_substLevels_getFin]
+  rfl
+
+theorem Destructors.Pos.argumentSortsAt_substLevels {k' : Nat} (ls' : Fin k → Level k')
+    (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) (hI : decl.AsMany qs ls ps) :
+    (hd.argumentSortsAt hI).map (Universe.substLevels ls') =
+      hd.argumentSortsAt (hI.substLevels ls') := by
+  rw [Destructors.Pos.argumentSortsAt, List.map_map]
+  exact List.map_congr_left fun κ _ => Universe.substLevels_substLevels_getFin ls' κ ls hI.levels
+
+theorem Destructors.Pos.sortAt_substLevels {k' : Nat} (ls' : Fin k → Level k')
+    (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) (hI : decl.AsMany qs ls ps) :
+    (hd.sortAt hI).substLevels ls' = hd.sortAt (hI.substLevels ls') :=
+  Universe.substLevels_substLevels_getFin ls' _ ls hI.levels
+
+end
+
 /-! ## Corecursors at Their State
 
 The corecursor at the new variables of a state is the term whose observations the types of the
