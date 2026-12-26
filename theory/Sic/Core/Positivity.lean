@@ -12,6 +12,8 @@ a declared type at a parameter in which this type is declared strictly positive,
 term.
 Each type of a type declaration declares the parameters in which it is strictly positive, which the
 formation of the declaration checks on its fields or on its destructors.
+It also defines the condition on the positions of a signature of annex 21, that they are independent
+and placed, which the equality of a cast with its term asks for.
 
 The judgment reads the syntax alone: the positions that the types of the block declare, and those
 at which it marks the types of the signature, and no typing, so that the meaning of the instances
@@ -189,7 +191,8 @@ has. -/
 
 /-- No field of the fields `Θ`, whose variables of the scope have the nestings `Λ`, depends on a
 field before it whose nesting has a position, where `mark` marks the types of a block: the fields
-after such a field are a weakening. -/
+after such a field are a weakening.
+RFC: `\mathsf{independent}_\Theta` -/
 def Telescope.Independent {α : Type} (mark : Name → Option α) : {Γ : Scope} → Nesting α Γ →
     {ps : List Parameter} → Telescope k Γ ps → Prop
   | _, _, _, .nil => True
@@ -199,7 +202,8 @@ def Telescope.Independent {α : Type} (mark : Name → Option α) : {Γ : Scope}
 
 /-- No destructor of the destructors `d̄`, whose variables of the scope have the nestings `Λ`,
 depends on a destructor before it whose result has a position, where `mark` marks the types of a
-block: the destructors after such a destructor are a weakening. -/
+block: the destructors after such a destructor are a weakening.
+RFC: `\mathsf{independent}_{\bar d}` -/
 def Destructors.Independent {α : Type} (mark : Name → Option α) : {Γ : Scope} → Nesting α Γ →
     {ns : List Name} → Destructors k Γ ns → Prop
   | _, _, _, .nil => True
@@ -227,7 +231,8 @@ An instance of another declared type has its arguments with a position at such p
 arguments are placed.
 Any other type is placed.
 The RFC takes an instance of a type of the block at the parameters of the block, which `Δ = Δ₀`
-states since the syntax admits an instance at any scope. -/
+states since the syntax admits an instance at any scope.
+RFC: `\mathsf{placed}_A` -/
 def Term.WellPlaced {α : Type} (declared : Name → Nat → Prop) (Δ₀ : Scope) (positive : Nat → Bool)
     (mark : Name → Option α) : {Γ : Scope} → Nesting α Γ → Term k Γ → Prop
   | Γ, Λ, .inst (Δ := Δ) D _ _ _ as =>
@@ -249,7 +254,8 @@ def InstanceArgs.WellPlaced {α : Type} (declared : Name → Nat → Prop) (Δ�
 
 end
 
-/-- The type of each field of `Θ` is placed. -/
+/-- The type of each field of `Θ` is placed.
+RFC: `\mathsf{placed}_\Theta` -/
 def Telescope.WellPlaced {α : Type} (declared : Name → Nat → Prop) (Δ₀ : Scope)
     (positive : Nat → Bool) (mark : Name → Option α) :
     {Γ : Scope} → Nesting α Γ → {ps : List Parameter} → Telescope k Γ ps → Prop
@@ -258,7 +264,8 @@ def Telescope.WellPlaced {α : Type} (declared : Name → Nat → Prop) (Δ₀ :
     A.WellPlaced declared Δ₀ positive mark @Λ ∧
       Θ.WellPlaced declared Δ₀ positive mark (Nesting.lift @Λ)
 
-/-- The type of the result of each destructor of `d̄` is placed. -/
+/-- The type of the result of each destructor of `d̄` is placed.
+RFC: `\mathsf{placed}_{\bar d}` -/
 def Destructors.WellPlaced {α : Type} (declared : Name → Nat → Prop) (Δ₀ : Scope)
     (positive : Nat → Bool) (mark : Name → Option α) :
     {Γ : Scope} → Nesting α Γ → {ns : List Name} → Destructors k Γ ns → Prop
@@ -297,7 +304,8 @@ def Nesting.ofParameters {Γ : Scope} (positive : Nat → Bool) : Nesting (Name 
 /-- The positions of the signature are independent and placed: the fields and the destructors of the
 types of its blocks are, in their block and in the parameters in which their type declares that it
 is strictly positive, at each instance that the constraint of the block admits.
-The casts read it, and the formation of the signature checks it. -/
+The casts read it, and the formation of the signature checks it.
+RFC: `\mathsf{positions}` -/
 structure Signature.Positions (sig : Signature) : Prop where
   /-- The fields of the constructors of the data types. -/
   data : ∀ {decl : TypeDeclaration} {D : Name}

@@ -233,7 +233,7 @@ A transport erases to the erasure of its term, which is valid at run time at the
 second term of the equality.
 A proof of the equality makes the motive at its two terms equal types, which have the same relations
 of run time, and the transport is equal to its term in the second, by `(cast_⊨)` when the motive is
-in a universe, so that both are related to the same addresses. -/
+in a universe, so that both are related to the same addresses, by `(cong_®)`. -/
 
 /-- A closed transport between two equal instances of its motive is related at the second to the
 addresses to which its term is related at the first, whatever its proof. -/

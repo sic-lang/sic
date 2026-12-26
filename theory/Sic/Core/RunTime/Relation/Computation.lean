@@ -80,7 +80,8 @@ theorem RunsAs.conv {sig : Signature} {ι : Interpretation} {P : Program} {H : H
 
 /-- Two equal terms of a type are related alike at run time.
 The type is equal to itself, hence structurally, so that what follows one of its fields is so at
-equal terms of this field. -/
+equal terms of this field.
+RFC: `\mathsf{cong}_\circledR` -/
 theorem RunsAs.congr {sig : Signature} {ι : Interpretation} {P : Program} {H : Heap}
     {t u : Term 0 []} {a : Nat} {A : Term 0 []} (hA : ValidType₀ sig ι A)
     (htu : ValidEqTerm₀ sig ι t u A) : RunsAs sig ι P H u a A → RunsAs sig ι P H t a A := by
