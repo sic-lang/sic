@@ -58,6 +58,16 @@ theorem ComputeAlike.of_redStar (hd : sig.Distinct) {t u : Term 0 []}
     (h : RedStar (sig.interpret ι) t u) : ComputeAlike sig ι t u :=
   fun _ => Computesι.redStar_iff hd h
 
+theorem ComputeAlike.of_computes (hd : sig.Distinct) {t v : Term 0 []}
+    (h : Computesι sig ι t v) : ComputeAlike sig ι t v :=
+  .of_redStar hd h.1
+
+theorem CastBetween.congr {κ : Universe 0} {A B t u t' u' : Term 0 []}
+    (ht : ComputeAlike sig ι t u) (hu : ComputeAlike sig ι t' u') :
+    CastBetween sig ι κ A B t t' → CastBetween sig ι κ A B u u'
+  | .inl ⟨e, t₀, h₀, h⟩ => .inl ⟨e, t₀, h₀.trans ht, hu.symm.trans h⟩
+  | .inr ⟨e, t₀, h₀, h⟩ => .inr ⟨e, t₀, h₀.trans ht, hu.symm.trans h⟩
+
 theorem RedStar.castLeft {κ : Universe 0} (hκ : κ.quality = .type) {T₁ T₁' T₂ e u : Term 0 []}
     (h : RedStar sig T₁ T₁') :
     RedStar sig (.cast κ T₁ T₂ e u) (.cast κ T₁' T₂ e u) := by

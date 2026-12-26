@@ -222,4 +222,88 @@ theorem Destructors.WellPlaced.held (L : Fin k → Level 0) :
 
 end Placed
 
+/-! ## Instances of the Declared Types -/
+
+theorem Held.exists_inst {σs : List (Nest (Term 0 [] → Prop))} {A : Term 0 []}
+    (h : Held sig (.inst σs) A) :
+    ∃ (Δ : Scope) (D : Name) (qs : List Quality) (ls : List (Level 0)) (ps : List Grade)
+      (as : InstanceArgs 0 [] Δ), A = .inst D qs ls ps as := by
+  cases h
+  exact ⟨_, _, _, _, _, _, rfl⟩
+
+/-- Every instance satisfies what a nesting without position asks. -/
+theorem Held.inst_nil {Δ : Scope} (D : Name) (qs : List Quality) (ls : List (Level 0))
+    (ps : List Grade) (as : InstanceArgs 0 [] Δ) : Held sig (.inst []) (.inst D qs ls ps as) :=
+  .inst _ _ _ _ _ (fun y hy => (hy (Nesting.ofArgs_nil y)).elim) fun y _ hy =>
+    (hy (Nesting.ofArgs_nil y)).elim
+
+theorem Telescope.Held.of_plain : {ps : List Parameter} → (Θ : Telescope 0 [] ps) →
+    Telescope.Held sig (fun _ => .plain) Θ
+  | [], .nil => .nil
+  | _ :: _, .cons _ _ _ _ => .cons (.plain _) (fun h => (h rfl).elim) fun _ => .of_plain _
+
+section Instances
+
+variable {σs : List (Nest (Term 0 [] → Prop))} {decl : TypeDeclaration} {D : Name}
+  {qs : List Quality} {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
+
+theorem Held.subst (h : Held sig (.inst σs) (.inst D qs ls ps as)) :
+    Subst.Held sig (Nesting.ofArgs σs) as.toSubst := by
+  cases h with
+  | inst _ _ _ _ _ _ h =>
+    intro e x τ
+    have h := h x τ
+    show Core.Held sig (Nesting.ofArgs σs x) _
+    revert h
+    cases Nesting.ofArgs σs x with
+    | plain => exact fun _ => .plain _
+    | direct | inst => exact fun h => h nofun
+
+theorem Held.positive (h : Held sig (.inst σs) (.inst D qs ls ps as)) {e : Scope.Entry}
+    (x : Var decl.scope e) (hx : ¬ sig.Declares D x.level) : Nesting.ofArgs σs x = .plain := by
+  cases h with
+  | inst _ _ _ _ _ hD _ =>
+    have hD := hD x
+    revert hD
+    cases Nesting.ofArgs σs x with
+    | plain => exact fun _ => rfl
+    | direct | inst => exact fun hD => (hx (hD nofun)).elim
+
+variable (hd : sig.Distinct) (hp : sig.Positions) {I : Instance decl.sorts decl.grades}
+  (hI : decl.constraint I) (L : Fin decl.levels → Level 0)
+include hd hp hI
+
+/-- The fields of a constructor at an instance of a data type satisfy what the nestings of the
+arguments of the instance ask of it. -/
+theorem Held.fields {T : DataType decl.sorts decl.grades decl.levels decl.scope}
+    (hT : sig.HasDataType D decl T) {c : Constructor decl.sorts decl.grades decl.levels decl.scope}
+    (hc : c ∈ T.constructors) (h : Held sig (.inst σs) (.inst D qs ls ps as)) :
+    Telescope.Held sig ((c.fields I).nestInAt (Held.mark sig decl.names σs) (Nesting.ofArgs σs))
+      (c.fieldsAt I L as) := by
+  have hσ : ∀ {e : Scope.Entry} (x : Var decl.scope e), T.positive x.level = false →
+      Nesting.ofArgs σs x = .plain := fun x hx => h.positive x fun ⟨decl', hdecl, h⟩ => by
+    rcases h with ⟨T', hT', hD, h⟩ | ⟨T', hT', hD, -⟩
+    · obtain ⟨rfl, ⟨⟩⟩ := hd.hasDataType_unique hT ⟨hdecl, hT', hD⟩
+      exact Bool.false_ne_true (hx.symm.trans h)
+    · exact hd.not_hasDataType_hasCodataType hT ⟨hdecl, hT', hD⟩
+  exact Telescope.WellPlaced.held L h.subst _ (hp.wellPlaced.data hT I hI c hc _ σs hσ)
+    (hp.independent.data hT I hI c hc _ _ hσ)
+
+/-- The destructors at an instance of a codata type satisfy what the nestings of the arguments of
+the instance ask of it. -/
+theorem Held.destructors {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (hT : sig.HasCodataType D decl T) (h : Held sig (.inst σs) (.inst D qs ls ps as)) :
+    Destructors.Held sig ((T.body I).nestInAt (Held.mark sig decl.names σs) (Nesting.ofArgs σs))
+      ((T.body I).substLevels L) as.toSubst := by
+  have hσ : ∀ {e : Scope.Entry} (x : Var decl.scope e), T.positive x.level = false →
+      Nesting.ofArgs σs x = .plain := fun x hx => h.positive x fun ⟨decl', hdecl, h⟩ => by
+    rcases h with ⟨T', hT', hD, -⟩ | ⟨T', hT', hD, h⟩
+    · exact hd.not_hasDataType_hasCodataType ⟨hdecl, hT', hD⟩ hT
+    · obtain ⟨rfl, ⟨⟩⟩ := hd.hasCodataType_unique hT ⟨hdecl, hT', hD⟩
+      exact Bool.false_ne_true (hx.symm.trans h)
+  exact Destructors.WellPlaced.held L h.subst _ (hp.wellPlaced.codata hT I hI _ σs hσ)
+    (hp.independent.codata hT I hI _ _ hσ)
+
+end Instances
+
 end Sic.Core
