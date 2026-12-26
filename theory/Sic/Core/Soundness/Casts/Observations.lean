@@ -231,9 +231,9 @@ theorem StructDes.cast_rest {σs : Nat → Nest (Term 0 [] → Prop)} {Γ : Scop
     | direct | inst => exact hds (hσ ▸ nofun)
 
 /-- What the observations `u` of a term, those `o` of the term that it computes to and those `o'` of
-its cast from the destructors `d̄` at the levels `L₁` and the closed substitution `θ₁` to `d̄` at `L₂`
-and `θ₂` satisfy: at each destructor whose result is not a proposition, `u` computes as `o`, and
-`o'` at some arguments as the cast of `o` at these arguments cast back. -/
+its cast from the destructors `d̄` at the levels `L₁` and the closed substitution `θ₁` to `d̄` at
+`L₂` and `θ₂` satisfy: at each destructor whose result is not a proposition, `u` computes as `o`,
+and `o'` at some arguments as the cast of `o` at these arguments cast back. -/
 def CastsBack (sig : Signature) (ι : Interpretation) (u o o' : Observations) {k : Nat}
     (L₁ L₂ : Fin k → Level 0) {Γ : Scope} {ns : List Name} (ds : Destructors k Γ ns)
     (θ₁ θ₂ : Subst 0 [] Γ) : Prop :=

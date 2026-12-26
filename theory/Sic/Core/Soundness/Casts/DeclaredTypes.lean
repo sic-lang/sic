@@ -238,7 +238,8 @@ theorem CastAt.ctor (hd : sig.Distinct) (hP : ∀ m, m < n → (levelRel sig ι 
     obtain ⟨_, _, _, e, hΘ'⟩ := levelRel_struct_data hd hs' hT hI'
     cases e
     have ⟨pf, v', hv', hc'⟩ := h.ctor rfl hT hc hI' hI (levelRel_struct_head hd rfl hs') hvc hv
-    exact ⟨ls', hI', as', _, hg, hg', StructTelAt.symm hd hP ((hΘ' c hc).levelLe hl), pf, v', hv', .inr hc'⟩
+    exact ⟨ls', hI', as', _, hg, hg', StructTelAt.symm hd hP ((hΘ' c hc).levelLe hl), pf, v', hv',
+      .inr hc'⟩
 
 /-- A cast of a canonical term of an instance of a codata type, to another instance or from it,
 computes to a canonical term, whose observations are the casts of those of the term. -/

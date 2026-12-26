@@ -61,6 +61,15 @@ inductive Telescope.Held (sig : Signature) : (Nat → Nest (Term 0 [] → Prop))
       (h : ∀ a, Telescope.Held sig (fun i => σs (i + 1)) (Θ.subst₀ (Subst₀.single a))) :
       Telescope.Held sig σs (.cons q p A Θ)
 
+theorem Telescope.Held.cons_inv {sig : Signature} {σs : Nat → Nest (Term 0 [] → Prop)} {q : Grade}
+    {p : Parameter} {ps : List Parameter} {A : Term 0 []} {Θ : Telescope 0 [.var] ps}
+    (h : Telescope.Held sig σs (.cons q p A Θ)) :
+    Core.Held sig (σs 0) A ∧
+      (σs 0 ≠ .plain → ∀ a b, Θ.subst₀ (Subst₀.single a) = Θ.subst₀ (Subst₀.single b)) ∧
+      ∀ a, Telescope.Held sig (fun i => σs (i + 1)) (Θ.subst₀ (Subst₀.single a)) := by
+  cases h with
+  | cons hA hΘ h => exact ⟨hA, hΘ, h⟩
+
 /-- What the types of the results of destructors satisfy at a closed substitution of their scope:
 each one what its nesting asks, and the destructors after one whose result has a position do not
 depend on it. -/

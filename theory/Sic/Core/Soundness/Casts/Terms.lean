@@ -202,9 +202,10 @@ theorem StructTelAt.telRel : {ps : List Parameter} → {κs : List (Universe 0)}
           have h₁ := hΘ a₁ a₂ ha
           have h₂ := hΘ a₂ a₂ (hFp.right ha)
           exact (TelRel.struct_iff hd hP (structEqBelow hd n hP) (StructTelAt.telRel h₁)
-            (fun _ => rfl) (StructTelAt.telRel (StructTelAt.symm hd hP h₁)) (.inl ⟨_, h₁⟩) ts us).trans
-            (TelRel.struct_iff hd hP (structEqBelow hd n hP) (StructTelAt.telRel h₂)
-              (fun _ => rfl) (StructTelAt.telRel (StructTelAt.symm hd hP h₂)) (.inl ⟨_, h₂⟩) ts us).symm) rfl
+            (fun _ => rfl) (StructTelAt.telRel (StructTelAt.symm hd hP h₁)) (.inl ⟨_, h₁⟩) ts
+            us).trans (TelRel.struct_iff hd hP (structEqBelow hd n hP) (StructTelAt.telRel h₂)
+              (fun _ => rfl) (StructTelAt.telRel (StructTelAt.symm hd hP h₂)) (.inl ⟨_, h₂⟩) ts
+              us).symm) rfl
     rw [← Math.Rel₂.ext_of_iff (GraphEqTel.iff hd hP h)] at h
     exact h
 
@@ -223,6 +224,19 @@ theorem StructTelAt.graphEqTel_iff {κs : List (Universe 0)} {ps : List Paramete
     GraphEqTel sig ι n Θ₁ ts us ↔ GraphEqTel sig ι n Θ₂ ts us :=
   TelRel.struct_iff hd hP (structEqBelow hd n hP) (h.telRel hd hP) (fun _ => rfl)
     ((h.symm hd hP).telRel hd hP) (.inl ⟨κs, h⟩) ts us
+
+omit hP in
+/-- A cast between two types that the unfolding relates at a sort is one between the canonical types
+that they compute to, which the unfolding relates. -/
+theorem StructTypeAt.canonical {κ : Universe 0} {A B v : Term 0 []} (h : StructTypeAt sig ι n κ A B)
+    (hv : Computesι sig ι A v) :
+    ∃ w, StructAt sig ι n (fun m _ => levelRel sig ι m) (levelRel sig ι n).struct κ v w ∧
+      ∀ t t', (κ.quality = .type → CastBetween sig ι κ A B t t') → κ.quality = .type →
+        CastBetween sig ι κ v w t t' := by
+  obtain ⟨v', w, hv', hw, h⟩ := h
+  cases Computesι.det hd hv hv'
+  exact ⟨w, h, fun t t' hc hκ => (hc hκ).computes hd hκ hv hw h.hasStruct.1.canonical
+    h.hasStruct.2.1.canonical⟩
 
 /-- The equality of the terms of a type related to another at a sort reads the computation of the
 terms alone, unless the sort is one of propositions. -/
