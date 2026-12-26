@@ -66,6 +66,21 @@ theorem Usage.inv_const {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
   | _, _, .equality .., he | _, _, .reflProof .., he | _, _, .transp .., he
   | _, _, .propExt .., he | _, _, .proj .., he | _, _, .coind .., he => nomatch he
 
+/-! ## Instances
+
+An instance of a declared type checks its arguments in the mode `00ᵐ`, as its rule allows. -/
+
+theorem Usage.inv_inst {sig : Signature} {k : Nat} {Γ Δ : Scope} {D : Name} {qs : List Quality}
+    {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ} {m : Mode} :
+    ∀ {γ : GradeVector Γ.length} {t : Term k Γ}, Usage sig γ m t → t = .inst D qs ls ps as →
+      UsageInstanceArgs sig 𝟘ᶜ .zeroZero as
+  | _, _, .inst _ has, he => by cases he; exact has
+  | _, _, .sub h _, he => Usage.inv_inst h he
+  | _, _, .var .., he | _, _, .const .., he | _, _, .sort, he | _, _, .ctor .., he
+  | _, _, .recursor .., he | _, _, .obs .., he | _, _, .corec .., he
+  | _, _, .equality .., he | _, _, .reflProof .., he | _, _, .transp .., he
+  | _, _, .propExt .., he | _, _, .proj .., he | _, _, .coind .., he => nomatch he
+
 /-! ## Declared Types
 
 A constructor, an observation, a recursor and a corecursor use the variables as the premises of
