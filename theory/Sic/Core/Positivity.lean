@@ -289,11 +289,10 @@ types. -/
 abbrev TypeDeclaration.marks (decl : TypeDeclaration) : Name → Option (Name ⊕ Nat) :=
   Nest.marks decl.names .inl
 
-/-- The nestings that `nest_{𝒟; Π}` gives the variables, where `positive` holds of the positions of
-the parameters `Π`: each of these parameters has a position that holds it, and the other variables
-have none. -/
-def Nesting.ofParameters {Γ : Scope} (positive : Nat → Bool) : Nesting (Name ⊕ Nat) Γ := fun x =>
-  if positive x.level then .direct (.inr x.level) else .plain
+/-- The nestings that `nest_{𝒟; Π}` gives the variables, those of `nest_Π`, whose positions are not
+types of the block. -/
+def Nesting.ofParameters {Γ : Scope} (positive : Nat → Bool) : Nesting (Name ⊕ Nat) Γ :=
+  Nesting.map .inr (Nesting.ofPositive positive)
 
 /-- The positions of the signature are independent and placed: the fields and the destructors of the
 types of its blocks are, in their block and in the parameters in which their type declares that it

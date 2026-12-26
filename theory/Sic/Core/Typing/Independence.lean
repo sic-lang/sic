@@ -128,8 +128,8 @@ the block and of the parameters in which the type is strictly positive. -/
 theorem Nesting.ofParameters_isPlain {Γ : Scope} (positive : Nat → Bool) (e : Scope.Entry)
     (x : Var Γ e) (hx : (Nesting.ofPositive positive x).isPlain = true) :
     (Nesting.ofParameters positive x).isPlain = true := by
-  cases h : positive x.level with
-  | false => simp [Nesting.ofParameters, h, Nest.isPlain]
-  | true => simp [Nesting.ofPositive, h, Nest.isPlain] at hx
+  show ((Nesting.ofPositive positive x).map (Sum.inr (α := Name))).isPlain = true
+  revert hx
+  cases Nesting.ofPositive positive x <;> exact id
 
 end Sic.Core

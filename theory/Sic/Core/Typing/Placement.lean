@@ -93,7 +93,8 @@ theorem InstanceArgs.Carries.identity {positive : Nat → Bool} :
     InstanceArgs.Carries decl positive (InstanceArgs.identity (k := k) decl.scope)
       (Nesting.ofParameters positive) := fun _ y _ => ⟨y, by
   rw [← InstanceArgs.rename_id_of (α := fun x => x) (fun _ => rfl) (InstanceArgs.identity _),
-    InstanceArgs.identity_rename_toSubst], rfl, fun h => by simp [Nesting.ofParameters, h]⟩
+    InstanceArgs.identity_rename_toSubst], rfl, fun h => by
+    simp [Nesting.ofParameters, Nesting.map, Nesting.ofPositive, h, Nest.map]⟩
 
 /-! ## Placement -/
 
@@ -221,7 +222,7 @@ theorem Nesting.positive_of_ofParameters {Γ : Scope} {positive : Nat → Bool} 
     (x : Var Γ e) (hx : Nesting.ofParameters positive x ≠ .plain) : positive x.level = true := by
   cases h : positive x.level with
   | true => rfl
-  | false => simp [Nesting.ofParameters, h] at hx
+  | false => simp [Nesting.ofParameters, Nesting.map, Nesting.ofPositive, h, Nest.map] at hx
 
 /-- The positions of a well-formed signature are independent and placed. -/
 theorem WfSig.positions {sig : Signature} (h : WfSig sig) : sig.Positions where

@@ -117,7 +117,8 @@ theorem Nesting.isPlain_of_ofParameters {Γ : Scope} {Λ : Nesting α Γ}
     (Λ x).isPlain = true := by
   cases h : positive x.level with
   | false => rw [hΛ x h]; rfl
-  | true => simp [Nesting.ofParameters, h, Nest.isPlain] at hx
+  | true =>
+    simp [Nesting.ofParameters, Nesting.map, Nesting.ofPositive, h, Nest.map, Nest.isPlain] at hx
 
 section Positions
 
