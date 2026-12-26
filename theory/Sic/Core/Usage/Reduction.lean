@@ -66,7 +66,8 @@ theorem UsageArgs.cast : {ps : List Parameter} → {e : Terms k Γ → Term k Γ
 Each step of a transport is a theorem, named after the rule of the step, whose reduct uses the
 variables as the transport does. -/
 
-/-- The step to a cast. -/
+/-- The step to a cast.
+RFC: `\mathsf{transp}_{\longrightarrow▶}.\mathsf{head}` -/
 theorem Usage.transpU {A t₁ t₂ t u : Term k Γ} {C : Term k (Γ.extend 1)} {κ : Universe k}
     (h : Usage sig γ m (.transp A t₁ t₂ C κ t u)) :
     Usage sig γ m (.cast κ (C.subst₀ (Subst₀.single t₁)) (C.subst₀ (Subst₀.single t₂))
@@ -108,7 +109,8 @@ theorem Usage.castTerm {u u' : Term k Γ}
   have ⟨_, hγ, hA, hT₁, hT₂, hC, he, hu⟩ := h.inv_transp rfl
   .sub (.transp hA hT₁ hT₂ hC he (hu' _ _ hu)) hγ
 
-/-- The step of a cast between two sorts. -/
+/-- The step of a cast between two sorts.
+RFC: `\mathsf{transp}_{\longrightarrow▶}.\mathsf{head}` -/
 theorem Usage.castSort {s : Quality} {l₁ l₂ : Level k} {u : Term k Γ}
     (h : Usage sig γ m
       (.transp (.sort κ₀) (.sort ⟨s, l₁⟩) (.sort ⟨s, l₂⟩) (.var .zero .nil) κ e u)) :
@@ -122,7 +124,8 @@ variable {decl : TypeDeclaration} {D : Name} {qs : List Quality} {ls₁ ls₂ ls
   {ps : List Grade} {as₁ as₂ as' : InstanceArgs k Γ decl.scope}
 
 /-- The step of a cast of a constructor that carries the qualities and the grades of the instances
-of the cast, which the constraint of the block admits. -/
+of the cast, which the constraint of the block admits.
+RFC: `\mathsf{transp}_{\longrightarrow▶}.\mathsf{head}` -/
 theorem Usage.castCtor (hsig : UsageSig sig) (hd : sig.Distinct)
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
@@ -144,7 +147,8 @@ theorem Usage.castCtor (hsig : UsageSig sig) (hd : sig.Distinct)
     ((Sic.Math.Vector.preorder Grade.modality).trans hγ hγ')
 
 /-- The step of an observation of a cast that carries the qualities and the grades of the instances
-of the cast, which the constraint of the block admits. -/
+of the cast, which the constraint of the block admits.
+RFC: `\mathsf{transp}_{\longrightarrow▶}.\mathsf{head}` -/
 theorem Usage.castObs (hsig : UsageSig sig) (hd : sig.Distinct) {d : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hT : sig.HasCodataType D decl T)
     (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps) (hι : decl.constraint hI₁.inst)
