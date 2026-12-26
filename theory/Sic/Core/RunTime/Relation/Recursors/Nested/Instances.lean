@@ -188,7 +188,7 @@ theorem NestedRunsAt.inst_coind (he : LiftingPremises sig ι)
     (cor b t).observation (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms₁.map (·.level))
       (v.grades ps ms₁) (as'.withVarying (b.snocVarying t))
   have hcor : ∀ b t, (cor b t).CanonicalObservations sig (Lifting.name D S) (obs b t) :=
-    fun _ _ => ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩
+    fun _ _ => .corec ..
   have hwe : ∀ b t, Computesι sig ι (cor b t) (cor b t) := fun _ _ => Whnf.computes (.corec ..)
   have hIA : ∀ b t, Computesι sig ι (instL b t) (instL b t) := fun _ _ => (Whnf.inst ..).computes
   obtain ⟨vA, R', hcA, hR'⟩ := hrun
@@ -260,7 +260,7 @@ theorem NestedRunsAt.inst_coind (he : LiftingPremises sig ι)
   suffices hkey : Sr X TL (instL b t') Hx (obs b t') ax by
     cases hx₁ with
     | corec _ _ _ _ hl₁ hasl hss hSs hgs =>
-      refine ⟨TL, hTLmem, hTL.2.2, _, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
+      refine ⟨TL, hTLmem, hTL.2.2, _, .corec ..,
         (hrespr X hXr TL hTLmem _ _ hAc _ _ _).1 (RunDesRel.rel_levelEquiv hd
           (fun m _ => levelRel_run_levelInvariant hd m)
           (hSr X hXr TL hTLmem _ hIL _ (hTL.2.2 ▸ hAcc)) _ _

@@ -337,7 +337,7 @@ theorem PosInduction.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
         (fun T' hT' A x y v o hxy hx ho =>
           have ⟨_, _, _, _, _, _, _, hy₀⟩ :=
             hxy.2 (TypeDeclaration.codata_name_mem_names hT')
-          ⟨_, _, (hy₀ _).2 (Whnf.corec ..).computes, _, _, _, _, _, _, _, _, _, rfl, rfl⟩) ?_
+          ⟨_, _, (hy₀ _).2 (Whnf.corec ..).computes, .corec ..⟩) ?_
       · have hq' := (Nesting.ofArgs_bind q νs e y).trans hy
         have hg' := (Nesting.ofArgs_bind g νs e y).symm.trans (Nest.bind_plain_of hr.idle _ hq')
         rw [InstanceArgs.toSubst_targetIn Ss _ as' y hg']
@@ -347,7 +347,7 @@ theorem PosInduction.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
       obtain ⟨l', a₂, a', x₀, hB₀, ha, hx₀, hy₀⟩ :=
         hxy (TypeDeclaration.codata_name_mem_names hT')
       cases Computesι.det hd ((hy₀ _).1 hy) (Whnf.corec ..).computes
-      cases ho'.unique ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩
+      cases ho'.unique (.corec ..)
       have hR := (hu _ _ _ hB₀).1
       have hL : Level.ListEquiv l ls' := by
         obtain ⟨-, _, _, h₁, -⟩ := hu _ _ _ hB₀
