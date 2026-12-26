@@ -547,9 +547,9 @@ theorem StructTypeAt.graphEq_cast (hd : sig.Distinct) (hp : sig.Positions)
 
 /-- The cast of a closed term along the equality of two closed types is equal, in the second type,
 to the terms equal to this term in the first, whatever its proof, which no step reads.
-The Lean asks what the formation of the signature checks of its positions, which the RFC does not:
-at a position, the equality of the terms is one that an induction or a coinduction gives, which does
-not make the types after the position equal, so that they must not depend on it.
+The formation of the signature checks the condition on its positions: at a position, the equality of
+the terms is one that an induction or a coinduction gives, which does not make the types after the
+position equal, so that they must not depend on it.
 
 RFC: `\mathsf{cast}_\vDash` -/
 theorem ValidEqTerm₀.cast (hp : sig.Positions) {κ : Universe 0} {A B u₁ u₂ : Term 0 []}

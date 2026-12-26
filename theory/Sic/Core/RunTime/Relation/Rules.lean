@@ -249,8 +249,9 @@ theorem RunsAs.transp {sig : Signature} {ι : Interpretation} (hp : sig.Position
 
 /-- The cast of a term between two equal types is related at the second to the addresses to which
 the term is related at the first, whatever its proof.
-The positions of the signature are those that `(cast_⊨)` reads, and the meaning of the term in the
-first type, which the relation of run time does not give, is that of the case of the transport.
+The cast is equal to the term in the second type, by `(cast_⊨)`, which reads the positions of the
+signature and the meaning of the term in the first type, which the relation of run time does not
+give.
 
 RFC: `\circledR_{\mathsf{cast}}` -/
 theorem RunsAs.cast {sig : Signature} {ι : Interpretation} (hp : sig.Positions) {P : Program}

@@ -396,8 +396,7 @@ inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   The clause also asks that `(eq_c)` grow with the family on the support of `E`, which the
   telescopes in `U_n` imply, so that the uniqueness of the relation needs no induction on a second
   derivation.
-  The clause also asks that the constraint of the block admit the instance, which the RFC does not
-  write.
+  The constraint of the block admits the instance.
   RFC: `\mathsf{ty}_D` -/
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -430,8 +429,7 @@ inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   The clause also asks that `canonicalRel` grow with the family on the support of `E`, which the
   destructors in `U_n` imply, so that the uniqueness of the relation needs no induction on a second
   derivation.
-  The clause also asks that the constraint of the block admit the instance, which the RFC does not
-  write.
+  The constraint of the block admits the instance.
   RFC: `\mathsf{ty}_d` -/
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -472,8 +470,7 @@ inductive PropRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   The clause also asks that `(true_D)` grow with the truths on the support of `E`, which the
   telescopes in `Ω_n` imply, so that the uniqueness of the truth needs no induction on a second
   derivation.
-  The clause also asks that the constraint of the block admit the instance, which the RFC does not
-  write.
+  The constraint of the block admits the instance.
   RFC: `\mathsf{ty}_{D\Omega}` -/
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -506,8 +503,7 @@ inductive PropRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   The clause also asks that `(true_d)` grow with the truths on the support of `E`, which the
   destructors in `Ω_n` imply, so that the uniqueness of the truth needs no induction on a second
   derivation.
-  The clause also asks that the constraint of the block admit the instance, which the RFC does not
-  write.
+  The constraint of the block admits the instance.
   RFC: `\mathsf{ty}_{d\Omega}` -/
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}

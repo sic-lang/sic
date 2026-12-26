@@ -396,9 +396,8 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       Red sig (.transp (.sort κ₀) (.sort ⟨s, l₁⟩) (.sort ⟨s, l₂⟩) (.var .zero .nil) κ e u) u
   /-- A cast of a constructor between two instances of its data type with the same head steps to the
   constructor at the second instance, applied to the casts of its fields.
-  The step asks nothing of the instance that the constructor carries, whose qualities, levels and
-  grades the RFC asks to be as many as those of the declaration, since the equality of the terms of
-  a data type relates the constructors at any instance.
+  The step asks nothing of the instance that the constructor carries, since the equality of the
+  terms of a data type relates the constructors at any instance.
   RFC: `\mathsf{transp}_{c\longrightarrow}` -/
   | castCtor {κ₀ κ : Universe k} {decl : TypeDeclaration} {D D' c : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope}

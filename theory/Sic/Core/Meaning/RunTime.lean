@@ -223,8 +223,7 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   The clause also asks that `(®_c)` grow with the family on the support of `E`, which the telescopes
   of run time in `U_n` imply, so that the uniqueness of the relation needs no induction on a second
   derivation.
-  The clause also asks that the constraint of the block admit the instance, which the RFC does not
-  write.
+  The constraint of the block admits the instance.
   RFC: `\mathsf{rt}_D` -/
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -260,8 +259,7 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   The clause also asks that `runCanonicalRel` grow with the family on the support of `E`, which the
   destructors of run time in `U_n` imply, so that the uniqueness of the relation needs no induction
   on a second derivation.
-  The clause also asks that the constraint of the block admit the instance, which the RFC does not
-  write.
+  The constraint of the block admits the instance.
   RFC: `\mathsf{rt}_d` -/
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
