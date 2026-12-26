@@ -5,6 +5,7 @@ public import Sic.Core.Soundness.Signature
 import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Uniqueness
+import Sic.Core.Soundness.Casts
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.Levels
@@ -31,6 +32,8 @@ destructor at the first term to the arguments at both terms, and the hypotheses 
 A branch of a destructor that is not recursive then makes the observations of the two terms equal,
 and a branch of a recursive destructor makes the relation of the type of its result true at the
 observations, which compute to a pair of these relations.
+The casts of these hypotheses are equal to their terms by the positions of the signature, which its
+formation checks.
 On a proposition, any two proofs are equal.
 
 ADE have no codata types.
@@ -116,8 +119,8 @@ theorem CoindBranch.closed_same {Γ : Scope} {ps : List Parameter} {ctx : Contex
   erw [e]
   exact hτ
 
-theorem CoindBranch.closed_differ (hd : sig.Distinct) {Γ : Scope} {ps : List Parameter}
-    {ctx : Context 0 (Γ.extend 3)} {Θ₁ Θ₂ : Telescope 0 (Γ.extend 2) ps}
+theorem CoindBranch.closed_differ (hd : sig.Distinct) (hp : sig.Positions) {Γ : Scope}
+    {ps : List Parameter} {ctx : Context 0 (Γ.extend 3)} {Θ₁ Θ₂ : Telescope 0 (Γ.extend 2) ps}
     {κs : List (Universe 0)} {σ : Subst 0 [] (Γ.extend 2)} {z : Term 0 []}
     (hσ : EqSubst sig ι ctx (Subst.snoc (e := .var) σ z) (Subst.snoc (e := .var) σ z))
     {ts us : Args 0 [] ps}
@@ -184,7 +187,7 @@ theorem CoindBranch.closed_differ (hd : sig.Distinct) {Γ : Scope} {ps : List Pa
           (ts.pack (Θ₁.subst σ) κs (Telescope.packLevel κs .zero)))
       (ts.pack (Θ₂.subst σ) κs (Telescope.packLevel κs .zero))
           ((Θ₂.subst σ).pack κs (Telescope.packLevel κs .zero)) :=
-    (ValidEqTerm₀.red_iff hd (.transp rfl)).2 hP'
+    ValidEqTerm₀.cast hp _ hP (hP'.conv hP.symm.ofSort)
   have er : ∀ R : Term 0 (((Γ.extend 3).extend (ps.length)).extend (ps.length)),
       (R.rename Ren.weaken).subst
           (Subst.snoc (e := .var)
@@ -327,7 +330,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
       {t₁ t₂ t : Term 0 Γ} {As : Terms 0 ((Γ.extend decl.varyingParams.length).extend 2)}
         {gs : DestructorBranches 0 Γ} {h' : Nat}
       {A : Term 0 ((Γ.extend decl.varyingParams.length).extend 2)} {κs : Nat → Universe 0}
-      (hent : sig.ValidEntries ι sigT) (h : sigT.HasCodataType D decl T)
+      (hent : sig.ValidEntries ι sigT) (hp : sig.Positions) (h : sigT.HasCodataType D decl T)
       (hI : decl.AsMany qs ls ps)
       (hadm : decl.constraint hI.inst)
       (hpre : (∃ c : decl.CodataCase hI.inst,
@@ -695,7 +698,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
             have hP' := (hA₁.conv hP.ofSort).trans hA₂.symm
             rw [← eΘ₁, ← eΘ₂] at hP hP'
             obtain ⟨σ₁, σ₂, hσ', he₁, he₂, -, he₂'⟩ :=
-              CoindBranch.closed_differ hd hσ3 (eΘ₁ ▸ hτ) (eΘ₂ ▸ hτy) hP hP'
+              CoindBranch.closed_differ hd hp hσ3 (eΘ₁ ▸ hτ) (eΘ₂ ▸ hτy) hP hP'
             exact ⟨_, σ₁, σ₂, .differ hΘ12, hσ', he₁, he₂, he₂', hτy⟩
         have hvB : ∀ (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
             (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
@@ -832,19 +835,10 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
                 refine (congrArg (ValidEqTerm₀ sig ι _ _) ?_).mp hgv
                 rw [← hB₁, ← hB₂, ← ho₁, ← ho₂, ← hw, ← hw, ← hw, ← hw]
                 rfl
-              have hred := Red.transp (sig := sig.interpret ι) (A := .sort (κs i))
-                (t₁ := (B.substLevels L).subst
-                  (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ x) ts.toSubst))
-                (t₂ := (B.substLevels L).subst
-                  (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ y) ts.toSubst))
-                (C := .var₀ .zero) (t := .sort ⟨.type, .zero⟩)
-                (u := .obs T'.name qs ls ps a₁ x d ts.terms) hq
-              have hxB := hox.left.conv hBB.ofSort
-              have htr := (ValidEqTerm₀.red_iff hd hred).2
-                ((ValidEqTerm₀.red_iff hd hred).2 hxB).symm
-              have hE := ValidEqTerm₀.equality hBv₂.left htr hoy.left (Level.equivalence.refl _)
-              have hxy := (ValidEqTerm₀.red_iff hd hred).1
-                ⟨htr.1, ValidEqTerm₀.equality_eq hE hgv'⟩
+              have hc := ValidEqTerm₀.cast hp (.sort ⟨.type, .zero⟩) hBB hox.left
+              have hE := ValidEqTerm₀.equality hBv₂.left hc.left hoy.left
+                (Level.equivalence.refl _)
+              have hxy := hc.symm.trans ⟨hc.1, ValidEqTerm₀.equality_eq hE hgv'⟩
               exact (hxy.trans hoy).conv hBB.symm.ofSort
             · exact ValidEqTerm₀.prop_any hd hox (ValidEqTerm₀.computesToProp hBxv hq)
         exact DesRel.of_obsRel hd (decl.sort_atLevels_closedValue hI).symm rfl
@@ -1041,18 +1035,9 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
                   Term.subst_rename_of fun _ => rfl
                 erw [Args.subst_rename_of (fun _ => rfl), hbs, hw, ho₂] at hgv
                 rw [← hv'] at hgv
-                have hred := Red.transp (sig := sig.interpret ι)
-                  (A := .sort hI.sort)
-                  (t₁ := (((hpos.coindResult hI.levelSubst T'.name qs ls ps
-                    (as.boundVarying decl.varying) (.succ .zero)).rename cb.emb₁).rename
-                    Ren.weaken).subst (Subst.snoc (e := .var) σ₁ (.sort ⟨.type, .zero⟩)))
-                  (t₂ := (((hpos.coindResult hI.levelSubst T'.name qs ls ps
-                    (as.boundVarying decl.varying) .zero).rename cb.emb₂).rename
-                    Ren.weaken).subst (Subst.snoc (e := .var) σ₁ (.sort ⟨.type, .zero⟩)))
-                  (C := .var₀ .zero) (t := .sort ⟨.type, .zero⟩)
-                  (u := .obs T'.name qs ls ps a₁ x d ts.terms)
-                  (κ := hI.sort) hs
-                have hX₀ := (ValidEqTerm₀.red_iff hd hred).2 hx'v
+                have hX₀ := ((ValidEqTerm₀.cast hp (.sort ⟨.type, .zero⟩) hBB hox.left).levelEquiv
+                  (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) hBDy).levelEquiv
+                  (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) hinst.symm
                 have hAtv' := (hAt j' T'' A'' hj' hA'').2 _ _
                   (rel_ctx_eqSubst T'' a₁' _ _ _ _ hu' has₁' hX₀ hyD')
                 refine ⟨_, (congrArg
@@ -1060,7 +1045,8 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
                   (Subst.snoc (e := .var) (Subst.append σ (a₁'.varying decl.varying).toSubst) X)
                   (.obs T'.name qs ls ps a₁ y d ts.terms)))) ?_).mp hgv.left |>.conv
                   (ValidEqTerm₀.propType hAtv')⟩
-                exact congrArg (Term.transp _ _ _ _ _ _) ((hw _).trans ho₁)
+                exact congr (congr (congrArg (fun T₁ T₂ => Term.cast hI.sort T₁ T₂ _)
+                  ((hw _).trans hB₁)) ((hw _).trans hB₂)) ((hw _).trans ho₁)
             obtain ⟨z', hz'⟩ := hz hx'v
             intro A₀ hA₀
             have hA₁' := (hE.isPer _).trans (hE.levelEquiv _ _ _ _ (hAI T''.name has₁')
