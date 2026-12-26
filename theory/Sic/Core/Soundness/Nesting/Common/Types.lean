@@ -38,7 +38,7 @@ theorem UnivRel.canonical (hd : sig.Distinct) {n : Nat} {v t u : Term 0 []} {F :
   have hv := h.isTypeOfSort.computes (ι := ι)
   have ⟨ht, hu⟩ := HasEq.canonical (.univ n hu)
     (fun hp => Computesι.not_computesToProp hd hv hu ⟨v, hv, hp⟩) htu
-  exact ⟨ht.computes, hu.computes⟩
+  exact ⟨(Whnf.canonical ht).computes, (Whnf.canonical hu).computes⟩
 
 /-- The relation of run time of the terms of an instance of a declared type of a universe relates
 canonical terms only. -/

@@ -37,68 +37,68 @@ A type that has the equality of a proposition, and relates some terms, is then a
 which the conversion needs, since the clauses of the equality of terms depend on whether the type
 computes to a proposition. -/
 
-theorem UnivRel.whnf {sig sig' : Signature} {ι : Interpretation} {n : Nat}
+theorem UnivRel.type_canonical {sig sig' : Signature} {ι : Interpretation} {n : Nat}
     {below : LevelRel.Below n} {v : Term 0 []} {R : TermRel} (h : UnivRel sig ι n below v R) :
-    Whnf sig' v := by
+    Canonical sig' v := by
   cases h with
   | univ => exact .sort _
   | prop => exact .sort _
   | data _ _ hv => subst hv; exact .inst _ _ _ _ _
   | codata _ _ hv => subst hv; exact .inst _ _ _ _ _
 
-theorem PropRel.whnf {sig sig' : Signature} {ι : Interpretation} {n : Nat}
+theorem PropRel.type_canonical {sig sig' : Signature} {ι : Interpretation} {n : Nat}
     {below : LevelRel.Below n} {v : Term 0 []} {b : Prop} (h : PropRel sig ι n below v b) :
-    Whnf sig' v := by
+    Canonical sig' v := by
   cases h with
   | data _ _ hv => subst hv; exact .inst _ _ _ _ _
   | codata _ _ hv => subst hv; exact .inst _ _ _ _ _
   | equalityUniv | equalityProp => exact .equality _ _ _ _ _
 
-theorem DataType.ctorRel_whnf {sig' : Signature} {j g k : Nat} {Δ : Scope} {D : Name}
+theorem DataType.ctorRel_canonical {sig' : Signature} {j g k : Nat} {Δ : Scope} {D : Name}
     {T : DataType j g k Δ} {S : Constructor j g k Δ → FieldsRel} {v w : Term 0 []}
-    (h : T.ctorRel D S v w) : Whnf sig' v ∧ Whnf sig' w := by
+    (h : T.ctorRel D S v w) : Canonical sig' v ∧ Canonical sig' w := by
   obtain ⟨_, _, _, _, ⟨_, _, _, _, _, rfl⟩, ⟨_, _, _, _, _, rfl⟩, _⟩ := h
   exact ⟨.ctor _ _ _ _ _ _ _, .ctor _ _ _ _ _ _ _⟩
 
-theorem DataType.blockRel_whnf {sig' : Signature} {j g k : Nat} {Δ : Scope}
+theorem DataType.blockRel_canonical {sig' : Signature} {j g k : Nat} {Δ : Scope}
     {Ts : List (DataType j g k Δ)} {E : IndexRel (Term 0 [])}
     {G : BlockFamily → Constructor j g k Δ → Term 0 [] → FieldsRel} {D : Name} {A v w : Term 0 []}
-    (h : DataType.blockRel Ts E G D A v w) : Whnf sig' v ∧ Whnf sig' w :=
-  Family.lfp_least (X := fun _ _ a => Whnf sig' a.1 ∧ Whnf sig' a.2) (fun _ _ _ _ _ => .rfl)
-    (fun _ _ _ _ ⟨_, _, _, hc⟩ => DataType.ctorRel_whnf hc) h
+    (h : DataType.blockRel Ts E G D A v w) : Canonical sig' v ∧ Canonical sig' w :=
+  Family.lfp_least (X := fun _ _ a => Canonical sig' a.1 ∧ Canonical sig' a.2)
+    (fun _ _ _ _ _ => .rfl) (fun _ _ _ _ ⟨_, _, _, hc⟩ => DataType.ctorRel_canonical hc) h
 
-theorem canonicalRel_whnf {sig : Signature} {ι : Interpretation} {D : Name} {S : ObsRel}
+theorem canonicalRel_canonical {sig : Signature} {ι : Interpretation} {D : Name} {S : ObsRel}
     {v w : Term 0 []} (h : canonicalRel sig D S v w) :
-    Whnf (sig.interpret ι) v ∧ Whnf (sig.interpret ι) w :=
+    Canonical (sig.interpret ι) v ∧ Canonical (sig.interpret ι) w :=
   have ⟨_, _, h₁, h₂, _⟩ := h
-  ⟨h₁.computes.2, h₂.computes.2⟩
+  ⟨h₁.canonical.interpret, h₂.canonical.interpret⟩
 
-theorem CodataType.blockRel_whnf {sig : Signature} {ι : Interpretation} {j g k : Nat} {Δ : Scope}
-    {Ts : List (CodataType j g k Δ)} {E : IndexRel (Term 0 [])}
+theorem CodataType.blockRel_canonical {sig : Signature} {ι : Interpretation} {j g k : Nat}
+    {Δ : Scope} {Ts : List (CodataType j g k Δ)} {E : IndexRel (Term 0 [])}
     {G : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel} {D : Name} {A v w : Term 0 []}
     (hA : E D A A) (h : CodataType.blockRel sig Ts E G D A v w) :
-    Whnf (sig.interpret ι) v ∧ Whnf (sig.interpret ι) w :=
+    Canonical (sig.interpret ι) v ∧ Canonical (sig.interpret ι) w :=
   have ⟨_, _, hc, hx⟩ := h
   have ⟨_, _, _, hcr⟩ := hc D A hA _ hx
-  canonicalRel_whnf hcr
+  canonicalRel_canonical hcr
 
-/-- The terms that the equality of a type that is not a proposition relates are head normal forms
+/-- The terms that the equality of a type that is not a proposition relates are canonical forms
 of the signature of the meaning. -/
 theorem HasEq.canonical {sig : Signature} {ι : Interpretation} {v w₁ w₂ : Term 0 []} {R : TermRel} :
     HasEq sig ι v R → ¬ IsProp sig ι v → R w₁ w₂ →
-      Whnf (sig.interpret ι) w₁ ∧ Whnf (sig.interpret ι) w₂
+      Canonical (sig.interpret ι) w₁ ∧ Canonical (sig.interpret ι) w₂
   | .univ _ h, _, hvw => by
     cases levelRel_univ_iff.1 h with
     | univ =>
       have h := levelRel_struct_iff.1 hvw.1
       obtain ⟨_, h₁⟩ := h.left
       obtain ⟨_, h₂⟩ := h.symm.left
-      exact ⟨h₁.whnf, h₂.whnf⟩
+      exact ⟨h₁.type_canonical, h₂.type_canonical⟩
     | prop =>
       obtain ⟨_, _, h₁, h₂, -⟩ := hvw
-      exact ⟨(levelRel_prop_iff.1 h₁).whnf, (levelRel_prop_iff.1 h₂).whnf⟩
-    | data => exact DataType.blockRel_whnf hvw
-    | codata _ _ _ _ _ _ _ _ hv₀ => exact CodataType.blockRel_whnf hv₀ hvw
+      exact ⟨(levelRel_prop_iff.1 h₁).type_canonical, (levelRel_prop_iff.1 h₂).type_canonical⟩
+    | data => exact DataType.blockRel_canonical hvw
+    | codata _ _ _ _ _ _ _ _ hv₀ => exact CodataType.blockRel_canonical hv₀ hvw
   | .prop k b h _, hn, _ => absurd ⟨k, b, h⟩ hn
 
 /-- A closed term that is a head normal form of no signature: a proof, which neither computes nor is
@@ -149,7 +149,8 @@ theorem HasEq.isProp_of_prop {sig : Signature} {ι : Interpretation} {v w t u : 
     {R : TermRel} (hd : sig.Distinct) (hA : HasEq sig ι v R) (hB : HasEq sig ι w R)
     (hp : IsProp sig ι v) (htu : R t u) : IsProp sig ι w :=
   (hB.isProp_or hd).elim id fun hn =>
-    (Term.unknown_not_whnf (hB.canonical hn (hA.prop_any hd hp htu (u' := Term.unknown))).1).elim
+    (Term.unknown_not_whnf (.canonical (hB.canonical hn (hA.prop_any hd hp htu
+      (u' := Term.unknown))).1)).elim
 
 theorem HasEq.isProp_iff {sig : Signature} {ι : Interpretation} {v w t u : Term 0 []}
     {R : TermRel} (hd : sig.Distinct) (hA : HasEq sig ι v R) (hB : HasEq sig ι w R) (htu : R t u) :
