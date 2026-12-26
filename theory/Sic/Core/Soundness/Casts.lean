@@ -81,8 +81,8 @@ theorem AbstractionRel.cast
           (f'.subst ts.toSubst))
     (hresp : ∀ ts us, SΘ ts us → ∀ t u, F ts t u ↔ F us t u)
     (hresp₂ : ∀ ts us, SΘ₂ ts us → ∀ t u, F₂ ts t u ↔ F₂ us t u)
-    (hF : ∀ ts us : Args 0 [] ps, SΘ ts.terms ts.terms → SΘ₂ ts.terms ts.terms → StructTypeAt sig ι n κ (B ts) (B' us) →
-      ∀ t t' u, (κ.quality = .type → CastBetween sig ι κ (B ts) (B' us) t t') →
+    (hF : ∀ ts us : Args 0 [] ps, SΘ ts.terms ts.terms → SΘ₂ ts.terms ts.terms →
+      StructTypeAt sig ι n κ (B ts) (B' us) → ∀ t t' u, (κ.quality = .type → CastBetween sig ι κ (B ts) (B' us) t t') →
         F ts.terms t u → F₂ ts.terms t' u)
     (h : AbstractionRel SΘ F f g) : AbstractionRel SΘ₂ F₂ f' g := fun ts us hts₂ => by
   have hSS := TelRel.unique hd hP hΘ .type _ hΘ₂

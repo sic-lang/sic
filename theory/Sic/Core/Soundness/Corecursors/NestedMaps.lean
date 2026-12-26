@@ -154,12 +154,12 @@ inductive Res (sig : Signature) (ι : Interpretation) (k : Prop) (e : Bool) :
         CodataPositions q νs hI T' hI' as')
       (hv : ∀ T' ∈ decl.codataTypes, ∀ A x y v o, Z T'.name A x y → Computesι sig ι x v →
         v.CanonicalObservations sig T'.name o →
-        ∃ v' o', Computesι sig ι y v' ∧ v'.CanonicalObservations T'.name o')
+        ∃ v' o', Computesι sig ι y v' ∧ v'.CanonicalObservations sig T'.name o')
       (step : ∀ T' ∈ decl.codataTypes, ∀ (l : List (Level 0)) (hI' : decl.AsMany qs l ps)
         (as' : InstanceArgs 0 [] decl.scope) (x y v v' : Term 0 []) (o o' : Observations),
         Z T'.name (.inst T'.name qs l ps as') x y →
         Computesι sig ι x v → Computesι sig ι y v' →
-        v.CanonicalObservations sig T'.name o → v'.CanonicalObservations T'.name o' →
+        v.CanonicalObservations sig T'.name o → v'.CanonicalObservations sig T'.name o' →
         ∀ f : Observations, Observed sig ι (Nest.marks decl.names .inr) (innerNesting νs)
           ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst f o →
         ∀ (d : Name) (p q' ς : Grade) (ps' : List Parameter) (Ξ : Scope) (Θ : Telescope 0 Ξ ps')
@@ -694,12 +694,12 @@ theorem Res.codata_inv (hd : sig.Distinct)
         CodataPositions q νs hI T' hI' as') ∧
       (∀ T' ∈ decl.codataTypes, ∀ A x y v o, Z T'.name A x y → Computesι sig ι x v →
         v.CanonicalObservations sig T'.name o →
-        ∃ v' o', Computesι sig ι y v' ∧ v'.CanonicalObservations T'.name o') ∧
+        ∃ v' o', Computesι sig ι y v' ∧ v'.CanonicalObservations sig T'.name o') ∧
       ∀ T' ∈ decl.codataTypes, ∀ (l : List (Level 0)) (hI' : decl.AsMany qs l ps)
         (as' : InstanceArgs 0 [] decl.scope) (x y v v' : Term 0 []) (o o' : Observations),
         Z T'.name (.inst T'.name qs l ps as') x y →
         Computesι sig ι x v → Computesι sig ι y v' →
-        v.CanonicalObservations sig T'.name o → v'.CanonicalObservations T'.name o' →
+        v.CanonicalObservations sig T'.name o → v'.CanonicalObservations sig T'.name o' →
         ∀ f : Observations, Observed sig ι (Nest.marks decl.names .inr) (innerNesting νs)
           ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst f o →
         DesSteps sig ι k e (innerBase q νs) (Sum.elim a Z) (Nest.marks decl.names .inr)
@@ -925,7 +925,7 @@ theorem NestRel.related (hd : sig.Distinct) {n : Nat} {s : Quality} {τ : Nest N
         ∃ v₁ v₂ o₁ o₂ v₁' v₂' u₁ u₂, Computesι sig ι x₁ v₁ ∧ Computesι sig ι x₂ v₂ ∧
           v₁.CanonicalObservations sig T'.name o₁ ∧ v₂.CanonicalObservations sig T'.name o₂ ∧
           Computesι sig ι z₁ v₁' ∧ Computesι sig ι z₂ v₂' ∧
-          v₁'.CanonicalObservations T'.name u₁ ∧ v₂'.CanonicalObservations T'.name u₂ ∧
+          v₁'.CanonicalObservations sig T'.name u₁ ∧ v₂'.CanonicalObservations sig T'.name u₂ ∧
           DesSource sig ι (Nest.marks decl.names (BlockFamily.leaf sig ι X₀))
             (Nesting.ofArgs (Nest.bindList σ νs))
             ((T'.body hI.inst).substLevels hI'.levelSubst)
