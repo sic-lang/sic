@@ -1,10 +1,10 @@
 module
 
 public import Sic.Core.Positivity
+public import Sic.Core.Substitution.Closed
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
-public import Sic.Core.Substitution.Closed
 
 /-!
 # Positions of the Closed Types

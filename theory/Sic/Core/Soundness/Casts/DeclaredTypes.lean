@@ -1,7 +1,7 @@
 module
 
-public import Sic.Core.Soundness.Casts.Observations
 public import Sic.Core.Meaning.StructuralEquality.Terms
+public import Sic.Core.Soundness.Casts.Observations
 import Sic.Core.Meaning.StructuralEquality.Unfolding
 import Sic.Core.Meaning.StructuralEqualityLaws
 import Sic.Core.Soundness.Closed

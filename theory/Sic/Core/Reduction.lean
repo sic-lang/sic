@@ -1,7 +1,7 @@
 module
 
-public import Sic.Core.Results
 public import Sic.Core.Projections
+public import Sic.Core.Results
 public import Sic.Core.Resumption
 public import Sic.Core.Substitution.Levels
 import Sic.Core.Results.Functionality
