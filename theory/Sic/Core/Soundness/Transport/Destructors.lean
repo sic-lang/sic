@@ -13,7 +13,9 @@ import Sic.Core.Syntax.Signature
 /-!
 # Soundness of the Observations of the Casts
 
-This module proves that the rule `(transp_d)` of annex 15 of RFC 36 keeps the meaning.
+This module proves that the rule `(transp_d)` of annex 15 of RFC 36 keeps the meaning, and that the
+meaning of an observation does not depend on the levels, the grades nor the arguments of the
+instance that it carries.
 The cast of a term is equal to it, by `Sic/Core/Soundness/Transport.lean`, hence a term of the
 second instance, which the destructor observes.
 When the result of the destructor is in a universe, a closed observation of the cast steps to the
@@ -28,6 +30,8 @@ namespace Sic.Core
 open Sic.Grading
 
 variable {sig sigT : Signature} {ι : Interpretation}
+
+/-! ## Observations of a Cast -/
 
 /-- `(transp_d)` keeps the meaning.
 The Lean does not ask that the declaration records the same sorts for the arguments and for the
@@ -93,5 +97,67 @@ theorem ValidEqTermΓ.castObs (hent : sig.ValidEntries ι sigT) (hs : sig.Positi
       hpos.resultAt_subst]
     simp only [Term.subst, Terms.subst, ← Args.terms_subst]
     exact hstep
+
+/-! ## Instances of the Observations
+
+The steps of an observation of a corecursor and of a cast do not read the instance that the
+observation carries, and the step below an observation reads its qualities and its grades alone, for
+the quality of the sort that the block records for the result. -/
+
+/-- An observation that computes to a canonical form computes to it at any instance of the observed
+type at which the block records a sort of the same quality for the result. -/
+theorem RedStar.obs_inst {sig' : Signature} (hd : sig'.Distinct) {k : Nat} {Γ Δ₁ Δ₂ : Scope}
+    {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (h : sig'.HasCodataType D decl T)
+    {qs₁ qs₂ : List Quality} {ls₁ ls₂ : List (Level k)} {ps₁ ps₂ : List Grade}
+    {as₁ : InstanceArgs k Γ Δ₁} {as₂ : InstanceArgs k Γ Δ₂}
+    (hI₁ : Instance.AsMany decl.sorts decl.grades qs₁ ps₁)
+    (hI₂ : Instance.AsMany decl.sorts decl.grades qs₂ ps₂) {d : Name}
+    (hq : ((T.body hI₁.inst).resultSort d).map Universe.quality =
+      ((T.body hI₂.inst).resultSort d).map Universe.quality)
+    {t w : Term k Γ} {bs : Terms k Γ} (hw : Canonical sig' w) :
+    RedStar sig' (.obs D qs₁ ls₁ ps₁ as₁ t d bs) w →
+      RedStar sig' (.obs D qs₂ ls₂ ps₂ as₂ t d bs) w := by
+  generalize hx : Term.obs D qs₁ ls₁ ps₁ as₁ t d bs = x
+  intro hs
+  induction hs generalizing t with
+  | refl => subst hx; cases hw
+  | step hr hs ih =>
+    subst hx
+    cases hr with
+    | beta h hi hD hI hg hv hd hT hB hκ hr =>
+      exact .step (.beta h hi hD hI hg hv hd hT hB hκ hr) hs
+    | castObs hκ₀ hκ hT hI₁ hI₂ h₁ h₂ hh hd hB hκB ts ts' u' hu' hts' =>
+      exact .step (.castObs hκ₀ hκ hT hI₁ hI₂ h₁ h₂ hh hd hB hκB ts ts' t hu' hts') hs
+    | obs hr hT hqp hB hκ =>
+      obtain ⟨rfl, ⟨⟩⟩ := hd.hasCodataType_unique h hT
+      obtain ⟨κ₂, hB₂, hκ₂⟩ := Option.map_eq_some_iff.1
+        (hq.symm.trans (congrArg (Option.map Universe.quality) hB))
+      exact .step (.obs hr h hI₂ hB₂ (hκ₂.trans hκ)) (ih hw rfl)
+
+/-- The meaning of an observation does not depend on the levels, the grades nor the arguments of the
+instance that it carries.
+The Lean asks that the block records a sort of the same quality for the result at the two instances,
+which the RFC does not: there the sort of a result does not read a grade, while here a block is any
+function of its qualities and grades.
+
+RFC: `\mathsf{obs}_{\mathsf{inst}}` -/
+theorem ValidEqTerm₀.obs_inst {Δ₁ Δ₂ : Scope} {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasCodataType D decl T)
+    {qs : List Quality} {ls₁ ls₂ : List (Level 0)} {ps₁ ps₂ : List Grade}
+    {as₁ : InstanceArgs 0 [] Δ₁} {as₂ : InstanceArgs 0 [] Δ₂}
+    (hI₁ : Instance.AsMany decl.sorts decl.grades qs ps₁)
+    (hI₂ : Instance.AsMany decl.sorts decl.grades qs ps₂) {d : Name}
+    (hq : ((T.body hI₁.inst).resultSort d).map Universe.quality =
+      ((T.body hI₂.inst).resultSort d).map Universe.quality)
+    {t u B : Term 0 []} {bs : Terms 0 []}
+    (hu : ValidEqTerm₀ sig ι (.obs D qs ls₁ ps₁ as₁ t d bs) u B) :
+    ValidEqTerm₀ sig ι (.obs D qs ls₂ ps₂ as₂ t d bs) u B := by
+  have hd := hu.1.1
+  refine ⟨hu.1, fun hn => ?_, fun hp => (hu.prop_any hd hp).2.2 hp⟩
+  obtain ⟨v, w₁, w₂, R, hv, hw₁, hw₂, hR, hw⟩ := hu.2.1 hn
+  have hc := (hR.canonical (fun hp => hn ⟨v, hv, hp⟩) hw).1
+  exact ⟨v, w₁, w₂, R, hv, ⟨.obs_inst hd.interpret h.interpret hI₁ hI₂ hq hc hw₁.1, hw₁.2⟩, hw₂,
+    hR, hw⟩
 
 end Sic.Core
