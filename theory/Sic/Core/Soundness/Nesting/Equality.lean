@@ -1073,8 +1073,8 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
         have hleafm : ∀ X Y : BlockFamily, (∀ D b a, X D b a → Y D b a) →
             ∀ D A t u, X.leaf sig ι D A t u → Y.leaf sig ι D A t u :=
           fun X Y hXY D A t u h B hB => TermRel.computed_mono (fun v w => hXY D B (v, w)) (h B hB)
-        have hm₁ := (hmono hleafm hS₁ hr₁).step
-        have hm₂ := (hmono hleafm hS₂ hr₂).step
+        have hm₁ := (hmono hleafm hS₁ hr₁).step (sig := sig)
+        have hm₂ := (hmono hleafm hS₂ hr₂).step (sig := sig)
         have heq := fun v w => Family.gfp_iff_of_matches hE₁.isPer hE₂.isPer hM hm₁ hm₂
           (fun X₁ X₂ _ _ hX D' b c hbc a =>
             ⟨fun ⟨T', hT', e, h⟩ => ⟨T', hT', e, (congrArg (canonicalRel sig D' · a.1 a.2)

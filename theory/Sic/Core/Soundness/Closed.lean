@@ -67,15 +67,17 @@ theorem DataType.blockRel_whnf {sig' : Signature} {j g k : Nat} {Δ : Scope}
   Family.lfp_least (X := fun _ _ a => Whnf sig' a.1 ∧ Whnf sig' a.2) (fun _ _ _ _ _ => .rfl)
     (fun _ _ _ _ ⟨_, _, _, hc⟩ => DataType.ctorRel_whnf hc) h
 
-theorem canonicalRel_whnf {sig' : Signature} {D : Name} {S : ObsRel} {v w : Term 0 []}
-    (h : canonicalRel sig D S v w) : Whnf sig' v ∧ Whnf sig' w :=
+theorem canonicalRel_whnf {sig : Signature} {ι : Interpretation} {D : Name} {S : ObsRel}
+    {v w : Term 0 []} (h : canonicalRel sig D S v w) :
+    Whnf (sig.interpret ι) v ∧ Whnf (sig.interpret ι) w :=
   have ⟨_, _, h₁, h₂, _⟩ := h
-  ⟨h₁.whnf, h₂.whnf⟩
+  ⟨h₁.computes.2, h₂.computes.2⟩
 
-theorem CodataType.blockRel_whnf {sig' : Signature} {j g k : Nat} {Δ : Scope}
+theorem CodataType.blockRel_whnf {sig : Signature} {ι : Interpretation} {j g k : Nat} {Δ : Scope}
     {Ts : List (CodataType j g k Δ)} {E : IndexRel (Term 0 [])}
     {G : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel} {D : Name} {A v w : Term 0 []}
-    (hA : E D A A) (h : CodataType.blockRel sig Ts E G D A v w) : Whnf sig' v ∧ Whnf sig' w :=
+    (hA : E D A A) (h : CodataType.blockRel sig Ts E G D A v w) :
+    Whnf (sig.interpret ι) v ∧ Whnf (sig.interpret ι) w :=
   have ⟨_, _, hc, hx⟩ := h
   have ⟨_, _, _, hcr⟩ := hc D A hA _ hx
   canonicalRel_whnf hcr
@@ -107,8 +109,8 @@ theorem Term.unknown_not_whnf {sig : Signature} : ¬ Whnf sig Term.unknown := by
   generalize h : Term.unknown = t
   intro hw
   cases hw with
+  | canonical hc => cases hc <;> exact nomatch h
   | ne hn => cases hn <;> exact nomatch h
-  | _ => exact nomatch h
 
 theorem HasEq.prop_any {sig : Signature} {ι : Interpretation} {v t u t' u' : Term 0 []}
     {R : TermRel} (hd : sig.Distinct) (hA : HasEq sig ι v R) (hp : IsProp sig ι v) (htu : R t u) :
