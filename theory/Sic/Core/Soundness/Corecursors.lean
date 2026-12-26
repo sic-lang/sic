@@ -615,8 +615,8 @@ theorem Term.CanonicalObservations.computes_obs_iff (hd : sig.Distinct) {D' D : 
   cases h <;> rw [Term.observation_subst_args] <;>
     exact ⟨Computesι.obs_canonical hd h', Computesι.obs_canonical hd h'⟩
 
-/-- The observations of a term that computes to a corecursor compute as those of the corecursor by
-each destructor whose result the block of the type of the observation records in a universe, at the
+/-- The observations of a term that computes to a canonical term compute as those of this one by each
+destructor whose result the block of the type of the observation records in a universe, at the
 instance that the observation carries, since the observation then reduces the term. -/
 theorem ObsEquiv.of_computes (hd : sig.Distinct) {s : Quality} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hT : sig.HasCodataType D decl T)
@@ -2410,7 +2410,7 @@ theorem BlockFamily.leaf_congr_computes {X : BlockFamily} {D : Name} {A a a' b b
   ⟨fun h A' hA' => have ⟨v, w, hv, hw, h'⟩ := h A' hA'; ⟨v, w, (ha v).1 hv, (hb w).1 hw, h'⟩,
     fun h A' hA' => have ⟨v, w, hv, hw, h'⟩ := h A' hA'; ⟨v, w, (ha v).2 hv, (hb w).2 hw, h'⟩⟩
 
-theorem ValidEqTerm₀.computes_corec (hd : sig.Distinct) {j g k : Nat} {Δ : Scope}
+theorem ValidEqTerm₀.computes_canonical (hd : sig.Distinct) {j g k : Nat} {Δ : Scope}
     {Ts : List (CodataType j g k Δ)} {E : IndexRel (Term 0 [])}
     {S : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel}
     (hmono : Family.Mono E (CodataType.blockStep sig Ts S)) (hn : (Ts.map (·.name)).Nodup)
@@ -2491,8 +2491,10 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
       (hv.codataUnivRel_at hd hdecl hI hadm hs hT (Level.ListEquiv.refl _) (hA T.name))
     have hnp := Computesι.not_computesToProp hd hinst hU
     have hmono := hv.codataBlockMono hd hI hadm
-    obtain ⟨w₁, o₁, hw₁, hc₁⟩ := ValidEqTerm₀.computes_corec hd hmono hn hT (hA T.name) hinst hU ht
-    obtain ⟨w₂, o₂, hw₂, hc₂⟩ := ValidEqTerm₀.computes_corec hd hmono hn hT (hA T.name) hinst hU hu
+    obtain ⟨w₁, o₁, hw₁, hc₁⟩ := ValidEqTerm₀.computes_canonical hd hmono hn hT (hA T.name)
+      hinst hU ht
+    obtain ⟨w₂, o₂, hw₂, hc₂⟩ := ValidEqTerm₀.computes_canonical hd hmono hn hT (hA T.name)
+      hinst hU hu
     have hDS := hlev (fun _ => Nest.map_rel₃
       (fun D' _ _ hB => BlockFamily.leaf_levelEquiv _ D' hB) _)
       (hS (Family.gfp _ (CodataType.blockStep sig decl.codataTypes

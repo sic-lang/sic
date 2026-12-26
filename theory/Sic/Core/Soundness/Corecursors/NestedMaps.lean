@@ -138,7 +138,7 @@ inductive Res (sig : Signature) (ι : Interpretation) (k : Prop) (e : Bool) :
   | direct {β : Type} {q : β → Nest Name} {a : ResumeAction β} {b : β} {A t w : Term 0 []}
       (h : a b A t w) : Res sig ι k e q a (.direct b) A t w
   /-- An instance of a codata type of a sort of types: the action `Z` of its block relates only
-  corecursors to corecursors, whose observations are resumed at each destructor. -/
+  canonical terms, corecursors or casts, whose observations are resumed at each destructor. -/
   | codata {β : Type} {q : β → Nest Name} {a : ResumeAction β} {νs : List (Nest β)}
       {A t w : Term 0 []} {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}

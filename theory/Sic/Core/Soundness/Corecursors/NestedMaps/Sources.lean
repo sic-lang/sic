@@ -247,7 +247,7 @@ section
 variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
 
 /-- The terms `t` and `u` of the instance `A` of the codata type `D` compute to terms that a family
-`X₀` relates at `A`, whose elements are corecursors at an instance of the block, related by each
+`X₀` relates at `A`, whose elements are canonical terms of an instance of the block, related by each
 destructor at the nestings `τ̄` of the arguments, with `X₀` at the positions of the block. -/
 def CodataSource (sig : Signature) (ι : Interpretation) (hI : decl.AsMany qs ls ps)
     (τs : List (Nest NestLeaf)) (D : Name) (A t u : Term 0 []) : Prop :=

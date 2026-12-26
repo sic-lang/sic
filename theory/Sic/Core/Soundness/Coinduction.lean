@@ -472,12 +472,12 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
         EqSubst sig ι ((decl.params I).substLevels L) a₁.toSubst a₁.toSubst →
         ¬ ComputesToProp sig ι (.inst T'.name qs ls ps a₁) :=
       fun T' hT' _ has₁ => Computesι.not_computesToProp hd (hcI _ _) (hU T' hT' has₁)
-    have computes_to_corec : ∀ T' ∈ decl.codataTypes, ∀ {a₁ : InstanceArgs 0 [] decl.scope},
+    have computes_to_canonical : ∀ T' ∈ decl.codataTypes, ∀ {a₁ : InstanceArgs 0 [] decl.scope},
         EqSubst sig ι ((decl.params I).substLevels L) a₁.toSubst a₁.toSubst → ∀ {x v : Term 0 []},
         ValidEqTerm₀ sig ι x x (.inst T'.name qs ls ps a₁) → Computesι sig ι x v →
         ∃ o, v.CanonicalObservations sig T'.name o := fun T' hT' _ has₁ {x v} hx hxv => by
-      obtain ⟨w, o, hw, hc⟩ := ValidEqTerm₀.computes_corec hd hmono hn hT' (hAI _ has₁) (hcI _ _)
-        (hU T' hT' has₁) hx
+      obtain ⟨w, o, hw, hc⟩ := ValidEqTerm₀.computes_canonical hd hmono hn hT' (hAI _ has₁)
+        (hcI _ _) (hU T' hT' has₁) hx
       cases Computesι.det hd hw hxv
       exact ⟨o, hc⟩
     have inst_term_computes : ∀ T' ∈ decl.codataTypes, ∀ {a₁ : InstanceArgs 0 [] decl.scope},
@@ -549,8 +549,8 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
       have has₁ := has_of T'.name hAb
       refine ⟨T', hT', rfl,
         canonicalRel_mono (fun o₁ o₂ => (hb _ hXr T' hT' _ _ hAb o₁ o₂).1) _ _ ?_⟩
-      obtain ⟨o₁, hc₁⟩ := computes_to_corec T' hT' has₁ hx hxv
-      obtain ⟨o₂, hc₂⟩ := computes_to_corec T' hT' has₁ hy hyw
+      obtain ⟨o₁, hc₁⟩ := computes_to_canonical T' hT' has₁ hx hxv
+      obtain ⟨o₂, hc₂⟩ := computes_to_canonical T' hT' has₁ hy hyw
       have hDs := hv.destructorsAtClosedLevels hI hadm has₁ T' hT'
       have hDS := DesRel.atLevels_of_substLevels hd (fun _ => Nest.map_rel₃
         (fun D' _ _ hB => BlockFamily.leaf_levelEquiv _ D' hB) _)

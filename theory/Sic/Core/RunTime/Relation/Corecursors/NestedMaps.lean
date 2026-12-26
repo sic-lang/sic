@@ -200,7 +200,7 @@ theorem RunNestRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
       · exact hEv b ϰ A x y H c hϰ hE hxy hH hs H₁ hH₁
       · obtain ⟨-, rfl⟩ := hϰ
         exact ⟨_, _, .codata⟩
-    -- A term of the source computes to a corecursor, which its resumption computes to in turn.
+    -- A term of the source computes to a canonical term, which its resumption computes to in turn.
     have hZv : ∀ D₁ b x y Hs c, RunRel.computed sig ι (fun H v a => X₀ D₁ (p b) (H, v, a)) Hs x c →
         Z D₁ b x y → ∃ v, Computesι sig ι y v := by
       rintro D₁ b x y Hs c ⟨v, hxv, hx⟩ hz

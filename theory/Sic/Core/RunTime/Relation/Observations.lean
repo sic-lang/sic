@@ -454,14 +454,14 @@ theorem RunNestDesRel.of_positions (hd : sig.Distinct) {n : Nat} {D : Name}
 The erasure of an observation evaluates its term, then its arguments, then observes the closure at
 the address of the term by the destructor of its case.
 A term of an instance of a codata type that is a type is related to the address of its value by
-`(®_ν)`, some relations consistent with its clauses: the term computes to a corecursor whose
+`(®_ν)`, some relations consistent with its clauses: the term computes to a canonical term whose
 observations are related to the address, destructor by destructor, so that, at the position of the
 observed destructor, whose grade is used at run time, arguments related to addresses by the relation
 of its telescope give an observation that evaluates to an address related to the observation of the
-corecursor at its result.
-The observations of the term and those of the corecursor it computes to are equal, as the soundness
-of the observations relates them, so that the telescope and the result of the destructor are equal
-types at both, with the same relations of run time. -/
+canonical term at its result.
+The observations of the term and those of the canonical term it computes to are equal, as the
+soundness of the observations relates them, so that the telescope and the result of the destructor
+are equal types at both, with the same relations of run time. -/
 
 theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p q ς : Grade}
     {ps : List Parameter} {names : List Name} {E Pos : IndexRel (Term 0 [])}
