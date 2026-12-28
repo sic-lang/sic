@@ -68,7 +68,7 @@ theorem obs_inv {M : Target n} {i c : Nat} {ψ : ResultOwnership Multiplicity c}
     {ς : Multiplicity} {Ms : Targets n} :
     {o : Multiplicity} → {M' : Target n} → Target.Ownership Ω φ o M' → M' = .obs M i ψ ς Ms →
       ∃ o₁ v os, Target.Ownership Ω φ o₁ M ∧ Targets.Ownership Ω φ os Ms ∧
-        ψ.value os = some v ∧ ς ≤ o₁ ∧ o ≤ o₁ * v
+        ψ.value os = some v ∧ ς ≤ o₁ ∧ o ≤ v
   | _, _, .obs hM hMs hv hς, h => by
     cases h
     exact ⟨_, _, _, hM, hMs, hv, hς, Multiplicity.le_refl' _⟩

@@ -190,6 +190,10 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   the field at run time, `hused`, since the requirement of the recursion skips the pairs of a field
   that is not used at run time, so that the field keeps the ownership of the term at each level of
   the recursion only when it is used.
+  When the block has a nested field and the recursor runs, its term does not have the ownership `0`
+  at run time, `hlive`: an observation of a nested field has the ownership that its destructor
+  states, which the ownership `0` is not within, so that it would not keep the ownership of the
+  term.
   RFC: `\mathsf{rec}_{◀}` -/
   | recursor {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {decl : TypeDeclaration}
       {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -238,14 +242,16 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
           (m.grade * r * Telescope.resultGrades
             ((c.con.fields hqp.inst).nest decl.names) (us.grades c.i) l).run *
               σ.factor ≠ .zero →
-          (m.grade * r * p'.usage).run ≠ .zero) :
+          (m.grade * r * p'.usage).run ≠ .zero)
+      (hlive : m = .oneOne → decl.HasNestedField hqp.inst → r.run ≠ .zero → o.run ≠ .zero) :
       Ownership sig φ m p (.recursor r ς χ D qs ls ps as t κ Cs us)
-  /-- An observation has the ownership `o` of its term times the value `r` of the ownership `ψ` of
-  the result of its destructor, given the ownerships of its arguments, which satisfy the
-  requirements of the entries of the telescope of the destructor, as the arguments of a telescope
-  do.
-  The result of a value owned alone has the ownership that its destructor gives it, and the result
-  of a shared value is shared, since another owner of the value may observe it.
+  /-- An observation has the value `r` of the ownership `ψ` of the result of its destructor, given
+  the ownerships of its arguments, which satisfy the requirements of the entries of the telescope of
+  the destructor, as the arguments of a telescope do.
+  The ownership `o` of its term does not lower that of its result, which its destructor states: the
+  branch of the destructor sees what a shared value captured as shared, and the scope that a value
+  shares with the results of its observations, which resume it, holds nothing owned alone that they
+  use.
   Each argument on whose variable `ψ` has a factor is checked in the mode `m` of the observation, so
   that the value of `ψ` reads only ownerships that the mode counts, as the usage counts only the
   uses of these arguments.
@@ -264,7 +270,7 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
       (ht : Ownership sig φ m o t) {bs : Args k Γ ps'} (hbs : OwnershipArgs sig φ m bs os)
       (hv : ψ.value os = some r)
       (hf : ∀ i : Fin ps'.length, (ψ.coefficient i).isSome → m ⊙ ps'[i].usage = m)
-      (hς : ς ≤ o) : Ownership sig φ m (o * r) (.obs D qs ls ps as t d bs.terms)
+      (hς : ς ≤ o) : Ownership sig φ m r (.obs D qs ls ps as t d bs.terms)
   /-- A corecursor builds a new value, which has the ownership `11ᵖ`, whatever its state, whose
   terms satisfy the requirements of the entries of the state of its type, as the arguments of a
   telescope do, checked in the mode `m ⊙ r`.

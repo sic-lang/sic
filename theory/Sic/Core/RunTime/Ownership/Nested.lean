@@ -14,7 +14,8 @@ recursor times the requirement `r̂` of its recursion, since `r̂` reads the emp
 of the field.
 Its shape, which meets the requirements of its observations at this ownership, meets the
 requirements of the recursions there, since `r̂` reads every prefix of the paths of the destructors
-observed and the value of the ownership of a result is monotone in its arguments.
+observed and the value of the ownership of a result is monotone in its arguments, when the term of
+the recursor does not have the ownership `0` at run time.
 
 ADE have no nested fields.
 -/
@@ -58,12 +59,13 @@ theorem Ownership.nestedField_requires {sig : Signature} {decl : TypeDeclaration
     (hσ : (con.nestedShapes sig v .oneOne Grade.run decl.names qs ps χ I)[l]? = some (some σ))
     (hp : (con.params I)[l]? = some p)
     (hc : (Mode.oneOne.grade * v.recursion * p.usage).run ≠ .zero) (o : Grade)
+    (ho : o.run ≠ .zero)
     (hmeets : σ.Meets (o * decl.recursionRequirement sig v .oneOne χ qs ps I).run
       v.requirement.run) :
     σ.Requires (o * decl.recursionRequirement sig v .oneOne χ qs ps I).run v.requirement.run := by
   exact ⟨hmeets, Shape.keeps_of_prefixes (ϱ := p.requirement.run)
     (π := (Mode.oneOne.grade * v.recursion * p.usage).run)
-    TypeDeclaration.recursionRequirement_run_ne_zero σ v.requirement.run hmeets
+    TypeDeclaration.recursionRequirement_run_ne_zero ho σ v.requirement.run hmeets
     fun _ hy => TypeDeclaration.recursionRequirement_run_le_nested hi hσ hp hc
       (List.mem_cons_of_mem _ hy)⟩
 

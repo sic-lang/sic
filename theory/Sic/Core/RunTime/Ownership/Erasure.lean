@@ -474,7 +474,7 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
     rw [Parameter.map_eta] at hos
     exact .ctor hos
   | .recursor (D := D) (decl := decl) (qs := qs) (ps := ps) (r := r) (ς := ς) (χ := χ) (κ := κ)
-      (us := us) (o := o) (p := p) h hqp ht hns hul hus hu hu' hmeets hused => by
+      (us := us) (o := o) (p := p) h hqp ht hns hul hus hu hu' hmeets hused hlive => by
     have branches_owned : ∀ o',
         (r ∉ Mode.oneOne.erased →
           o' = o.run * (sig.recursionRequirement D qs ps ⟨κ.quality, r, ς⟩ χ).run) →
@@ -614,6 +614,7 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
               (fun h0 => hS ((Mode.erased_values.1 _).2 h0)))
         rw [ho₁ hr, hp', ← (Grade.run_op _ _).2.1]
         exact ⟨Ownership.nestedField_requires hc hσ hp' hc' o
+            (hlive hm hN fun h0 => hr ((Mode.erased_values.1 r).2 h0))
             (hmeets ⟨i, j, T', con, hc⟩ Grade.run List.mem_cons_self l σ hσ),
           Ownership.nestedField_keeps hc hσ hp' hc' o⟩
       · refine ⟨.one, p.run, Branches.erase_ownership hΓ r φ' o' p.run .one p.run us _ _
@@ -653,7 +654,6 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
     obtain ⟨os', hos, hl, ha⟩ := OwnershipArgs.erase_ownership_map hd hs hΩ hΓ hφ id
       (Mode.oneOne_odot_of_not_erased hm) hbs
     rw [Parameter.map_eta] at hos
-    rw [(Grade.run_op _ _).2.1]
     refine .obs (Ownership.erase_ownership hd hs hΩ hΓ hφ hm ht) hos ?_ (Grade.run_le hς)
     rw [ResultOwnership.value_map_run ψ os os' hl fun i hi => ha i _
       (List.getElem?_eq_getElem i.2) (Mode.not_erased_of_odot hm (hf i hi)), hv]

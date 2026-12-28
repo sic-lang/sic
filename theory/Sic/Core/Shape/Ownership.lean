@@ -98,16 +98,16 @@ end
 
 mutual
 
-/-- `Ξ keeps o; ς`: the observations of a field keep the ownership `o` of the term of the recursor,
-which the requirement `r̂` of the recursion gives along the prefixes of the paths of the destructors
-observed.
+/-- `Ξ keeps o; ς`: the observations of a field, which have the ownerships that their destructors
+state, keep the ownership `o` of the term of the recursor, which the requirement `r̂` of the
+recursion gives along the prefixes of the paths of the destructors observed, when `o` is not `0`.
 RFC: `\mathsf{keeps}_\Xi` -/
 def Shape.Keeps (o ς : Multiplicity) : Shape → Prop
   | .nil => True
   | .cons _ c ρᵢ πs ϱs πs' ϱs' _ _ ψ₀ _ next rest =>
     (ρᵢ ≠ .zero → (∀ os : Fin c → Multiplicity, (∀ k, ϱs' k ≤ os k) → ∀ v,
       ψ₀.value (List.ofFn (Shape.argOwnerships (next.scale ς) os πs ϱs πs')) = some v →
-        o ≤ o * v) ∧
+        o ≤ v) ∧
       next.Keeps o ς) ∧
     rest.Keeps o ς
 
@@ -212,12 +212,13 @@ theorem ResultOwnership.value_mono :
 
 /-! ## Kept Ownerships
 
-A shape keeps an ownership that it meets when the requirement is within each prefix of its paths,
-scaled. -/
+A shape keeps an ownership that it meets, and that is not `0`, when the requirement is within each
+prefix of its paths, scaled. -/
 
 mutual
 
-theorem Shape.keeps_of_prefixes {ς R o ϱ π : Multiplicity} (hR : R ≠ .zero) :
+theorem Shape.keeps_of_prefixes {ς R o ϱ π : Multiplicity} (hR : R ≠ .zero)
+    (ho : o ≠ .zero) :
     (σ : Shape) → (a : Multiplicity) → σ.Meets (o * R) ς →
       (∀ y ∈ σ.prefixes ς a, R ≤ ϱ * y * π) → σ.Keeps (o * R) ς
   | .nil, _, _, _ => trivial
@@ -225,7 +226,7 @@ theorem Shape.keeps_of_prefixes {ς R o ϱ π : Multiplicity} (hR : R ≠ .zero)
     have hyr : ∀ y ∈ rest.prefixes ς a, R ≤ ϱ * y * π := fun y h => hy y (by
       simp only [Shape.prefixes]
       exact List.mem_append_right _ h)
-    refine ⟨fun hρ => ?_, Shape.keeps_of_prefixes hR rest a hmr hyr⟩
+    refine ⟨fun hρ => ?_, Shape.keeps_of_prefixes hR ho rest a hmr hyr⟩
     obtain ⟨_, hargs, hmn⟩ := hm hρ
     obtain ⟨-, w, hw⟩ := hargs ϱs' fun k => Multiplicity.le_refl' _
     have hy' : ∀ y ∈ (a * w) :: next.prefixes ς (a * w), R ≤ ϱ * y * π := fun y h => hy y (by
@@ -234,7 +235,7 @@ theorem Shape.keeps_of_prefixes {ς R o ϱ π : Multiplicity} (hR : R ≠ .zero)
     have hRw : R ≤ R * w :=
       (by decide : ∀ r ϱ a w π : Multiplicity, r ≠ .zero → r ≤ ϱ * (a * w) * π → r ≤ r * w)
         _ _ _ _ _ hR (hy' _ List.mem_cons_self)
-    refine ⟨fun os hos v hv => ?_, Shape.Next.keeps_of_prefixes hR next (a * w) hmn
+    refine ⟨fun os hos v hv => ?_, Shape.Next.keeps_of_prefixes hR ho next (a * w) hmn
       fun y h => hy' y (List.mem_cons_of_mem _ h)⟩
     have hmono := ResultOwnership.value_mono ψ₀
       (Shape.argOwnerships (next.scale ς) ϱs' πs ϱs πs')
@@ -247,14 +248,15 @@ theorem Shape.keeps_of_prefixes {ς R o ϱ π : Multiplicity} (hR : R ≠ .zero)
     rw [hw, hv] at hmono
     cases hmono with
     | some hwv =>
-      exact (by decide : ∀ o R w v : Multiplicity, R ≤ R * w → w ≤ v → o * R ≤ o * R * v)
-        _ _ _ _ hRw hwv
+      exact (by decide : ∀ o R w v : Multiplicity, o ≠ .zero → R ≠ .zero → R ≤ R * w →
+        w ≤ v → o * R ≤ v) _ _ _ _ ho hR hRw hwv
 
-theorem Shape.Next.keeps_of_prefixes {ς R o ϱ π : Multiplicity} (hR : R ≠ .zero) :
+theorem Shape.Next.keeps_of_prefixes {ς R o ϱ π : Multiplicity} (hR : R ≠ .zero)
+    (ho : o ≠ .zero) :
     (next : Shape.Next) → (a : Multiplicity) → next.Meets (o * R) ς →
       (∀ y ∈ next.prefixes ς a, R ≤ ϱ * y * π) → next.Keeps (o * R) ς
   | .recursor _, _, _, _ => trivial
-  | .lifting _ σ, a, hm, hy => Shape.keeps_of_prefixes hR σ a hm hy
+  | .lifting _ σ, a, hm, hy => Shape.keeps_of_prefixes hR ho σ a hm hy
   | .self, _, _, _ => trivial
 
 end

@@ -93,7 +93,7 @@ where
     | .inst => .inst
     | .ctor h hc hqp hts =>
       .ctor ⟨List.mem_append_right pre h.1, h.2⟩ hc hqp (ownershipArgs hds hts)
-    | .recursor h hqp ht hns hul hus hu hu' hmeets hused =>
+    | .recursor h hqp ht hns hul hus hu hu' hmeets hused hlive =>
       .recursor ⟨List.mem_append_right pre h.1, h.2⟩ hqp (ownership hds ht)
         (hns.append hds h.1) hul hus
         (fun c u hget => by
@@ -109,7 +109,7 @@ where
         (fun c l σ p' hσ hp' => by
           rw [Constructor.nestedShapes_append hds h.1 _ _ _
             (hns c Grade.run List.mem_cons_self)] at hσ
-          exact hused c l σ p' hσ hp')
+          exact hused c l σ p' hσ hp') hlive
     | .obs h hqp hd ht hbs hv hf hς =>
       .obs ⟨List.mem_append_right pre h.1, h.2⟩ hqp hd (ownership hds ht) (ownershipArgs hds hbs)
         hv hf hς

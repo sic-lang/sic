@@ -671,8 +671,7 @@ theorem Eval.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership
         exact (by decide : ∀ f u x : Multiplicity, f + u + x ≠ .omega → f + (u + x) ≠ .omega)
           _ _ _ h)
     refine ⟨g₄, U, (hg₁₂.trans hH₁₂ hg₂₃).trans (hH₁₂.trans hH₂₃) hg₃₄, hg₄, hU,
-      fun b hb hb0 => ?_, fun ho' => hB
-        (Multiplicity.mul_eq_one _ _ (Multiplicity.eq_one_of_one_le _ (ho' ▸ hoo))).2⟩
+      fun b hb hb0 => ?_, fun ho' => hB (Multiplicity.eq_one_of_one_le _ (ho' ▸ hoo))⟩
     have h0 : U₁ b + U₂ b = .zero := h0' b hb0
     have h1 : U₁ b = .zero :=
       Multiplicity.add_eq_zero_left _ _ h0
