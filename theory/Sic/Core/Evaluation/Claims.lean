@@ -26,6 +26,9 @@ The annotation is valid for a heap, `⊢_φ_Σ H ◀ 𝒜`, when the branches of
 ownership under the ownership of its scope, and their usage under the usage of its scope, which the
 evaluation gives each closure that it builds, from the corecursor that builds it, and likewise for
 the closure of each value whose positions are resumed, with the usage of its resumption.
+A closure that resumes shares its scope with the values that its resumption builds, so that it must
+own alone no variable of its scope that it uses, which a run keeps with the validity of the
+annotation.
 The program has its ownership, `⊢ 𝒫 ◀ φ_Σ`, when each of its bodies has the ownership that `φ_Σ`
 gives its constant.
 
@@ -104,6 +107,35 @@ def Heap.Annotation.Valid (Ω : Name → Multiplicity) (H : Heap) (𝒜 : Heap.A
   ∀ ℓ n E Ps ks j a, H[ℓ]? = some (.resumed n E Ps ks j a) →
     TargetCorecBranches.Ownership Ω (𝒜.ownership ℓ n) Ps ∧
       TargetCorecBranches.ResumedUsage (𝒜.usage ℓ n) Ps ks j
+
+/-- The scope of a closure of the branches `Ps`, owned as `φ` gives and read as `ν` allows, is
+shared when the closure resumes: when a branch resumes the closure, no variable of the scope that
+the closure uses is owned alone. -/
+def TargetCorecBranches.ResumeShared {n : Nat} (φ ν : MultiplicityVector n)
+    (Ps : TargetCorecBranches n) : Prop :=
+  ∀ i k b, Ps.get i = some (k, b) → k.factor ≠ .zero → ∀ x, φ x = .one → ν x = .zero
+
+/-- No closure of the heap `H` that resumes owns alone a variable of its scope that it uses, as the
+annotation `𝒜` gives the ownership and the usage of its scope: neither a corecursor one of whose
+branches resumes it, nor a value whose positions a corecursor resumes, whose results then share the
+scope of this corecursor. -/
+def Heap.Annotation.ResumeShared (H : Heap) (𝒜 : Heap.Annotation) : Prop :=
+  (∀ ℓ n E Ps πs ϱs as, H[ℓ]? = some (.corec n E Ps πs ϱs as) →
+    TargetCorecBranches.ResumeShared (𝒜.ownership ℓ n) (𝒜.usage ℓ n) Ps) ∧
+  ∀ ℓ n E Ps ks j a, H[ℓ]? = some (.resumed n E Ps ks j a) →
+    TargetCorecBranches.ResumeShared (𝒜.ownership ℓ n) (𝒜.usage ℓ n) Ps ∧
+      ((Resumption.codata ks j).factor ≠ .zero →
+        ∀ x, 𝒜.ownership ℓ n x = .one → 𝒜.usage ℓ n x = .zero)
+
+/-- What a run keeps of the annotation `𝒜` of the heap `H`: it is valid, given the ownership `φ_Σ`
+of each constant, and no closure that resumes owns alone a variable of its scope that it uses.
+The binder `Ω` stands for `φ_Σ`. -/
+structure Heap.Annotation.Invariant (Ω : Name → Multiplicity) (H : Heap) (𝒜 : Heap.Annotation) :
+    Prop where
+  /-- The annotation is valid. -/
+  valid : 𝒜.Valid Ω H
+  /-- The closures that resume share their scope. -/
+  shared : 𝒜.ResumeShared H
 
 /-- `⊢ 𝒫 ◀ φ_Σ`: each body of the program, a closed term, has the ownership that `φ_Σ` gives its
 constant.

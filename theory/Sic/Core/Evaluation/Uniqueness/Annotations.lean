@@ -7,9 +7,10 @@ public import Sic.Core.Evaluation.Claims
 
 This module states what the proof of the invariant of the uniqueness at run time reads of the
 annotations of the heap along a run: the extension of an annotation is a preorder, the annotation of
-a new closure extends the annotation of the heap, and an annotation stays valid when the evaluation
-allocates cells, values and the closure of a corecursor whose branches have their ownership and
-their usage.
+a new closure extends the annotation of the heap, and an annotation keeps its invariant when the
+evaluation allocates cells, values, and the closure of a corecursor whose branches have their
+ownership and their usage and which shares its scope when it resumes.
+The empty heap has the invariant.
 -/
 
 @[expose] public section
@@ -44,95 +45,119 @@ theorem Heap.Annotation.set_extends (H : Heap) (g : Heap.Annotation) (n : Nat)
     have hne : ℓ ≠ H.length := Nat.ne_of_lt hℓ
     constructor <;> funext n' <;> simp [Heap.Annotation.set, hne]
 
-theorem Heap.Annotation.Valid.concat {Ω : Name → Multiplicity} {H : Heap} {g : Heap.Annotation}
-    (hg : g.Valid Ω H) {v : Value} (hv : ∀ n E Ps πs ϱs as, v ≠ .corec n E Ps πs ϱs as)
-    (hw : ∀ n E Ps ks j a, v ≠ .resumed n E Ps ks j a) : g.Valid Ω (H ++ [v]) := by
-  have hold : ∀ ℓ w, (H ++ [v])[ℓ]? = some w → (w = v ∧ ℓ = H.length) ∨ H[ℓ]? = some w :=
-    fun ℓ w h => by
-      by_cases hℓ : ℓ < H.length
-      · rw [List.getElem?_append_left hℓ] at h
-        exact .inr h
-      · have hlt := (List.getElem?_eq_some_iff.1 h).1
-        obtain rfl : ℓ = H.length := by simp at hlt; omega
-        rw [List.getElem?_concat_length] at h
-        exact .inl ⟨(Option.some.inj h).symm, rfl⟩
-  refine ⟨fun ℓ n E Ps πs ϱs as h => ?_, fun ℓ n E Ps ks j a h => ?_⟩
-  · rcases hold _ _ h with ⟨he, -⟩ | h'
-    · exact absurd he.symm (hv n E Ps πs ϱs as)
-    · exact hg.1 ℓ n E Ps πs ϱs as h'
-  · rcases hold _ _ h with ⟨he, -⟩ | h'
-    · exact absurd he.symm (hw n E Ps ks j a)
-    · exact hg.2 ℓ n E Ps ks j a h'
+/-- The empty heap has the invariant, whatever its annotation is. -/
+theorem Heap.Annotation.Invariant.empty (Ω : Name → Multiplicity) (g : Heap.Annotation) :
+    g.Invariant Ω [] := by
+  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> exact fun _ _ _ _ _ _ _ h => absurd h (by simp)
 
-/-- A heap extended by a closure or by a value whose positions are resumed, annotated by the
-ownership and the usage of its scope, at the address of the new value. -/
-theorem Heap.Annotation.Valid.concat_set {Ω : Name → Multiplicity} {H : Heap}
-    {g : Heap.Annotation} (hg : g.Valid Ω H) {n : Nat} {v : Value} {φ δ : MultiplicityVector n}
-    (hc : ∀ n' E Ps πs ϱs as, v = .corec n' E Ps πs ϱs as →
-      ∃ h : n' = n, TargetCorecBranches.Ownership Ω φ (h ▸ Ps) ∧
-        TargetCorecBranches.Usage δ (h ▸ Ps))
-    (hr : ∀ n' E Ps ks j a, v = .resumed n' E Ps ks j a →
-      ∃ h : n' = n, TargetCorecBranches.Ownership Ω φ (h ▸ Ps) ∧
-        TargetCorecBranches.ResumedUsage δ (h ▸ Ps) ks j) :
-    (g.set H.length n φ δ).Valid Ω (H ++ [v]) := by
-  have hold : ∀ ℓ w, (H ++ [v])[ℓ]? = some w → (w = v ∧ ℓ = H.length) ∨
-      (ℓ < H.length ∧ H[ℓ]? = some w) := fun ℓ w h => by
-    by_cases hℓ : ℓ < H.length
-    · rw [List.getElem?_append_left hℓ] at h
-      exact .inr ⟨hℓ, h⟩
-    · have hlt := (List.getElem?_eq_some_iff.1 h).1
-      obtain rfl : ℓ = H.length := by simp at hlt; omega
-      rw [List.getElem?_concat_length] at h
-      exact .inl ⟨(Option.some.inj h).symm, rfl⟩
-  have hext := Heap.Annotation.set_extends H g n φ δ
-  refine ⟨fun ℓ n' E Ps πs ϱs as h => ?_, fun ℓ n' E Ps ks j a h => ?_⟩
-  · rcases hold _ _ h with ⟨he, rfl⟩ | ⟨hℓ, h'⟩
-    · obtain ⟨rfl, hφ, hδ⟩ := hc _ _ _ _ _ _ he.symm
-      rw [(Heap.Annotation.set_self g H.length _ φ δ).1,
-        (Heap.Annotation.set_self g H.length _ φ δ).2]
-      exact ⟨hφ, hδ⟩
-    · rw [(hext ℓ hℓ).1, (hext ℓ hℓ).2]
-      exact hg.1 ℓ n' E Ps πs ϱs as h'
-  · rcases hold _ _ h with ⟨he, rfl⟩ | ⟨hℓ, h'⟩
-    · obtain ⟨rfl, hφ, hδ⟩ := hr _ _ _ _ _ _ he.symm
-      rw [(Heap.Annotation.set_self g H.length _ φ δ).1,
-        (Heap.Annotation.set_self g H.length _ φ δ).2]
-      exact ⟨hφ, hδ⟩
-    · rw [(hext ℓ hℓ).1, (hext ℓ hℓ).2]
-      exact hg.2 ℓ n' E Ps ks j a h'
+/-- The invariant of a heap that extends a heap that has it, when each closure of the larger heap is
+one of the smaller heap or has the properties that the invariant states. -/
+theorem Heap.Annotation.Invariant.extend {Ω : Name → Multiplicity} {H H' : Heap}
+    {g g' : Heap.Annotation} (hg : g.Invariant Ω H) (hgg : Heap.Annotation.Extends H g g')
+    (hc : ∀ ℓ n E Ps πs ϱs as, H'[ℓ]? = some (.corec n E Ps πs ϱs as) →
+      H[ℓ]? = some (.corec n E Ps πs ϱs as) ∨
+        TargetCorecBranches.Ownership Ω (g'.ownership ℓ n) Ps ∧
+          TargetCorecBranches.Usage (g'.usage ℓ n) Ps ∧
+            Ps.ResumeShared (g'.ownership ℓ n) (g'.usage ℓ n))
+    (hr : ∀ ℓ n E Ps ks j a, H'[ℓ]? = some (.resumed n E Ps ks j a) →
+      H[ℓ]? = some (.resumed n E Ps ks j a) ∨
+        TargetCorecBranches.Ownership Ω (g'.ownership ℓ n) Ps ∧
+          TargetCorecBranches.ResumedUsage (g'.usage ℓ n) Ps ks j ∧
+            Ps.ResumeShared (g'.ownership ℓ n) (g'.usage ℓ n) ∧
+              ((Resumption.codata ks j).factor ≠ .zero →
+                ∀ x, g'.ownership ℓ n x = .one → g'.usage ℓ n x = .zero)) :
+    g'.Invariant Ω H' := by
+  have old : ∀ {ℓ v}, H[ℓ]? = some v → ∀ n, g'.ownership ℓ n = g.ownership ℓ n ∧
+      g'.usage ℓ n = g.usage ℓ n := fun h n =>
+    have h' := hgg _ (List.getElem?_eq_some_iff.1 h).1
+    ⟨congrFun h'.1 n, congrFun h'.2 n⟩
+  refine ⟨⟨fun ℓ n E Ps πs ϱs as h => ?_, fun ℓ n E Ps ks j a h => ?_⟩,
+    fun ℓ n E Ps πs ϱs as h => ?_, fun ℓ n E Ps ks j a h => ?_⟩
+  · rcases hc _ _ _ _ _ _ _ h with h | h
+    · rw [(old h n).1, (old h n).2]
+      exact hg.valid.1 _ _ _ _ _ _ _ h
+    · exact ⟨h.1, h.2.1⟩
+  · rcases hr _ _ _ _ _ _ _ h with h | h
+    · rw [(old h n).1, (old h n).2]
+      exact hg.valid.2 _ _ _ _ _ _ _ h
+    · exact ⟨h.1, h.2.1⟩
+  · rcases hc _ _ _ _ _ _ _ h with h | h
+    · rw [(old h n).1, (old h n).2]
+      exact hg.shared.1 _ _ _ _ _ _ _ h
+    · exact h.2.2
+  · rcases hr _ _ _ _ _ _ _ h with h | h
+    · rw [(old h n).1, (old h n).2]
+      exact hg.shared.2 _ _ _ _ _ _ _ h
+    · exact h.2.2
 
-theorem Heap.Annotation.Valid.concat_corec {Ω : Name → Multiplicity} {H : Heap}
-    {g : Heap.Annotation} (hg : g.Valid Ω H) {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
-    {πs ϱs : List Multiplicity} {as : List Nat} {φ δ : MultiplicityVector n}
-    (hφ : TargetCorecBranches.Ownership Ω φ Ps) (hδ : TargetCorecBranches.Usage δ Ps) :
-    (g.set H.length n φ δ).Valid Ω (H ++ [.corec n E Ps πs ϱs as]) :=
-  hg.concat_set (fun _ _ _ _ _ _ h => by cases h; exact ⟨rfl, hφ, hδ⟩) nofun
+theorem Heap.getElem?_concat_cases {H : Heap} {v w : Value} {ℓ : Nat}
+    (h : (H ++ [v])[ℓ]? = some w) : H[ℓ]? = some w ∨ w = v ∧ ℓ = H.length := by
+  by_cases hℓ : ℓ < H.length
+  · rw [List.getElem?_append_left hℓ] at h
+    exact .inl h
+  · have hlt := (List.getElem?_eq_some_iff.1 h).1
+    obtain rfl : ℓ = H.length := by simp at hlt; omega
+    rw [List.getElem?_concat_length] at h
+    exact .inr ⟨(Option.some.inj h).symm, rfl⟩
 
-theorem Heap.Annotation.Valid.concat_resumed {Ω : Name → Multiplicity} {H : Heap}
-    {g : Heap.Annotation} (hg : g.Valid Ω H) {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
-    {ks : ResumptionCases} {j a : Nat} {φ δ : MultiplicityVector n}
-    (hφ : TargetCorecBranches.Ownership Ω φ Ps) (hδ : TargetCorecBranches.ResumedUsage δ Ps ks j) :
-    (g.set H.length n φ δ).Valid Ω (H ++ [.resumed n E Ps ks j a]) :=
-  hg.concat_set nofun (fun _ _ _ _ _ _ h => by cases h; exact ⟨rfl, hφ, hδ⟩)
+theorem Heap.Annotation.Invariant.concat {Ω : Name → Multiplicity} {H : Heap}
+    {g : Heap.Annotation} (hg : g.Invariant Ω H) {v : Value}
+    (hv : ∀ n E Ps πs ϱs as, v ≠ .corec n E Ps πs ϱs as)
+    (hw : ∀ n E Ps ks j a, v ≠ .resumed n E Ps ks j a) : g.Invariant Ω (H ++ [v]) :=
+  hg.extend (.refl _ _)
+    (fun _ _ _ _ _ _ _ h => (Heap.getElem?_concat_cases h).imp_right
+      fun h => absurd h.1.symm (hv _ _ _ _ _ _))
+    (fun _ _ _ _ _ _ _ h => (Heap.getElem?_concat_cases h).imp_right
+      fun h => absurd h.1.symm (hw _ _ _ _ _ _))
 
-theorem Heap.Annotation.Valid.bind {Ω : Name → Multiplicity} {H : Heap} {g : Heap.Annotation}
-    (hg : g.Valid Ω H) (πs : List Multiplicity) (as : List Nat) : g.Valid Ω (H.bind πs as) := by
-  have hold : ∀ ℓ w, (H.bind πs as)[ℓ]? = some w → (∃ π a, w = Value.cell π a) ∨ H[ℓ]? = some w :=
+theorem Heap.Annotation.Invariant.concat_corec {Ω : Name → Multiplicity} {H : Heap}
+    {g : Heap.Annotation} (hg : g.Invariant Ω H) {n : Nat} {E : List Nat}
+    {Ps : TargetCorecBranches n} {πs ϱs : List Multiplicity} {as : List Nat}
+    {φ δ : MultiplicityVector n} (hφ : TargetCorecBranches.Ownership Ω φ Ps)
+    (hδ : TargetCorecBranches.Usage δ Ps) (hs : Ps.ResumeShared φ δ) :
+    (g.set H.length n φ δ).Invariant Ω (H ++ [.corec n E Ps πs ϱs as]) := by
+  refine hg.extend (Heap.Annotation.set_extends H g n φ δ) (fun ℓ n' E' Ps' πs' ϱs' as' h => ?_)
+    (fun ℓ n' E' Ps' ks j a h => (Heap.getElem?_concat_cases h).imp_right fun h => nomatch h.1)
+  rcases Heap.getElem?_concat_cases h with h | ⟨he, rfl⟩
+  · exact .inl h
+  · cases he
+    rw [(Heap.Annotation.set_self g H.length _ φ δ).1,
+      (Heap.Annotation.set_self g H.length _ φ δ).2]
+    exact .inr ⟨hφ, hδ, hs⟩
+
+theorem Heap.Annotation.Invariant.concat_resumed {Ω : Name → Multiplicity} {H : Heap}
+    {g : Heap.Annotation} (hg : g.Invariant Ω H) {n : Nat} {E : List Nat}
+    {Ps : TargetCorecBranches n} {ks : ResumptionCases} {j a : Nat} {φ δ : MultiplicityVector n}
+    (hφ : TargetCorecBranches.Ownership Ω φ Ps) (hδ : TargetCorecBranches.ResumedUsage δ Ps ks j)
+    (hs : Ps.ResumeShared φ δ)
+    (hf : (Resumption.codata ks j).factor ≠ .zero → ∀ x, φ x = .one → δ x = .zero) :
+    (g.set H.length n φ δ).Invariant Ω (H ++ [.resumed n E Ps ks j a]) := by
+  refine hg.extend (Heap.Annotation.set_extends H g n φ δ)
+    (fun ℓ n' E' Ps' πs' ϱs' as' h =>
+      (Heap.getElem?_concat_cases h).imp_right fun h => nomatch h.1)
+    (fun ℓ n' E' Ps' ks' j' a' h => ?_)
+  rcases Heap.getElem?_concat_cases h with h | ⟨he, rfl⟩
+  · exact .inl h
+  · cases he
+    rw [(Heap.Annotation.set_self g H.length _ φ δ).1,
+      (Heap.Annotation.set_self g H.length _ φ δ).2]
+    exact .inr ⟨hφ, hδ, hs, hf⟩
+
+theorem Heap.Annotation.Invariant.bind {Ω : Name → Multiplicity} {H : Heap} {g : Heap.Annotation}
+    (hg : g.Invariant Ω H) (πs : List Multiplicity) (as : List Nat) :
+    g.Invariant Ω (H.bind πs as) := by
+  have hold : ∀ ℓ w, (H.bind πs as)[ℓ]? = some w → H[ℓ]? = some w ∨ ∃ π a, w = Value.cell π a :=
     fun ℓ w h => by
       by_cases hℓ : ℓ < H.length
       · rw [Heap.bind, List.getElem?_append_left hℓ] at h
-        exact .inr h
+        exact .inl h
       · rw [Heap.bind, List.getElem?_append_right (Nat.le_of_not_lt hℓ),
           List.getElem?_zipWith] at h
         revert h
         cases πs[ℓ - H.length]? <;> cases as[ℓ - H.length]? <;> simp
-        exact fun h => .inl ⟨_, _, h.symm⟩
-  refine ⟨fun ℓ n E Ps πs' ϱs as' h => ?_, fun ℓ n E Ps ks j a h => ?_⟩
-  · rcases hold _ _ h with ⟨_, _, he⟩ | h'
-    · cases he
-    · exact hg.1 ℓ n E Ps πs' ϱs as' h'
-  · rcases hold _ _ h with ⟨_, _, he⟩ | h'
-    · cases he
-    · exact hg.2 ℓ n E Ps ks j a h'
+        exact fun h => .inr ⟨_, _, h.symm⟩
+  exact hg.extend (.refl _ _)
+    (fun _ _ _ _ _ _ _ h => (hold _ _ h).imp_right fun ⟨_, _, h⟩ => nomatch h)
+    (fun _ _ _ _ _ _ _ h => (hold _ _ h).imp_right fun ⟨_, _, h⟩ => nomatch h)
 
 end Sic.Core
