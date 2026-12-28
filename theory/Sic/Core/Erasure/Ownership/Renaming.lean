@@ -62,6 +62,7 @@ theorem Target.Ownership.rename {Ω : Name → Multiplicity} {n m : Nat} (α : T
   | _, _, .ctor hMs => .ctor (hMs.rename α hφ)
   | _, _, .recursor hM hNs => .recursor (hM.rename α hφ) (hNs.rename α hφ)
   | _, _, .obs hM hMs hv hς => .obs (hM.rename α hφ) (hMs.rename α hφ) hv hς
+  | _, _, .obsZero hM hMs hv hς => .obsZero (hM.rename α hφ) (hMs.rename α hφ) hv hς
   | _, _, .corec hMs hPs => .corec (hMs.rename α hφ) (hPs.rename α hφ)
   | _, _, .sub h hle => .sub (h.rename α hφ) hle
 

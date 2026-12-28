@@ -28,7 +28,8 @@ theorem var_inv {x : Fin n} : {o : Multiplicity} → {M : Target n} →
     exact Multiplicity.le_refl' _
   | _, _, .sub h hle, hM => Multiplicity.le_trans' _ _ _ hle (var_inv h hM)
   | _, _, .const .., h | _, _, .erased _, h | _, _, .ctor _, h
-  | _, _, .recursor .., h | _, _, .obs .., h | _, _, .corec .., h => nomatch h
+  | _, _, .recursor .., h | _, _, .obs .., h
+  | _, _, .obsZero .., h | _, _, .corec .., h => nomatch h
 
 theorem const_inv {f : Name} {qs : List Quality} {ps : List Grade} :
     {o : Multiplicity} → {M : Target n} →
@@ -38,7 +39,8 @@ theorem const_inv {f : Name} {qs : List Quality} {ps : List Grade} :
     exact Multiplicity.le_refl' _
   | _, _, .sub h hle, hM => Multiplicity.le_trans' _ _ _ hle (const_inv h hM)
   | _, _, .var _, h | _, _, .erased _, h | _, _, .ctor _, h
-  | _, _, .recursor .., h | _, _, .obs .., h | _, _, .corec .., h => nomatch h
+  | _, _, .recursor .., h | _, _, .obs .., h
+  | _, _, .obsZero .., h | _, _, .corec .., h => nomatch h
 
 theorem ctor_inv {i : Nat} {Ms : Targets n} :
     {o : Multiplicity} → {M : Target n} → Target.Ownership Ω φ o M → M = .ctor i Ms →
@@ -48,7 +50,8 @@ theorem ctor_inv {i : Nat} {Ms : Targets n} :
     exact ⟨_, h⟩
   | _, _, .sub h _, hM => ctor_inv h hM
   | _, _, .var _, h | _, _, .const .., h | _, _, .erased _, h
-  | _, _, .recursor .., h | _, _, .obs .., h | _, _, .corec .., h => nomatch h
+  | _, _, .recursor .., h | _, _, .obs .., h
+  | _, _, .obsZero .., h | _, _, .corec .., h => nomatch h
 
 theorem recursor_inv {ρ ϱ : Multiplicity} {M : Target n} {Ns : TargetBranches n} :
     {o : Multiplicity} → {M' : Target n} →
@@ -62,19 +65,23 @@ theorem recursor_inv {ρ ϱ : Multiplicity} {M : Target n} {Ns : TargetBranches 
     have ⟨o₁, o', ς, χ, h₁, h₂, hle'⟩ := recursor_inv h hM
     ⟨o₁, o', ς, χ, h₁, h₂, Multiplicity.le_trans' _ _ _ hle hle'⟩
   | _, _, .var _, h | _, _, .const .., h | _, _, .erased _, h | _, _, .ctor _, h
-  | _, _, .obs .., h | _, _, .corec .., h => nomatch h
+  | _, _, .obs .., h
+  | _, _, .obsZero .., h | _, _, .corec .., h => nomatch h
 
 theorem obs_inv {M : Target n} {i c : Nat} {ψ : ResultOwnership Multiplicity c}
     {ς : Multiplicity} {Ms : Targets n} :
     {o : Multiplicity} → {M' : Target n} → Target.Ownership Ω φ o M' → M' = .obs M i ψ ς Ms →
       ∃ o₁ v os, Target.Ownership Ω φ o₁ M ∧ Targets.Ownership Ω φ os Ms ∧
-        ψ.value os = some v ∧ ς ≤ o₁ ∧ o ≤ o₁ * v
+        ψ.value os = some v ∧ ς ≤ o₁ ∧ (o = .one → v = .one)
   | _, _, .obs hM hMs hv hς, h => by
     cases h
-    exact ⟨_, _, _, hM, hMs, hv, hς, Multiplicity.le_refl' _⟩
+    exact ⟨_, _, _, hM, hMs, hv, hς, id⟩
+  | _, _, .obsZero hM hMs hv hς, h => by
+    cases h
+    exact ⟨_, _, _, hM, hMs, hv, hς, nofun⟩
   | _, _, .sub h hle, hM =>
     have ⟨o₁, v, os, h₁, h₂, hv, hς, hle'⟩ := obs_inv h hM
-    ⟨o₁, v, os, h₁, h₂, hv, hς, Multiplicity.le_trans' _ _ _ hle hle'⟩
+    ⟨o₁, v, os, h₁, h₂, hv, hς, fun h => hle' (Multiplicity.eq_one_of_one_le _ (h ▸ hle))⟩
   | _, _, .var _, h | _, _, .const .., h | _, _, .erased _, h | _, _, .ctor _, h
   | _, _, .recursor .., h | _, _, .corec .., h => nomatch h
 
@@ -86,7 +93,7 @@ theorem corec_inv {Ms : Targets n} {Ps : TargetCorecBranches n} :
     exact ⟨_, hMs, hPs⟩
   | _, _, .sub h _, hM => corec_inv h hM
   | _, _, .var _, h | _, _, .const .., h | _, _, .erased _, h | _, _, .ctor _, h
-  | _, _, .recursor .., h | _, _, .obs .., h => nomatch h
+  | _, _, .recursor .., h | _, _, .obs .., h | _, _, .obsZero .., h => nomatch h
 
 end Target.Ownership
 
@@ -98,7 +105,8 @@ theorem ctor_le {Ω : Name → Multiplicity} {n : Nat} {φ : MultiplicityVector 
   | _, _, .ctor _, _ => Multiplicity.le_refl' _
   | _, _, .sub h hle, hM => Multiplicity.le_trans' _ _ _ hle (ctor_le h hM)
   | _, _, .var _, h | _, _, .const .., h | _, _, .erased _, h
-  | _, _, .recursor .., h | _, _, .obs .., h | _, _, .corec .., h => nomatch h
+  | _, _, .recursor .., h | _, _, .obs .., h
+  | _, _, .obsZero .., h | _, _, .corec .., h => nomatch h
 
 end Target.Ownership
 

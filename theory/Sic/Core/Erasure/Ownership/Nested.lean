@@ -18,6 +18,8 @@ Each built branch sees the scope at `ς · φ`, observes the path from the field
 are checked a second time at `ς · φ` with the ownership `χ` of the result of the lifted destructor,
 or the corecursor of the next lifting, a new value, whose branches see the scope at
 `ς · ς · φ = ς · φ`.
+When `o` is not `0`, the ownership that the destructor states is within `o`, and when `o` is `0`,
+the observation of a value of the ownership `0` has the ownership `0`.
 At the multiplicity `0`, the recursor runs on the term of the skeleton of the motive, of the
 ownership `1`, lowered to some `o₀ ≤ 1` whose branches are checked at `o₀ · ϱ = o`, as the term of a
 recursor on an erased term: a requirement `ϱ = 0` gives `o = 0`, which no `o₀ ≤ 1` keeps by itself.
@@ -142,13 +144,19 @@ theorem TargetCorecBranches.Ownership.branches {top : Bool} {Ω : Name → Multi
         obtain ⟨hς₀, hargs, -⟩ := (hR (hg hn)).1.1 hρᵢ
         obtain ⟨hϱs, v₀, hv₀⟩ := hargs os hos
         have hov := ((hR (hg hn)).2.1 hρᵢ).1 os hos v₀ hv₀
-        exact .sub (.obs ((hM (hg hn)).rename _ hsh')
-          (Targets.Ownership.ofVars πs ϱs (Shape.argOwnerships (next.scale ς) os πs ϱs πs') _
+        have hargs' : Targets.Ownership Ω (next.scale ς ·ᶜ φb) _
+            (Targets.ofVars πs ϱs (Shape.argVar m c)) :=
+          Targets.Ownership.ofVars πs ϱs (Shape.argOwnerships (next.scale ς) os πs ϱs πs') _
             (fun k hk => by
               show next.scale ς * φb _ = _
               rw [harg k]
               simp only [Shape.argOwnerships, hk, ↓reduceIte])
-            hϱs) hv₀ hς₀) hov
+            hϱs
+        by_cases ho0 : o = .zero
+        · subst ho0
+          exact .obsZero ((hM (hg hn)).rename _ hsh') hargs' hv₀ hς₀
+        · exact .sub (.obs ((hM (hg hn)).rename _ hsh') hargs' hv₀ hς₀)
+            ((by decide : ∀ o v : Multiplicity, o ≠ .zero → o ≤ o * v → o ≤ v) _ _ ho0 hov)
       exact branch_owned _ (fun x => MultiplicityVector.extendBinders_addNat _ _ _ x)
         (fun k => MultiplicityVector.extendBinders_argVar _ _ _ k)
 

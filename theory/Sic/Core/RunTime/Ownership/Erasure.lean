@@ -653,7 +653,6 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
     obtain ⟨os', hos, hl, ha⟩ := OwnershipArgs.erase_ownership_map hd hs hΩ hΓ hφ id
       (Mode.oneOne_odot_of_not_erased hm) hbs
     rw [Parameter.map_eta] at hos
-    rw [(Grade.run_op _ _).2.1]
     refine .obs (Ownership.erase_ownership hd hs hΩ hΓ hφ hm ht) hos ?_ (Grade.run_le hς)
     rw [ResultOwnership.value_map_run ψ os os' hl fun i hi => ha i _
       (List.getElem?_eq_getElem i.2) (Mode.not_erased_of_odot hm (hf i hi)), hv]
