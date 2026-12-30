@@ -42,8 +42,8 @@ Each case is for the steps at one form of `t`, at the instance that `t` carries.
 A constructor that is eliminated or cast, and an observation that a corecursor or a cast computes,
 carry the instance of their recursor, of their corecursor or of their cast, as the rule writes them,
 while the step reads no instance there.
-A case repeats the conditions of its step that say which part of `t` steps, so that a term has the
-premises of the step that it takes and of no other.
+A case repeats the conditions of its step that say which part of `t` steps, so that a term
+that steps has the premises of no other step than its own.
 A part of `t` that a step below a recursor, an observation or a cast leaves as it is is equal to
 itself, as the rule that equates two of them asks. -/
 inductive StepPremises (sig : Signature) {k : Nat} {Γ : Scope} (ctx : Context k Γ) :
