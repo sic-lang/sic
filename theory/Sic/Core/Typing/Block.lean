@@ -481,7 +481,8 @@ mutual
 /-- A type that satisfies `Term.InBlock` is strictly positive in the types of the block. -/
 theorem Term.InBlock.blockPositive :
     {Γ : Scope} → {as : InstanceArgs k Γ decl.scope} → {A : Term k Γ} →
-      A.InBlock sig decl marks as → A.BlockPositive (fun D i => decl.Positive D i ∨ marks D i) decl.names
+      A.InBlock sig decl marks as →
+        A.BlockPositive (fun D i => decl.Positive D i ∨ marks D i) decl.names
   | _, _, .inst _ _ _ _ _, h => by
     simp only [Term.InBlock, Term.BlockPositive] at h ⊢
     exact h.imp (fun h => h.1) fun h => InstanceArgs.InBlock.blockPositive h.2.2

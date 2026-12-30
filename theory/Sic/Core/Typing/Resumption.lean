@@ -226,7 +226,8 @@ theorem Term.resumable_of
         ((Term.substLevels L (.inst D qs' ls' ps'
           ((as.uniform decl.varying).withVarying bs))).subst φ)) :
     {Ψ Γ : Scope} → (A : Term k' Ψ) → {as : InstanceArgs k' Ψ decl.scope} →
-      A.InBlock sig' decl sig'.HasMapAt as → (Λ : Nesting Position Ψ) → R as @Λ → (φ : Subst k Γ Ψ) →
+      A.InBlock sig' decl sig'.HasMapAt as → (Λ : Nesting Position Ψ) → R as @Λ →
+      (φ : Subst k Γ Ψ) →
       (∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain →
         Term.Positive (sig'.MapsIn decl) x A) →
       (∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain →
@@ -294,7 +295,8 @@ theorem InstanceArgs.resumable_of
         ((Term.substLevels L (.inst D qs' ls' ps'
           ((as.uniform decl.varying).withVarying bs))).subst φ)) {E : Name} :
     {Ψ Γ Δ : Scope} → (as' : InstanceArgs k' Ψ Δ) → {as : InstanceArgs k' Ψ decl.scope} →
-      as'.InBlock sig' decl sig'.HasMapAt E as → (Λ : Nesting Position Ψ) → R as @Λ → (φ : Subst k Γ Ψ) →
+      as'.InBlock sig' decl sig'.HasMapAt E as → (Λ : Nesting Position Ψ) → R as @Λ →
+      (φ : Subst k Γ Ψ) →
       (∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain →
         InstanceArgs.Positive (sig'.MapsIn decl) (sig'.MapsIn decl E) x as') →
       (∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain →
@@ -681,7 +683,8 @@ theorem Term.InBlock.resumable_next
     (hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying,
       sig'.MapsIn decl D j → j < decl.uniformScope.length)
     {k' : Nat} (L : Fin k' → Level k) {Ψ Γ : Scope} {A : Term k' Ψ}
-    {as : InstanceArgs k' Ψ decl.scope} (hA : A.InBlock sig' decl sig'.HasMapAt as) {Λ : Nesting Position Ψ}
+    {as : InstanceArgs k' Ψ decl.scope} (hA : A.InBlock sig' decl sig'.HasMapAt as)
+    {Λ : Nesting Position Ψ}
     (hΛ : InstanceArgs.UniformNests decl νs as @Λ) (φ : Subst k Γ Ψ)
     (hpos : ∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain →
       Term.Positive (sig'.MapsIn decl) x A)
