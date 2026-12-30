@@ -11,7 +11,7 @@ import Sic.Core.Syntax.Signature
 
 This module states the properties of the skeleton of annex 14 of RFC 36 at run time, on whose term
 the erasure of a recursor whose grade is erased runs, and that its depth is never reached at a type
-with a closed term.
+with a closed term, when the constants have a meaning.
 
 ADE erase the eliminations of the pairs and of the unit whose grade is erased by running their
 branch on erased fields, in `Graded/Erasure/Extraction.agda`, without recursive results, so that
