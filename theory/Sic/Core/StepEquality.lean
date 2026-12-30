@@ -96,8 +96,9 @@ inductive StepPremises (sig : Signature) {k : Nat} {Γ : Scope} (ctx : Context k
         (.recursor r ς χ D qs ls ps as (.ctor D qs ls ps as con.name ts.terms) κ Cs us)
         (C.motiveAt (as.varying decl.varying) (.ctor D qs ls ps as con.name ts.terms))
   /-- The premises of `(rec_≡)`, for a recursor that reduces its term `t`: those of the step of `t`
-  at the instance of the recursor, and this instance, the motives and the branches, over recursive
-  results that have types, equal to themselves. -/
+  at the instance of the recursor, and this instance, a motive for each type of the block and a
+  branch for each case of the block, over recursive results that have types, equal to themselves;
+  its motives are propositions when it eliminates a block of propositions that has a constructor. -/
   | recursor {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {r ς χ : Grade}
