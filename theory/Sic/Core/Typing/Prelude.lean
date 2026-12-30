@@ -57,6 +57,23 @@ theorem WfType.ofSort {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k 
   | ⟨.type, _⟩, h => .univType h
   | ⟨.prop, _⟩, h => .propType h
 
+/-- Two sorts of the same quality at equal levels are equal. -/
+theorem EqTerm.sort {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ}
+    (hctx : WfCtx sig ctx) {κ₁ κ₂ : Universe k}
+    (h : Universe.LevelEquiv κ₁ κ₂) :
+    EqTerm sig ctx (.sort κ₁) (.sort κ₂) (.sort ⟨.type, .succ κ₁.level⟩) := by
+  obtain ⟨s, l₁⟩ := κ₁
+  obtain ⟨_, l₂⟩ := κ₂
+  obtain ⟨rfl, hl⟩ := h
+  cases s with
+  | type => exact .univ hctx hl
+  | prop => exact .prop hctx hl
+
+theorem EqType.sort {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ}
+    (hctx : WfCtx sig ctx) {κ₁ κ₂ : Universe k}
+    (h : Universe.LevelEquiv κ₁ κ₂) : EqType sig ctx (.sort κ₁) (.sort κ₂) :=
+  .univType (.sort hctx h)
+
 /-! ## Formation
 
 Each declaration of the prelude is well formed in the declarations before it, at every instance that
