@@ -26,9 +26,10 @@ The annotation is valid for a heap, `⊢_φ_Σ H ◀ 𝒜`, when the branches of
 ownership under the ownership of its scope, and their usage under the usage of its scope, which the
 evaluation gives each closure that it builds, from the corecursor that builds it, and likewise for
 the closure of each value whose positions are resumed, with the usage of its resumption.
-A closure that resumes shares its scope with the values that its resumption builds, so that it must
-own alone no variable of its scope that it uses, which a run keeps with the validity of the
-annotation.
+The closures that resume share their scope, `shared_𝒜`, when none of them owns alone a variable of
+its scope that it uses, since the values that a resumption builds have the scope of the closure that
+it resumes.
+A run keeps both properties of the annotation, its invariant.
 The program has its ownership, `⊢ 𝒫 ◀ φ_Σ`, when each of its bodies has the ownership that `φ_Σ`
 gives its constant.
 

@@ -19,9 +19,9 @@ This module states the uniqueness of what the value of the extraction owns alone
 run under the program of a signature whose names are distinct, that declares its liftings in order
 and whose entries have their usages and their ownerships, has a value whose reach refers once at
 most to each address that it claims, `(uniq_⌊⌋)`.
-A closed term runs in the empty heap, which no frame refers to, so that the invariant of the
-evaluation, `reach_⇓`, is read at the frame that refers to nothing: what remains is that the value
-itself does not share what it owns alone.
+A closed term runs in the empty heap, so that this is the uniqueness of a run from the empty heap of
+`Sic/Core/Evaluation/Uniqueness.lean`, for the erasure and the program that have their usages and
+their ownerships.
 The erasure keeps no level, so that the run is the same at every value of the level variables of the
 term, and the typing is not needed: the usage and the ownership alone bound the references.
 

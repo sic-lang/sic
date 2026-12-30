@@ -27,15 +27,17 @@ the term claims through its environment is referred to once at most by the envir
 frame.
 The frame of a subterm adds, to that of the term, the reach of what the term evaluates or reads
 after it, so that a value that a subterm owns alone is reached by nothing that remains.
-A run also keeps that no closure that resumes owns alone a variable of its scope that it uses, so
-that a value and the results of its observations, which share the scope of a closure that resumes,
-claim nothing through it.
+A run also keeps the annotation of the heap valid, `valid_𝒜`, and the scopes of the closures that
+resume shared, `shared_𝒜`: none of these closures owns alone a variable of its scope that it uses,
+so that a value and the results of its observations, which share such a scope, claim nothing through
+it.
 A corecursor that resumes reads its scope non-linearly, so that its closure has this property where
 the evaluation builds it, and each closure that a resumption builds has the scope of the closure
 that it resumes.
 The uniqueness at run time, `uniq_⇓`, follows: the frame does not refer to the value of a term owned
 alone.
-The empty heap has this invariant, so that a run from it supposes nothing of the heap.
+The empty heap has both properties, so that a run from it supposes nothing of the heap, and its
+value refers once at most to what it owns alone.
 
 The modules of `Sic/Core/Evaluation/Uniqueness/` hold the lemmas that the proof of the invariant
 reads, which the RFC does not state.
