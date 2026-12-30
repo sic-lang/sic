@@ -128,7 +128,8 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   /-- The application `X[t̄]` of a second-order variable has the value of the ownership of its
   result, when it is defined, given the ownerships `os` of its arguments.
   Each argument on whose variable `ψ` has a factor is checked in the mode `m` of the application, so
-  that the value of `ψ` reads only ownerships that the mode counts, as for an observation.
+  that the value of `ψ` reads only the ownerships of the arguments checked in this mode, as for an
+  observation.
   RFC: `\mathsf{var}_{X◀}` -/
   | secondOrder {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {ps : List Parameter}
       {ψ : ResultOwnership Grade ps.length} {X : Var Γ (.secondOrder ps ψ)} {ts : Args k Γ ps}
@@ -243,8 +244,10 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   scope that the value shares with the results of its observations when it resumes, since it counts
   each variable that they use there as used more than once.
   Each argument on whose variable `ψ` has a factor is checked in the mode `m` of the observation, so
-  that the value of `ψ` reads only ownerships that the mode counts, as the usage counts only the
-  uses of these arguments.
+  that the value of `ψ` reads only the ownerships of the arguments checked in this mode.
+  An argument checked in a more erased mode has no use at run time in the mode `11ᵐ`, and no use at
+  all in the mode `01ᵐ`, so that it is erased, and a result used at run time can neither be nor
+  reach a value that is not there.
   The ownership `o` satisfies `ς` in every mode, since the branch of the destructor gives the
   entries of the state and the variables of its scope the ownerships that a value of the ownership
   `ς` holds.

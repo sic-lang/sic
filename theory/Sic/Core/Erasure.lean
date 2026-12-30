@@ -12,8 +12,9 @@ public import Sic.Math.Set
 This module defines the erasure of annex 19 of RFC 36, which compiles a term to an untyped target
 language.
 The erasure `⌊t⌋_S` replaces by `↯` the positions of `t` whose grade is in the set `S`.
-The set `S^m` of the grades that a term checked in the mode `m` does not count gives the extraction,
-`⌊t⌋_{S^{11ᵐ}}`, and the program that the proofs see, `⌊t⌋_{S^{01ᵐ}}`.
+The set `S^m` of the grades of the positions that a term checked in the mode `m` checks in a more
+erased mode gives the extraction, `⌊t⌋_{S^{11ᵐ}}`, and the program that the proofs see,
+`⌊t⌋_{S^{01ᵐ}}`.
 The target language has variables, the constants with their qualities and their grades,
 `f.{s̄; p̄}`, a value `↯` that stands for what was erased, the constructors and the recursors of the
 data types, and the observations and the corecursors of the codata types, whose fields, terms,
