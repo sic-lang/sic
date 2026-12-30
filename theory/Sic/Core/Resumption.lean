@@ -419,8 +419,10 @@ position, and at a map the meet over the destructors of the type of their grades
 of their results, since an observation runs one of them.
 At a data type that has a map, it is the meet over the constructors of the type of the sums over
 their fields of their grades times their factors, since a value is one of them.
-An instance of a type of the block of a map around it has the factor `ωωᵖ`, since a value may hold
-any number of them, and any number of observations may follow one another.
+An instance of a type of the block of a map around it has the factor `ωωᵖ`, since this map resumes
+it again: a value of a data type holds any number of values of its block, and, for a codata type,
+this factor is a closed form that allows any number of observations whatever the grades of the
+destructors are.
 RFC: `\mathsf{factor}_\lambda` -/
 def ResumedNest.factor : ResumedNest → Grade
   | .plain => .zero

@@ -16,7 +16,8 @@ the multiplicity of its field, and a closure does those of its branches, which r
 its scope as some `ν` of the usage allows, each read of a variable reading its cell and using its
 value, and passes on those of its state, each as many times as the multiplicity of its entry.
 A value whose positions are resumed passes on those of the value that it wraps, and does those of
-the closures that its resumption builds, as many as the factor of the resumption.
+the closures that its resumption builds, which the factor of the resumption bounds, by the factor
+times the usage `ν` of the branches.
 The demand of an environment, `H ⊢ E ▶_ν μ`, bounds the reads of a term that reads its variables as
 `ν` allows: `ν(x)` reads of the cell of `x`, each using its value.
 A value may have several demands, one for each `ν` of each closure that it reaches, so that the
@@ -86,8 +87,8 @@ inductive Heap.ValueDemand (H : Heap) : Nat → Demand → Prop where
       (h : H[ℓ]? = some (.corec n E Ps πs ϱs as)) (hPs : TargetCorecBranches.Usage ν Ps)
       (hE : Heap.EnvDemand H E ν D₁) (hs : Heap.PositionsDemand H πs as D₂) :
       Heap.ValueDemand H ℓ (D₁ +ᶜ D₂)
-  /-- A value whose positions are resumed reads the cells as the value that it wraps allows, and
-  as the branches of its closure allow, as many times as the factor of its resumption.
+  /-- A value whose positions are resumed reads the cells as the value that it wraps allows, and as
+  the factor of its resumption times the usage of the branches of its closure allows.
   RFC: `\mathsf{demand}_\ell.\varkappa` -/
   | resumed {ℓ n j a : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {ks : ResumptionCases}
       {ν : MultiplicityVector n} {D₁ D₂ : Demand}

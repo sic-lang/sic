@@ -282,8 +282,8 @@ end
 
 /-- `recursions(w̄, π̄', b)`: the multiplicity of the recursions that a branch of a recursor runs on
 its field at the position `b`.
-A recursion runs once, but each read of its result, as its binder allows, uses the value that it
-builds from the field, as often as the factor of the result says.
+A recursion runs once, but its result is read as its binder allows, and the factor of the result
+bounds the uses of the field that a read of it makes.
 RFC: `\mathsf{recursions}_{\bar w, \bar\pi', b}` -/
 def recursionsAt : List RecursiveResult → List Multiplicity → Nat → Multiplicity
   | k :: ks, π :: πs, b =>

@@ -208,15 +208,15 @@ theorem ResumptionFields.get_unfold (maps : Nat → Resumption) (d : Nat) :
 
 mutual
 
-/-- `factor(ϰ)`: the factor of a resumption, the multiplicity of the closures of the corecursor that
-the resumption of a value builds when the value is used once: `0` without position, `1` at a
-position, and through a map the meet over the destructors of the type of their multiplicities times
-the factors of their results, `0` without destructor.
+/-- `factor(ϰ)`: the factor of a resumption, which bounds the reads of the scope of the corecursor
+that a use of the value resumed makes through the resumption, by the factor times the reads that the
+usage of the branches of the corecursor allows: `0` without position, `1` at a position, and through
+a map the meet over the destructors of the type of their multiplicities times the factors of their
+results, `0` without destructor.
 Through a map of a data type, it is the meet over the constructors of the type of the sums over
 their fields of their multiplicities times their factors, `0` without constructor.
-It is `ω` at a type of the block of a map around it.
-A rebound corecursor of a nested result, which each recursive observation resumes again, has the
-factor `ω`.
+It is `ω` at a type of the block of a map around it, which this map resumes again, and at a rebound
+corecursor of a nested result, whose closure may be observed and rebound any number of times.
 RFC: `\mathsf{factor}_\varkappa` -/
 def Resumption.factor : Resumption → Multiplicity
   | .none => .zero

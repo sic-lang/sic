@@ -50,7 +50,7 @@ The lifting of the block of a recursor gives each type of the block its motive. 
 /-- The lifting of the scope of a recursor in itself, which lifts no variable and gives the types of
 the block whose names are `names` their motives in `C̄`, over the `n` parameters that vary `Θ` and
 the instance at the uniform arguments of `ā` and at the new variables of these parameters, of the
-factor `11ᵖ`, since its recursive result runs the recursor once. -/
+factor `11ᵖ`, since its recursive result is the recursor on the field. -/
 def Lifting.ofMotives {Γ Δ : Scope} (names : List Name) (qs : List Quality) (ls : List (Level k))
     (ps : List Grade) {n : Nat} (Θ : Telescope k Γ (List.replicate n ⟨.zero, .zero⟩))
     (as : InstanceArgs k Γ (Δ.extend n)) (l : Level k) (χ : Grade) (Cs : Motives k Γ) :
@@ -397,9 +397,10 @@ def TypeDeclaration.liftedInstanceAt {Γ Δ' : Scope} (decl : TypeDeclaration) (
       (Args.snocVarying ((Args.bound decl.varyingParams).rename Ren.weaken) (.var₀ .zero)))
 
 /-- The motive `T` of the type `D` of the type declaration `decl` at the instance `ā`, where `T` is
-the lifting of `D`, of the level `l`: its factor is `ωωᵖ`, since a corecursor of the lifting may
-observe its recursive results any number of times, and its ownership the `11ᵖ` of a new value, a
-corecursor, as `TypeDeclaration.liftingBlock` states at the variables of the lifting. -/
+the lifting of `D`, of the level `l`: its factor is `ωωᵖ`, a closed form that allows any number of
+observations of its recursive results whatever the grades of its destructors are, and its ownership
+the `11ᵖ` of a new value, a corecursor, as `TypeDeclaration.liftingBlock` states at the variables of
+the lifting. -/
 def TypeDeclaration.AsMany.liftedMotive {Γ : Scope} {decl : TypeDeclaration} {qs : List Quality}
     {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps) (D : Name) (l : Level k)
     (as : InstanceArgs k Γ decl.scope)

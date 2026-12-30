@@ -442,8 +442,9 @@ def TypeDeclaration.liftingBound (decl : TypeDeclaration) (S : List Nat) :
 /-- The motive `x̄ z. D^Π(ā_u, x̄, z)` of the type `D` of the type declaration `decl` in the lifting
 of `D` at its parameters at the positions `S`, at an instance `I` of its variables: over the
 parameters that vary of `D` and a term of `D`, the lifting itself at these, in the sort of the
-lifting, of the factor `ωωᵖ`, since a corecursor of the lifting may observe its recursive results
-any number of times, and of the ownership `11ᵖ` of a new value, a corecursor. -/
+lifting, of the factor `ωωᵖ`, a closed form that allows any number of observations of its recursive
+results whatever the grades of its destructors are, and of the ownership `11ᵖ` of a new value, a
+corecursor. -/
 def TypeDeclaration.liftingBlock (decl : TypeDeclaration) (D : Name) (S : List Nat)
     (I : Instance (decl.sorts + 1) (decl.liftingGrades S)) :
     Lifting.BlockMotive (decl.levels + S.length)
@@ -768,9 +769,9 @@ end
 /-! ## Liftings of Destructors
 
 The lifting has the destructors of the codata type whose results mention a parameter lifted, each at
-the arguments of its own, used as many times as the recursor that computes its result uses them, the
-grade of the recursor times the factor of the result lifted, and its result is the result lifted at
-the observation of `y`. -/
+the arguments of its own, their uses scaled by the grade of the recursor times the factor of the
+result lifted, which bounds the uses of the observation by the recursor that computes its result,
+and its result is the result lifted at the observation of `y`. -/
 
 /-- The parameter `p` of an argument of a destructor, in the lifting, used `r` times more, `r` being
 the grade of the recursor times the factor of the result lifted. -/
