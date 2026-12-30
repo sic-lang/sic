@@ -19,8 +19,8 @@ types.
 The properties read and give the structural equality alone, at the sort that the declaration records
 for the entry, so that they apply again to the entries that they give.
 Two equal terms of a universe also have a relation of run time in common in every program, which the
-structural equality of the instances does not give to the types of their entries: it comes from the
-meaning of the declaration, which `Sic/Core/Soundness/Projections/Entries.lean` reads.
+structural equality of the instances does not ensure for the types of their entries: it comes from
+the meaning of the declaration, which `Sic/Core/Soundness/Projections/Entries.lean` reads.
 
 The unfolding of the structural equality compares each entry at the equal terms of the entries
 before it, and each destructor at equal abstractions for the destructors before it, which are the

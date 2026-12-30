@@ -17,11 +17,10 @@ types of its level and the equalities of the levels below for the others.
 
 The unfolding compares what follows an entry of a telescope, or a destructor, at the equal terms of
 the type of the first side only.
-It says nothing of what follows an entry whose type has no term at the first side, so that a
-relation contained in its unfolding need not be symmetric, nor relate types with the same terms: in
-`codata T (B) = { tail : T B | head : B }`, the instance `T Empty` has no term, so that no
-abstraction for `tail` leads to the comparison of the results of `head`, and the pair of `T Empty`
-and `T Unit` alone is contained in its unfolding.
+It says nothing of what follows an entry whose type has no term at the first side: without the
+symmetry, nothing would ensure that a relation contained in its unfolding relates no type without
+term to a type that has terms, whose cast along this equality, reversed, would be a term of the
+first.
 The equality is thus the greatest symmetric relation contained in its unfolding, which is the
 greatest relation contained in its unfolding read at both sides.
 

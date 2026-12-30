@@ -558,8 +558,8 @@ substitution `θ` of their scope, are of run time in `U_n`, and the observations
 address are related by `J`, where `mark` gives the types of the block what their positions hold and
 `Λ` the nestings of the variables of their scope, those of the arguments of the parameters.
 The destructors after a destructor whose result has a position do not depend on it, as those after a
-recursive destructor, and the relation does not read the equality of its observation, which the
-equality of the result, given at the positions, does not relate to itself.
+recursive destructor, and the relation does not read the equality of its observation, since nothing
+ensures that the equality of the result, given at the positions, relates this observation to itself.
 -/
 inductive RunNestDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : Nat)
     (below : LevelRel.Below n) :

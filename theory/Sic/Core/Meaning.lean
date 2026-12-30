@@ -12,8 +12,8 @@ judgment in a context when it holds under every pair of equal closed substitutio
 Each judgment of the typing has a meaning, with the same objects: the signatures and their entries,
 the contexts, the types, the terms, the arguments of the telescopes and of the instances, the
 telescopes in a sort and the destructors in a sort.
-The meaning ignores the modes and the ownerships, as the typing does outside the judgments of usage
-and of ownership that the rule of the constant definitions reads.
+The meaning ignores the modes and the ownerships, as the typing does, no rule of which has a premise
+of the usage or of the ownership.
 It reads the grades through the relations of run time, and through the equality of the types, which
 is structural: two instances of declared types that are not propositions are equal only when they
 are instances of the same type at the same qualities and grades, whatever their terms.

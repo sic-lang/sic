@@ -839,9 +839,9 @@ scope, are in the sort of the quality `s` at the level `n`, and the abstractions
 by `G`, where `mark` gives the types of the block what their positions hold and `Λ` the nestings of
 the variables of their scope, those of the arguments of the parameters.
 The destructors after a destructor whose result has a position do not depend on it, as those after a
-recursive destructor, since the relations given at the positions are any relations: an abstraction
-that the equality of the result relates to another need not be related to itself, and the
-destructors after it would have no equality at it.
+recursive destructor, since the relations given at the positions are any relations: nothing ensures
+that an abstraction that the equality of the result relates to another is related to itself, as an
+equality of the destructors after it that depended on it would ask.
 -/
 inductive NestDesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :
     Quality → (Name → Option NestLeaf) → {Γ : Scope} → Nesting NestLeaf Γ → {ns : List Name} →

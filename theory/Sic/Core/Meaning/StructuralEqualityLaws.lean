@@ -135,9 +135,9 @@ theorem HasStruct.run_iff (hd : sig.Distinct) {P : Program} {Q₁ Q₂ : RunRel}
       fun _ => (HasRun.prop_iff hd hp₁ Q₁).1 h₁ H t a⟩
 
 /-- The relations of run time of two structurally equal types are the same when both types have one.
-The structural equality does not give one to a type from that of the other: it compares what follows
-an entry at the equal terms of this entry only, so that it says nothing of the types after an entry
-without term, which may have no relation.
+The structural equality does not ensure that one of them has a relation when the other has one: it
+compares what follows an entry at the equal terms of this entry only, so that it says nothing of the
+types after an entry whose type has no term.
 RFC: `\mathsf{struct}.\circledR` -/
 theorem HasStruct.run (hd : sig.Distinct) {P : Program} {Q₁ Q₂ : RunRel}
     (h : HasStruct sig ι v₁ v₂) (h₁ : HasRun sig ι P v₁ Q₁) (h₂ : HasRun sig ι P v₂ Q₂) :
