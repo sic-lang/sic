@@ -37,17 +37,17 @@ variable {sig : Signature} {ι : Interpretation}
 /-- The type `A` is an instance of the type `D` of the block of an instance whose arguments are
 `ā`, at levels equal to those of this instance and with its uniform arguments, up to the values of
 their levels. -/
-def TypeDeclaration.ReachedInstance (decl : TypeDeclaration) (qs : List Quality)
+def TypeDeclaration.UniformInstance (decl : TypeDeclaration) (qs : List Quality)
     (ls : List (Level 0)) (ps : List Grade) (as : InstanceArgs 0 [] decl.scope) (D : Name)
     (A : Term 0 []) : Prop :=
   ∃ (l : List (Level 0)) (_ : decl.AsMany qs l ps) (as' : InstanceArgs 0 [] decl.scope),
     A = .inst D qs l ps as' ∧ Level.ListEquiv l ls ∧ ∃ bs : Args 0 [] decl.varyingParams,
       InstanceArgs.LevelEquiv as' ((as.uniform decl.varying).withVarying bs)
 
-theorem TypeDeclaration.ReachedInstance.levelEquiv {decl : TypeDeclaration} {qs : List Quality}
+theorem TypeDeclaration.UniformInstance.levelEquiv {decl : TypeDeclaration} {qs : List Quality}
     {ls ls' : List (Level 0)} {ps : List Grade} {as as' : InstanceArgs 0 [] decl.scope} {D : Name}
-    {A : Term 0 []} (h : decl.ReachedInstance qs ls ps as D A) (hls : Level.ListEquiv ls ls')
-    (has : InstanceArgs.LevelEquiv as as') : decl.ReachedInstance qs ls' ps as' D A :=
+    {A : Term 0 []} (h : decl.UniformInstance qs ls ps as D A) (hls : Level.ListEquiv ls ls')
+    (has : InstanceArgs.LevelEquiv as as') : decl.UniformInstance qs ls' ps as' D A :=
   have ⟨l, hI, as₁, hA, hl, bs, h⟩ := h
   ⟨l, hI, as₁, hA, hl.trans hls, bs,
     h.trans (InstanceArgs.LevelEquiv.withVarying (has.split _).1 (Args.LevelEquiv.refl _))⟩
@@ -77,7 +77,7 @@ inductive Term.Placed (sig : Signature) (ι : Interpretation) :
         Nesting.ofArgs (Nest.bindList q νs) x ≠ .plain → x.level < decl.uniformScope.length)
       (Z : Name → Term 0 [] → Prop) (hZ : Z D A)
       (hl : ∀ D A A', Term.LevelEquiv A A' → Z D A → Z D A')
-      (hi : ∀ D' A, Z D' A → decl.ReachedInstance qs ls ps as D' A)
+      (hi : ∀ D' A, Z D' A → decl.UniformInstance qs ls ps as D' A)
       (hk : ∀ T' ∈ decl.codataTypes, ∀ (l : List (Level 0)) (hI' : decl.AsMany qs l ps)
         (as' : InstanceArgs 0 [] decl.scope), Z T'.name (.inst T'.name qs l ps as') →
         CodataPositions q νs hI T' hI' as')
@@ -107,7 +107,7 @@ inductive Term.Placed (sig : Signature) (ι : Interpretation) :
         Nesting.ofArgs (Nest.bindList q νs) x ≠ .plain → x.level < decl.uniformScope.length)
       (Z : Name → Term 0 [] → Prop) (hZ : Z D A)
       (hl : ∀ D A A', Term.LevelEquiv A A' → Z D A → Z D A')
-      (hi : ∀ D' A, Z D' A → decl.ReachedInstance qs ls ps as D' A)
+      (hi : ∀ D' A, Z D' A → decl.UniformInstance qs ls ps as D' A)
       (hk : ∀ T' ∈ decl.dataTypes, ∀ (l : List (Level 0)) (hI' : decl.AsMany qs l ps)
         (as' : InstanceArgs 0 [] decl.scope), Z T'.name (.inst T'.name qs l ps as') →
         DataPositions q νs hI T' hI' as')
