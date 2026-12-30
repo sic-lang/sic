@@ -193,6 +193,7 @@ mutual
 A term over `k` level variables in the scope `Γ`.
 The core names no type but the sorts and the equality: the declared types come from the type
 declarations of the signature.
+RFC: `\mathsf{syntax}_t`
 
 ADE: [`Term`][ADE], in `Definition/Untyped.agda`.
 -/
