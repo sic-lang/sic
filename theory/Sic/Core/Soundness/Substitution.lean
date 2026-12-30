@@ -195,11 +195,8 @@ theorem Term.instantiateTerms₃_subst_append {Γ : Scope} (σ : Subst k [] Γ)
   have hA : ((ts.rename (Ren.weakenN pv.length)).rename (Ren.weakenN ps'.length)).subst
       (Subst.liftN ps'.length bs.toSubst) = ts.rename (Ren.weakenN ps'.length) := by
     rw [Args.subst_liftN_rename_weakenN, Args.rename_weakenN_subst]
-  rw [Term.instantiateTerms₃, ← Args.terms_rename, ← Args.terms_rename, Term.instantiateTerms₂,
-    ← Args.terms_rename, Term.instantiateTerms_terms, Option.bind_some,
-    Term.instantiateTerms_terms, Option.bind_some, Term.instantiateTerms_terms,
-    Term.instantiate_eq_subst, Term.instantiate_subst, Term.instantiate_subst,
-    Args.rename_weakenN_subst, hA,
+  rw [Term.instantiateTerms₃_terms, Term.instantiate_eq_subst, Term.instantiate_subst,
+    Term.instantiate_subst, Args.rename_weakenN_subst, hA,
     Term.subst_subst_of (Subst.liftN_subst_of ps₁.length (Subst.liftN_subst_of ps'.length
       (fun x => (Subst.append_eq_liftN σ bs.toSubst x).symm))),
     Term.instantiate_instantiate_subst]
