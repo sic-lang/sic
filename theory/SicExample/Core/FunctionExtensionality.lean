@@ -39,8 +39,8 @@ abbrev Function.family : Scope.Entry :=
   .secondOrder [Function.parameter .unrestrictedUnrestricted]
     ⟨some .unrestrictedUnrestricted, fun _ => none⟩
 
-/-- `Function ⊕ ∅ ≔ app : (x : A ▶ p; ωωᵖ ◀ ωωᵖ : s_l ⊢ B[x] : s'_l' ◀ ωωᵖ) ▶ q; 00ᵖ ◀ ωωᵖ`, the type
-of the dependent functions, whose destructor `app` takes the argument. -/
+/-- `Function ⊕ ∅ ≔ app : (x : A ▶ p; ωωᵖ ◀ ωωᵖ : s_l ⊢ B[x] : s'_l' ◀ ωωᵖ) ▶ q; 00ᵖ ◀ ωωᵖ`, the
+type of the dependent functions, whose destructor `app` takes the argument. -/
 def Function.codata : CodataType 2 2 2 [Function.family, .var] where
   name := "Function"
   positive _ := false

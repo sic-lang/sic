@@ -40,9 +40,9 @@ def Stream.codata : CodataType 1 2 1 [.var] where
       ⟨.type, .var 0⟩ Stream.ownership .nil)
 
 /-- `codata.{s; l; p, q | s = Ω → ⌞p⌟ ≠ 11ᵐ} (A : s_l) : U_l where Stream ⊕ ∅ ≔ …`: the streams
-of elements of `A`, of any sort, the head used with the grade `p` and the tail with the grade `q`; the
-constraint admits the instances where a proposition `A` has a grade without use at run time, which
-the formation requires. -/
+of elements of `A`, of any sort, the head used with the grade `p` and the tail with the grade `q`;
+the constraint admits the instances where a proposition `A` has a grade without use at run time,
+which the formation requires. -/
 def Stream.declaration : TypeDeclaration where
   sorts := 1
   levels := 1
