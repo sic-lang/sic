@@ -578,7 +578,7 @@ of a corecursor bounds its uses by those of each branch.
 A lifting without destructor is never observed, and uses nothing, of the factor `00ᵖ`.
 The factor reads the syntax, the liftings that the signature declares and the motives of the lifting
 of the scope, and no judgment, and is a relation, as the lifting is: an instance of a lifting that
-the signature does not declare has no factor. -/
+the signature does not declare has no factor when the type lifted has no motive. -/
 
 /-- The meet of a grade and of the meet of a list of grades, the latter absent when the list is
 empty: the meet of the grades of a list of destructors, of which there may be none. -/
