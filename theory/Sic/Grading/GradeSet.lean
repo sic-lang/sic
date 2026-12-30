@@ -10,6 +10,7 @@ This module defines the sets of grades of annex 11 of RFC 36: the greatest lower
 grades, which the usage of the recursion of the data and codata types takes over all the shapes of a
 term, and the sets of the grades that a term checked in a mode does not count, which the erasure
 replaces.
+It gives with them the multiplicity of a grade that a mode counts, `0` on these sets.
 
 ADE define the greatest lower bound of a sequence of grades rather than of a set
 ([`Greatest-lower-bound`][ADE], in `Graded/Modality.agda`), and state that the multiplication
@@ -199,5 +200,81 @@ theorem Mode.oneOne_odot_mul :
 theorem Mode.grade_odot_of_not_erased :
     ∀ p : Grade, p ∉ Mode.oneOne.erased → (Mode.oneOne ⊙ p).grade = Grade.one := by
   decide
+
+/-! ## Counted Uses
+
+A mode counts one multiplicity of each grade, and one use of a sum or of a product, neither fewer
+nor more, is one use of the parts of which it is made. -/
+
+/-- `π_m(p)`: the multiplicity of the grade `p` that a term checked in the mode `m` counts, the one
+at run time in the mode `11ᵐ`, the total one in the mode `01ᵐ`, and none, `0`, in the mode `00ᵐ`.
+-/
+def Mode.count : Mode → Grade → Multiplicity
+  | .oneOne, p => p.run
+  | .zeroOne, p => p.total
+  | .zeroZero, _ => .zero
+
+/-- The set `S^m` of a mode other than `00ᵐ` holds the grades of which the mode counts no use. -/
+theorem Mode.mem_erased_iff_count :
+    ∀ m : Mode, m ≠ .zeroZero → ∀ p : Grade, p ∈ m.erased ↔ m.count p = .zero := by
+  decide
+
+/-- A grade of which a mode counts one use is not erased in this mode. -/
+theorem Mode.not_mem_erased_of_count : ∀ (m : Mode) (p : Grade),
+    m.count p = .one → p ∉ m.erased := by
+  decide
+
+/-- One use of a sum is a use of one of its parts, the other one having none. -/
+theorem Mode.count_add_eq_one : ∀ (m : Mode) (p q : Grade), m.count (p + q) = .one →
+    (m.count p = .one ∧ q ∈ m.erased) ∨ (p ∈ m.erased ∧ m.count q = .one) := by
+  decide
+
+/-- The factors of a product used once are used once. -/
+theorem Mode.count_mul_eq_one : ∀ (m : Mode) (p q : Grade),
+    m.count (p * q) = .one → m.count p = .one ∧ m.count q = .one := by
+  decide
+
+/-- A grade above a grade that allows one use, neither fewer nor more, allows one too. -/
+theorem Mode.count_eq_one_of_le : ∀ (m : Mode) (p q : Grade),
+    p ≤ q → m.count p = .one → m.count q = .one := by
+  decide
+
+theorem Mode.count_zero_ne_one : ∀ μ : Mode, μ.count Grade.zero ≠ .one := by
+  decide
+
+theorem Mode.odot_one : ∀ m : Mode, m ⊙ .one = m := by
+  decide
+
+/-- A product with no use, whose second factor counts one, has a first factor without use. -/
+theorem Mode.mem_erased_of_mul {μ : Mode} {p q : Grade} (hq : q ∉ μ.erased)
+    (h : p * q ∈ μ.erased) : p ∈ μ.erased :=
+  (by decide : ∀ (μ : Mode) (p q : Grade), q ∉ μ.erased → p * q ∈ μ.erased → p ∈ μ.erased)
+    μ p q hq h
+
+theorem Mode.mem_erased_of_foldr {μ : Mode} : {es : List Grade} →
+    es.foldr (· + ·) Grade.zero ∈ μ.erased → ∀ {j : Nat} {e : Grade}, es[j]? = some e →
+      e ∈ μ.erased
+  | _ :: _, h, 0, _, he => Option.some.inj he ▸ μ.erasesUncounted.add _ _ h
+  | e :: es, h, _ + 1, _, he =>
+    mem_erased_of_foldr (es := es) (μ.erasesUncounted.add _ e
+      (Grade.modality.semiring.add_comm e _ ▸ h)) (List.getElem?_cons_succ ▸ he)
+
+/-- One use of the sum of a list is one use of one of its grades, the others having none. -/
+theorem Mode.exists_count_of_foldr {μ : Mode} : {es : List Grade} →
+    μ.count (es.foldr (· + ·) Grade.zero) = .one →
+      ∃ (j : Nat) (e : Grade), es[j]? = some e ∧ μ.count e = .one ∧
+        ∀ (j' : Nat) (e' : Grade), j' ≠ j → es[j']? = some e' → e' ∈ μ.erased
+  | [], h => absurd h (Mode.count_zero_ne_one μ)
+  | e :: es, h => by
+    rcases Mode.count_add_eq_one μ e _ h with ⟨h, h₀⟩ | ⟨h₀, h⟩
+    · refine ⟨0, e, rfl, h, fun j' e' hj he => ?_⟩
+      cases j' with
+      | zero => exact absurd rfl hj
+      | succ j' => exact Mode.mem_erased_of_foldr h₀ (List.getElem?_cons_succ ▸ he)
+    · obtain ⟨j, e', he', h, hes⟩ := exists_count_of_foldr h
+      refine ⟨j + 1, e', he', h, fun j' e₁ hj he => ?_⟩
+      cases j' with
+      | zero => exact Option.some.inj he ▸ h₀
+      | succ j' => exact hes j' e₁ (fun h => hj (congrArg _ h)) (List.getElem?_cons_succ ▸ he)
 
 end Sic.Grading
