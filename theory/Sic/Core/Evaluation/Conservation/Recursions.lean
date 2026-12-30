@@ -27,8 +27,8 @@ def Multiplicity.computed : List RecursiveResult → List Multiplicity → Multi
   | k :: ks, π :: πs => π * k.factor + Multiplicity.computed ks πs
   | _, _ => .zero
 
-/-- The demands of the fields that the recursions of a branch use, each times the multiplicity of the
-binder of its result and the factor of the result, which the invariant of the conservation
+/-- The demands of the fields that the recursions of a branch use, each times the multiplicity of
+the binder of its result and the factor of the result, which the invariant of the conservation
 multiplies by the multiplicity of the recursor. -/
 def Demand.recursions : List RecursiveResult → List Multiplicity → List Demand → Demand
   | .field l :: ks, π :: πs, Ds => π ·ᶜ Ds.getD l 𝟘ᵛ +ᶜ Demand.recursions ks πs Ds
