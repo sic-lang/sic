@@ -5,7 +5,7 @@ public import Sic.Core.Lifting.Extension
 public import Sic.Core.Ownership
 public import Sic.Core.Usage
 public import Sic.Grading.GradeSet
-import Sic.Core.Ownership.Signature
+import Sic.Core.Ownership.Extension
 import Sic.Core.RunTime.Ownership.Erasure
 import Sic.Core.Usage.Signature
 
