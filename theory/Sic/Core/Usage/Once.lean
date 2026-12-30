@@ -97,13 +97,14 @@ inductive Term.Once (sig : Signature) (μ : Mode) : {k : Nat} → {Γ : Scope} �
   | var {k : Nat} {Γ : Scope} {hΓ : Γ.FirstOrder} {X : Set (Fin Γ.length)} {x : Var Γ .var}
       {ts : Args k Γ []} (hx : x.toFin ∈ X) : Term.Once sig μ hΓ X (.var x ts)
   /-- A constructor one of whose fields, of a grade that is not in `S^μ`, uses `X` once, `X` being
-  absent from the others. -/
+  absent from the others that the erasure keeps. -/
   | ctor {k : Nat} {Γ Δ : Scope} {hΓ : Γ.FirstOrder} {X : Set (Fin Γ.length)} {D c : Name}
       {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
       {ts : Terms k Γ} {i : Nat} {fs : List Parameter} (hi : sig.constructorCase D c = some i)
       (hf : sig.fieldParams D c qs ps = some fs) (hts : Terms.Once sig μ hΓ X ts fs) :
       Term.Once sig μ hΓ X (.ctor D qs ls ps as c ts)
-  /-- An observation whose term uses `X` once, `X` being absent from the arguments. -/
+  /-- An observation whose term uses `X` once, `X` being absent from the arguments
+  that the erasure keeps. -/
   | obs {k : Nat} {Γ Δ : Scope} {hΓ : Γ.FirstOrder} {X : Set (Fin Γ.length)} {D d : Name}
       {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
       {t : Term k Γ} {bs : Terms k Γ} {i : Nat}
@@ -112,7 +113,7 @@ inductive Term.Once (sig : Signature) (μ : Mode) : {k : Nat} → {Γ : Scope} �
       (ht : Term.Once sig μ hΓ X t) (hbs : Terms.Absent sig μ hΓ X bs fs.1) :
       Term.Once sig μ hΓ X (.obs D qs ls ps as t d bs)
   /-- An observation one of whose arguments, of a grade that is not in `S^μ`, uses `X` once, `X`
-  being absent from the term and from the others. -/
+  being absent from the term and from the others that the erasure keeps. -/
   | arg {k : Nat} {Γ Δ : Scope} {hΓ : Γ.FirstOrder} {X : Set (Fin Γ.length)} {D d : Name}
       {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
       {t : Term k Γ} {bs : Terms k Γ} {i : Nat}
@@ -135,7 +136,7 @@ inductive Term.Once (sig : Signature) (μ : Mode) : {k : Nat} → {Γ : Scope} �
         Term.Absent sig μ (((hΓ.extend v).extend a).extend b) (Scope.outer X v a b) u) :
       Term.Once sig μ hΓ X (.recursor r ς χ D qs ls ps as t κ Cs us)
   /-- A recursor each of whose branches uses once `X` or its recursive results, `X` being absent
-  from the term.
+  from the term unless `r` is in `S^μ`, since the erasure then removes the term.
   The factors `πs i` of the recursive results of the branch `i` are those that `Usage.recursor`
   reads, by the same premise. -/
   | branches {k : Nat} {Γ : Scope} {hΓ : Γ.FirstOrder} {X : Set (Fin Γ.length)}
@@ -160,7 +161,7 @@ inductive Term.Once (sig : Signature) (μ : Mode) : {k : Nat} → {Γ : Scope} �
           (Scope.outer X v a b ∪ Scope.results Γ μ (πs i) v a b) u) :
       Term.Once sig μ hΓ X (.recursor r ς χ D qs ls ps as t κ Cs us)
   /-- A corecursor one entry of whose state, used with a grade that is not in `S^μ`, uses `X` once,
-  `X` being absent from the others and from every branch that the erasure keeps. -/
+  `X` being absent from the others and from the branches, among those that the erasure keeps. -/
   | corec {k : Nat} {Γ Δ : Scope} {hΓ : Γ.FirstOrder} {X : Set (Fin Γ.length)} {r : Grade}
       {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
       {as : InstanceArgs k Γ Δ} {ss : Terms k Γ} {Ss : States k Γ} {gs : DestructorBranches k Γ}
@@ -173,7 +174,7 @@ inductive Term.Once (sig : Signature) (μ : Mode) : {k : Nat} → {Γ : Scope} �
         Term.Absent sig μ (((hΓ.extend v).extend b).extend c) (Scope.outer X v b c) g) :
       Term.Once sig μ hΓ X (.corec r D qs ls ps as ss Ss gs)
   /-- A corecursor each of whose branches, of a destructor of a grade that is not in `S^μ`, uses `X`
-  once, `X` being absent from the state. -/
+  once, `X` being absent from the entries of the state that the erasure keeps. -/
   | cobranches {k : Nat} {Γ Δ : Scope} {hΓ : Γ.FirstOrder} {X : Set (Fin Γ.length)} {r : Grade}
       {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
       {as : InstanceArgs k Γ Δ} {ss : Terms k Γ} {Ss : States k Γ} {gs : DestructorBranches k Γ}
@@ -189,7 +190,7 @@ inductive Term.Once (sig : Signature) (μ : Mode) : {k : Nat} → {Γ : Scope} �
       Term.Once sig μ hΓ X (.corec r D qs ls ps as ss Ss gs)
 
 /-- `once(X, t̄)`: one of the terms, whose parameter among `ps` has a grade that is not in `S^μ`,
-uses `X` once, `X` being absent from the others. -/
+uses `X` once, `X` being absent from the others that the erasure keeps. -/
 inductive Terms.Once (sig : Signature) (μ : Mode) : {k : Nat} → {Γ : Scope} → Γ.FirstOrder →
     Set (Fin Γ.length) → Terms k Γ → List Parameter → Prop where
   /-- The first term. -/
