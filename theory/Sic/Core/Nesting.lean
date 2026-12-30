@@ -588,7 +588,8 @@ def Telescope.nestAt {Γ : Scope} {ps : List Parameter} (names : List Name)
 
 /-- The nesting of the type of each entry of a telescope, in order, where `mark` gives the types of
 the block what their positions hold and `Λ` the nestings of the variables of its scope; the entries
-bind variables without position. -/
+bind variables without position.
+RFC: `\mathsf{nest}_{\Lambda\Theta}` -/
 def Telescope.nestIn {Γ : Scope} (mark : Name → Option α) :
     Nesting α Γ → {ps : List Parameter} → Telescope k Γ ps → List (Nest α)
   | _, [], .nil => []
@@ -755,7 +756,8 @@ theorem Destructors.Pos.nesting_plain {α : Type} {k' : Nat} {d : Name} {p q ς 
 /-- The nesting of the result of each destructor of a block whose types are named `names`, in order,
 whose positions hold the names of these types: a recursive destructor has a position that holds the
 type of its result, and a nested destructor holds types of the block in its result below other
-declared types. -/
+declared types.
+RFC: `\mathsf{nest}_{\mathcal{D}\bar d}` -/
 def Destructors.nest (names : List Name) :
     {Γ : Scope} → {ns : List Name} → Destructors k Γ ns → List (Nest Name)
   | _, _, .nil => []

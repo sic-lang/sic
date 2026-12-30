@@ -163,14 +163,16 @@ abbrev BlockTruths : Type := Family (Term 0 []) Unit
 /-- The relation that a nesting holds at the positions of the type named `D`: at a closed instance
 `A`, the equality `X D A` of its terms, computed.
 It is read at every instance equal to `A` up to the values of its levels, so that the relation at a
-position does not depend on how its levels are written, whatever the family. -/
+position does not depend on how its levels are written, whatever the family.
+RFC: `\mathsf{eq}_{\Downarrow\bar R}` -/
 def BlockFamily.leaf (sig : Signature) (ι : Interpretation) (X : BlockFamily) (D : Name) :
     NestLeaf :=
   fun A t u => ∀ A', Term.LevelEquiv A A' → TermRel.computed sig ι (fun v w => X D A' (v, w)) t u
 
 /-- The relation that a nesting holds at the positions of the proposition named `D`: at a closed
 instance `A`, its truth `B D A`, read at every instance equal to `A` up to the values of its levels
-as `BlockFamily.leaf` reads it. -/
+as `BlockFamily.leaf` reads it.
+RFC: `\mathsf{true}_{\bar\tau}` -/
 def BlockTruths.leaf (B : BlockTruths) (D : Name) : NestLeaf :=
   fun A _ _ => ∀ A', Term.LevelEquiv A A' → B D A' ()
 
@@ -588,7 +590,6 @@ The Lean carries the closed substitution of the scope of the destructors, rather
 destructors `d̄[θ]` of the RFC, as the closed judgments of the contexts do, so that the substitution
 of the destructors, their instance `d̄ⱼ[T]` at the arguments of the parameters and the sorts that
 this instance records need no definition of their own.
-RFC: `\mathsf{subst}_\theta.\bar d`
 RFC: `\mathsf{inst}_{\bar d}`
 -/
 inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :

@@ -56,7 +56,8 @@ def Position.source : Position → Nest Name
   | .corec D => .direct D
   | .next _ νs => .inst (Nest.sources νs)
 
-/-- The nesting `λ`, whose positions hold the types of the block of the corecursor. -/
+/-- The nesting `λ`, whose positions hold the types of the block of the corecursor.
+RFC: `\mathsf{given}_\lambda` -/
 def Nest.source : Nest Position → Nest Name
   | .plain => .plain
   | .direct b => b.source
@@ -74,7 +75,8 @@ mutual
 /-- The type `T` whose instances at the positions of `λ` that give a new state of a map are replaced
 by the types of the positions of this map, whose states are the terms of `T` at the positions of the
 states `Ss`, `Term.positionsIn`.
-The positions below an instance require the ownership `11ᵖ` of their terms already built. -/
+The positions below an instance require the ownership `11ᵖ` of their terms already built.
+RFC: `\mathsf{goal}_\lambda` -/
 def Term.targetIn (names : List Name) (κ : Universe k) (r χ : Grade) :
     {Γ : Scope} → States k Γ → Nest Position → Term k Γ → Term k Γ
   | _, Ss, .direct (.next decl νs), T =>
@@ -255,7 +257,8 @@ inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : L
   it from its fields, at the resumptions of the fields with a position and at the recursive results
   of the recursive fields.
   The parameters whose arguments have positions are uniform, so that the recursive fields keep
-  them. -/
+  them.
+  RFC: `\mathsf{map}_c` -/
   | data {χ : Grade} {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {t : Term k Γ}
       {decl : TypeDeclaration} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
       {E : Name} {qs' : List Quality} {ls' : List (Level k)} {ps' : List Grade}
@@ -692,7 +695,8 @@ that of the branches of a corecursor, in the last entry of the signature that de
 declaration reads the entries before it.
 A corecursor reads the factor of the uses of its branches from it, and its erasure the resumption
 at run time.
-RFC: `\mathsf{resumed}_d` -/
+RFC: `\mathsf{resumed}_d`
+RFC: `\mathsf{factor}_d` -/
 def Signature.resumedNests : Signature → Name → List Quality → List Grade →
     Option (List ResumedNest)
   | [], _, _, _ => none

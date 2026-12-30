@@ -124,7 +124,8 @@ abbrev RunBlockFamily : Type := Family (Term 0 []) (Heap × Term 0 [] × Nat)
 
 /-- The relation of run time that a nesting holds at the positions of the type named `D`: at a
 closed instance `A`, the relation `X D A`, computed, read at every instance equal to `A` up to the
-values of its levels as `BlockFamily.leaf` reads it. -/
+values of its levels as `BlockFamily.leaf` reads it.
+RFC: `\circledR_{\Downarrow\bar Q}` -/
 def RunBlockFamily.leaf (sig : Signature) (ι : Interpretation) (X : RunBlockFamily) (D : Name) :
     RunNestLeaf :=
   fun A H t a => ∀ A', Term.LevelEquiv A A' → RunRel.computed sig ι (fun H v a => X D A' (H, v, a))
