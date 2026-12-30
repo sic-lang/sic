@@ -657,6 +657,28 @@ theorem Telescope.le_of_mem_nestPositions {y : Nat} {ns : List (Nest Name)} {o :
   · cases hf
     exact hl
 
+/-- A field has one recursive result at most. -/
+theorem Telescope.nestPositions_inj : (ns : List (Nest Name)) → {o j j' l : Nat} →
+    (Telescope.nestPositions ns o)[j]? = some l → (Telescope.nestPositions ns o)[j']? = some l →
+      j = j'
+  | [], _, _, _, _, h, _ => nomatch h
+  | .plain :: ns, _, _, _, _, h, h' => Telescope.nestPositions_inj ns h h'
+  | .direct _ :: ns, _, j, j', _, h, h' | .inst _ :: ns, _, j, j', _, h, h' => by
+    rw [Telescope.nestPositions_cons rfl] at h h'
+    cases j with
+    | zero =>
+      cases j' with
+      | zero => rfl
+      | succ _ =>
+        cases h
+        exact absurd (Telescope.le_of_mem_nestPositions (List.mem_of_getElem? h')) (by omega)
+    | succ _ =>
+      cases j' with
+      | zero =>
+        cases h'
+        exact absurd (Telescope.le_of_mem_nestPositions (List.mem_of_getElem? h)) (by omega)
+      | succ _ => exact congrArg (· + 1) (Telescope.nestPositions_inj ns h h')
+
 theorem Telescope.length_nestPositions : (ns : List (Nest Name)) → (ps : List Parameter) →
     ns.length = ps.length → (o : Nat) →
       (Telescope.nestPositions ns o).length = (Telescope.nestResultParams ns ps).length

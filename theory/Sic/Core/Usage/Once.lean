@@ -576,61 +576,6 @@ theorem _root_.Sic.Grading.GradeVector.extendResults_result {Γ : Scope} (γ : G
   congr 1
   omega
 
-/-- The sum of the grades of the recursive results, read at the positions of their fields, is that
-of their list. -/
-theorem Telescope.resultSum_resultGrades : (ns : List (Nest Name)) → (ps : List Parameter) →
-    (es : List Grade) → ns.length = ps.length →
-      es.length = (Telescope.nestResultParams ns ps).length →
-        Telescope.resultSum (Telescope.resultGrades ns es) ns = es.foldr (· + ·) Grade.zero
-  | [], [], [], _, _ => rfl
-  | .plain :: ns, _ :: ps, es, h, he =>
-    Telescope.resultSum_resultGrades ns ps es (Nat.succ.inj h) he
-  | .direct _ :: ns, _ :: ps, e :: es, h, he | .inst _ :: ns, _ :: ps, e :: es, h, he =>
-    congrArg (e + ·)
-      (Telescope.resultSum_resultGrades ns ps es (Nat.succ.inj h) (Nat.succ.inj he))
-
-/-- A field has one recursive result at most. -/
-theorem Telescope.nestPositions_inj : (ns : List (Nest Name)) → {o j j' l : Nat} →
-    (Telescope.nestPositions ns o)[j]? = some l → (Telescope.nestPositions ns o)[j']? = some l →
-      j = j'
-  | [], _, _, _, _, h, _ => nomatch h
-  | .plain :: ns, _, _, _, _, h, h' => Telescope.nestPositions_inj ns h h'
-  | .direct _ :: ns, _, j, j', _, h, h' | .inst _ :: ns, _, j, j', _, h, h' => by
-    rw [Telescope.nestPositions_cons rfl] at h h'
-    cases j with
-    | zero =>
-      cases j' with
-      | zero => rfl
-      | succ _ =>
-        cases h
-        exact absurd (Telescope.le_of_mem_nestPositions (List.mem_of_getElem? h')) (by omega)
-    | succ _ =>
-      cases j' with
-      | zero =>
-        cases h'
-        exact absurd (Telescope.le_of_mem_nestPositions (List.mem_of_getElem? h)) (by omega)
-      | succ _ => exact congrArg (· + 1) (Telescope.nestPositions_inj ns h h')
-
-/-- The field at a position without recursive result has no grade for one. -/
-theorem Telescope.resultGrades_of_not_mem : (ns : List (Nest Name)) → (es : List Grade) →
-    (o l : Nat) → o + l ∉ Telescope.nestPositions ns o →
-      Telescope.resultGrades ns es l = Grade.zero
-  | [], _, _, _, _ | .plain :: _, _, _, 0, _ => rfl
-  | .plain :: ns, es, o, l + 1, h => by
-    rw [Telescope.nestPositions_plain, show o + (l + 1) = o + 1 + l by omega] at h
-    exact Telescope.resultGrades_of_not_mem ns es (o + 1) l h
-  | .direct _ :: ns, es, o, l, h | .inst _ :: ns, es, o, l, h => by
-    rw [Telescope.nestPositions_cons rfl] at h
-    cases l with
-    | zero => exact absurd List.mem_cons_self h
-    | succ l =>
-      rw [show o + (l + 1) = o + 1 + l by omega] at h
-      cases es with
-      | nil => exact Telescope.resultGrades_nil _ _
-      | cons e es =>
-        exact Telescope.resultGrades_of_not_mem ns es (o + 1) l fun hm =>
-          h (List.mem_cons_of_mem _ hm)
-
 /-- A branch of a recursor whose bound `δ` allows one use of `X` allows one use of `X` or of its
 recursive results.
 The bound is below the uses `δ₁` of the branch plus itself times the grades of the recursive
