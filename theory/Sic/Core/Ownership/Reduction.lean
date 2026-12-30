@@ -77,7 +77,7 @@ theorem Ownership.inv_obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
     {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hqp.inst).Pos d p' q ς Ξ Θ B ψ)
     {t : Term k Γ} {bs : Args k Γ ps'} :
     ∀ {p : Grade} {v : Term k Γ}, Ownership sig φ m p v → v = .obs D qs ls ps as t d bs.terms →
-      ∃ o os r, p ≤ o * r ∧ Ownership sig φ m o t ∧ OwnershipArgs sig φ m bs os ∧
+      ∃ o os r, p ≤ r ∧ Ownership sig φ m o t ∧ OwnershipArgs sig φ m bs os ∧
         ψ.value os = some r ∧
         (∀ i : Fin ps'.length, (ψ.coefficient i).isSome → m ⊙ ps'[i].usage = m) ∧ ς ≤ o
   | _, _, .obs h' _ hpos' ht hbs hv hf hς, he => by
@@ -88,7 +88,7 @@ theorem Ownership.inv_obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
     revert bs hbs'
     refine Destructors.Pos.forall_of (hd.destructors_nodup h)
       (motive := fun {_ _ ς ps' _ _ _ ψ} _ => ∀ {bs : Args k Γ ps'}, Args.terms _ = bs.terms →
-        ∃ o os r, _ ≤ o * r ∧ Ownership sig φ m o _ ∧ OwnershipArgs sig φ m bs os ∧
+        ∃ o os r, _ ≤ r ∧ Ownership sig φ m o _ ∧ OwnershipArgs sig φ m bs os ∧
           ψ.value os = some r ∧
           (∀ i : Fin ps'.length, (ψ.coefficient i).isSome → m ⊙ ps'[i].usage = m) ∧ ς ≤ o)
       hpos' (fun hbs' => ?_) hpos
