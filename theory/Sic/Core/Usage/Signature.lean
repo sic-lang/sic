@@ -29,9 +29,9 @@ open Sic.Grading
 
 /-- The judgments of usage hold in every signature that has more entries before theirs, all of
 distinct names.
-The RFC takes every signature of distinct names that has the entries of theirs, in any order, while
-the factor of a declared type reads here the entries declared before it, which another order could
-change. -/
+These entries are before theirs in the list, whose first entry is the last of the signature, so that
+the signature declares them after theirs: they change no factor of a declared type, which reads the
+entries declared before this type. -/
 structure UsageStableUnderExtension : Prop where
   /-- A term uses its variables in the same way in a signature with more entries before theirs, all
   of distinct names.

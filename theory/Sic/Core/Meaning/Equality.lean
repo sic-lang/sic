@@ -586,10 +586,9 @@ are equal by `Y` at the closed instance of their result type, given rather than 
 The destructors at the positions `i` where `rs i` is an instance are nested, and their results are
 equal by the relation that this nesting gives their result type, with the relations of its
 positions given rather than computed.
-The Lean carries the closed substitution of the scope of the destructors, rather than the closed
-destructors `d̄[θ]` of the RFC, as the closed judgments of the contexts do, so that the substitution
-of the destructors, their instance `d̄ⱼ[T]` at the arguments of the parameters and the sorts that
-this instance records need no definition of their own.
+The closed substitution stays beside the destructors, as beside the types of the closed judgments of
+the contexts, so that the instance `d̄ⱼ[T]` of the destructors of a declaration keeps the variables
+of its parameters, whose arguments the substitution `θ_T` gives.
 RFC: `\mathsf{inst}_{\bar d}`
 -/
 inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :

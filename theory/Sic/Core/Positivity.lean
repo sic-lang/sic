@@ -376,8 +376,8 @@ The map of a type of the block is the recursor of the block, which rebuilds each
 constructors.
 The formation of a type strictly positive in the parameter types the fields after a field in which
 it occurs without this field, which the map may then change alone.
-A block with a nested field has none, while the RFC gives one to a block whose nested fields hold
-its types below plain codata types only. -/
+A block with a nested field has none: to rebuild such a field, the map would need a term that reads
+the field and its recursive result together. -/
 def TypeDeclaration.DataMapAt (decl : TypeDeclaration) (i : Nat) : Prop :=
   ∀ T ∈ decl.dataTypes, T.positive i ∧ ∀ (I : Instance decl.sorts decl.grades),
     ∀ c ∈ T.constructors, ∀ ν ∈ (c.fields I).nest decl.names, ∀ νs, ν ≠ .inst νs

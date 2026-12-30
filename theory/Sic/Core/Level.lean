@@ -65,8 +65,9 @@ def value (η : Fin k → Nat) : Level k → Nat
 RFC: `=_l` -/
 def Equal (l₁ l₂ : Level k) : Prop := ∀ ρ : Fin k → Nat, value ρ l₁ = value ρ l₂
 
-/-- `l₁ ≈ l₂`, the equality of levels, written `l₁ = l₂` in the RFC, which is not the equality `=`
-of their syntax in Lean. -/
+/-- `l₁ ≈ l₂`, the equality of levels, which the RFC writes `l₁ = l₂` in its properties and in the
+rules and the definitions that ask that two levels be equal, and which is not the equality `=` of
+their syntax in Lean. -/
 instance : HasEquiv (Level k) := ⟨Equal⟩
 
 /-- The order of levels.

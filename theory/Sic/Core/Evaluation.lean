@@ -234,9 +234,8 @@ inductive EvalResume : Heap → (n : Nat) → List Nat → TargetCorecBranches n
       {ψ : ResultOwnership Multiplicity c} {ks : ResumptionCases} {j ℓ₁ : Nat} :
       EvalResume H n E Ps (.codata ks j) ψ ℓ₁ H.length (H ++ [.resumed n E Ps ks j ℓ₁])
   /-- The value at the address `w` of an instance of the type `j` of a block of data types that has
-  a map, a constructor whose fields the evaluation resumes, into a new constructor of the same
-  multiplicities and requirements.
-  The Lean also asks that the constructor be one of the type `j`.
+  a map, a constructor of the type `j`, whose fields the evaluation resumes, into a new constructor
+  of the same multiplicities and requirements.
   RFC: `\mathsf{resume}_\Downarrow.\mu` -/
   | data {H H' : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
       {ψ : ResultOwnership Multiplicity c} {ks : ResumptionCtors} {fs : ResumptionFields}

@@ -694,14 +694,11 @@ RFC: `\mathsf{nest}_\Pi` -/
 def Nesting.ofPositive {Γ : Scope} (positive : Nat → Bool) : Nesting Nat Γ := fun x =>
   if positive x.level then .direct x.level else .plain
 
-/-- `nest_{𝒟; Π}(d̄)`: whether the result of each destructor has a position, in order, where `Λ`
-gives the nestings of the variables of the scope of the destructors, those of the parameters in
-which their type is strictly positive.
+/-- `holds_Π(d̄)`: whether the result of each destructor has a position, in order, where `Λ` gives
+the nestings of the variables of the scope of the destructors, those of the parameters `Π` in which
+their type is strictly positive.
 A destructor has no position, as the variables that the arguments of a destructor bind.
-The RFC gives in one list the type of the block of a recursive destructor and the nesting of the
-result of each other destructor.
-The Lean reads the first from `Destructors.recursion`, and keeps of the second whether it has a
-position, which is all that the rules read of it.
+Whether a result has a position is all that the rules read of its nesting.
 RFC: `\mathsf{nest}_B`
 RFC: `\mathsf{nest}_{\bar d}` -/
 def Destructors.nested : {Γ : Scope} → Nesting α Γ → {ns : List Name} → Destructors k Γ ns →

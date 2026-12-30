@@ -339,7 +339,7 @@ The destructors at the positions `i` where `rs i` is `.direct Y` are recursive, 
 are related by `Y` at the closed instance of their result type, given rather than computed.
 The destructors at the positions `i` where `rs i` is an instance are nested, and their results are
 related by the relation of run time that this nesting gives their result type.
-The Lean carries the closed substitution of the scope of the destructors, as the equality does.
+The closed substitution stays beside the destructors, as in the graph of the equality.
 -/
 inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : Nat)
     (below : LevelRel.Below n) :

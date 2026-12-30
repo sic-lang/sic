@@ -99,10 +99,9 @@ inductive TelStruct (sig : Signature) (ι : Interpretation) (n : Nat) (below : L
       TelStruct sig ι n below S (κ :: κs) (.cons q p A₁ Θ₁) (.cons q p A₂ Θ₂)
 
 /--
-`unfold^d̄_n(S)`: two sequences of closed destructors have the same names, grades and ownerships,
-and related arguments and results, each destructor at the equal abstractions for the destructors
-before it.
-The Lean carries the closed substitutions of the scopes of the destructors, as `DesRel` does.
+`unfold^d̄_n(S)`: two sequences of destructors, each at a closed substitution of its variables, have
+the same names, grades and ownerships, and related arguments and results, each destructor at the
+equal abstractions for the destructors before it.
 -/
 inductive DesStruct (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n)
     (S : TermRel) : {Γ : Scope} → {ns : List Name} → Destructors 0 Γ ns → Destructors 0 Γ ns →
