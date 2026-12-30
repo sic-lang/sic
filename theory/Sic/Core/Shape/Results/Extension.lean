@@ -1,19 +1,26 @@
 module
 
+public import Sic.Core.Results
 public import Sic.Core.Shape.Recursion
+public import Sic.Core.Shape.Results.Substitution
+import Sic.Core.Shape.Results.Fields
 import Sic.Core.Shape.Results.Lifting
 
 /-!
 # Shapes in a Signature With More Entries
 
-This module states that the shape that a signature gives a type, when it has one, is the shape that
-a signature with more entries before them gives it, when their names are distinct.
-The shape of a lifting reads the entries from the lifting on, which an extension does not change,
-and the shape of a type, where no variable has a position, has no argument without shape at a
-position, so that the shapes of the liftings that it reads are given, and given alike.
+This module states that the shape that a signature gives a type lifted is the shape that a signature
+with more entries before them gives it, when their names are distinct, or that both give it none.
+The lifting of a type asks that the signature declare the lifting of each instance that it lifts,
+and the shape of a lifting reads the entries from the lifting on, which an extension does not
+change.
+A type whose shape reads a lifting that the signature does not declare has none, and may have one in
+a signature with more entries, which declares it: the statements suppose that the type is lifted.
+They suppose nothing of the order of the liftings, which the existence of the shapes needs, and not
+their equality.
 The shapes of the nested fields of a constructor of a block of the signature are then the same in
-the signature with more entries, when each nested field has a shape, as the other fields have none
-in both, and so is the requirement of the recursion of a recursor on the block, which reads them.
+the signature with more entries, when the fields have recursive results, and so is the requirement
+of the recursion of a recursor on the block, which reads them.
 
 ADE have no nested fields.
 -/
@@ -26,111 +33,100 @@ open Sic.Grading
 
 variable {k : Nat} {v : Lifting.Variables} {md : Mode} {ax : Grade → Multiplicity}
 
-/-! ## Shapes of the Liftings
+/-! ## Shapes of the Types Lifted
 
-The shapes of the liftings of a signature are those that a signature with more entries before them
-gives them. -/
-
-theorem Signature.mem_of_shapes {D : Name} {qs : List Quality} {ps : List Grade}
-    {ms : List (Nat × Shape.Motive)} {σ : Shape × Grade} :
-    (sig : Signature) → Signature.shapes v md ax sig D qs ps ms = some σ →
-      ∃ L, Entry.typeDeclaration L ∈ sig ∧ Lifting.name D (ms.map (·.1)) ∈ L.names
-  | [], h => nomatch h
-  | .typeDeclaration L :: sig, h => by
-    by_cases hL : L.names = [Lifting.name D (ms.map (·.1))]
-    · exact ⟨L, List.mem_cons_self, by rw [hL]; exact List.mem_singleton_self _⟩
-    · simp only [Signature.shapes, hL, ↓reduceIte] at h
-      obtain ⟨L', h₁, h₂⟩ := Signature.mem_of_shapes sig h
-      exact ⟨L', List.mem_cons_of_mem _ h₁, h₂⟩
-  | .constantDefinition _ :: sig, h => by
-    simp only [Signature.shapes] at h
-    obtain ⟨L', h₁, h₂⟩ := Signature.mem_of_shapes sig h
-    exact ⟨L', List.mem_cons_of_mem _ h₁, h₂⟩
-  | .constantDeclaration _ :: sig, h => by
-    simp only [Signature.shapes] at h
-    obtain ⟨L', h₁, h₂⟩ := Signature.mem_of_shapes sig h
-    exact ⟨L', List.mem_cons_of_mem _ h₁, h₂⟩
-
-theorem Signature.shapes_append_of_eq_some {sig pre : Signature} (hd : (pre ++ sig).Distinct)
-    {D : Name} {qs : List Quality} {ps : List Grade} {ms : List (Nat × Shape.Motive)}
-    {σ : Shape × Grade} (h : Signature.shapes v md ax sig D qs ps ms = some σ) :
-    Signature.shapes v md ax (pre ++ sig) D qs ps ms = some σ := by
-  obtain ⟨L, hL, hn⟩ := Signature.mem_of_shapes sig h
-  rw [Signature.shapes_append hL hn pre hd, h]
-
-/-! ## Shapes of the Types
-
-The shape of a type is the same in a signature with more entries. -/
+The shape of a type lifted, where no variable has a position, is the same in a signature with more
+entries: the instances that it lifts are at positions of its nesting, so that the arguments that
+have shapes are those that the lifting lifts, and the lifting that the shape reads is the one that
+the signature declares. -/
 
 mutual
 
-theorem Term.shape_of_extends {lookup₁ lookup₂ : Shape.Lookup}
-    {block : Name → Option Shape.Motive}
-    (hl : ∀ D qs ps ms σ, lookup₁ D qs ps ms = some σ → lookup₂ D qs ps ms = some σ) :
-    {Γ : Scope} → {ν : Nesting Shape.Motive Γ} → (∀ (a : Scope.Entry) (x : Var Γ a), ν x = .plain) →
-      {n : Nest Name} → (A : Term k Γ) → {s : Shape.Motive} →
-        A.shape v lookup₁ block @ν n = some s → A.shape v lookup₂ block @ν n = some s
-  | _, _, _, _, .var _ _, _, h => h
-  | _, ν, hν, n, .inst D qs _ ps as, s, h => by
-    cases n with
-    | direct E => exact h
-    | plain =>
-      simp only [Term.shape] at h ⊢
-      split at h
-      · next m ms hm =>
-        rw [InstanceArgs.shapes_of_extends hl hν as hm]
-        cases h₁ : lookup₁ D qs ps (m :: ms) with
-        | none => rw [h₁] at h; exact nomatch h
-        | some σ => rw [h₁] at h; simp only [hl _ _ _ _ _ h₁]; exact h
-      · exact nomatch h
-    | inst ns =>
-      simp only [Term.shape] at h ⊢
-      split at h
-      · next m ms hm =>
-        rw [InstanceArgs.shapes_of_extends hl hν as hm]
-        cases h₁ : lookup₁ D qs ps (m :: ms) with
-        | none => rw [h₁] at h; exact nomatch h
-        | some σ => rw [h₁] at h; simp only [hl _ _ _ _ _ h₁]; exact h
-      · exact nomatch h
-  | _, _, _, _, .sort _, _, h => nomatch h
-  | _, _, _, _, .const _ _ _ _, _, h => nomatch h
-  | _, _, _, _, .ctor _ _ _ _ _ _ _, _, h => nomatch h
-  | _, _, _, _, .recursor _ _ _ _ _ _ _ _ _ _ _ _, _, h => nomatch h
-  | _, _, _, _, .obs _ _ _ _ _ _ _ _, _, h => nomatch h
-  | _, _, _, _, .corec _ _ _ _ _ _ _ _ _, _, h => nomatch h
+theorem Term.Lifts.shape_extends {sig pre : Signature} (hd : (pre ++ sig).Distinct)
+    {block : Name → Option Shape.Motive} :
+    {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {n : Nest Name} → {e : Term k Γ'} → {A : Term k Γ} →
+      {A' : Term k Γ'} → {m : Lifting.Result k} → Term.Lifts sig v ρ n e A A' m →
+      ∀ {ν : Nesting Shape.Motive Γ}, ρ.Shapes @ν →
+        (∀ (a : Scope.Entry) (x : Var Γ a), ν x = .plain) →
+          A.shape v ((pre ++ sig).shapes v md ax) block @ν n =
+              A.shape v (sig.shapes v md ax) block @ν n ∧
+            n ≠ .plain
+  | _, _, _, _, _, _, _, _, .var (x := x) hx _, ν, hν, hp => by
+    rcases hν x with ⟨h₁, -⟩ | ⟨_, _, _, -, h₂, -⟩
+    · exact nomatch h₁.symm.trans hx
+    · exact nomatch (hp _ x).symm.trans h₂
+  | _, _, _, _, _, _, _, _, .block _, _, _, _ => ⟨rfl, fun h => nomatch h⟩
+  | _, _, _, n, _, _, _, _, .inst (S := S) (D := D) (qs := qs) (ps := ps) _ _ hn _ hνs hasu has hv
+      hvn hS _ hL _, ν, hν, hp => by
+    obtain ⟨he, hl, hns⟩ := has.shapes_extends hd (block := block) hν hp
+    rw [← InstanceArgs.shapes_of_lifts hν hνs hasu hv hvn,
+      ← InstanceArgs.shapes_of_lifts hν hνs hasu hv hvn] at he
+    rw [← InstanceArgs.shapes_of_lifts hν hνs hasu hv hvn] at hl
+    refine ⟨?_, fun h => hS (hns fun μ hμ => ?_)⟩
+    · cases n with
+      | direct E => exact absurd rfl (hn E)
+      | plain | inst _ =>
+        simp only [Term.shape, he]
+        generalize InstanceArgs.shapes _ _ _ _ _ _ = l at hl ⊢
+        match l, hl with
+        | some (m :: ms), hl =>
+          simp only [Signature.shapes_append hL
+            (by rw [hl _ rfl]; exact TypeDeclaration.name_mem_lifting_names) pre hd]
+        | some [], _ | none, _ => rfl
+    · subst h
+      rw [← hνs] at hμ
+      exact nomatch List.mem_of_mem_drop hμ
 
-theorem InstanceArgs.shapes_of_extends {lookup₁ lookup₂ : Shape.Lookup}
-    {block : Name → Option Shape.Motive}
-    (hl : ∀ D qs ps ms σ, lookup₁ D qs ps ms = some σ → lookup₂ D qs ps ms = some σ) :
-    {Γ : Scope} → {ν : Nesting Shape.Motive Γ} → (∀ (a : Scope.Entry) (x : Var Γ a), ν x = .plain) →
-      {ns : List (Nest Name)} → {Δ : Scope} → (as : InstanceArgs k Γ Δ) →
-        {l : List (Nat × Shape.Motive)} →
-          as.shapes v lookup₁ block @ν ns = some l → as.shapes v lookup₂ block @ν ns = some l
-  | _, _, _, _, _, .nil, _, h => h
-  | _, ν, hν, ns, _, .snoc (e := e) as B, l, h => by
+theorem InstanceArgs.Lifts.shapes_extends {sig pre : Signature} (hd : (pre ++ sig).Distinct)
+    {block : Name → Option Shape.Motive} :
+    {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {ns : List (Nest Name)} → {Δ : Scope} →
+      {as : InstanceArgs k Γ Δ} → {S : List Nat} → {ms : List (Lifting.Result k)} → {Δ' : Scope} →
+      {as' : InstanceArgs k Γ' Δ'} → InstanceArgs.Lifts sig v ρ ns as S ms as' →
+      ∀ {ν : Nesting Shape.Motive Γ}, ρ.Shapes @ν →
+        (∀ (a : Scope.Entry) (x : Var Γ a), ν x = .plain) →
+          as.shapes v ((pre ++ sig).shapes v md ax) block @ν ns =
+              as.shapes v (sig.shapes v md ax) block @ν ns ∧
+            (∀ l, as.shapes v (sig.shapes v md ax) block @ν ns = some l → l.map (·.1) = S) ∧
+            ((∀ μ ∈ ns, μ = .plain) → S = [])
+  | _, _, _, _, _, _, _, _, _, _, .nil, _, _, _ =>
+    ⟨rfl, fun _ h => by cases h; rfl, fun _ => rfl⟩
+  | _, _, _, ns, _, _, _, _, _, _, .lifted (a := a) (B := B) has hB, ν, hν, hp => by
+    obtain ⟨he, hl, -⟩ := has.shapes_extends hd (block := block) hν hp
+    obtain ⟨hBe, hn⟩ := hB.shape_extends hd (block := block)
+      (Lifting.Shapes.weaken (Lifting.Shapes.liftN a.params.length hν))
+      (Nesting.liftN_plain a.params.length hp)
+    refine ⟨by rw [InstanceArgs.shapes, InstanceArgs.shapes, he, hBe], fun l h => ?_, fun h => ?_⟩
+    · obtain ⟨l₀, h₀, rfl⟩ := InstanceArgs.shapes_snoc_eq_some h
+      cases hs : B.shape v (sig.shapes v md ax) block (Nesting.liftN _ @ν) (ns.headD .plain) with
+      | some m =>
+        simp [hl _ h₀]
+      | none =>
+        rw [InstanceArgs.shapes, h₀, hs] at h
+        simp only at h
+        split at h
+        · next hq => exact absurd (Nest.isPlain_iff.1 hq) hn
+        · exact nomatch h
+    · cases ns with
+      | nil => exact absurd rfl hn
+      | cons μ _ => exact absurd (h μ (.head _)) hn
+  | _, _, _, ns, _, _, _, _, _, _, .absent (a := a) (B := B) has _ hn, ν, hν, hp => by
+    obtain ⟨he, hl, hS⟩ := has.shapes_extends hd (block := block) hν hp
+    have hB : ∀ {lookup : Shape.Lookup},
+        B.shape v lookup block (Nesting.liftN _ @ν) .plain = none := fun {lookup} =>
+      Term.shape_eq_none_of_avoids fun x hx =>
+        absurd (Nesting.liftN_plain a.params.length hp _ x) hx
+    refine ⟨by rw [InstanceArgs.shapes, InstanceArgs.shapes, he, hn, hB, hB], fun l h => ?_,
+      fun h => hS fun μ hμ => h μ (List.mem_of_mem_tail hμ)⟩
     obtain ⟨l₀, h₀, rfl⟩ := InstanceArgs.shapes_snoc_eq_some h
-    have hν' := Nesting.liftN_plain e.params.length hν
-    rw [InstanceArgs.shapes, InstanceArgs.shapes_of_extends hl hν as h₀]
-    cases hB : B.shape v lookup₁ block (Nesting.liftN _ @ν) (ns.headD .plain) with
-    | some m =>
-      rw [Term.shape_of_extends hl hν' B hB]
-      rfl
-    | none =>
-      rw [InstanceArgs.shapes, h₀, hB] at h
-      simp only at h
-      split at h
-      · next hp =>
-        rw [Nest.isPlain_iff.1 hp, Term.shape_eq_none_of_avoids
-          fun x hx => absurd (hν' _ x) hx]
-        simp [Nest.isPlain]
-      · exact nomatch h
+    rw [hn, hB]
+    simp [hl _ h₀]
 
 end
 
 /-! ## Shapes of the Nested Fields
 
 The shapes of the nested fields of a constructor are the same in a signature with more entries, when
-each nested field has one. -/
+the fields have recursive results, whose types are the types of the nested fields lifted. -/
 
 theorem Signature.skeleton_append {sig pre : Signature} (hd : (pre ++ sig).Distinct) {e₀ : Entry}
     (he₀ : e₀ ∈ sig) {D : Name} (hD : D ∈ e₀.names) (qs : List Quality) (ps : List Grade) :
@@ -152,63 +148,69 @@ theorem Signature.blockShapes_append {sig pre : Signature} (hd : (pre ++ sig).Di
   · next hD => rw [Signature.skeleton_append hd hdecl hD]
   · rfl
 
-theorem Term.shape_direct {lookup₁ lookup₂ : Shape.Lookup} {block : Name → Option Shape.Motive}
-    {Γ : Scope} {ν : Nesting Shape.Motive Γ} (E : Name) (A : Term k Γ) :
-    A.shape v lookup₁ block @ν (.direct E) = A.shape v lookup₂ block @ν (.direct E) := by
-  cases A <;> rfl
+theorem Terms.ResultTypes.shape_extends {sig pre : Signature} (hd : (pre ++ sig).Distinct)
+    {block : Name → Option Shape.Motive} :
+    {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {ns : List (Nest Name)} → {ps : List Parameter} →
+      {As xs : Terms k Δ} → {ps' : List Parameter} → {R : Telescope k Δ' ps'} →
+      {πs : List Grade} → Terms.ResultTypes sig v ρ ns ps As xs R πs →
+      ρ.Shapes Nesting.plain →
+      ∀ (l : Nat) (n : Nest Name) (A : Term k Δ), ns[l]? = some n → As.get l = some A →
+        A.shape v ((pre ++ sig).shapes v md ax) block Nesting.plain n =
+          A.shape v (sig.shapes v md ax) block Nesting.plain n
+  | _, _, _, _, _, _, _, _, _, _, .nil, _, _, _, _, hn, _ => nomatch hn
+  | _, _, _, _, _, _, _, _, _, _, .plain _, _, 0, _, A, hn, _ => by
+    cases hn
+    have hA : ∀ {lookup : Shape.Lookup}, A.shape v lookup block Nesting.plain .plain = none :=
+      Term.shape_eq_none_of_avoids fun _ hx => absurd rfl hx
+    exact hA.trans hA.symm
+  | _, _, _, _, _, _, _, _, _, _, .recursive _ _, _, 0, _, _, hn, hA => by
+    cases hn
+    cases hA
+    rfl
+  | _, _, _, _, _, _, _, _, _, _, .nested hA' _, hρ, 0, _, _, hn, hA => by
+    cases hn
+    cases hA
+    exact (hA'.shape_extends hd hρ fun _ _ => rfl).1
+  | _, _, _, _, _, _, _, _, _, _, .plain h, hρ, l + 1, n, A, hn, hA =>
+    h.shape_extends hd hρ l n A hn hA
+  | _, _, _, _, _, _, _, _, _, _, .recursive _ h, hρ, l + 1, n, A, hn, hA =>
+    h.shape_extends hd hρ.weaken l n A hn hA
+  | _, _, _, _, _, _, _, _, _, _, .nested _ h, hρ, l + 1, n, A, hn, hA =>
+    h.shape_extends hd hρ.weaken l n A hn hA
 
-theorem Telescope.nestedShapes_of_extends {lookup₁ lookup₂ : Shape.Lookup}
-    {block : Name → Option Shape.Motive}
-    (hl : ∀ D qs ps ms σ, lookup₁ D qs ps ms = some σ → lookup₂ D qs ps ms = some σ)
-    (names : List Name) :
+theorem Telescope.length_nestedShapes {lookup : Shape.Lookup}
+    {block : Name → Option Shape.Motive} (names : List Name) :
     {Γ : Scope} → {ps : List Parameter} → (Θ : Telescope k Γ ps) →
-      (∀ (l : Nat) (ns : List (Nest Name)), (Θ.nest names)[l]? = some (.inst ns) →
-        ∃ σ, (Θ.nestedShapes v lookup₁ block names)[l]? = some (some σ)) →
-      Θ.nestedShapes v lookup₂ block names = Θ.nestedShapes v lookup₁ block names
-  | _, [], .nil, _ => rfl
-  | Γ, _ :: _, .cons _ _ A Θ, h => by
-    simp only [Telescope.nestedShapes]
-    rw [Telescope.nestedShapes_of_extends hl names Θ fun l ns hl' => h (l + 1) ns hl']
-    congr 1
-    have h₀ : ∀ (a : Scope.Entry) (x : Var Γ a), (Nesting.plain : Nesting Shape.Motive Γ) x =
-        .plain := fun _ _ => rfl
-    cases hn : A.blockNest names with
-    | plain =>
-      rw [Term.shape_eq_none_of_avoids (lookup := lookup₂) (A := A) (ν := Nesting.plain)
-          fun x hx => absurd (h₀ _ x) hx,
-        Term.shape_eq_none_of_avoids (lookup := lookup₁) (A := A) (ν := Nesting.plain)
-          fun x hx => absurd (h₀ _ x) hx]
-    | direct E => rw [Term.shape_direct E A]
-    | inst ns =>
-      obtain ⟨σ, hσ⟩ := h 0 ns (by simp [Telescope.nest, hn])
-      simp only [Telescope.nestedShapes, List.getElem?_cons_zero, Option.some.injEq, hn] at hσ
-      cases hA : A.shape v lookup₁ block Nesting.plain (.inst ns) with
-      | none => rw [hA] at hσ; exact nomatch hσ
-      | some s => rw [Term.shape_of_extends hl h₀ A hA]
+      (Θ.nestedShapes v lookup block names).length = ps.length
+  | _, [], .nil => rfl
+  | _, _ :: _, .cons _ _ _ Θ => congrArg (· + 1) (Telescope.length_nestedShapes names Θ)
 
-theorem Constructor.nestedShapes_append {sig pre : Signature} (hd : (pre ++ sig).Distinct)
-    {decl : TypeDeclaration} (hdecl : .typeDeclaration decl ∈ sig) (qs : List Quality)
-    (ps : List Grade) (χ : Grade)
-    {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
-    {I : Instance decl.sorts decl.grades}
-    (h : con.NestedHaveShapes sig v md ax decl.names qs ps χ I) :
+theorem Constructor.ResultTypes.nestedShapes_append {sig pre : Signature}
+    (hd : (pre ++ sig).Distinct) {decl : TypeDeclaration} (hdecl : .typeDeclaration decl ∈ sig)
+    {Γ : Scope} {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
+    {I : Instance decl.sorts decl.grades} {ls : Fin decl.levels → Level k}
+    {as : InstanceArgs k Γ decl.scope} {qs : List Quality} {ls' : List (Level k)}
+    {ps : List Grade} {lC : Level k} {χ : Grade} {Cs : Motives k Γ} {ps' : List Parameter}
+    {R : Telescope k (Γ.extend (con.params I).length) ps'} {πs : List Grade} {Δ' : Scope}
+    {nv : Nat} {Θ : Telescope k Γ (List.replicate nv ⟨.zero, .zero⟩)}
+    {as' : InstanceArgs k Γ (Δ'.extend nv)}
+    (h : Constructor.ResultTypes sig v con I decl.names ls as
+      (Lifting.ofMotives decl.names qs ls' ps Θ as' lC χ Cs) R πs) :
     con.nestedShapes (pre ++ sig) v md ax decl.names qs ps χ I =
       con.nestedShapes sig v md ax decl.names qs ps χ I := by
   unfold Constructor.nestedShapes
   rw [Signature.blockShapes_append hd hdecl]
-  exact Telescope.nestedShapes_of_extends
-    (fun _ _ _ _ _ hσ => Signature.shapes_append_of_eq_some hd hσ) decl.names _ h
-
-theorem Constructor.NestedHaveShapes.append {sig pre : Signature} (hd : (pre ++ sig).Distinct)
-    {decl : TypeDeclaration} (hdecl : .typeDeclaration decl ∈ sig) {qs : List Quality}
-    {ps : List Grade} {χ : Grade}
-    {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
-    {I : Instance decl.sorts decl.grades}
-    (h : con.NestedHaveShapes sig v md ax decl.names qs ps χ I) :
-    con.NestedHaveShapes (pre ++ sig) v md ax decl.names qs ps χ I := by
-  intro l ns hl
-  rw [Constructor.nestedShapes_append hd hdecl qs ps χ h]
-  exact h l ns hl
+  refine List.ext_getElem? fun l => ?_
+  by_cases hl : l < (con.params I).length
+  · obtain ⟨n, hn⟩ : ∃ n, ((con.fields I).nest decl.names)[l]? = some n :=
+      ⟨_, List.getElem?_eq_getElem (by rw [Telescope.length_nest]; exact hl)⟩
+    obtain ⟨A, hA⟩ := Option.isSome_iff_exists.1
+      ((Telescope.get_types_isSome (con.fieldsAt I ls as) l).2 hl)
+    rw [Telescope.nestedShapes_types decl.names ls (con.fields I) as.toSubst l hA hn,
+      Telescope.nestedShapes_types decl.names ls (con.fields I) as.toSubst l hA hn,
+      Terms.ResultTypes.shape_extends hd h (Lifting.ofMotives_shapes _) l n A hn hA]
+  · rw [List.getElem?_eq_none (by rw [Telescope.length_nestedShapes]; omega),
+      List.getElem?_eq_none (by rw [Telescope.length_nestedShapes]; omega)]
 
 theorem Telescope.nest_of_nestedShapes {lookup : Shape.Lookup}
     {block : Name → Option Shape.Motive}
@@ -271,32 +273,25 @@ theorem Constructor.nest_of_nestedShapes {j g k' : Nat} {Δ : Scope} {sig : Sign
 
 /-! ## Requirement of the Recursion
 
-The requirement of the recursion on a block is the same in a signature with more entries, when each
-nested field has a shape. -/
+The requirement of the recursion on a block is the same in a signature with more entries, when the
+shapes of its nested fields are. -/
 
-theorem TypeDeclaration.recursionRequirement_append {sig pre : Signature}
-    (hd : (pre ++ sig).Distinct) {decl : TypeDeclaration} (hdecl : .typeDeclaration decl ∈ sig)
-    {v : Lifting.Variables} {m : Mode} {χ : Grade} {qs : List Quality} {ps : List Grade}
-    {I : Instance decl.sorts decl.grades} (h : decl.NestedHaveShapes sig v m χ qs ps I) :
+theorem TypeDeclaration.recursionRequirement_append {sig pre : Signature} {decl : TypeDeclaration}
+    {m : Mode} {χ : Grade} {qs : List Quality} {ps : List Grade}
+    {I : Instance decl.sorts decl.grades}
+    (h : ∀ (c : decl.DataCase) (ax : Grade → Multiplicity),
+      c.con.nestedShapes (pre ++ sig) v m ax decl.names qs ps χ I =
+        c.con.nestedShapes sig v m ax decl.names qs ps χ I) :
     decl.recursionRequirement (pre ++ sig) v m χ qs ps I =
       decl.recursionRequirement sig v m χ qs ps I := by
-  have hn : ∀ ax ∈ [Grade.run, Grade.total],
-      decl.nestedPairs (pre ++ sig) v m χ qs ps I ax = decl.nestedPairs sig v m χ qs ps I ax :=
-    fun ax hxs => by
-      unfold TypeDeclaration.nestedPairs
-      congr 1
-      refine List.map_congr_left fun x hx => ?_
-      obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1 hx
-      rw [Constructor.nestedShapes_append hd hdecl qs ps χ (h ⟨i, x.1, x.2.1, x.2.2, hi⟩ ax hxs)]
-  unfold TypeDeclaration.recursionRequirement
-  exact Grade.ext (by simp only [Parameter.recursion]; rw [hn Grade.run (by simp)])
-    (by simp only [Parameter.recursion]; rw [hn Grade.total (by simp)])
-
-theorem TypeDeclaration.NestedHaveShapes.append {sig pre : Signature}
-    (hd : (pre ++ sig).Distinct) {decl : TypeDeclaration} (hdecl : .typeDeclaration decl ∈ sig)
-    {v : Lifting.Variables} {m : Mode} {χ : Grade} {qs : List Quality} {ps : List Grade}
-    {I : Instance decl.sorts decl.grades} (h : decl.NestedHaveShapes sig v m χ qs ps I) :
-    decl.NestedHaveShapes (pre ++ sig) v m χ qs ps I :=
-  fun c ax hxs => (h c ax hxs).append hd hdecl
+  have hn : decl.nestedPairs (pre ++ sig) v m χ qs ps I = decl.nestedPairs sig v m χ qs ps I := by
+    funext ax
+    unfold TypeDeclaration.nestedPairs
+    congr 1
+    refine List.map_congr_left fun x hx => ?_
+    obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1 hx
+    rw [h ⟨i, x.1, x.2.1, x.2.2, hi⟩ ax]
+  rw [TypeDeclaration.recursionRequirement, hn]
+  rfl
 
 end Sic.Core

@@ -260,9 +260,27 @@ modules = ["Sic.Core.Usage"]
 forbidden = ["Sic.Core.Evaluation"]
 
 [[rule]]
-reason = "the ownership is a judgment of its own, with no premise of the typing or of the usage"
+reason = """\
+  the ownership is a judgment of its own, with no premise of the typing, and none of its \
+  properties needs the typing"""
 modules = ["Sic.Core.Ownership"]
-forbidden = ["Sic.Core.Typing", "Sic.Core.Usage"]
+forbidden = ["Sic.Core.Typing"]
+
+[[rule]]
+reason = """\
+  the ownership is a judgment of its own, with no premise of the usage: its module, which these \
+  modules import, and its properties read no usage, except its stability under the extensions of \
+  the signature in `Sic.Core.Ownership.Extension`, which supposes the usage of the terms, since \
+  the usage asks that their signature declare the liftings that the shapes of the nested fields \
+  read"""
+modules = [
+  "Sic.Core.Ownership.Lifting",
+  "Sic.Core.Ownership.Prelude",
+  "Sic.Core.Ownership.Reduction",
+  "Sic.Core.Ownership.Renaming",
+  "Sic.Core.Ownership.Signature",
+]
+forbidden = ["Sic.Core.Usage"]
 
 [[rule]]
 reason = """\
@@ -395,8 +413,9 @@ forbidden = ["Sic.Core.Ownership", "Sic.Core.Typing"]
 [[rule]]
 reason = """\
   the ownership at run time reads the ownership, the erasure, the evaluation, the relation of run \
-  time and the usage, which makes the nested fields that the recursion of a recursor eliminates \
-  used at run time when the recursor uses its term there, and not the typing"""
+  time and the usage, which gives the nested fields of a recursor their shapes and makes those that \
+  its recursion eliminates used at run time when the recursor uses its term there, and not the \
+  typing"""
 modules = ["Sic.Core.RunTime.Ownership"]
 forbidden = ["Sic.Core.Typing"]
 

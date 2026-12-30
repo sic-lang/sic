@@ -19,10 +19,10 @@ and of their recursors, and the codata types that of their observations and of t
 An equality has the ownership of a type, each of its proofs that of a new value, and a transport
 that of its term.
 
-A recursor on a block with nested fields reads the shapes of these fields, in its mode and on each
-axis of the grades: the requirement of its recursion reads the paths of the shapes, the destructors
-that they observe require ownerships within the term at this requirement, and its branches are
-checked a second time, as the corecursors of the nested results run them.
+A recursor on a block with nested fields reads the shapes that the signature gives these fields, in
+its mode and on each axis of the grades: the requirement of its recursion reads the paths of the
+shapes, the destructors that they observe require ownerships within the term at this requirement,
+and its branches are checked a second time, as the corecursors of the nested results run them.
 The variable of a nested result has the ownership of a new value.
 -/
 
@@ -179,10 +179,14 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   On each axis on which the recursor uses its term, every level has the ownership `o · r̂`, provided
   that the recursion eliminates no field without use, which `r̂` skips and the ownership does not
   check.
-  Each nested field of the block has a shape, which reads the liftings that the signature declares.
-  On each axis of the grades, each destructor that its shape observes requires of the value that it
-  observes an ownership within `o · r̂`, and the arguments of its observation meet their
-  requirements and give its result an ownership, `Shape.Meets`.
+  On each axis of the grades, each destructor that the shape of a nested field observes requires of
+  the value that it observes an ownership within `o · r̂`, and the arguments of its observation meet
+  their requirements and give its result an ownership, `Shape.Meets`.
+  A nested field has no shape when the signature lacks a lifting that the shape reads: it then gives
+  `r̂` nothing and has no requirement to meet, while its recursive result keeps the ownership of a
+  new value.
+  The typing and the usage, which ask that the fields have recursive results, refuse such a recursor
+  in a signature whose names are distinct and that declares its liftings in order.
   When the block has a nested field, each branch is checked a second time, with the ownership `χ`,
   the scope at `ς · φ` and the results at `own_χ(λ̄) · (⌜m⌝ · ē)`: the corecursor of a nested result
   captures the scope, which its observations see at the requirement `ς` of its destructors, and runs
@@ -195,7 +199,6 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
       {κ : Universe k} {t : Term k Γ} {Cs : Motives k Γ} {us : Branches k Γ} {o p : Grade}
       (h : sig.HasDataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
       (ht : Ownership sig φ (m ⊙ r) o t)
-      (hns : decl.NestedHaveShapes sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
       (hul : us.length = decl.cases.length)
       (hus : ∀ c : decl.DataCase,
         ∃ u, us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hqp.inst).length,

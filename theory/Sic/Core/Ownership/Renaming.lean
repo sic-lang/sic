@@ -108,8 +108,8 @@ where
     | .ctor h hc hqp hts, hθ, hφ => by
       rw [Term.ctor_subst]
       exact .ctor h hc hqp (ownershipArgs hts hθ hφ)
-    | .recursor (us := us) h hqp ht hns hul hus hu hu' hmeets, hθ, hφ => by
-      refine .recursor h hqp (ownership ht hθ hφ) hns ((Branches.length_subst _ us).trans hul)
+    | .recursor (us := us) h hqp ht hul hus hu hu' hmeets, hθ, hφ => by
+      refine .recursor h hqp (ownership ht hθ hφ) ((Branches.length_subst _ us).trans hul)
         ?_ ?_ ?_ hmeets
       · intro c
         obtain ⟨u, hu'⟩ := hus c

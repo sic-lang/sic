@@ -120,6 +120,9 @@ where
     | .cons hA hΘ => .cons (usage hs hA) (usageTelescope hs hΘ)
     | .sub h hle => .sub (usageTelescope hs h) hle
 
+theorem UsageSig.tail {sig : Signature} {e : Entry} (hu : UsageSig (e :: sig)) : UsageSig sig := by
+  cases hu <;> assumption
+
 theorem UsageSig.constantDefinition_usage {sig : Signature} (hu : UsageSig sig)
     (hds : sig.Distinct) {d : ConstantDefinition} (hd : .constantDefinition d ∈ sig)
     (ι : Instance d.sorts d.grades) : Usage sig 𝟘ᶜ d.mode (d.body ι) := by
