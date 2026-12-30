@@ -65,9 +65,10 @@ term.
 When the type is one of a universe, each type of its block has one constructor at most and the
 constant declarations of the signature have a meaning, the recursor evaluates on the skeleton to a
 value of this recursor on any closed term of the type.
-The depth of the number of the types of the block is then reached only on a type without closed
-term: along a path of a closed term of a type, no type of the block comes twice, since each type has
-one constructor, so that the term would hold a term of the same type, without end.
+When these constant declarations have a meaning, the depth of the number of the types of the block
+is reached only on a type without closed term: along a path of a closed term that the skeleton
+unfolds, no type of the block comes twice, since each type unfolded has one constructor, so that the
+term would hold a term of the same form, without end.
 RFC: `\mathsf{skeleton}_D` -/
 def Signature.skeleton (sig : Signature) (D : Name) (qs : List Quality)
     (ps : List Grade) : Skeleton :=

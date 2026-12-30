@@ -52,6 +52,8 @@ ADE reduce typed terms, [`Γ ⊢ t ⇒ u ∷ A`][ADE], so that a step gives the 
 at once, which their logical relation needs before it proves the preservation of the types; their
 definitions are numbered in their context, so that two definitions never share a name, while the
 names of a signature are distinct when it is well formed.
+Here `Red.eqTerm`, in `Sic/Core/StepEquality.lean`, gives this equality under the premises that a
+step does not hold.
 -/
 
 @[expose] public section
@@ -498,6 +500,28 @@ def Term.castObservation {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {d : Na
     (.proj (.result d) T₁ T₂ e (.cons u ts.terms))
     (.obs D qs ls₁ ps as₁ u d ts'.terms)
 
+/-- The cast to which an observation of a cast steps does not depend on the position at which the
+destructors, of distinct names, have the destructor. -/
+theorem Term.castObservation_unique {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {d : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    {qs : List Quality} {ls₁ ls₂ : List (Level k)} {ps : List Grade}
+    {p q ς p' q' ς' : Grade} {ps₀ ps₀' : List Parameter} {Ξ Ξ' : Scope}
+    {Θ : Telescope decl.levels Ξ ps₀} {B : Term decl.levels (Ξ.extend ps₀.length)}
+    {ψ : ResultOwnership Grade ps₀.length} {Θ' : Telescope decl.levels Ξ' ps₀'}
+    {B' : Term decl.levels (Ξ'.extend ps₀'.length)} {ψ' : ResultOwnership Grade ps₀'.length}
+    (hn : T.destructors.Nodup) (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+    (D : Name) (as₁ as₂ : InstanceArgs k Γ decl.scope) (T₁ T₂ e u u' : Term k Γ)
+    (κ_B : Universe decl.levels) (hd : (T.body hI₁.inst).Pos d p q ς Ξ Θ B ψ)
+    (hd' : (T.body hI₁.inst).Pos d p' q' ς' Ξ' Θ' B' ψ') {ts : Args k Γ ps₀} {ts' : Args k Γ ps₀'}
+    (hts : ts.terms = ts'.terms) :
+    Term.castObservation hI₁ hI₂ D as₁ as₂ T₁ T₂ e u u' κ_B hd ts =
+      Term.castObservation hI₁ hI₂ D as₁ as₂ T₁ T₂ e u u' κ_B hd' ts' :=
+  Destructors.Pos.forall_of hn
+    (motive := fun {_ _ _ ps₁ _ _ _ _} hd₀ => ∀ us : Args k Γ ps₁, us.terms = ts.terms →
+      Term.castObservation hI₁ hI₂ D as₁ as₂ T₁ T₂ e u u' κ_B hd ts =
+        Term.castObservation hI₁ hI₂ D as₁ as₂ T₁ T₂ e u u' κ_B hd₀ us)
+    hd (fun us h => by rw [Args.terms_inj h]) hd' ts' hts.symm
+
 theorem Term.IsCast.of {k : Nat} {Γ : Scope} {κ₀ κ : Universe k} (h : Universe.LevelEquiv κ₀ κ) :
     Term.IsCast (Γ := Γ) (.sort κ₀) (.var .zero .nil) κ := ⟨κ₀, rfl, h, rfl⟩
 
@@ -523,6 +547,52 @@ theorem Signature.Distinct.not_data_codata {sig : Signature} {k : Nat} {Γ : Sco
     {A : Term k Γ} {qs qs' ls ls' ps ps'} {as : InstanceArgs k Γ Δ} {as' : InstanceArgs k Γ Δ'}
     (e : A = .inst D qs ls ps as) (e' : A = .inst D' qs' ls' ps' as') : False := by
   subst e; cases e'; exact hsig.not_hasDataType_hasCodataType h h'
+
+/-- Two instances of a data type with the same head at a sort have this sort, and their declaration
+records the same sorts for the fields of its constructors. -/
+theorem Term.SameHead.data_inv {sig : Signature} {k : Nat} {Γ : Scope}
+    (hsig : sig.Distinct) {κ : Universe k} {decl : TypeDeclaration}
+    {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+    {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
+    (hT : sig.HasDataType D decl T) (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+    (h : Term.SameHead sig κ (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)) :
+    Universe.LevelEquiv hI₁.sort κ ∧ Universe.LevelEquiv hI₂.sort κ ∧
+      ∀ c ∈ T.constructors, Universe.ListEquiv (c.sortsAt hI₁.inst hI₁.levelSubst)
+        (c.sortsAt hI₂.inst hI₂.levelSubst) := by
+  generalize h₁ : Term.inst D qs ls₁ ps as₁ = T₁, h₂ : Term.inst D qs ls₂ ps as₂ = T₂ at h
+  cases h with
+  | sort => cases h₁
+  | codata hT' => exact (hsig.not_data_codata hT hT' rfl h₁).elim
+  | data hT' _ _ hs₁ hs₂ hκ =>
+    simp only [Term.inst.injEq] at h₁ h₂
+    obtain ⟨-, rfl, rfl, rfl, rfl, -⟩ := h₁
+    obtain ⟨-, -, -, rfl, -, -⟩ := h₂
+    cases (hsig.hasDataType_unique hT hT').1
+    cases eq_of_heq (hsig.hasDataType_unique hT hT').2
+    exact ⟨hs₁, hs₂, hκ⟩
+
+/-- Two instances of a codata type with the same head at a sort have this sort, and their
+declaration records the same sorts for the arguments and the results of its destructors. -/
+theorem Term.SameHead.codata_inv {sig : Signature} {k : Nat} {Γ : Scope}
+    (hsig : sig.Distinct) {κ : Universe k} {decl : TypeDeclaration}
+    {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+    {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
+    (hT : sig.HasCodataType D decl T) (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+    (h : Term.SameHead sig κ (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)) :
+    Universe.LevelEquiv hI₁.sort κ ∧ Universe.LevelEquiv hI₂.sort κ ∧
+      Universe.ListEquiv ((T.body hI₁.inst).substLevels hI₁.levelSubst).sorts
+        ((T.body hI₂.inst).substLevels hI₂.levelSubst).sorts := by
+  generalize h₁ : Term.inst D qs ls₁ ps as₁ = T₁, h₂ : Term.inst D qs ls₂ ps as₂ = T₂ at h
+  cases h with
+  | sort => cases h₁
+  | data hT' => exact (hsig.not_data_codata hT' hT h₁ rfl).elim
+  | codata hT' _ _ hs₁ hs₂ hκ =>
+    simp only [Term.inst.injEq] at h₁ h₂
+    obtain ⟨-, rfl, rfl, rfl, rfl, -⟩ := h₁
+    obtain ⟨-, -, -, rfl, -, -⟩ := h₂
+    cases (hsig.hasCodataType_unique hT hT').1
+    cases eq_of_heq (hsig.hasCodataType_unique hT hT').2
+    exact ⟨hs₁, hs₂, hκ⟩
 
 /-- A canonical form is not neutral. -/
 theorem Canonical.not_neutral {sig : Signature} {k : Nat} {Γ : Scope} {t : Term k Γ}
@@ -771,11 +841,8 @@ theorem Red.det {sig : Signature} {k : Nat} {Γ : Scope} {t u₁ u₂ : Term k �
         (hT.2.2.trans hT₂.2.2.symm)
       cases Option.some.inj (hB.symm.trans hB₂)
       subst hts' hts₂'
-      have key := (Destructors.Pos.forall_of (hsig.destructors_nodup hT)
-        (motive := fun {_ _ _ ps₁ _ _ _ _} hd₀ => ∀ us : Args k Γ ps₁, us.terms = ts.terms →
-          Term.castObservation hI₁ hI₂ D₀ as₁ as₂ T₁ T₂ e u u' κ_B hd ts =
-            Term.castObservation hI₁ hI₂ D₀ as₁ as₂ T₁ T₂ e u u' κ_B hd₀ us)
-        hd (fun us h => by rw [Args.terms_inj h]) hd₂ ts₂ hx.symm)
+      have key := Term.castObservation_unique (hsig.destructors_nodup hT) hI₁ hI₂ D₀ as₁ as₂ T₁ T₂ e
+        u u' κ_B hd hd₂ hx
       simp only [Term.castObservation] at key
       rw [hx] at key
       exact key

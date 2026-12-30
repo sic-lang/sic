@@ -195,11 +195,8 @@ theorem Term.instantiateTerms₃_subst_append {Γ : Scope} (σ : Subst k [] Γ)
   have hA : ((ts.rename (Ren.weakenN pv.length)).rename (Ren.weakenN ps'.length)).subst
       (Subst.liftN ps'.length bs.toSubst) = ts.rename (Ren.weakenN ps'.length) := by
     rw [Args.subst_liftN_rename_weakenN, Args.rename_weakenN_subst]
-  rw [Term.instantiateTerms₃, ← Args.terms_rename, ← Args.terms_rename, Term.instantiateTerms₂,
-    ← Args.terms_rename, Term.instantiateTerms_terms, Option.bind_some,
-    Term.instantiateTerms_terms, Option.bind_some, Term.instantiateTerms_terms,
-    Term.instantiate_eq_subst, Term.instantiate_subst, Term.instantiate_subst,
-    Args.rename_weakenN_subst, hA,
+  rw [Term.instantiateTerms₃_terms, Term.instantiate_eq_subst, Term.instantiate_subst,
+    Term.instantiate_subst, Args.rename_weakenN_subst, hA,
     Term.subst_subst_of (Subst.liftN_subst_of ps₁.length (Subst.liftN_subst_of ps'.length
       (fun x => (Subst.append_eq_liftN σ bs.toSubst x).symm))),
     Term.instantiate_instantiate_subst]
@@ -214,54 +211,6 @@ theorem Term.instantiateTerms₃_fields {Γ : Scope} {ps : List Parameter}
   unfold Term.instantiateTerms₃ Term.instantiateTerms₂
   rw [h]
   exact congrArg (·.bind (·.instantiateTerms .nil)) (Term.instantiateTerms_terms u fs)
-
-/-- The terms of the arguments `ā` followed by the terms `ū`. -/
-private def Args.termsOnto {Γ : Scope} : {ps : List Parameter} → Args k Γ ps → Terms k Γ → Terms k Γ
-  | _, .nil, us => us
-  | _, .cons t ts, us => .cons t (ts.termsOnto us)
-
-private theorem Args.termsOnto_nil {Γ : Scope} :
-    {ps : List Parameter} → (bs : Args k Γ ps) → bs.termsOnto .nil = bs.terms
-  | _, .nil => rfl
-  | _, .cons _ bs => congrArg (Terms.cons _) (Args.termsOnto_nil bs)
-
-private theorem InstanceArgs.varyingTerms_zero {Γ Δ : Scope} (as : InstanceArgs k Γ Δ)
-    (ts : Terms k Γ) : as.varyingTerms 0 ts = ts := by
-  cases as <;> rfl
-
-private theorem InstanceArgs.varyingTerms_withVarying_add {Γ : Scope} :
-    {Δ : Scope} → {n : Nat} → (as : InstanceArgs k Γ Δ) →
-      (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) → (ts : Terms k Γ) → (j : Nat) →
-      (as.withVarying bs).varyingTerms (n + j) ts = as.varyingTerms j (bs.termsOnto ts)
-  | _, 0, _, .nil, _, j => by rw [Nat.zero_add]; rfl
-  | Δ, n + 1, as, .cons B bs, ts, j => by
-    rw [Nat.add_right_comm, Nat.add_assoc]
-    exact InstanceArgs.varyingTerms_withVarying_add (Δ := .var :: Δ) (.snoc (e := .var) as B) bs
-      ts (j + 1)
-
-/-- The arguments that vary of arguments whose last `n` parameters vary are their last `n`
-arguments. -/
-theorem InstanceArgs.varyingTerms_eq {Γ Δ : Scope} (n : Nat) (as : InstanceArgs k Γ (Δ.extend n)) :
-    as.varyingTerms n .nil = (as.varying n).terms := by
-  have h := InstanceArgs.varyingTerms_withVarying_add (as.uniform n) (as.varying n) .nil 0
-  rw [InstanceArgs.withVarying_split, InstanceArgs.varyingTerms_zero, Args.termsOnto_nil] at h
-  exact h
-
-/-- The arguments that vary of arguments followed by `n` arguments that vary are these arguments. -/
-theorem InstanceArgs.varyingTerms_withVarying {Γ Δ : Scope} {n : Nat} (as : InstanceArgs k Γ Δ)
-    (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) :
-    (as.withVarying bs).varyingTerms (List.replicate n (⟨.zero, .zero⟩ : Parameter)).length .nil =
-      bs.terms := by
-  rw [List.length_replicate, InstanceArgs.varyingTerms_eq, InstanceArgs.varying,
-    InstanceArgs.split_withVarying]
-
-/-- The arguments that vary of the arguments of an instance of a declaration, read for the binders
-of its parameters that vary, are its last arguments. -/
-theorem InstanceArgs.varyingTerms_varyingParams {Γ : Scope} (decl : TypeDeclaration)
-    (as : InstanceArgs k Γ decl.scope) :
-    as.varyingTerms decl.varyingParams.length .nil = (as.varying decl.varying).terms := by
-  rw [List.length_replicate]
-  exact InstanceArgs.varyingTerms_eq _ as
 
 /-- A telescope over new variables, at terms of arguments, is the telescope at the substitution of
 these arguments. -/

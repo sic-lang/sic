@@ -70,6 +70,10 @@ name = "Reduction"
 modules = ["Sic.Core.Reduction"]
 
 [[group]]
+name = "Step Equality"
+modules = ["Sic.Core.StepEquality"]
+
+[[group]]
 name = "Erasure"
 modules = ["Sic.Core.Erasure"]
 
@@ -348,14 +352,21 @@ modules = ["Sic.Core.Typing"]
 forbidden = ["Sic.Core.Evaluation"]
 
 [[rule]]
+reason = """\
+  the equality of the steps relates the reduction and the typing by their rules, and reads neither \
+  the meaning, the usage nor the ownership"""
+modules = ["Sic.Core.StepEquality"]
+forbidden = ["Sic.Core.Meaning", "Sic.Core.Ownership", "Sic.Core.Usage"]
+
+[[rule]]
 reason = "the soundness of the typing reads the typing and the meaning only"
 modules = ["Sic.Core.Soundness"]
 forbidden = ["Sic.Core.Ownership", "Sic.Core.Usage"]
 
 [[rule]]
 reason = """\
-  the canonicity follows from the soundness of the typing, and reads neither the usage, the \
-  ownership nor the relation of run time"""
+  the canonicity and the consistency follow from the soundness of the typing, and read neither the \
+  usage, the ownership nor the relation of run time"""
 modules = ["Sic.Core.Canonicity"]
 forbidden = ["Sic.Core.Ownership", "Sic.Core.RunTime", "Sic.Core.Usage"]
 

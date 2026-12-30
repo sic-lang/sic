@@ -788,6 +788,37 @@ theorem Universe.ListEquiv.substLevels {k' : Nat} (ls' : Fin k → Level k')
   | .nil => .nil
   | .cons s h hs => .cons s (Level.subst_equal ls' h) (hs.substLevels ls')
 
+/-- Two instances of the levels at which the destructors record the same sorts give the destructor
+at each position the same sorts of its arguments. -/
+theorem Destructors.Pos.argumentSorts_equiv {k' : Nat} {L₁ L₂ : Fin k → Level k'} {d : Name}
+    {p q ς : Grade} {ps : List Parameter} :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
+      {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
+      {ψ : ResultOwnership Grade ps.length} → (hpos : Destructors.Pos d p q ς ds Ξ Θ B ψ) →
+      Universe.ListEquiv (ds.substLevels L₁).sorts (ds.substLevels L₂).sorts →
+      Universe.ListEquiv (hpos.argumentSorts.map (Universe.substLevels L₁))
+        (hpos.argumentSorts.map (Universe.substLevels L₂))
+  | _, _, _, _, _, _, _, .here, h => (Universe.ListEquiv.append_inv (by simp) h).1
+  | _, _, _, _, _, _, _, .there hpos, h => by
+    cases (Universe.ListEquiv.append_inv (by simp) h).2 with
+    | cons _ _ h => exact hpos.argumentSorts_equiv h
+
+/-- Two instances of the levels at which the destructors record the same sorts give the destructor
+at each position the same sort of its result. -/
+theorem Destructors.Pos.sort_equiv {k' : Nat} {L₁ L₂ : Fin k → Level k'} {d : Name}
+    {p q ς : Grade} {ps : List Parameter} :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
+      {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
+      {ψ : ResultOwnership Grade ps.length} → (hpos : Destructors.Pos d p q ς ds Ξ Θ B ψ) →
+      Universe.ListEquiv (ds.substLevels L₁).sorts (ds.substLevels L₂).sorts →
+      Universe.LevelEquiv (hpos.sort.substLevels L₁) (hpos.sort.substLevels L₂)
+  | _, _, _, _, _, _, _, .here, h => by
+    cases (Universe.ListEquiv.append_inv (by simp) h).2 with
+    | cons _ hl _ => exact ⟨rfl, hl⟩
+  | _, _, _, _, _, _, _, .there hpos, h => by
+    cases (Universe.ListEquiv.append_inv (by simp) h).2 with
+    | cons _ _ h => exact hpos.sort_equiv h
+
 theorem Level.subst_le {k' : Nat} (ls' : Fin k → Level k') {l₁ l₂ : Level k} (h : l₁ ≤ l₂) :
     l₁.subst ls' ≤ l₂.subst ls' := fun ρ => by
   rw [Level.value_subst, Level.value_subst]
@@ -1043,6 +1074,18 @@ theorem Args.terms_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     {ps : List Parameter} → (ts : Args k Δ ps) → (ts.subst θ).terms = ts.terms.subst θ
   | [], .nil => rfl
   | _ :: _, .cons _ ts => congrArg _ (Args.terms_subst θ ts)
+
+/-- A branch of a recursor or of a corecursor at the terms of arguments is the branch instantiated
+by these arguments. -/
+theorem Term.instantiateTerms₃_terms {Γ : Scope} {pv ps' ps₁ : List Parameter}
+    (u : Term k (((Γ.extend pv.length).extend ps'.length).extend ps₁.length))
+    (bs : Args k Γ pv) (ts : Args k Γ ps') (us : Args k Γ ps₁) :
+    u.instantiateTerms₃ bs.terms ts.terms us.terms =
+      some (((u.instantiate ((us.rename (Ren.weakenN _)).rename (Ren.weakenN _))).instantiate
+        (ts.rename (Ren.weakenN _))).instantiate bs) := by
+  rw [Term.instantiateTerms₃, ← Args.terms_rename, ← Args.terms_rename, Term.instantiateTerms₂,
+    ← Args.terms_rename, Term.instantiateTerms_terms, Option.bind_some,
+    Term.instantiateTerms_terms, Option.bind_some, Term.instantiateTerms_terms]
 
 theorem Term.ctor_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (D : Name) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Δ Ξ) (c : Name)
