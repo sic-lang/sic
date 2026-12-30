@@ -114,15 +114,17 @@ end
 
 The result of a destructor of a type of a block holds, besides the instances of the declared types
 of the signature before the block, instances of the types of the block at the uniform parameters of
-the type, below declared types that have a map. -/
+the type, below declared types that some marks hold at the parameter.
+In the result of a destructor, these types have a map at it; in the type of a field, they declare
+it, and may have no map. -/
 
 mutual
 
 /-- Each instance of the type `A` that its nesting reads is an instance of a type of the block, at
 the uniform arguments of `ā` and at any arguments of the parameters that vary, or an instance of a
-declared type of the signature, at an admissible instance, which has a map at each of its parameters
-whose argument holds a type of the block. -/
-def Term.InBlock (sig : Signature) (decl : TypeDeclaration) :
+declared type of the signature, at an admissible instance, which `marks` holds at each of its
+parameters whose argument holds a type of the block. -/
+def Term.InBlock (sig : Signature) (decl : TypeDeclaration) (marks : Name → Nat → Prop) :
     {Γ : Scope} → InstanceArgs k Γ decl.scope → Term k Γ → Prop
   | Γ, as, .inst (Δ := Δ) D qs ls ps as' =>
     (D ∈ decl.names ∧ decl.AsMany qs ls ps ∧ ∃ bs : Args k Γ decl.varyingParams,
@@ -130,30 +132,30 @@ def Term.InBlock (sig : Signature) (decl : TypeDeclaration) :
         ⟨decl.scope, (as.uniform decl.varying).withVarying bs⟩) ∨
     (D ∉ decl.names ∧ (∃ (decl' : TypeDeclaration) (_ : Δ = decl'.scope)
         (hI : decl'.AsMany qs ls ps), sig.HasDeclaredType D decl' ∧ decl'.constraint hI.inst) ∧
-      InstanceArgs.InBlock sig decl D as' as)
+      InstanceArgs.InBlock sig decl marks D as' as)
   | _, _, _ => True
 
 /-- Each of the arguments `ā'` of an instance of the declared type `E` satisfies `Term.InBlock`,
-and `E` has a map at the parameter of each one that holds a type of the block. -/
-def InstanceArgs.InBlock (sig : Signature) (decl : TypeDeclaration) (E : Name) :
-    {Γ Δ : Scope} → InstanceArgs k Γ Δ → InstanceArgs k Γ decl.scope → Prop
+and `marks` holds `E` at the parameter of each one that holds a type of the block. -/
+def InstanceArgs.InBlock (sig : Signature) (decl : TypeDeclaration) (marks : Name → Nat → Prop)
+    (E : Name) : {Γ Δ : Scope} → InstanceArgs k Γ Δ → InstanceArgs k Γ decl.scope → Prop
   | _, _, .nil, _ => True
   | _, _, .snoc (Δ := Δ) (e := e) as' B, as =>
-    (B.blockNest decl.names ≠ .plain → sig.HasMapAt E Δ.length) ∧
-      Term.InBlock sig decl (as.rename (Ren.weakenN e.params.length)) B ∧
-      InstanceArgs.InBlock sig decl E as' as
+    (B.blockNest decl.names ≠ .plain → marks E Δ.length) ∧
+      Term.InBlock sig decl marks (as.rename (Ren.weakenN e.params.length)) B ∧
+      InstanceArgs.InBlock sig decl marks E as' as
 
 end
 
 /-- The result of each destructor of `d̄` satisfies `Term.InBlock`. -/
-def Destructors.InBlock (sig : Signature) (decl : TypeDeclaration) : {Γ : Scope} →
-    {ns : List Name} → InstanceArgs k Γ decl.scope → Destructors k Γ ns → Prop
+def Destructors.InBlock (sig : Signature) (decl : TypeDeclaration) (marks : Name → Nat → Prop) :
+    {Γ : Scope} → {ns : List Name} → InstanceArgs k Γ decl.scope → Destructors k Γ ns → Prop
   | _, _, _, .nil => True
   | _, _, as, .cons (ps := ps) _ _ _ _ _ B _ _ ds =>
-    Term.InBlock sig decl (as.rename (Ren.weakenN ps.length)) B ∧
-      Destructors.InBlock sig decl (as.rename Ren.weaken) ds
+    Term.InBlock sig decl marks (as.rename (Ren.weakenN ps.length)) B ∧
+      Destructors.InBlock sig decl marks (as.rename Ren.weaken) ds
 
-variable {sig : Signature} {decl : TypeDeclaration}
+variable {sig : Signature} {decl : TypeDeclaration} {marks : Name → Nat → Prop}
 
 theorem InstanceArgs.rename_lift_weaken {Γ Γ' Δ : Scope} {e₀ : Scope.Entry} (α : Ren Γ' Γ)
     (as : InstanceArgs k Γ Δ) :
@@ -181,7 +183,7 @@ theorem InstanceArgs.liftN_of {α : Type} {Δ : Scope}
 mutual
 
 theorem Term.InBlock.rename {Γ Γ' : Scope} (α : Ren Γ' Γ) {as : InstanceArgs k Γ decl.scope} :
-    {A : Term k Γ} → A.InBlock sig decl as → (A.rename α).InBlock sig decl (as.rename α)
+    {A : Term k Γ} → A.InBlock sig decl marks as → (A.rename α).InBlock sig decl marks (as.rename α)
   | .inst _ _ _ _ _, h => by
     simp only [Term.rename, Term.InBlock] at h ⊢
     refine h.imp (fun ⟨hD, hI, bs, h⟩ => ⟨hD, hI, bs.rename α, ?_⟩)
@@ -194,8 +196,8 @@ theorem Term.InBlock.rename {Γ Γ' : Scope} (α : Ren Γ' Γ) {as : InstanceArg
 
 theorem InstanceArgs.InBlock.rename {E : Name} {Γ Γ' : Scope} (α : Ren Γ' Γ)
     {as : InstanceArgs k Γ decl.scope} :
-    {Δ : Scope} → {as' : InstanceArgs k Γ Δ} → as'.InBlock sig decl E as →
-      (as'.rename α).InBlock sig decl E (as.rename α)
+    {Δ : Scope} → {as' : InstanceArgs k Γ Δ} → as'.InBlock sig decl marks E as →
+      (as'.rename α).InBlock sig decl marks E (as.rename α)
   | _, .nil, _ => trivial
   | _, .snoc _ _, h => by
     simp only [InstanceArgs.rename, InstanceArgs.InBlock, Term.blockNest_rename] at h ⊢
@@ -207,7 +209,7 @@ end
 
 theorem Destructors.InBlock.rename {Γ Γ' : Scope} (α : Ren Γ' Γ) :
     {ns : List Name} → {as : InstanceArgs k Γ decl.scope} → {ds : Destructors k Γ ns} →
-      ds.InBlock sig decl as → (ds.rename α).InBlock sig decl (as.rename α)
+      ds.InBlock sig decl marks as → (ds.rename α).InBlock sig decl marks (as.rename α)
   | _, _, .nil, _ => trivial
   | _, as, .cons .., h => by
     simp only [Destructors.rename, Destructors.InBlock] at h ⊢
@@ -274,13 +276,13 @@ theorem Subst.InBlock.nestsMarked {Γ Δ : Scope} {as : InstanceArgs k Γ decl.s
 mutual
 
 /-- A type of a signature that declares no name of the block, at the abstractions of the types of
-the block for variables in which it is strictly positive below declared types that have a map, has
-only the instances of `Term.InBlock`. -/
+the block for variables in which it is strictly positive at the marks, has only the instances of
+`Term.InBlock`. -/
 theorem Term.Instanced.subst_inBlock (fresh : ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names) :
     {Γ Δ : Scope} → {as : InstanceArgs k Γ decl.scope} → {θ : Subst k Γ Δ} →
       {Λ : Nesting Name Δ} → Subst.InBlock decl as θ Λ → {A : Term k Δ} → A.Instanced sig →
-      (∀ (e : Scope.Entry) (x : Var Δ e), Λ x ≠ .plain → Term.Positive sig.HasMapAt x A) →
-      (A.subst θ).InBlock sig decl as
+      (∀ (e : Scope.Entry) (x : Var Δ e), Λ x ≠ .plain → Term.Positive marks x A) →
+      (A.subst θ).InBlock sig decl marks as
   | _, _, as, θ, _, h, .var x ts, _, _ => by
     rw [Term.subst, Term.instantiate_eq_subst₀]
     rcases h x with ⟨D, qs, ls, ps, bs, hD, hI, -, hθ⟩ | ⟨y, us, hθ, -⟩
@@ -311,8 +313,8 @@ theorem InstanceArgs.Instanced.subst_inBlock
     {Γ Δ Ξ : Scope} → {as : InstanceArgs k Γ decl.scope} → {θ : Subst k Γ Δ} →
       {Λ : Nesting Name Δ} → Subst.InBlock decl as θ Λ → {as' : InstanceArgs k Δ Ξ} →
       as'.Instanced sig → (∀ (e : Scope.Entry) (x : Var Δ e), Λ x ≠ .plain →
-        InstanceArgs.Positive sig.HasMapAt (sig.HasMapAt E) x as') →
-      (as'.subst θ).InBlock sig decl E as
+        InstanceArgs.Positive marks (marks E) x as') →
+      (as'.subst θ).InBlock sig decl marks E as
   | _, _, _, _, _, _, _, .nil, _, _ => trivial
   | _, _, _, _, _, _, h, .snoc as' B, hA, hpos => by
     simp only [InstanceArgs.Instanced] at hA
@@ -334,7 +336,7 @@ end
 /-- A type of a signature that declares no name of the block holds no instance of the block. -/
 theorem Term.Instanced.inBlock (fresh : ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names) {Γ : Scope}
     (as : InstanceArgs k Γ decl.scope) {A : Term k Γ} (hA : A.Instanced sig) :
-    A.InBlock sig decl as := by
+    A.InBlock sig decl marks as := by
   rw [← Term.subst_id_of (θ := fun x => Var.eta x) (fun _ => rfl) A]
   exact Term.Instanced.subst_inBlock fresh (Λ := Nesting.plain)
     (fun x => .inr ⟨x, _, rfl, rfl⟩) hA fun _ _ h => absurd rfl h
@@ -437,13 +439,13 @@ theorem Term.Instanced.blockFamilies_inBlock
     (hA₀ : A₀.Instanced sig)
     (hpos : ∀ {e : Scope.Entry}
       (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length) e),
-      Term.Positive (sig.MapsIn decl) (Ren.liftBy _ _ Ren.empty z) A₀) :
-    (A₀.subst (decl.blockFamilies ι as)).InBlock sig decl as := by
+      Term.Positive (fun D i => decl.Positive D i ∨ marks D i) (Ren.liftBy _ _ Ren.empty z) A₀) :
+    (A₀.subst (decl.blockFamilies ι as)).InBlock sig decl marks as := by
   obtain ⟨Λ, hθ, context_plain, -⟩ := decl.blockFamilies_inBlock ι as
   refine Term.Instanced.subst_inBlock fresh hθ hA₀ fun e x hx => ?_
   rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
   · exact absurd (context_plain y) hx
-  · refine Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl) (hpos z) ?_
+  · refine Term.Positive.outOfBlock (Λ := Nesting.plain) (fun _ _ => rfl) (hpos z) ?_
     rw [hA₀.nest_of_fresh _ (Nest.marks_of_fresh fresh)]
     exact Term.nest_plain (fun _ _ => rfl) A₀
 
@@ -451,17 +453,18 @@ theorem Term.Instanced.blockFamilies_inBlock
 theorem TypeDeclaration.blockInstance_inBlock {ι : Instance decl.sorts decl.grades} {D : Name}
     (hD : D ∈ decl.names) {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope}
     {bs : Args decl.levels Γ decl.varyingParams} :
-    (decl.blockInstance ι D ((as.uniform decl.varying).withVarying bs)).InBlock sig decl as :=
+    (decl.blockInstance ι D ((as.uniform decl.varying).withVarying bs)).InBlock sig decl marks as :=
   .inl ⟨hD, ⟨⟨List.length_ofFn, List.length_ofFn⟩, List.length_ofFn⟩, _, rfl⟩
 
 /-- The results of the well-formed destructors of a type of a block, in a signature that declares no
-name of the block, have only the instances of `Term.InBlock`. -/
+name of the block, have only the instances of `Term.InBlock`, below declared types that have a
+map. -/
 theorem WfDestructors.inBlock (fresh : ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names)
     {ι : Instance decl.sorts decl.grades} :
     {Γ : Scope} → {ns : List Name} → {ν : Nesting Nat Γ} →
       {as : InstanceArgs decl.levels Γ decl.scope} → {ctx : Context decl.levels Γ} →
       {ds : Destructors decl.levels Γ ns} → {κ : Universe decl.levels} →
-      WfDestructors sig decl ι @ν as ctx ds κ → ds.InBlock sig decl as
+      WfDestructors sig decl ι @ν as ctx ds κ → ds.InBlock sig decl sig.HasMapAt as
   | _, _, _, _, _, _, _, .nil _ => trivial
   | _, _, _, _, _, _, _, .cons _ _ _ hB _ _ hds =>
     ⟨(HasType.instanced hB).inBlock fresh _, WfDestructors.inBlock fresh hds⟩
@@ -478,8 +481,9 @@ mutual
 
 /-- A type that satisfies `Term.InBlock` is strictly positive in the types of the block. -/
 theorem Term.InBlock.blockPositive :
-    {Γ : Scope} → {as : InstanceArgs k Γ decl.scope} → {A : Term k Γ} → A.InBlock sig decl as →
-      A.BlockPositive (sig.MapsIn decl) decl.names
+    {Γ : Scope} → {as : InstanceArgs k Γ decl.scope} → {A : Term k Γ} →
+      A.InBlock sig decl marks as →
+        A.BlockPositive (fun D i => decl.Positive D i ∨ marks D i) decl.names
   | _, _, .inst _ _ _ _ _, h => by
     simp only [Term.InBlock, Term.BlockPositive] at h ⊢
     exact h.imp (fun h => h.1) fun h => InstanceArgs.InBlock.blockPositive h.2.2
@@ -490,7 +494,9 @@ theorem Term.InBlock.blockPositive :
 
 theorem InstanceArgs.InBlock.blockPositive {E : Name} :
     {Γ Δ : Scope} → {as : InstanceArgs k Γ decl.scope} → {as' : InstanceArgs k Γ Δ} →
-      as'.InBlock sig decl E as → as'.BlockPositive (sig.MapsIn decl) decl.names (sig.MapsIn decl E)
+      as'.InBlock sig decl marks E as →
+        as'.BlockPositive (fun D i => decl.Positive D i ∨ marks D i) decl.names
+          fun i => decl.Positive E i ∨ marks E i
   | _, _, _, .nil, _ => trivial
   | _, _, _, .snoc _ _, h => by
     simp only [InstanceArgs.InBlock, InstanceArgs.BlockPositive] at h ⊢
@@ -501,8 +507,8 @@ end
 
 theorem Destructors.InBlock.blockPositive :
     {Γ : Scope} → {ns : List Name} → {as : InstanceArgs k Γ decl.scope} →
-      {ds : Destructors k Γ ns} → ds.InBlock sig decl as →
-        ds.BlockPositive (sig.MapsIn decl) decl.names
+      {ds : Destructors k Γ ns} → ds.InBlock sig decl marks as →
+        ds.BlockPositive (fun D i => decl.Positive D i ∨ marks D i) decl.names
   | _, _, _, .nil, _ => trivial
   | _, _, _, .cons .., h => ⟨h.1.blockPositive, Destructors.InBlock.blockPositive h.2⟩
 
@@ -522,9 +528,9 @@ theorem Destructors.InBlock.pos {d : Name} {p q ς : Grade} {ps : List Parameter
     {Γ : Scope} → {ns : List Name} → {as : InstanceArgs k Γ decl.scope} →
       {ds : Destructors k Γ ns} → {Ξ : Scope} → {Θ : Telescope k Ξ ps} →
       {B : Term k (Ξ.extend ps.length)} → {ψ : ResultOwnership Grade ps.length} →
-      ds.InBlock sig decl as → (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) →
+      ds.InBlock sig decl marks as → (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) →
       ∃ as' : InstanceArgs k Ξ decl.scope,
-        B.InBlock sig decl (as'.rename (Ren.weakenN ps.length)) ∧
+        B.InBlock sig decl marks (as'.rename (Ren.weakenN ps.length)) ∧
         ∀ {α : Type} (Λ : Nesting α Γ) {e : Scope.Entry} (y : Var decl.scope e),
           (as'.toSubst y).nest (fun _ => none) (Nesting.liftN e.params.length (hd.nesting @Λ)) =
             (as.toSubst y).nest (fun _ => none) (Nesting.liftN e.params.length @Λ)
@@ -563,8 +569,8 @@ theorem InstanceArgs.UniformNests.withVarying {α : Type} {νs : List (Nest α)}
     (hlen : νs.length = decl.scope.length)
     (hvar : ∀ (e : Scope.Entry) (y : Var decl.scope e), decl.uniformScope.length ≤ y.level →
       Nesting.ofArgs νs y = .plain)
-    {marks : Name → Nat → Prop} {D : Name}
-    (hu : ∀ j < decl.uniformScope.length + decl.varying, marks D j → j < decl.uniformScope.length)
+    {D : Name} (hu : ∀ j < decl.uniformScope.length + decl.varying, marks D j →
+      j < decl.uniformScope.length)
     {Γ : Scope} {as : InstanceArgs k Γ decl.scope} {Λ : Nesting α Γ}
     (h : InstanceArgs.UniformNests decl νs as @Λ) {bs : Args k Γ decl.varyingParams}
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
@@ -582,22 +588,23 @@ theorem InstanceArgs.UniformNests.withVarying {α : Type} {νs : List (Nest α)}
       (fun e z hz => (InstanceArgs.Positive.withVarying_avoids _ _ hu
         (hpos e z hz).inst_args).1) e y hy
 
-/-! ## Maps of the Instances
+/-! ## Marks of the Instances
 
-An instance of a declared type of the signature that has a map at its parameters whose arguments
-hold a type of the block, and which is strictly positive in the variables with a position, has a map
-at each parameter whose argument has a position at the marks of the block. -/
+An instance of a declared type of the signature that the marks hold at its parameters whose
+arguments hold a type of the block, and which is strictly positive in the variables with a position,
+is held at each parameter whose argument has a position at the marks of the block. -/
 
-/-- The declared type `E`, out of the block, has a map at each of its parameters whose argument has
-a position, when its arguments satisfy `InstanceArgs.InBlock` and are strictly positive in the
+/-- The marks hold the declared type `E`, out of the block, at each of its parameters whose argument
+has a position, when its arguments satisfy `InstanceArgs.InBlock` and are strictly positive in the
 variables with a position. -/
-theorem InstanceArgs.InBlock.hasMapAt {α : Type} {f : Name → α} {E : Name} (hE : E ∉ decl.names)
+theorem InstanceArgs.InBlock.marked {α : Type} {f : Name → α} {E : Name} (hE : E ∉ decl.names)
     {Γ : Scope} {as : InstanceArgs k Γ decl.scope} {Λ : Nesting α Γ} :
-    {Δ : Scope} → {as' : InstanceArgs k Γ Δ} → as'.InBlock sig decl E as →
+    {Δ : Scope} → {as' : InstanceArgs k Γ Δ} → as'.InBlock sig decl marks E as →
       (∀ (e : Scope.Entry) (x : Var Γ e), Λ x ≠ .plain →
-        InstanceArgs.Positive (sig.MapsIn decl) (sig.MapsIn decl E) x as') →
+        InstanceArgs.Positive (fun D i => decl.Positive D i ∨ marks D i)
+          (fun i => decl.Positive E i ∨ marks E i) x as') →
       ∀ {e : Scope.Entry} (y : Var Δ e),
-        Nesting.ofArgs (as'.nest (Nest.marks decl.names f) @Λ) y ≠ .plain → sig.HasMapAt E y.level
+        Nesting.ofArgs (as'.nest (Nest.marks decl.names f) @Λ) y ≠ .plain → marks E y.level
   | _, .snoc _ B, h, hpos, _, .zero, hy => by
     simp only [InstanceArgs.InBlock] at h
     by_cases hB : B.blockNest decl.names = .plain
@@ -611,6 +618,6 @@ theorem InstanceArgs.InBlock.hasMapAt {α : Type} {f : Name → α} {E : Name} (
     · exact h.1 hB
   | _, .snoc _ _, h, hpos, _, .succ y, hy => by
     simp only [InstanceArgs.InBlock] at h
-    exact InstanceArgs.InBlock.hasMapAt hE h.2.2 (fun e x hx => (hpos e x hx).snoc_inv.1) y hy
+    exact InstanceArgs.InBlock.marked hE h.2.2 (fun e x hx => (hpos e x hx).snoc_inv.1) y hy
 
 end Sic.Core

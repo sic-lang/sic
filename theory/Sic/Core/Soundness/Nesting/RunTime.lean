@@ -1030,7 +1030,7 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
   direct := fun _ h => h.1
   ok_of_plain := fun hn _ _ _ _ => hn
   inst := by
-    intro _ _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI _ _ _ hadm hctx hargs hr
+    intro _ use decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI _ _ _ hadm hctx hargs hr
     obtain ⟨RE, hrE, -⟩ := hr .plain .plain
     cases hrE with
     | plain hc hR =>
@@ -1038,8 +1038,8 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
       have hn := RunFieldRel.codata_inv hd hT hI hR
       refine ⟨(), Nat.le_trans (Nat.le_of_eq (decl.sort_atLevels_closedValue hI)) hn,
         fun hfin hν₁ hν₂ => ?_⟩
-      have hSD : decl.Reaches hI.inst D D := .refl
-      generalize decl.Reaches hI.inst D = S at hfin hSD
+      have hSD : use = .map ∨ D = D := .inr rfl
+      let S : Name → Prop := fun y => use = .map ∨ y = D
       cases hκ : (decl.sort hI.inst).quality with
       | prop =>
         exact ⟨_, .codataProp hT hI rfl hadm hκ hn, .codataProp hT hI rfl hadm hκ hn⟩

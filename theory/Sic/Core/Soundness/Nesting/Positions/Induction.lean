@@ -55,9 +55,9 @@ structure PosInduction (e : Bool) (M : PosMotive) (MF : PosFieldsMotive) : Prop 
   direct : ∀ {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {a : α} {A₁ A₂ : Term 0 []},
     E a A₁ A₂ → M E (.direct a) A₁ A₂
   /-- An admissible instance of a codata type, whose family `P` relates only instances of the types
-  that it reaches, at the uniform arguments of the two instances and at levels of the same values
-  as theirs, and is closed under the change of the levels, and the destructors of whose block have
-  the property at each pair of `P`. -/
+  at the uniform arguments of the two instances and at levels of the same values as theirs, and is
+  closed under the change of the levels, and the destructors of whose block have the property at
+  each pair of `P`. -/
   codata : ∀ {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls ls₂ : List (Level 0)} {ps : List Grade} {as as₂ : InstanceArgs 0 [] decl.scope}
@@ -67,7 +67,7 @@ structure PosInduction (e : Bool) (M : PosMotive) (MF : PosFieldsMotive) : Prop 
     P D (.inst D qs ls ps as) (.inst D qs ls₂ ps as₂) →
     (∀ y B₁ B₂ B₁' B₂', P y B₁ B₂ → Term.LevelEquiv B₁ B₁' → Term.LevelEquiv B₂ B₂' →
       P y B₁' B₂') →
-    (∀ y B₁ B₂, P y B₁ B₂ → decl.Reaches hI.inst D y ∧ ∃ bs₁ bs₂ : Args 0 [] decl.varyingParams,
+    (∀ y B₁ B₂, P y B₁ B₂ → ∃ bs₁ bs₂ : Args 0 [] decl.varyingParams,
       Term.LevelEquiv B₁ (.inst y qs ls ps ((as.uniform decl.varying).withVarying bs₁)) ∧
       Term.LevelEquiv B₂ (.inst y qs ls₂ ps ((as₂.uniform decl.varying).withVarying bs₂))) →
     (∀ T' ∈ decl.codataTypes, ∀ (l₁ l₂ : List (Level 0)) (hI₁ : decl.AsMany qs l₁ ps)
@@ -166,17 +166,18 @@ theorem PosInduction.levelEquiv (hM : PosInduction sig ι false M MF) (hd : sig.
     cases h₂ with
     | inst _ _ _ hls₂ has₂ =>
     refine hM.codata h (hI.levelEquiv hls₁) hadm (hls₁.symm.trans (hls.trans hls₂))
-      (fun y B₁ B₂ => (decl.Reaches hI.inst D y ∧ ∃ bs₁ bs₂ : Args 0 [] decl.varyingParams,
+      (fun y B₁ B₂ => ((T.body hI.inst).Plain decl.names → y = D) ∧
+        (∃ bs₁ bs₂ : Args 0 [] decl.varyingParams,
           Term.LevelEquiv B₁ (.inst y qs _ ps ((_ : InstanceArgs 0 [] _).withVarying bs₁)) ∧
           Term.LevelEquiv B₂ (.inst y qs _ ps ((_ : InstanceArgs 0 [] _).withVarying bs₂))) ∧
         ∃ C₁ C₂, P y C₁ C₂ ∧ Term.LevelEquiv C₁ B₁ ∧ Term.LevelEquiv C₂ B₂)
-      ⟨⟨.refl, _, _, by rw [InstanceArgs.withVarying_split]; exact .refl _,
+      ⟨fun _ => rfl, ⟨_, _, by rw [InstanceArgs.withVarying_split]; exact .refl _,
           by rw [InstanceArgs.withVarying_split]; exact .refl _⟩,
         _, _, hP, .inst _ _ _ hls₁ has₁, .inst _ _ _ hls₂ has₂⟩
-      (fun y B₁ B₂ B₁' B₂' ⟨⟨hy, bs₁, bs₂, u₁, u₂⟩, C₁, C₂, hp, e₁, e₂⟩ h₁ h₂ =>
-        ⟨⟨hy, bs₁, bs₂, h₁.symm.trans u₁, h₂.symm.trans u₂⟩, _, _, hp, e₁.trans h₁, e₂.trans h₂⟩)
-      (fun _ _ _ h => h.1)
-      fun T' hT' l₁ l₂ hI₁ as₁ as₂ ⟨⟨hR, _⟩, C₁, C₂, hp, e₁, e₂⟩ f₁ f₂ hf {_ _ _ _ _ _ _ _ _} hpos
+      (fun y B₁ B₂ B₁' B₂' ⟨hy, ⟨bs₁, bs₂, u₁, u₂⟩, C₁, C₂, hp, e₁, e₂⟩ h₁ h₂ =>
+        ⟨hy, ⟨bs₁, bs₂, h₁.symm.trans u₁, h₂.symm.trans u₂⟩, _, _, hp, e₁.trans h₁, e₂.trans h₂⟩)
+      (fun _ _ _ h => h.2.1)
+      fun T' hT' l₁ l₂ hI₁ as₁ as₂ ⟨hone, _, C₁, C₂, hp, e₁, e₂⟩ f₁ f₂ hf {_ _ _ _ _ _ _ _ _} hpos
         ts us hts us' hus _ => ?_
     obtain rfl := hus nofun
     cases e₁ with
@@ -185,30 +186,26 @@ theorem PosInduction.levelEquiv (hM : PosInduction sig ι false M MF) (hd : sig.
     | inst _ _ _ hl₂ ha₂ =>
     obtain ⟨-, hT, rfl⟩ := id h
     have hI₀ := hI₁.levelEquiv hl₁.symm
-    refine PosInduction.destructors (o := Sum.elim o fun y => decl.Reaches hI.inst T.name y ∧
-        ¬ (T.body hI.inst).Plain decl.names) hM hd ?_ (hS T' hT' _ _ hI₀ _ _ hp)
+    refine PosInduction.destructors (o := Sum.elim o fun _ => ¬ (T.body hI.inst).Plain decl.names)
+      hM hd ?_ (hS T' hT' _ _ hI₀ _ _ hp)
       (Destructors.substLevels_levelEquiv (hl₁.getFin hI₀.levels hI₁.levels) _) ha₁.toSubst
       ha₂.toSubst (fun hpos => ?_) hf hpos ts us' hts
     · rintro (a | y) B₁ B₂ B₁' B₂' hy hB h₁ h₂
       · exact hE a _ _ _ _ hy hB h₁ h₂
-      · obtain ⟨bs₁, bs₂, u₁, u₂⟩ := hu hy.2 y B₁ B₂ hB
-        exact ⟨⟨hy.1, bs₁, bs₂,
+      · obtain ⟨bs₁, bs₂, u₁, u₂⟩ := hu hy y B₁ B₂ hB
+        exact ⟨fun hpl => absurd hpl hy, ⟨bs₁, bs₂,
           (h₁.symm.trans u₁).trans (.inst _ _ _ hls₁
             ((has₁.split _).1.withVarying (.refl _))),
           (h₂.symm.trans u₂).trans (.inst _ _ _ hls₂
             ((has₂.split _).1.withVarying (.refl _)))⟩,
           _, _, hB, h₁, h₂⟩
     · refine Term.nest_all_of_holds (Nesting.liftN_rel₃ _
-        (hpos.nesting_all (innerNesting_all ho))) _ fun y hy => ?_
+        (hpos.nesting_all (innerNesting_all ho))) _ fun y hy hpl => ?_
       have hν := hpos.mem_nest decl.names
       rw [Destructors.nest_substLevels] at hν
-      refine ⟨hR.step hT' hν hy, fun hpl => ?_⟩
-      -- A type whose destructors hold no type of the block reaches only itself.
-      have hone : ∀ T₁ ∈ decl.codataTypes, T₁.name = T.name → T₁ = T := fun T₁ h₁ e =>
-        List.eq_of_nodup_map (TypeDeclaration.codataTypes_nodup (hd.nodup h.1)) h₁ hT e
-      obtain rfl := hone T' hT' ((TypeDeclaration.reaches_iff_of_holdsOnly fun T₁ h₁ e => by
-        rw [hone T₁ h₁ e]
-        exact hpl.holdsOnly _).1 hR)
+      -- The family of a type whose destructors hold no type of the block holds this type alone.
+      obtain rfl := List.eq_of_nodup_map (TypeDeclaration.codataTypes_nodup (hd.nodup h.1)) hT' hT
+        (hone hpl)
       exact nomatch hpl _ hν ▸ hy
   | _, _, _, o, hE, _, _, _, _, _, _, _, _, ho, .data (decl := decl) h hI _ hls _ hdir a₁ a₂ hctx
       ha hS, h₁, h₂ => by

@@ -211,21 +211,17 @@ theorem Term.Resumed.subst {ls : List (Level k)} {κ : Universe k} {Δ : Scope} 
     simp only [Telescope.subst, Args.subst, Term.subst]
     rw [InstanceArgs.positionsIn_subst names κ r θ Ss has, InstanceArgs.targetIn_subst θ Ss has]
     exact .next hI (InstanceArgs.instancesAt_subst θ has)
-  | .codata (decl := decl) (as := as) (gs' := gs') h hI has hpos hind hnest hgl hgs hgo hgt,
+  | .codata (decl := decl) (as := as) (gs' := gs') h hI has hpos hind hnest hgl hgs hgt,
       Γ, θ => by
     simp only [Term.subst, Terms.subst]
     rw [hI.mapStates_subst, InstanceArgs.positionsIn_subst names κ r θ Ss has,
       InstanceArgs.targetIn_subst θ Ss has]
     refine .codata h hI (InstanceArgs.instancesAt_subst θ has) hpos hind hnest
-      ((DestructorBranches.length_subst θ gs').trans hgl) (fun c => ?_) (fun c g hT hg => ?_)
-      (fun c g hT hg => ?_)
+      ((DestructorBranches.length_subst θ gs').trans hgl) (fun c => ?_) (fun c g hg => ?_)
     · obtain ⟨g, hg⟩ := hgs c
       exact ⟨_, DestructorBranches.get_subst θ hg⟩
     · obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_subst_inv θ hg
-      rw [hgo c g₀ hT hg₀]
-      exact Term.subst_liftN_rename_weakenN _ _ _
-    · obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_subst_inv θ hg
-      have ih' := Term.Resumed.subst (hgt c g₀ hT hg₀) (Subst.liftN c.ps₁.length
+      have ih' := Term.Resumed.subst (hgt c g₀ hg₀) (Subst.liftN c.ps₁.length
         (Subst.liftN 1 (Subst.liftN decl.varyingParams.length θ)))
       rw [States.subst_liftN_rename_weakenN, States.subst_liftN_rename_weakenN,
         States.subst_liftN_rename_weakenN, DestructorBranches.subst_liftN_rename_weakenN,
@@ -307,21 +303,18 @@ theorem Term.Resumed.substLevels {k' : Nat} (L : Fin k → Level k') {ls : List 
     rw [InstanceArgs.positionsIn_substLevels, InstanceArgs.targetIn_substLevels,
       hI.sort_substLevels]
     exact .next (hI.substLevels L) (InstanceArgs.instancesAt_substLevels L has)
-  | .codata (as := as) (gs' := gs') h hI has hpos hind hnest hgl hgs hgo hgt => by
+  | .codata (as := as) (gs' := gs') h hI has hpos hind hnest hgl hgs hgt => by
     simp only [Term.substLevels, Terms.substLevels]
     rw [hI.mapStates_substLevels, InstanceArgs.positionsIn_substLevels,
       InstanceArgs.targetIn_substLevels]
     refine .codata h (hI.substLevels L) (InstanceArgs.instancesAt_substLevels L has) hpos hind
       hnest
       ((DestructorBranches.length_substLevels L gs').trans hgl) (fun c => ?_)
-      (fun c g hT hg => ?_) (fun c g hT hg => ?_)
+      (fun c g hg => ?_)
     · obtain ⟨g, hg⟩ := hgs c
       exact ⟨_, DestructorBranches.get_substLevels_of L hg⟩
     · obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_substLevels L hg
-      rw [hgo c g₀ hT hg₀]
-      exact Term.substLevels_rename _ _ _
-    · obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_substLevels L hg
-      have ih' := Term.Resumed.substLevels L (hgt c g₀ hT hg₀)
+      have ih' := Term.Resumed.substLevels L (hgt c g₀ hg₀)
       rw [States.substLevels_rename, States.substLevels_rename, States.substLevels_rename,
         DestructorBranches.substLevels_rename, DestructorBranches.substLevels_rename,
         DestructorBranches.substLevels_rename, hI.mapResult_substLevels,

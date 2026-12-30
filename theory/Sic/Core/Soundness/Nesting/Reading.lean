@@ -5,7 +5,6 @@ public import Sic.Core.Soundness.Nesting.Substitutions
 public import Sic.Core.Soundness.Signature
 public import Sic.Core.Typing
 import Sic.Core.Meaning.Judgments
-import Sic.Core.Nesting.Reaches
 import Sic.Core.Positivity.Nesting
 import Sic.Core.Positivity.Reflection
 import Sic.Core.Positivity.Substitution
@@ -91,15 +90,6 @@ def NestUse.marks : NestUse → Signature → TypeDeclaration → Name → Nat �
 theorem NestUse.inner_inner (use : NestUse) : use.inner.inner = use.inner := by
   cases use <;> rfl
 
-/-- The type at the head of a type of the use, declared before the block, has a map at the
-parameters that the use marks. -/
-theorem NestUse.hasMapAt_of_marks {sig : Signature} (hd : sig.Distinct) {decl : TypeDeclaration}
-    {D : Name} (hD : D ∉ decl.names) {i : Nat} :
-    (use : NestUse) → use.marks sig decl D i → sig.HasMapAt D i
-  | .map, h => h.resolve_left fun h => hD h.mem_names
-  | .field, h => h.hasMapAt hd
-  | .below, h => (h.recursiveAt hd hD).hasMapAt hd
-
 /-- The type at the head of a type of a use that no map resumes, declared before the block, may be
 at the head of the type of a nested field at the parameters that the use marks. -/
 theorem NestUse.recursiveAt_of_marks {sig : Signature} (hd : sig.Distinct) {decl : TypeDeclaration}
@@ -109,17 +99,19 @@ theorem NestUse.recursiveAt_of_marks {sig : Signature} (hd : sig.Distinct) {decl
   | .field, _, h => h
   | .below, _, h => h.recursiveAt hd hD
 
-theorem NestUse.mapsIn_of_inner {sig : Signature} (hd : sig.Distinct) {decl : TypeDeclaration}
-    {D : Name} {i : Nat} :
-    (use : NestUse) → use.inner.marks sig decl D i → sig.MapsIn decl D i
-  | .map, h => h
-  | .field, h | .below, h => h.mapsIn hd
+/-- A type of a block whose names are fresh, strictly positive in a parameter at the inner marks of
+a use, declares it. -/
+theorem NestUse.positive_of_inner {sig : Signature} {decl : TypeDeclaration}
+    (fresh : ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names) {D : Name} (hD : D ∈ decl.names) {i : Nat} :
+    (use : NestUse) → use.inner.marks sig decl D i → decl.Positive D i
+  | .map, h => Signature.MapsIn.positive fresh hD h
+  | .field, h | .below, h => Signature.PositiveIn.positive fresh hD h
 
-theorem Signature.PositiveIn.inner {sig : Signature} (hd : sig.Distinct) {decl : TypeDeclaration}
-    {D : Name} {i : Nat} (h : sig.PositiveIn decl D i) :
-    (use : NestUse) → use.inner.marks sig decl D i
-  | .map => h.mapsIn hd
-  | .field | .below => h
+theorem Signature.PositiveIn.inner {sig : Signature} {decl : TypeDeclaration} {D : Name} {i : Nat}
+    (h : sig.PositiveIn decl D i) :
+    {use : NestUse} → use ≠ .map → use.inner.marks sig decl D i
+  | .map, hu => absurd rfl hu
+  | .field, _ | .below, _ => h
 
 /-- The types typed in the signature `Σ_T` and strictly positive in the variables with a position,
 at the marks `marks`, are read by `rd` at their nestings, at the second pair of two pairs of
@@ -1690,13 +1682,13 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
     obtain ⟨hDm, ⟨T, hT⟩ | ⟨T, hT⟩⟩ := hD
     case inl =>
       replace hT : Signature.HasDataType sigT D declF T := ⟨hDm, hT⟩
-      have data_maps : ∀ {e' : Scope.Entry} (y : Var declF.scope e'),
-          (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁) y).isPlain = false →
-          declF.DataMapAt y.level := fun y hy =>
-        (use.hasMapAt_of_marks hdT hDd (hmark y hy)).dataMapAt hdT hT
       obtain rfl : use = .map := Decidable.byContradiction fun hu =>
         let ⟨_, _, hT', _⟩ := NestUse.recursiveAt_of_marks hdT hDd hu (hmark y₀ hy₀)
         hdT.not_hasDataType_hasCodataType hT hT'
+      have data_maps : ∀ {e' : Scope.Entry} (y : Var declF.scope e'),
+          (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁) y).isPlain = false →
+          declF.DataMapAt y.level := fun y hy =>
+        (Signature.MapsIn.hasMapAt hDd (hmark y hy)).dataMapAt hdT hT
       have hU : ∀ {e' : Scope.Entry} (y : Var declF.scope e'),
           (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁) y).isPlain = false →
           y.level < declF.uniformScope.length := fun y hy =>
@@ -1736,12 +1728,17 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
         rw [Telescope.rename_id_of (fun _ => rfl)] at h
         exact h
     replace hT : Signature.HasCodataType sigT D declF T := ⟨hDm, hT⟩
-    -- Each type that the type reaches is strictly positive at the positions of the arguments.
-    have hTmark : ∀ T' ∈ declF.codataTypes, declF.Reaches hI'.inst D T'.name →
+    -- Each type of the block at the use `map`, and the type itself at the other uses, is strictly
+    -- positive at the positions of the arguments.
+    have hTmark : ∀ T' ∈ declF.codataTypes, use = .map ∨ T'.name = D →
         ∀ {e' : Scope.Entry} (y : Var declF.scope e'),
           (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁) y).isPlain = false →
-          T'.positive y.level = true := fun T' hT' hR _ y hy =>
-      (use.hasMapAt_of_marks hdT hDd (hmark y hy)).codataMapAt hdT hT _ T' hT' hR
+          T'.positive y.level = true := fun T' hT' hS _ y hy => by
+      by_cases hu : use = .map
+      · subst hu
+        exact (Signature.MapsIn.hasMapAt hDd (hmark y hy)).codataMapAt hdT hT T' hT'
+      · exact (NestUse.recursiveAt_of_marks hdT hDd hu (hmark y hy)).positive hdT
+          ⟨hDm, hT', hS.resolve_left hu⟩
     have hTlift : use ≠ .map → declF.LiftableCodata sigT D := fun hu =>
       ((NestUse.recursiveAt_of_marks hdT hDd hu (hmark y₀ hy₀)).inv hdT hT).1
     have hTplain : use = .below → ∀ I, (T.body I).Plain declF.names := fun h => by
@@ -1759,7 +1756,7 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
         (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁) y).isPlain = false →
         y.level < declF.uniformScope.length := fun y hy =>
       hdecl.positive_uniform (Var.level_lt y)
-        (.inr ⟨T, hT.2.1, hT.2.2, hTmark T hT.2.1 (hT.2.2 ▸ .refl) y hy⟩)
+        (.inr ⟨T, hT.2.1, hT.2.2, hTmark T hT.2.1 (.inr hT.2.2) y hy⟩)
     cases hdecl with
     | data hb _ _ _ _ _ _ _ => exact absurd hT.2.1 (by simp [TypeDeclaration.codataTypes, hb])
     | codata hb _ _ hds hpF _ _ _ =>
@@ -1772,7 +1769,7 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
           cases h : (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁) y).isPlain with
           | true => rfl
           | false =>
-            rw [hTmark T hT.2.1 (hT.2.2 ▸ .refl) y h] at hy
+            rw [hTmark T hT.2.1 (.inr hT.2.2) y h] at hy
             exact nomatch hy
       obtain ⟨j, hok, hfin⟩ := R.inst use
         (νs₁ := (as.rename β).nest (fun _ => none) @ν₁)
@@ -1783,34 +1780,35 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
         (fun hu => (hTlift hu T hT.2.1 hT.2.2 _).mono fun e he => (hent e he).1)
         (fun _ => hpre) hadm hctxF hargs hr
       have hDF : D ∈ declF.names := hT.2.2 ▸ TypeDeclaration.codata_name_mem_names hT.2.1
-      refine hfin fun m₁ m₂ hblock T' hT' hTr bs₁ bs₂ hVR => ?_
-      -- At a use that no map resumes, the type reaches itself only.
-      have hone : use ≠ .map → T'.name = D := fun hu =>
-        (TypeDeclaration.reaches_iff_of_holdsOnly fun T'' h e =>
-          (hTlift hu T'' h e _).holdsOnly).1 hTr
+      refine hfin fun m₁ m₂ hblock T' hT' hTS bs₁ bs₂ hVR => ?_
+      have hone : use ≠ .map → T'.name = D := hTS.resolve_left
       -- The types that the results hold, declared before the block, are marked in its signature.
       have hbpos : (T'.body hI.inst).BlockPositive (use.inner.marks sigF declF) declF.names := by
         have hb := (hds hI.inst hadm T' hT').blockPositive freshF
         by_cases hu : use = .map
         · exact hu ▸ hb
         · exact (hb.and (hTlift hu T' hT' (hone hu) _).blockPositive).mono fun _ _ h =>
-            (h.1.positiveIn hsigF hsub hdT (.inr h.2)).inner hdF use
+            (h.1.positiveIn hsigF hsub hdT (.inr h.2)).inner hu
       have h := WfDestructors.reads R hS hd use.inner (hds hI.inst hadm T' hT') hentF hread freshF
-        (fun D' hD' j hj h => huF D' hD' j hj (use.mapsIn_of_inner hdF h))
-        (S := declF.Reaches hI'.inst D)
+        (fun D' hD' j hj h => huF D' hD' j hj (.inl (use.positive_of_inner freshF hD' h)))
+        (S := fun y => use = .map ∨ y = D)
         ⟨hTm.1, hok, hVR, fun D' hD' hS' c₁ c₂ hc' => by
           simp only [InstanceArgs.uniform_withVarying] at hc' ⊢
           exact hblock D' hD' hS' c₁ c₂ hc'⟩
-        (fun ν hν D' hD' => .step hTr hT' hν hD') hbpos (β := fun x => x)
+        (fun ν hν D' hD' => by
+          by_cases hu : use = .map
+          · exact .inl hu
+          · exact .inr (((hTlift hu T' hT' (hone hu) _).holdsOnly ν hν).eq hD'))
+        hbpos (β := fun x => x)
         (fun e y h => by
           cases hy : (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁) y).isPlain with
           | true => rfl
           | false =>
-            simp only [Nesting.ofPositive, hTmark T' hT' hTr y hy, ite_true] at h
+            simp only [Nesting.ofPositive, hTmark T' hT' hTS y hy, ite_true] at h
             exact nomatch h)
         (fun e y hy => by
           rw [Destructors.rename_id_of (fun _ => rfl)]
-          have hp := hTmark T' hT' hTr y hy
+          have hp := hTmark T' hT' hTS y hy
           by_cases hu : use = .map
           · exact hu ▸ hpF _ hadm T' hT' y hp
           · obtain ⟨-, hTT⟩ := hdT.hasCodataType_unique ⟨hDm, hT', hone hu⟩ hT
@@ -1818,7 +1816,7 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
             have hr := ((NestUse.recursiveAt_of_marks hdT hDd hu (hmark y hy)).inv hdT hT).2 _ hadm
               y rfl
             exact ((hpF _ hadm T hT' y hp).and hr).mono fun _ _ h =>
-              (h.1.positiveIn hsigF hsub hdT h.2).inner hdF use)
+              (h.1.positiveIn hsigF hsub hdT h.2).inner hu)
         ⟨hVR, hNSb bs₁ bs₂, hid _, hid _, hid _⟩
       rw [Destructors.rename_id_of (fun _ => rfl)] at h
       exact h

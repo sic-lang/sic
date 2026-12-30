@@ -32,9 +32,9 @@ theorem Term.Resumed.ofTypeDeclarations
   | .plain => .plain
   | .block hT => .block hT
   | .next hI has => .next hI has
-  | .codata h hI has hpos hind hnest hgl hgs hgo hgt =>
-    .codata ⟨hs _ h.1, h.2⟩ hI has hpos hind hnest hgl hgs hgo
-      fun c g hT hg => Term.Resumed.ofTypeDeclarations hs (hgt c g hT hg)
+  | .codata h hI has hpos hind hnest hgl hgs hgt =>
+    .codata ⟨hs _ h.1, h.2⟩ hI has hpos hind hnest hgl hgs
+      fun c g hg => Term.Resumed.ofTypeDeclarations hs (hgt c g hg)
   | .data h hI has hpos hCl hC hul hus hut =>
     .data ⟨hs _ h.1, h.2⟩ hI has hpos hCl hC hul hus
       fun c ws hu => Terms.Resumed.ofTypeDeclarations hs (hut c ws hu)

@@ -420,17 +420,17 @@ theorem InstanceArgs.marks_of_nest {marks : Name → Nat → Prop} {head : Nat �
 /-! ## Types That Hold No Type of a Block
 
 A type that holds no type of a block, strictly positive in a variable below the types of the block
-and the declared types that have a map, is so below the declared types that have a map only, since
-a type of the block itself would give it a position. -/
+and the types that some marks hold, such as the declared types that have a map, is so below the
+types that these marks hold only, since a type of the block itself would give it a position. -/
 
 mutual
 
-theorem Term.Positive.hasMapAt {sig : Signature} {decl : TypeDeclaration} {Γ : Scope}
+theorem Term.Positive.outOfBlock {decl : TypeDeclaration} {marks : Name → Nat → Prop} {Γ : Scope}
     {e : Scope.Entry} {x : Var Γ e}
     {Λ : Nesting Name Γ} (hΛ : ∀ (e : Scope.Entry) (y : Var Γ e), Λ y = .plain) :
-    {A : Term k Γ} → Term.Positive (sig.MapsIn decl) x A →
+    {A : Term k Γ} → Term.Positive (fun D i => decl.Positive D i ∨ marks D i) x A →
       A.nest (Nest.marks decl.names id) @Λ = .plain →
-        Term.Positive sig.HasMapAt x A
+        Term.Positive marks x A
   | _, .absent h, _ => .absent h
   | _, .var h, _ => .var h
   | .inst D _ _ _ _, .inst h, hA => by
@@ -439,26 +439,27 @@ theorem Term.Positive.hasMapAt {sig : Signature} {decl : TypeDeclaration} {Γ : 
     · simp only [Nest.marks, hD, ite_true] at hA
       exact nomatch hA
     · simp only [Nest.marks, hD, ite_false] at hA
-      exact .inst (InstanceArgs.Positive.hasMapAt hΛ
+      exact .inst (InstanceArgs.Positive.outOfBlock hΛ
         (fun _ hm => hm.resolve_left fun hm => hD hm.mem_names) h (Nest.all_isPlain_of_ofArgs hA))
 termination_by structural _ h _ => h
 
-theorem InstanceArgs.Positive.hasMapAt {sig : Signature} {decl : TypeDeclaration} {Γ : Scope}
-    {e : Scope.Entry} {x : Var Γ e}
+theorem InstanceArgs.Positive.outOfBlock {decl : TypeDeclaration} {marks : Name → Nat → Prop}
+    {Γ : Scope} {e : Scope.Entry} {x : Var Γ e}
     {Λ : Nesting Name Γ} (hΛ : ∀ (e : Scope.Entry) (y : Var Γ e), Λ y = .plain)
     {head head' : Nat → Prop} (hh : ∀ i, head i → head' i) :
-    {Δ : Scope} → {as : InstanceArgs k Γ Δ} → InstanceArgs.Positive (sig.MapsIn decl) head x as →
+    {Δ : Scope} → {as : InstanceArgs k Γ Δ} →
+      InstanceArgs.Positive (fun D i => decl.Positive D i ∨ marks D i) head x as →
       (as.nest (Nest.marks decl.names id) @Λ).all Nest.isPlain = true →
-        InstanceArgs.Positive sig.HasMapAt head' x as
+        InstanceArgs.Positive marks head' x as
   | _, _, .nil, _ => .nil
   | _, _, .positive hm has hB, h => by
     rw [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at h
     refine .positive (hh _ hm)
-      (InstanceArgs.Positive.hasMapAt hΛ hh has h.2)
-      (Term.Positive.hasMapAt (Nesting.liftN_plain _ hΛ) hB (Nest.isPlain_iff.1 h.1))
+      (InstanceArgs.Positive.outOfBlock hΛ hh has h.2)
+      (Term.Positive.outOfBlock (Nesting.liftN_plain _ hΛ) hB (Nest.isPlain_iff.1 h.1))
   | _, _, .absent has hB, h => by
     rw [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at h
-    exact .absent (InstanceArgs.Positive.hasMapAt hΛ hh has h.2) hB
+    exact .absent (InstanceArgs.Positive.outOfBlock hΛ hh has h.2) hB
 termination_by structural _ _ h _ => h
 
 end

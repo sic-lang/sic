@@ -140,9 +140,8 @@ theorem WfSig.lifting_marks {sig : Signature} (h : WfSig sig) {decl : TypeDeclar
     · obtain ⟨rfl, hTT⟩ := h.distinct.hasCodataType_unique ⟨hd, hT', hn'⟩ hTE
       cases hTT
       exact hp
-    · exact hm.codataMapAt h.distinct hTE ⟨fun _ => .type, fun _ => .unrestrictedUnrestricted⟩ T
-        hT (hn ▸ .refl)
-  refine .inr (.inl ⟨_, _, Signature.hasCodataType_lifting hL, fun _ T' hT' _ => ?_⟩)
+    · exact hm.codataMapAt h.distinct hTE T hT
+  refine .inr (.inl ⟨_, _, Signature.hasCodataType_lifting hL, fun T' hT' => ?_⟩)
   cases List.mem_singleton.1 hT'
   exact TypeDeclaration.liftingType_positive_iff.2 ⟨i, hi, rfl, T, hT, hn, hp⟩
 

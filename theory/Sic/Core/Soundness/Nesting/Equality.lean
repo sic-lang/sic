@@ -977,7 +977,7 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
   direct := fun ⟨_, hs⟩ h => hs ▸ h
   ok_of_plain := fun ⟨hn, _⟩ hq hA _ h => ⟨hn, (h.quality_of_univ hq hA).trans hq.symm⟩
   inst := by
-    intro s _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI _ _ _ hadm hctx hargs hr
+    intro s use decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI _ _ _ hadm hctx hargs hr
     obtain ⟨FE, hrE, -⟩ := hr .plain .plain
     cases hrE with
     | plain hc hF =>
@@ -988,8 +988,8 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
         fun hfin hν₁ hν₂ => ?_⟩
       rw [show ((decl.sort hI.inst).atLevels fun x => (hI.levelSubst x).closedValue).quality =
         (decl.sort hI.inst).quality from rfl] at hfin
-      have hSD : decl.Reaches hI.inst D D := .refl
-      generalize decl.Reaches hI.inst D = S at hfin hSD
+      have hSD : use = .map ∨ D = D := .inr rfl
+      let S : Name → Prop := fun y => use = .map ∨ y = D
       have hM := (decl.varyingRel_matches hctx as₁ as₁' as₂ as₂').on S
       have hE₁ := (decl.varyingRel_indexData hctx as₁ as₁').on S
       have hE₂ := (decl.varyingRel_indexData hctx as₂ as₂').on S

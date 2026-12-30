@@ -276,7 +276,7 @@ theorem PosInduction.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
       obtain ⟨⟨B₀, hB₀⟩, hxy⟩ := hxy (TypeDeclaration.codata_name_mem_names hT')
       cases Computesι.det hd ((hxy _).2 hx) hy
       cases ho.unique ho'
-      obtain ⟨-, _, bs₂, -, h₂⟩ := hu _ _ _ hB₀
+      obtain ⟨_, bs₂, -, h₂⟩ := hu _ _ _ hB₀
       obtain ⟨l', a₂, rfl, -, -⟩ := h₂.symm.inst_inv_left
       have hb := hpos.nest_innerNesting_plain (decl := decl) hν
       have key : ResumedMotive sig ι e (Sum.elim E P) _ _ _ := (hS T' hT' l l' hIl as' a₂ hB₀ f o
@@ -348,14 +348,13 @@ theorem PosInduction.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
         hxy (TypeDeclaration.codata_name_mem_names hT')
       cases Computesι.det hd ((hy₀ _).1 hy) (Whnf.corec ..).computes
       cases ho'.unique (.corec ..)
-      have hR := (hu _ _ _ hB₀).1
       have hL : Level.ListEquiv l ls' := by
-        obtain ⟨-, _, _, h₁, -⟩ := hu _ _ _ hB₀
+        obtain ⟨_, _, h₁, -⟩ := hu _ _ _ hB₀
         cases h₁ with
         | inst _ _ _ hl₁ _ => exact hl₁.trans (hls.trans hls')
       have hun : ∀ (e : Scope.Entry) (y : Var decl.scope e), y.level < decl.uniformScope.length →
           Term.LevelEquiv (a₂.toSubst y) (as₂.toSubst y) := by
-        obtain ⟨-, _, _, -, h₂⟩ := hu _ _ _ hB₀
+        obtain ⟨_, _, -, h₂⟩ := hu _ _ _ hB₀
         cases h₂ with
         | inst _ _ _ _ h₂ => exact fun _ y hy => (h₂.symm.toSubst_of_uniform y hy).symm
       let as'' := (as'.uniform decl.varying).withVarying (a'.varying decl.varying)
@@ -393,7 +392,7 @@ theorem PosInduction.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
               (c.observation T'.name qs₀ ls' ps₀ a') a'.toSubst) us.toSubst)) u w ∧
           Term.Alike sig ι ((c.observation T'.name qs₀ ls' ps₀ a' d ps').subst us.toSubst) w := by
         intro d p q ς ps' Ξ Θ B ψ hpos us hq
-        obtain ⟨u, χ₁, hr₁, hr₂⟩ := hm.passes hT' hR hpos a' x₀
+        obtain ⟨u, χ₁, hr₁, hr₂⟩ := hm.passes hT' hpos a' x₀
         have hr₁ := hr₁.subst us.toSubst
         rw [States.subst_rename_weakenN_closed, DestructorBranches.subst_rename_weakenN_closed,
           Term.subst_append] at hr₁
@@ -535,7 +534,7 @@ theorem PosInduction.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
             exact hn
           · refine ⟨hE, fun hD => ?_⟩
             obtain ⟨κ₀, χ₀, S₀, C₀, x₁, hx₁, hy₁⟩ := hn hD
-            obtain ⟨-, _, _, -, h₂⟩ := hu _ _ _ hP
+            obtain ⟨_, _, -, h₂⟩ := hu _ _ _ hP
             obtain ⟨l₃, a₃, rfl, -, -⟩ := h₂.symm.inst_inv_left
             have hs := hA.2 (fun h => nomatch h) (fun x => Var.eta x)
             rw [Term.subst_id_of (fun _ => rfl), Term.subst_id_of (fun _ => rfl)] at hs

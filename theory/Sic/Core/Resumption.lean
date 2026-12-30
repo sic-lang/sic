@@ -15,15 +15,12 @@ Each position holds what the resumption does at it, `Position`: at a position of
 resumption is `Term.observed`, which unpacks a new state into the corecursor or gives a term already
 built; at an instance of a codata type that has a map, the corecursor from the term itself, whose
 state of each type of the block is a term of this type, and whose branch of each destructor of the
-type resumes the observation of the state by it, at the nesting of its result, whose positions at
+block resumes the observation of the state by it, at the nesting of its result, whose positions at
 the types of the block give a new state of this corecursor.
 
 The map of a declared type is not a term of its own: the resumption derives it from the declaration,
 by the eliminators of the type, as the recursive results of the nested fields of a data type do,
 `Term.NestedResult`.
-The states of this corecursor reach only the types of the block that the type reaches,
-`TypeDeclaration.Reaches`, so that the branches of the destructors of the other types are never
-observed, and hold the state itself.
 
 ADE have no declared types, and no corecursor.
 -/
@@ -209,16 +206,15 @@ inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : L
             (InstanceArgs.positionsIn names κ r Ss (Nest.sources νs) as)) .nil) [hI.sort]
           (.cons t .nil) (.inst E qs' ls' ps' (InstanceArgs.targetIn names κ r Ss νs as)))
   /-- An instance of a codata type that has a map, whose nesting is not a position: the destructors
-  of each type of the block that it reaches, `TypeDeclaration.Reaches`, are strictly positive in the
-  parameters whose arguments have positions, which are uniform, do not depend on a destructor
-  before them whose result has a position, and have results whose nestings at the arguments, with
-  no position at the types of the block, are those that a term of the type has, `Nest.source`.
+  of each type of the block are strictly positive in the parameters whose arguments have positions,
+  which are uniform, do not depend on a destructor before them whose result has a position, and have
+  results whose nestings at the arguments, with no position at the types of the block, are those
+  that a term of the type has, `Nest.source`.
   The resumption is the corecursor of this instance from the term, whose state `z` of each type of
   the block is a term of this type at the types of the positions.
-  Its branch of each destructor of a type that the type reaches resumes the observation of `z` by
-  this destructor, at the nesting of its result, whose variables are the parameters of the type, at
-  the nestings of their arguments, and whose types of the block give a new state; and
-  its branch of each destructor of the other types of the block is `z`.
+  Its branch of each destructor of the block resumes the observation of `z` by this destructor, at
+  the nesting of its result, whose variables are the parameters of the type, at the nestings of
+  their arguments, and whose types of the block give a new state.
   The positions below the instance require the ownership `11ᵖ`, as `Term.positionsIn` gives them.
   RFC: `\mathsf{map}_d` -/
   | codata {χ : Grade} {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {t : Term k Γ}
@@ -231,25 +227,18 @@ inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : L
       (has : as.InstancesAt (Nest.sources νs))
       (hpos : ∀ (e : Scope.Entry) (x : Var decl.scope e),
         Nesting.ofArgs (Nest.sources νs) x ≠ .plain → x.level < decl.uniformScope.length ∧
-          ∀ T' ∈ decl.codataTypes, decl.Reaches hI.inst E T'.name →
-            Destructors.Positive (fun _ _ => True) x (T'.body hI.inst))
-      (hind : ∀ T' ∈ decl.codataTypes, decl.Reaches hI.inst E T'.name →
+          ∀ T' ∈ decl.codataTypes, Destructors.Positive (fun _ _ => True) x (T'.body hI.inst))
+      (hind : ∀ T' ∈ decl.codataTypes,
         (T'.body hI.inst).Independent (fun _ => none) (Nesting.ofArgs (Nest.sources νs)))
-      (hnest : ∀ c : decl.CodataCase hI.inst, decl.Reaches hI.inst E c.T'.name →
+      (hnest : ∀ c : decl.CodataCase hI.inst,
         c.B.nest (fun _ => none)
           (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs (Nest.sources νs)))) =
             (hI.mapNest c νs).source)
       (hgl : gs'.length = decl.codataCases.length)
       (hgs : ∀ c : decl.CodataCase hI.inst, ∃ g,
         gs'.get c.i = some ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩)
-      (hgo : ∀ (c : decl.CodataCase hI.inst)
-        (g : Term k (((Γ.extend decl.varyingParams.length).extend 1).extend c.ps₁.length)),
-        ¬decl.Reaches hI.inst E c.T'.name →
-        gs'.get c.i = some ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩ →
-        g = (Term.var₀ .zero).rename (Ren.weakenN c.ps₁.length))
       (hgt : ∀ (c : decl.CodataCase hI.inst)
         (g : Term k (((Γ.extend decl.varyingParams.length).extend 1).extend c.ps₁.length)),
-        decl.Reaches hI.inst E c.T'.name →
         gs'.get c.i = some ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩ →
         Term.Resumed sig names r qs ls ps κ (hI.mapOwnership c)
           (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN 1)).rename (Ren.weakenN _))
@@ -1126,8 +1115,8 @@ theorem Term.Resumed.regrade {sig : Signature} {names : List Name} {r : Grade}
   | plain => exact ⟨_, .plain⟩
   | block hT => exact ⟨_, .block hT⟩
   | next hI has => exact ⟨_, .next hI has⟩
-  | codata h hI has hpos hind hnest hgl hgs hgo hgt =>
-    exact ⟨_, .codata h hI has hpos hind hnest hgl hgs hgo hgt⟩
+  | codata h hI has hpos hind hnest hgl hgs hgt =>
+    exact ⟨_, .codata h hI has hpos hind hnest hgl hgs hgt⟩
   | data h hI has hpos hCl hC hul hus hut =>
     exact ⟨_, .data h hI has hpos hCl hC hul hus hut⟩
 
