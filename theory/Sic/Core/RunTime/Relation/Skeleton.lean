@@ -78,7 +78,7 @@ types of the block, fewer than them. -/
 
 /-- `D' ≺ D`: the data type `D` of the block of the type declaration `decl` has exactly one
 constructor, of which a recursive field, at the instance `I`, is of the type `D'`, so that a closed
-term of `D` holds one of `D'`. -/
+term of `D` holds one of `D'` when the constants have a meaning. -/
 def TypeDeclaration.Below (decl : TypeDeclaration) (I : Instance decl.sorts decl.grades)
     (D' D : Name) : Prop :=
   ∃ T ∈ decl.dataTypes, T.name = D ∧ ∃ c, T.constructors = [c] ∧
