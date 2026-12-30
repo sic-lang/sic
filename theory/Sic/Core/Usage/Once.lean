@@ -13,15 +13,15 @@ import Sic.Math.Nat
 This module defines when a term uses a set of variables once, and proves that a term uses once each
 variable whose grade allows one use, neither fewer nor more, at run time or in total.
 `t.Once sig μ hΓ X` reads the term alone, with the grades that the signature and the syntax carry,
-as the erasure does: along each path that a run of `t` takes, one use of one variable of `X`.
+as the erasure does: along each branch of `t`, one use of one variable of `X`.
 The mode `μ`, `01ᵐ` or `11ᵐ`, chooses the axis, the uses in total or at run time, and its set `S^μ`
 holds the positions that this axis does not count, those that the erasure by `S^μ` removes.
 
 A recursive result of a branch counts as the variable.
 The recursor hands the variables of its scope over to each recursion, so that a branch that uses its
-recursive result once and leaves the variable gives the use to the recursion on a field, which runs
-the branches again on this field.
-It counts only when its factor counts a use, since a result of factor `0` runs no recursion.
+recursive result once and leaves the variable gives the use to the recursion that this result stands
+for.
+It counts only when its factor counts a use, since a result of factor `0` holds no use of the scope.
 
 A variable of `X` then occurs in the erasure of the term, except below two terms, which take a use
 that no occurrence shows:
@@ -30,15 +30,17 @@ that no occurrence shows:
   constructor, which has no branch, is the simplest;
 - the corecursor of a block without destructor, which no observation runs.
 
-In the first, each run of a branch hands the use over to a recursion on a part of the term, so that
-no run reaches the use that the last recursive result stands for, and a block without constructor
-runs no branch.
-This reason is about the runs, and this module does not prove it.
-A block of this kind may have closed terms, as one whose only constructor has a field of functions
-of an empty type into the block, which a recursion observes at no argument.
+In the first, when no variable of `X` occurs in it, no run reaches the use that a recursive result
+stands for, either because the recursion ends in no branch that uses the variable or because nothing
+can observe the result, and a block without constructor runs no branch.
+A block of this kind may still have closed terms, as one whose only constructor has a field of
+functions of an empty type into the block, whose recursive result is a function that nothing can
+call.
+These reasons are about the runs and the closed terms, and this module does not prove them.
 In the second, the term keeps the variable in a value that nothing reads.
-The usage gives both terms at every bound in the image of the mode, so that it sees no difference
-between a use that they take and none.
+The usage gives the second term at every bound in the image of the mode, and the first one too when
+its branches use no variable of the scope and the recursive results of each branch count the grade
+of the mode at least: it then sees no difference between a use that they take and none.
 -/
 
 @[expose] public section
@@ -819,7 +821,7 @@ theorem Usage.once {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
 use, the field at the position `l` of the constructor, whose grade in the branch is `r` times that
 of its parameter `p`.
 The use is one of the variable of the field, or one of its recursive result, when it has one whose
-factor counts a use: the recursion on the field uses it. -/
+factor counts a use, which stands for a use of the field. -/
 theorem Usage.once_field {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
     {γ : GradeVector Γ.length} {m μ : Mode} (hm : m ·ᵐ μ = μ) (hΓ : Γ.FirstOrder)
     {decl : TypeDeclaration} {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
@@ -926,15 +928,16 @@ theorem Usage.once_field {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : S
 
 /-! ## Uses of the Two Terms
 
-The two terms that take a use without an occurrence are used at every bound in the image of the
-mode: their usage states nothing else of the bound.
+The corecursor of a block without destructor is used at every bound in the image of the mode, and so
+is a recursor whose branches use no variable of the scope, when the recursive results of each branch
+count the grade of the mode at least: their usage states nothing else of the bound.
 None of these uses is an occurrence, since the same terms are used at the bound `𝟘ᶜ`. -/
 
 /-- A recursor each of whose branches uses no variable of the scope, and whose
 recursive results count the grade of the mode at least, is used at every bound in the image of the
 mode.
-Such a bound `δ` may hold a use of a variable of the scope, which each recursion hands over to the
-next one.
+Such a bound `δ` may hold a use of a variable of the scope, which the recursive results of each
+branch stand for.
 A recursor on a block without constructor has no branch, and satisfies the hypothesis `hπ` of the
 branches. -/
 theorem Usage.drop_rec {sig : Signature} {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {D : Name}
