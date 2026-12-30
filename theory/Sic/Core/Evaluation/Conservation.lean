@@ -21,8 +21,9 @@ the environment, at the weight `ϖ`, plus the multiplicities of the cells that t
 the reads of the run plus the demand of its value, at the weight:
 `ϖ · μ_E + new_H(H, H') ≤ #𝒯 + ϖ · μ`.
 A closed term, run at the weight `1`, then reads each cell of the multiplicity `1` that it allocates
-once, or leaves the read to its value, and never reads a cell of the multiplicity `0`; a value
-without closure leaves no read, so that each such cell is read exactly once.
+once, or leaves the read to its value, and never reads a cell of the multiplicity `0`; a value that
+holds no closure, except below its fields of the multiplicity `0`, leaves no read, so that each such
+cell is read exactly once.
 
 The modules of `Sic/Core/Evaluation/Conservation/` hold the lemmas that the proof of the invariant
 reads, which the RFC does not state.
@@ -707,28 +708,33 @@ A closed term run at the weight `1` reads each cell that it allocates as the mul
 cell allows, once the demand of its value is counted, and a value that is data has the demand `0`,
 so that each cell of the multiplicity `1` is then read exactly once. -/
 
-theorem Heap.IsData.demand {H : Heap} : {ℓ : Nat} → H.IsData ℓ → {D : Demand} →
+mutual
+
+theorem Heap.IsData.demand {H : Heap} {ℓ : Nat} (hd : H.IsData ℓ) {D : Demand} :
     H.ValueDemand ℓ D → D = 𝟘ᵛ
-  | _, .erased h, _, .erased _ => rfl
-  | _, .erased h, _, .ctor h' _ | _, .erased h, _, .corec h' _ _ _
-  | _, .erased h, _, .resumed h' _ _ _ => by
-    rw [h] at h'
-    cases h'
-  | _, .ctor (as := as₀) h hs, _, hD => by
-    obtain ⟨Ds, hDs, rfl, -⟩ := (hD.ctor_inv h).inv
-    have fields_demand_zero : ∀ (as : List Nat) (Ds : List Demand), (∀ a ∈ as, a ∈ as₀) →
-        H.ValueDemands as Ds → ∀ πs : List Multiplicity, Demand.positions πs Ds = 𝟘ᵛ := by
-      intro as Ds has hDs
-      induction hDs with
-      | nil => intro πs; cases πs <;> rfl
-      | cons hv _ ih =>
-        intro πs
-        cases πs with
-        | nil => rfl
-        | cons π πs =>
-          rw [Demand.positions, Heap.IsData.demand (hs _ (has _ List.mem_cons_self)) hv,
-            ih (fun a ha => has a (List.mem_cons_of_mem _ ha)), Demand.smul_zero, Demand.add_zero]
-    exact fields_demand_zero _ Ds (fun _ h => h) hDs _
+  | .erased _ => rfl
+  | .ctor h hs => by
+    cases hd with
+    | erased h' => exact nomatch h'.symm.trans h
+    | ctor h' hd =>
+      cases h'.symm.trans h
+      exact Heap.PositionsDemand.eq_zero hd hs
+  | .corec h _ _ _ | .resumed h _ _ _ => by
+    cases hd with
+    | erased h' | ctor h' _ => exact nomatch h'.symm.trans h
+
+/-- Positions whose values, at a multiplicity other than `0`, hold no closure read no cell. -/
+theorem Heap.PositionsDemand.eq_zero {H : Heap} {πs : List Multiplicity} {as : List Nat}
+    (hd : ∀ (j a : Nat) (π : Multiplicity), πs[j]? = some π → as[j]? = some a → π ≠ .zero →
+      H.IsData a) {D : Demand} : H.PositionsDemand πs as D → D = 𝟘ᵛ
+  | .nil => rfl
+  | .cons (π := π) h hs => by
+    rw [Heap.PositionsDemand.eq_zero (fun j => hd (j + 1)) hs, Demand.add_zero]
+    by_cases hπ : π = .zero
+    · rw [hπ, Demand.zero_smul]
+    · rw [Heap.IsData.demand (hd 0 _ π rfl rfl hπ) h, Demand.smul_zero]
+
+end
 
 /-- `cons`: a closed run reads each cell of its heap as the multiplicity of the cell allows, once
 the reads that its value can still do are counted.
@@ -748,8 +754,9 @@ theorem Eval.conservation {P : Program} (hP : P.Usage) {M : Target 0}
   exact (by decide : ∀ π u d : Multiplicity, .one * .zero + π ≤ u + .one * d → π ≤ u + d) _ _ _
     hc'
 
-/-- `cons_data`: a closed run to a value that holds no closure reads each cell of the multiplicity
-`1` once and each cell of the multiplicity `0` never.
+/-- `cons_data`: a closed run to a value that holds no closure, except below its fields of the
+multiplicity `0`, reads each cell of the multiplicity `1` once and each cell of the multiplicity `0`
+never.
 RFC: `\mathsf{cons}_{\mathsf{data}}` -/
 theorem Eval.conservation_data {P : Program} (hP : P.Usage) {M : Target 0}
     (hM : Target.Usage 𝟘ᵛ M) {a : Nat} {H : Heap} {R : List Nat} (h : Eval P .one [] [] M a H R)
