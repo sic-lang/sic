@@ -26,9 +26,9 @@ The annotation is valid for a heap, `⊢_φ_Σ H ◀ 𝒜`, when the branches of
 ownership under the ownership of its scope, and their usage under the usage of its scope, which the
 evaluation gives each closure that it builds, from the corecursor that builds it, and likewise for
 the closure of each value whose positions are resumed, with the usage of its resumption.
-The closures that resume share their scope, `shared_𝒜`, when none of them owns alone a variable of
-its scope that it uses, since the values that a resumption builds have the scope of the closure that
-it resumes.
+The heap shares the scopes of its closures that resume, `H shares 𝒜`, when none of them owns alone a
+variable of its scope that it uses, since the values that a resumption builds have the scope of the
+closure that it resumes.
 A run keeps both properties of the annotation, its invariant.
 The program has its ownership, `⊢ 𝒫 ◀ φ_Σ`, when each of its bodies has the ownership that `φ_Σ`
 gives its constant.
@@ -109,18 +109,19 @@ def Heap.Annotation.Valid (Ω : Name → Multiplicity) (H : Heap) (𝒜 : Heap.A
     TargetCorecBranches.Ownership Ω (𝒜.ownership ℓ n) Ps ∧
       TargetCorecBranches.ResumedUsage (𝒜.usage ℓ n) Ps ks j
 
-/-- The scope of a closure of the branches `Ps`, owned as `φ` gives and read as `ν` allows, is
-shared when the closure resumes: when a branch resumes the closure, no variable of the scope that
-the closure uses is owned alone.
+/-- `P̄ shares φ; ν`: the branches `P̄` of a closure share their scope, owned as `φ` gives and read
+as `ν` allows: when a branch resumes the closure, no variable of the scope that the closure uses is
+owned alone.
+The binder `Ps` stands for `P̄`.
 RFC: `\mathsf{shared}_{\bar P}` -/
 def TargetCorecBranches.ResumeShared {n : Nat} (φ ν : MultiplicityVector n)
     (Ps : TargetCorecBranches n) : Prop :=
   ∀ i k b, Ps.get i = some (k, b) → k.factor ≠ .zero → ∀ x, φ x = .one → ν x = .zero
 
-/-- No closure of the heap `H` that resumes owns alone a variable of its scope that it uses, as the
-annotation `𝒜` gives the ownership and the usage of its scope: neither a corecursor one of whose
-branches resumes it, nor a value whose positions a corecursor resumes, whose results then share the
-scope of this corecursor.
+/-- `H shares 𝒜`: the heap `H` annotated by `𝒜` shares the scopes of its closures that resume: none
+of them owns alone a variable of its scope that it uses, as `𝒜` gives the ownership and the usage of
+its scope, neither a corecursor one of whose branches resumes it, nor a value whose positions a
+corecursor resumes, whose results then share the scope of this corecursor.
 RFC: `\mathsf{shared}_{\mathcal{A}}` -/
 def Heap.Annotation.ResumeShared (H : Heap) (𝒜 : Heap.Annotation) : Prop :=
   (∀ ℓ n E Ps πs ϱs as, H[ℓ]? = some (.corec n E Ps πs ϱs as) →
