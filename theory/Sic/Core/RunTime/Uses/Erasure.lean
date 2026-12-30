@@ -50,8 +50,8 @@ theorem _root_.Sic.Grading.Multiplicity.used_of_recursion_used :
   decide
 
 /-- When the uses `g` of a field and those of its recursive result, of the grade `e` in its branch
-and of the factor `π`, cover the grade `q` of the field in a recursor of the grade `r`, the field is
-used at run time as soon as the recursion through its result is. -/
+and of the factor `π`, cover the grade `q` of the field times those of the mode and of the recursor,
+`⌜m⌝ · r · q`, and `⌜m⌝ · r · e` times `π` is not `0` at run time, neither is `⌜m⌝ · r · q`. -/
 theorem _root_.Sic.Grading.Grade.used_of_usage (m : Mode) (r q g e π : Grade)
     (hg : m.grade * r * q ≤ g + ((m.grade * e) * π) * r) :
     (m.grade * r * e).run * π.run ≠ .zero → (m.grade * r * q).run ≠ .zero := by
@@ -61,8 +61,8 @@ theorem _root_.Sic.Grading.Grade.used_of_usage (m : Mode) (r q g e π : Grade)
 
 /-- A recursor whose usage counts its fields and their recursive results uses at run time each
 nested field through whose result it runs a recursion: when the grade of the result in its branch,
-times the factor of the shape of the field, is not `0` at run time, neither is that of the field.
--/
+times those of the mode and of the recursor and times the factor of the shape of the field, is not
+`0` at run time, neither is the grade of the field times those of the mode and of the recursor. -/
 theorem Usage.recursor_used {sig : Signature} (hsig : sig.Distinct) (hord : sig.LiftsInOrder)
     {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)}
     {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {r ς χ : Grade} {κ : Universe k}
