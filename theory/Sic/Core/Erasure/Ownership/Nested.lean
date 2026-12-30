@@ -18,8 +18,8 @@ Each built branch sees the scope at `ς · φ`, observes the path from the field
 are checked a second time at `ς · φ` with the ownership `χ` of the result of the lifted destructor,
 or the corecursor of the next lifting, a new value, whose branches see the scope at
 `ς · ς · φ = ς · φ`.
-When `o` is not `0`, the ownership that the destructor states is within `o`, and when `o` is `0`,
-the observation of a value of the ownership `0` has the ownership `0`.
+When `o` is not `0`, it is within the ownership that the destructor states, which the observation
+has, and when `o` is `0`, the observation has the ownership `0` of the value that it observes.
 At the multiplicity `0`, the recursor runs on the term of the skeleton of the motive, of the
 ownership `1`, lowered to some `o₀ ≤ 1` whose branches are checked at `o₀ · ϱ = o`, as the term of a
 recursor on an erased term: a requirement `ϱ = 0` gives `o = 0`, which no `o₀ ≤ 1` keeps by itself.

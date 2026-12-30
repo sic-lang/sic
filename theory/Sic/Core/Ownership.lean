@@ -172,11 +172,11 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   A field of a unique value has the ownership that its entry requires, a field of a shared value is
   shared, and a variable used more than once is shared.
   The branches run at each level of the recursion, on a recursive field or on an observation of a
-  nested field, and a recursion is a use of its field, whose ownership is that of its value times
-  the coefficient of the variable of the field, the requirement of its entry times the grade
-  `⌜m⌝ · r · q`, or times the ownerships along the path of the observation, which `r̂` reads from
-  the shape of the field, so that they see the term at the ownership `o · r̂`, which every level
-  has.
+  nested field, so that they see the term at the ownership `o · r̂`, which every level has: a
+  recursion is a use of a recursive field, whose ownership is that of its value times the
+  coefficient of the variable of the field, the requirement of its entry times the grade
+  `⌜m⌝ · r · q`, or of an observation of a nested field, whose ownership is the one that its
+  destructor states, and `r̂` reads both, the second one from the shape of the field.
   Each nested field of the block has a shape, which reads the liftings that the signature declares.
   On each axis of the grades, each destructor that its shape observes requires of the value that it
   observes an ownership within `o · r̂`, and the arguments of its observation meet their
@@ -242,17 +242,18 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
       Ownership sig φ m p (.recursor r ς χ D qs ls ps as t κ Cs us)
   /-- An observation has the value `r` of the ownership `ψ` of the result of its destructor, given
   the ownerships of its arguments, which satisfy the requirements of the entries of the telescope of
-  the destructor, as the arguments of a telescope do.
-  The ownership `o` of its term does not lower that of its result, which its destructor states: the
-  branch of the destructor sees what a shared value captured as shared, and the scope that a value
-  shares with the results of its observations, which resume it, holds nothing owned alone that they
-  use.
+  the destructor, as the arguments of a telescope do, whatever the ownership `o` of its term is,
+  once `o` satisfies the requirement `ς` of the destructor on the value that it observes.
+  The result of a shared value may thus be owned alone: `ς` covers what the branch of the destructor
+  gives back itself, since the branch sees what the value captured at `ς`, and the usage covers the
+  scope that the value shares with the results of its observations when it resumes, since it counts
+  each variable that they use there as used more than once.
   Each argument on whose variable `ψ` has a factor is checked in the mode `m` of the observation, so
   that the value of `ψ` reads only ownerships that the mode counts, as the usage counts only the
   uses of these arguments.
-  The ownership of the term satisfies the requirement `ς` of the destructor on the value that it
-  observes, in every mode, since the branch of the destructor gives the entries of the state and the
-  variables of its scope the ownerships that a value of the ownership `ς` holds.
+  The ownership `o` satisfies `ς` in every mode, since the branch of the destructor gives the
+  entries of the state and the variables of its scope the ownerships that a value of the ownership
+  `ς` holds.
   RFC: `d_{◀}` -/
   | obs {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {decl : TypeDeclaration}
       {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}

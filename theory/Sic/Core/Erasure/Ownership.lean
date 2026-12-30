@@ -16,8 +16,9 @@ observe, so that the uniqueness at run time is stated on it.
 `↯`, which the evaluation never reads, has every ownership, and a position satisfies its requirement
 in every case: the erasure stores no position whose requirement the source does not check and whose
 ownership a result reads.
-The source has no rule for the observation of a value of the ownership `0`, whose erasure has the
-ownership that its destructor states.
+An observation of a value of the ownership `0` also has the ownership `0`, by a second rule that the
+source does not have: a recursor checks its branches at the ownership of its term, and the recursion
+from a nested field runs them on an observation of this field.
 A recursor whose branches have nested results also gives them the ownership `ς` that the destructors
 of the liftings require of the value that they observe, and the ownership `χ` of their results that
 are motives.
