@@ -39,8 +39,8 @@ abbrev Function.family : Scope.Entry :=
   .secondOrder [Function.parameter .unrestrictedUnrestricted]
     ⟨some .unrestrictedUnrestricted, fun _ => none⟩
 
-/-- `Function ≔ app : ((x :^p A) ⊢ B(x) : s'_l') ▶ q`, the type of the dependent functions, whose
-destructor `app` takes the argument. -/
+/-- `Function ⊕ ∅ ≔ app : (x : A ▶ p; ωωᵖ ◀ ωωᵖ : s_l ⊢ B[x] : s'_l' ◀ ωωᵖ) ▶ q; 00ᵖ ◀ ωωᵖ`, the type
+of the dependent functions, whose destructor `app` takes the argument. -/
 def Function.codata : CodataType 2 2 2 [Function.family, .var] where
   name := "Function"
   positive _ := false
@@ -50,10 +50,11 @@ def Function.codata : CodataType 2 2 2 [Function.family, .var] where
     [⟨ι.sorts 0, .var 0⟩] (.var (.succ .zero) (.cons (.var₀ .zero) .nil)) ⟨ι.sorts 1, .var 1⟩
     ⟨some .unrestrictedUnrestricted, fun _ => none⟩ .nil
 
-/-- `codata.{s, s'; l, l'; p, q | …} (A : s_l) (B : (x : A) ⊢ s'_l') : s'_(l ⊔ l') where
-Function ≔ …`: the functions of the results `B(x)` at the arguments `x` of `A`, of any sorts, `p`
-the grade of the argument and `q` that of the function in its application; the constraint admits
-the instances where a proposition has a grade without use at run time, which the formation requires.
+/-- `codata.{s, s'; l, l'; p, q | (s = Ω → ⌞p⌟ ≠ 11ᵐ) ∧ (s' = Ω → ⌞q⌟ ≠ 11ᵐ)}
+(A : s_l, B : (x : A ▶ ωωᵖ; ωωᵖ ◀ ωωᵖ ⊢ s'_l' ◀ ωωᵖ)) : s'_{l ⊔ l'} where Function ⊕ ∅ ≔ …`: the
+functions of the results `B[x]` at the arguments `x` of `A`, of any sorts, `p` the grade of the
+argument and `q` that of the function in its application; the constraint admits the instances where
+a proposition has a grade without use at run time, which the formation requires.
 The sort of the functions is that of their results, so that the functions whose results are proofs
 are proofs. -/
 def Function.declaration : TypeDeclaration where
