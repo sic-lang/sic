@@ -25,8 +25,9 @@ open Sic.Core Sic.Grading
 abbrev Stream.ownership : ResultOwnership Grade 0 :=
   ⟨some .unrestrictedUnrestricted, fun _ => none⟩
 
-/-- `Stream ≔ head : (ε ⊢ A : s_l) ▶ p | tail : (ε ⊢ Stream.{s; l; p, q} A : U_l) ▶ q`, the type of
-the streams, whose destructor `tail` is recursive. -/
+/-- `Stream ⊕ ∅ ≔ head : (ε : () ⊢ A : s_l ◀ ωωᵖ) ▶ p; 00ᵖ ◀ ωωᵖ |
+tail : (ε : () ⊢ Stream.{s; l; p, q} A : U_l ◀ ωωᵖ) ▶ q; 00ᵖ ◀ ωωᵖ`, the type of the streams, whose
+destructor `tail` is recursive. -/
 def Stream.codata : CodataType 1 2 1 [.var] where
   name := "Stream"
   positive _ := false
@@ -38,8 +39,8 @@ def Stream.codata : CodataType 1 2 1 [.var] where
         (.snoc (e := .var) .nil (.var₀ (.succ .zero))))
       ⟨.type, .var 0⟩ Stream.ownership .nil)
 
-/-- `codata.{s; l; p, q | s = Ω → ⌞p⌟ ≠ 11ᵐ} (A : s_l) : U_l where Stream ≔ …`: the streams of
-elements of `A`, of any sort, the head used with the grade `p` and the tail with the grade `q`; the
+/-- `codata.{s; l; p, q | s = Ω → ⌞p⌟ ≠ 11ᵐ} (A : s_l) : U_l where Stream ⊕ ∅ ≔ …`: the streams
+of elements of `A`, of any sort, the head used with the grade `p` and the tail with the grade `q`; the
 constraint admits the instances where a proposition `A` has a grade without use at run time, which
 the formation requires. -/
 def Stream.declaration : TypeDeclaration where
