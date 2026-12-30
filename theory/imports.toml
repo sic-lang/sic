@@ -413,9 +413,9 @@ forbidden = ["Sic.Core.Ownership", "Sic.Core.Typing"]
 [[rule]]
 reason = """\
   the ownership at run time reads the ownership, the erasure, the evaluation, the relation of run \
-  time and the usage, which gives the nested fields of a recursor their shapes and makes those that \
-  its recursion eliminates used at run time when the recursor uses its term there, and not the \
-  typing"""
+  time and the usage, which gives the nested fields of a recursor their shapes and makes those \
+  that its recursion eliminates used at run time when the recursor uses its term there, and not \
+  the typing"""
 modules = ["Sic.Core.RunTime.Ownership"]
 forbidden = ["Sic.Core.Typing"]
 
