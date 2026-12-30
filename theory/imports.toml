@@ -394,9 +394,17 @@ forbidden = ["Sic.Core.Ownership", "Sic.Core.Typing"]
 
 [[rule]]
 reason = """\
-  the ownership at run time reads the ownership, the erasure, the evaluation and the relation of \
-  run time, and neither the typing nor the usage"""
+  the ownership at run time reads the ownership, the erasure, the evaluation, the relation of run \
+  time and the usage, which makes the nested fields of a recursor used at run time, and not the \
+  typing"""
 modules = ["Sic.Core.RunTime.Ownership"]
+forbidden = ["Sic.Core.Typing"]
+
+[[rule]]
+reason = """\
+  the ownership of the nested fields at run time follows from the requirement of the recursion, \
+  for a field used at run time, and reads neither the typing nor the usage"""
+modules = ["Sic.Core.RunTime.Ownership.Nested"]
 forbidden = ["Sic.Core.Typing", "Sic.Core.Usage"]
 
 [[rule]]
