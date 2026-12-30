@@ -4,6 +4,7 @@ public import Sic.Core.Lifting
 public import Sic.Core.Positivity.Nesting
 import Sic.Core.Lifting.Substitution
 import Sic.Core.Positivity.Substitution
+import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
 
 /-!
@@ -350,6 +351,28 @@ theorem Lifting.isSome_of_liftN {Γ' Γ : Scope} :
       rwa [show (ρ.lift (e := .var)).motive (.succ x) = (ρ.motive x).map (Prod.map .succ id)
         from rfl, Option.isSome_map] at hx
 
+theorem Lifting.nesting_lift {Γ' Γ : Scope} {e : Scope.Entry} (ρ : Lifting k Γ' Γ) :
+    @Lifting.nesting k _ _ (ρ.lift (e := e)) = @Nesting.lift Unit _ e ρ.nesting := by
+  funext a x
+  cases x with
+  | zero => rfl
+  | succ x =>
+    show (if ((ρ.motive x).map _).isSome then _ else _) = if (ρ.motive x).isSome then _ else _
+    rw [Option.isSome_map]
+
+theorem Lifting.nesting_liftN {Γ' Γ : Scope} : (n : Nat) → (ρ : Lifting k Γ' Γ) →
+    @Lifting.nesting k _ _ (ρ.liftN n) = @Nesting.liftN Unit _ n ρ.nesting
+  | 0, _ => rfl
+  | n + 1, ρ => (Lifting.nesting_liftN n ρ.lift).trans
+    (congrArg (fun Λ : Nesting Unit (.var :: Γ) => @Nesting.liftN Unit _ n @Λ)
+      ρ.nesting_lift)
+
+theorem Lifting.nesting_weaken {Γ' Γ : Scope} {e : Scope.Entry} (ρ : Lifting k Γ' Γ) :
+    @Lifting.nesting k _ _ (ρ.weaken (e := e)) = @Lifting.nesting k _ _ ρ := by
+  funext a x
+  show (if ((ρ.motive x).map _).isSome then _ else _) = if (ρ.motive x).isSome then _ else _
+  rw [Option.isSome_map]
+
 theorem Lifting.isSome_liftN_weakenN {Γ' Γ : Scope} :
     (n : Nat) → (ρ : Lifting k Γ' Γ) → {a : Scope.Entry} → (x : Var Γ a) →
       (ρ.motive x).isSome → ((ρ.liftN n).motive (x.weakenN n)).isSome
@@ -408,37 +431,42 @@ theorem InstanceArgs.Avoids.uniform {Γ Δ : Scope} {e : Scope.Entry} {x : Var �
 
 /-! ## Arguments Lifted and Arguments Kept
 
-An argument that is lifted at no position holds a variable lifted, so that it is not kept: a
-variable lifted is in its own application, and an instance without position has an argument lifted,
-without position either. -/
+An argument that is lifted at no position holds a position of a variable lifted, so that it is not
+kept: a variable lifted has a position where it stands, and an instance without position has an
+argument lifted, without position either. -/
 
 mutual
 
-theorem Term.Lifts.not_avoidsLifted :
+theorem Term.Lifts.not_unlifted :
     {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {n : Nest Name} → {e : Term k Γ'} → {A : Term k Γ} →
       {A' : Term k Γ'} → {m : Lifting.Result k} → Term.Lifts sig v ρ n e A A' m → n = .plain →
-        ¬ A.AvoidsLifted ρ
-  | _, _, _, _, _, _, _, _, .var (x := x) (ts := ts) hx _, _ => fun h =>
-    Term.not_avoids_var x ts (h x (hx ▸ rfl))
+        ¬ A.Unlifted ρ
+  | _, _, ρ, _, _, _, _, _, .var (x := x) hx _, _ => fun h => by
+    have h : ρ.nesting x = .plain := h
+    unfold Lifting.nesting at h
+    rw [hx] at h
+    exact nomatch h
   | _, _, _, _, _, _, _, _, .block _, hn => nomatch hn
-  | _, _, _, _, _, _, _, _, .inst _ _ _ _ hνs hasu has _ _ hS _ _ _, hn => fun h =>
-    has.not_avoidsLifted (hνs.symm.trans (by rw [hn]; exact List.drop_nil)) hS fun x hx =>
-      hasu ▸ (h x hx).inst_args.uniform _
+  | _, _, _, _, _, _, _, _, .inst (decl := decl) _ _ _ _ hνs hasu has _ _ hS _ _ _, hn => fun h => by
+    have h := Nest.all_isPlain_of_ofArgs h
+    rw [InstanceArgs.all_nest_split _ _ _ decl.varying, Bool.and_eq_true, hasu] at h
+    exact has.not_unlifted (hνs.symm.trans (by rw [hn]; exact List.drop_nil)) hS h.2
 
-theorem InstanceArgs.Lifts.not_avoidsLifted :
+theorem InstanceArgs.Lifts.not_unlifted :
     {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {ns : List (Nest Name)} → {Δ : Scope} →
       {as : InstanceArgs k Γ Δ} → {S : List Nat} → {ms : List (Lifting.Result k)} → {Δ' : Scope} →
       {as' : InstanceArgs k Γ' Δ'} → InstanceArgs.Lifts sig v ρ ns as S ms as' → ns = [] →
-        S ≠ [] → ¬ ∀ {a : Scope.Entry} (x : Var Γ a), (ρ.motive x).isSome → as.Avoids x
+        S ≠ [] → ¬ (as.nest (fun _ => none) ρ.nesting).all Nest.isPlain = true
   | _, _, _, _, _, _, _, _, _, _, .nil, _, hS => absurd rfl hS
-  | _, _, ρ, _, _, _, _, _, _, _, .lifted (a := a) _ hB, hn, _ => fun h => by
-    refine hB.not_avoidsLifted (by rw [hn]; rfl) fun y hy => ?_
-    obtain ⟨x, rfl, hx⟩ := Lifting.isSome_of_liftN a.params.length ρ y
-      (Lifting.isSome_of_weaken _ y hy)
-    exact (InstanceArgs.Avoids.of_snoc (h x hx)).2
+  | _, _, ρ, _, _, _, _, _, _, _, .lifted (a := a) (B := B) _ hB, hn, _ => fun h => by
+    rw [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at h
+    refine hB.not_unlifted (by rw [hn]; rfl) ?_
+    have hB : B.nest (fun _ => none) (Nesting.liftN a.params.length ρ.nesting) = .plain :=
+      Nest.isPlain_iff.1 h.1
+    rwa [← Lifting.nesting_liftN, ← Lifting.nesting_weaken (e := .var)] at hB
   | _, _, _, _, _, _, _, _, _, _, .absent has _ _, hn, hS => fun h => by
-    exact has.not_avoidsLifted (by rw [hn]; rfl) hS fun x hx =>
-      (InstanceArgs.Avoids.of_snoc (h x hx)).1
+    rw [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at h
+    exact has.not_unlifted (by rw [hn]; rfl) hS h.2
 
 end
 
@@ -447,12 +475,11 @@ end
 A lifting that lifts no variable lifts none under new entries either, so that two such liftings of
 the arguments of an instance lift those at the same positions. -/
 
-theorem Term.avoidsLifted_of_none {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
+theorem Term.unlifted_of_none {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) (n : Nat) {e : Scope.Entry}
-    (B : Term k (Γ.extend n)) : B.AvoidsLifted ((ρ.liftN n).weaken (e := e)) := fun y hy => by
-  obtain ⟨x, -, hx⟩ := Lifting.isSome_of_liftN n ρ y (Lifting.isSome_of_weaken _ y hy)
-  rw [hρ x] at hx
-  exact nomatch hx
+    (B : Term k (Γ.extend n)) : B.Unlifted ((ρ.liftN n).weaken (e := e)) :=
+  Term.unlifted_of_motive_eq_none
+    (Lifting.weaken_motive_eq_none (Lifting.liftN_motive_eq_none hρ n)) B
 
 theorem InstanceArgs.Lifts.positions_eq {Γ₁' Γ₁ Γ₂' Γ₂ : Scope} {ρ₁ : Lifting k Γ₁' Γ₁}
     {ρ₂ : Lifting k Γ₂' Γ₂} (hρ₁ : ∀ {a} (x : Var Γ₁ a), ρ₁.motive x = none)
@@ -469,11 +496,11 @@ theorem InstanceArgs.Lifts.positions_eq {Γ₁' Γ₁ Γ₂' Γ₂ : Scope} {ρ�
     cases h₂ with
     | lifted has₂ _ => rw [InstanceArgs.Lifts.positions_eq hρ₁ hρ₂ has₁ has₂]
     | absent _ _ hn =>
-      exact (hB₁.not_avoidsLifted hn (Term.avoidsLifted_of_none hρ₁ _ _)).elim
+      exact (hB₁.not_unlifted hn (Term.unlifted_of_none hρ₁ _ _)).elim
   | _, _, _, _, _, _, _, _, _, _, _, _, .absent has₁ _ hn, h₂ => by
     cases h₂ with
     | lifted _ hB₂ =>
-      exact (hB₂.not_avoidsLifted hn (Term.avoidsLifted_of_none hρ₂ _ _)).elim
+      exact (hB₂.not_unlifted hn (Term.unlifted_of_none hρ₂ _ _)).elim
     | absent has₂ _ _ => exact InstanceArgs.Lifts.positions_eq hρ₁ hρ₂ has₁ has₂
 
 /-! ## Functionality
@@ -552,13 +579,11 @@ theorem InstanceArgs.Lifts.unique (hd : sig.Distinct) :
       obtain ⟨rfl, rfl⟩ := Term.Lifts.unique hd hB₁ hB₂
       exact ⟨rfl, rfl, rfl⟩
     | absent _ hB₂ hn =>
-      exact absurd (fun y hy => hB₂ y (Lifting.isSome_of_weaken _ y hy) : Term.AvoidsLifted _ _)
-        (hB₁.not_avoidsLifted hn)
+      exact (hB₁.not_unlifted hn (hB₂.mono (Lifting.isSome_of_weaken _))).elim
   | _, _, ρ, _, _, _, _, _, _, _, _, _, _, _, .absent has₁ hB₁ hn, h₂ => by
     cases h₂ with
     | lifted _ hB₂ =>
-      exact absurd (fun y hy => hB₁ y (Lifting.isSome_of_weaken _ y hy) : Term.AvoidsLifted _ _)
-        (hB₂.not_avoidsLifted hn)
+      exact (hB₂.not_unlifted hn (hB₁.mono (Lifting.isSome_of_weaken _))).elim
     | absent has₂ _ _ =>
       obtain ⟨rfl, rfl, has⟩ := InstanceArgs.Lifts.unique hd has₁ has₂
       cases has
@@ -588,10 +613,10 @@ theorem Destructors.Lifts.unique (hd : sig.Distinct) {Γ₀ : Scope} {κ : Unive
       obtain ⟨rfl, rfl⟩ := Term.Lifts.unique hd hB₁ hB₂
       cases Destructors.Lifts.unique hd hds₁ hds₂
       rfl
-    | absent hB₂ hn _ => exact (hB₁.not_avoidsLifted hn hB₂).elim
+    | absent hB₂ hn _ => exact (hB₁.not_unlifted hn hB₂).elim
   | _, _, _, _, _, _, _, _, _, _, .absent hB₁ hn hds₁, h₂ => by
     cases h₂ with
-    | lifted hB₂ => exact (hB₂.not_avoidsLifted hn hB₁).elim
+    | lifted hB₂ => exact (hB₂.not_unlifted hn hB₁).elim
     | absent _ _ hds₂ => exact Destructors.Lifts.unique hd hds₁ hds₂
 
 /-- The uniqueness of the lifting of a codata type that the signature declares: the names of its
@@ -637,18 +662,18 @@ theorem Lifting.withoutBlocks_liftN : (n : Nat) → {Γ' Γ : Scope} → {ρ ρ'
   | 0, _, _, _, _, h => h
   | n + 1, _, _, _, _, h => Lifting.withoutBlocks_liftN n (Lifting.withoutBlocks_lift h)
 
-theorem Term.AvoidsLifted.of_withoutBlocks {Γ' Γ : Scope} {ρ ρ' : Lifting k Γ' Γ} {t : Term k Γ}
-    (h : ρ.withoutBlocks = ρ'.withoutBlocks) (ht : t.AvoidsLifted ρ) : t.AvoidsLifted ρ' :=
-  fun x hx => ht x (by
+theorem Term.Unlifted.of_withoutBlocks {Γ' Γ : Scope} {ρ ρ' : Lifting k Γ' Γ} {t : Term k Γ}
+    (h : ρ.withoutBlocks = ρ'.withoutBlocks) (ht : t.Unlifted ρ) : t.Unlifted ρ' :=
+  ht.mono fun x hx => by
     rw [show ρ.motive x = ρ'.motive x from congrArg (fun r => r.motive x) h]
-    exact hx)
+    exact hx
 
-theorem Args.AvoidsLifted.of_withoutBlocks {Γ' Γ : Scope} {ρ ρ' : Lifting k Γ' Γ}
+theorem Args.Unlifted.of_withoutBlocks {Γ' Γ : Scope} {ρ ρ' : Lifting k Γ' Γ}
     {ps : List Parameter} {ts : Args k Γ ps}
-    (h : ρ.withoutBlocks = ρ'.withoutBlocks) (ht : ts.AvoidsLifted ρ) : ts.AvoidsLifted ρ' :=
-  fun x hx => ht x (by
+    (h : ρ.withoutBlocks = ρ'.withoutBlocks) (ht : ts.Unlifted ρ) : ts.Unlifted ρ' :=
+  ht.mono fun x hx => by
     rw [show ρ.motive x = ρ'.motive x from congrArg (fun r => r.motive x) h]
-    exact hx)
+    exact hx
 
 mutual
 
@@ -695,8 +720,8 @@ theorem InstanceArgs.Lifts.of_withoutBlocks :
     exact .lifted has' hB'
   | _, _, ρ, ρ', h, _, _, _, _, _, _, _, .absent (a := a) (B := B) has hB hn, hns => by
     have has' := InstanceArgs.Lifts.of_withoutBlocks h has (by rw [hns]; rfl)
-    have hB' : B.AvoidsLifted (ρ'.liftN a.params.length) :=
-      Term.AvoidsLifted.of_withoutBlocks (Lifting.withoutBlocks_liftN a.params.length h) hB
+    have hB' : B.Unlifted (ρ'.liftN a.params.length) :=
+      Term.Unlifted.of_withoutBlocks (Lifting.withoutBlocks_liftN a.params.length h) hB
     obtain ⟨r, mo, b⟩ := ρ
     obtain ⟨r', mo', b'⟩ := ρ'
     injection h with hr hm
@@ -725,7 +750,7 @@ theorem Destructors.Lifts.of_withoutBlocks {Γ₀ : Scope} {κ : Universe k} {na
     subst hr hm
     exact .lifted hB' hκ hds'
   | _, _, _, h, _, _, _, _, _, _, .absent (ps := ps) (B := B) hB hn hds, hP =>
-    .absent (Term.AvoidsLifted.of_withoutBlocks (Lifting.withoutBlocks_liftN ps.length h) hB) hn
+    .absent (Term.Unlifted.of_withoutBlocks (Lifting.withoutBlocks_liftN ps.length h) hB) hn
       (Destructors.Lifts.of_withoutBlocks h hds hP.cons_inv.2)
 
 /-! ## Lifting of an Instance

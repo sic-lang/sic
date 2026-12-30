@@ -126,7 +126,7 @@ theorem args_subst_rename (h : Lifting.Abstracts σ ρ ρ₀) {ps : List Paramet
     (ts.rename ρ₀.ren).subst σ = ts.rename ρ.ren :=
   (Args.subst_rename_of h.ren ts).trans (Args.rename_eq_subst ρ.ren ts).symm
 
-theorem avoids_of_isSome (h : Lifting.Abstracts σ ρ ρ₀) {a : Scope.Entry} (x : Var Γ a) :
+theorem isSome_motive (h : Lifting.Abstracts σ ρ ρ₀) {a : Scope.Entry} (x : Var Γ a) :
     (ρ₀.motive x).isSome → (ρ.motive x).isSome := by
   rcases h.motive x with ⟨h₁, h₂⟩ | ⟨y, y₀, m, h₁, h₂, -⟩
   · rw [h₂]; nofun
@@ -272,7 +272,7 @@ theorem Term.Lifts.abstract :
     · exact nomatch h₁.symm.trans hx
     · cases h₁.symm.trans hx
       refine ⟨.var y₀ ((ts.rename ρ₀.ren).snoc u₀), ?_,
-        .var h₂ fun z hz => hts z (h.avoids_of_isSome z hz)⟩
+        .var h₂ (hts.mono h.isSome_motive)⟩
       rw [Term.subst, Args.subst_snoc, h.args_subst_rename, hu, hy, Var.eta_instantiate]
   | _, _, _, σ, ρ, ρ₀, h, _, _, u₀, _, _, _, hu, .block (as := as) hD => by
     rw [h.block] at hD
@@ -283,7 +283,7 @@ theorem Term.Lifts.abstract :
   | _, _, _, σ, ρ, ρ₀, h, _, _, u₀, _, _, _, hu,
       .inst (as := as) hd hD hn hI hνs hasu has hv hvn hS hq hL hπ => by
     obtain ⟨as₀, rfl, has₀⟩ := InstanceArgs.Lifts.abstract h has
-    refine ⟨_, ?_, .inst hd hD hn hI hνs hasu has₀ (fun z hz => hv z (h.avoids_of_isSome z hz))
+    refine ⟨_, ?_, .inst hd hD hn hI hνs hasu has₀ (hv.mono h.isSome_motive)
       hvn hS hq hL (hπ.inst_congr ρ₀.withoutBlocks _ _ fun _ => rfl)⟩
     rw [Term.subst, InstanceArgs.withVarying_subst, Args.snocVarying_subst, h.args_subst_rename,
       hu]
@@ -308,7 +308,7 @@ theorem InstanceArgs.Lifts.abstract :
   | _, _, _, σ, ρ, ρ₀, h, _, _, _, _, _, _, _, .absent (a := a) (B := B) has hB hn => by
     obtain ⟨as₀, rfl, has₀⟩ := InstanceArgs.Lifts.abstract h has
     refine ⟨_, ?_, .absent has₀
-      (fun z hz => hB z ((h.liftN a.params.length).avoids_of_isSome z hz)) hn⟩
+      (hB.mono (h.liftN a.params.length).isSome_motive) hn⟩
     rw [InstanceArgs.subst, h.subst_rename a.params.length B]
 
 end

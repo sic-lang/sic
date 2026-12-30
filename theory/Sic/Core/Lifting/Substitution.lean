@@ -4,6 +4,7 @@ public import Sic.Core.Lifting
 import Sic.Core.Positivity.Substitution
 import Sic.Core.Substitution.Composition
 import Sic.Core.Substitution.Levels
+import Sic.Core.Substitution.Nesting
 
 /-!
 # Substitution of the Liftings
@@ -581,7 +582,7 @@ theorem Term.Lifts.subst {sig : Signature} {v : Lifting.Variables} :
     simp only [Term.subst, InstanceArgs.withVarying_subst, Args.snocVarying_subst]
     rw [Args.subst_rename_comm_of hs.ren, ← InstanceArgs.varying_subst]
     exact Term.Lifts.inst h hD hn hI hνs (by rw [InstanceArgs.uniform_subst, hasu]) (has.subst hs)
-      (fun x hx => absurd hx (by simp [hs.motive' x])) hvn hS hq hL
+      (Args.unlifted_of_motive_eq_none hs.motive' _) hvn hS hq hL
       (hπ.inst_congr _ _ _ fun _ => rfl)
 
 theorem InstanceArgs.Lifts.subst {sig : Signature} {v : Lifting.Variables} :
@@ -603,9 +604,7 @@ theorem InstanceArgs.Lifts.subst {sig : Signature} {v : Lifting.Variables} :
   | _, _, _, _, _, _, _, _, _, _, .absent (a := a) (B := B) has _ hn, _, _, _, _, _, hs => by
     rw [InstanceArgs.subst, InstanceArgs.subst, hs.subst_rename a.params.length B]
     exact InstanceArgs.Lifts.absent (has.subst hs)
-      (fun y hy => nomatch ((hs.liftN a.params.length).motive' y).symm.trans
-        (Option.eq_some_of_isSome hy))
-      hn
+      (Term.unlifted_of_motive_eq_none (hs.liftN a.params.length).motive' _) hn
 
 end
 
@@ -734,6 +733,18 @@ theorem Lifting.isSome_of_substLevels {k' : Nat} {Γ' Γ : Scope} {a : Scope.Ent
       (ρ.motive x).map (Prod.map id (Lifting.Result.substLevels ls'))
     from rfl, Option.isSome_map] at h
 
+theorem Term.Unlifted.substLevels {k' : Nat} {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {t : Term k Γ}
+    (h : t.Unlifted ρ) (ls' : Fin k → Level k') :
+    (t.substLevels ls').Unlifted (ρ.substLevels ls') :=
+  (Term.nest_substLevels _ ls' t).trans (h.mono fun _ => Lifting.isSome_of_substLevels)
+
+theorem Args.Unlifted.substLevels {k' : Nat} {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
+    {ps : List Parameter} {ts : Args k Γ ps} (h : ts.Unlifted ρ) (ls' : Fin k → Level k') :
+    (ts.substLevels ls').Unlifted (ρ.substLevels ls') := by
+  unfold Args.Unlifted
+  rw [Args.nest_substLevels]
+  exact h.mono fun _ => Lifting.isSome_of_substLevels
+
 theorem Args.substLevels_snoc {k' : Nat} {Γ : Scope} {p : Parameter} (ls' : Fin k → Level k') :
     {ps : List Parameter} → (ts : Args k Γ ps) → (t : Term k Γ) →
       (ts.snoc (p := p) t).substLevels ls' = (ts.substLevels ls').snoc (t.substLevels ls')
@@ -756,7 +767,7 @@ theorem Term.Lifts.substLevels {k' : Nat} {sig : Signature} {v : Lifting.Variabl
           (A'.substLevels ls') (m.substLevels ls')
   | _, _, ρ, _, _, _, _, _, .var (x := x) hx hts => by
     rw [Term.substLevels, Term.substLevels, Args.substLevels_snoc, Args.substLevels_rename]
-    refine Term.Lifts.var ?_ fun z hz => (hts z (Lifting.isSome_of_substLevels hz)).substLevels ls'
+    refine Term.Lifts.var ?_ (hts.substLevels ls')
     show (ρ.motive x).map _ = _
     rw [hx]
     rfl
@@ -777,9 +788,7 @@ theorem Term.Lifts.substLevels {k' : Nat} {sig : Signature} {v : Lifting.Variabl
     rw [← Lifting.Variables.grades_substLevels v _ ls' ms] at hπ ⊢
     exact Term.Lifts.inst h hD hn (hI.substLevels ls') hνs
       (by rw [InstanceArgs.uniform_substLevels, hasu]) (has.substLevels ls')
-      (fun y hy => by
-        rw [InstanceArgs.varying_substLevels]
-        exact (hv y (Lifting.isSome_of_substLevels hy)).substLevels ls') hvn hS hq hL
+      (by rw [InstanceArgs.varying_substLevels]; exact hv.substLevels ls') hvn hS hq hL
       (hπ.inst_congr _ _ _ fun _ => rfl)
 
 theorem InstanceArgs.Lifts.substLevels {k' : Nat} {sig : Signature} {v : Lifting.Variables}
@@ -799,9 +808,9 @@ theorem InstanceArgs.Lifts.substLevels {k' : Nat} {sig : Signature} {v : Lifting
   | _, _, ρ, _, _, _, _, _, _, _, .absent (a := a) has hB hn => by
     simp only [InstanceArgs.substLevels]
     rw [Term.substLevels_rename]
-    refine InstanceArgs.Lifts.absent (has.substLevels ls') (fun y hy => ?_) hn
-    rw [← Lifting.substLevels_liftN] at hy
-    exact (hB y (Lifting.isSome_of_substLevels hy)).substLevels ls'
+    refine InstanceArgs.Lifts.absent (has.substLevels ls') ?_ hn
+    rw [← Lifting.substLevels_liftN]
+    exact hB.substLevels ls'
 
 end
 

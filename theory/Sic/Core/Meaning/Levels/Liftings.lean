@@ -102,8 +102,8 @@ theorem Term.Lifts.result_levelEquiv {sig : Signature} (hd : sig.Distinct) {k : 
         has.results_listEquiv hd has₂ hρ₁ hρ₂ hb
     cases n with
     | plain =>
-      exact (has.not_avoidsLifted (hνs.symm.trans List.drop_nil) hS
-        fun x hx => by rw [hρ₁ x] at hx; exact nomatch hx).elim
+      exact (has.not_unlifted (hνs.symm.trans List.drop_nil) hS
+        (InstanceArgs.nest_plain (Lifting.nesting_eq_plain hρ₁) _)).elim
     | direct E => exact absurd rfl (hn E)
     | inst μs =>
       obtain ⟨_, _, _, _, _, _, _, _, e₁, e₂, hls, hs⟩ := hA
@@ -142,7 +142,7 @@ theorem InstanceArgs.Lifts.results_listEquiv {sig : Signature} (hd : sig.Distinc
   | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .lifted has₁ hB₁, h₂, hρ₁, hρ₂, hb,
       hA => by
     cases h₂ with
-    | absent _ _ hn => exact (hB₁.not_avoidsLifted hn (Term.avoidsLifted_of_none hρ₁ _ _)).elim
+    | absent _ _ hn => exact (hB₁.not_unlifted hn (Term.unlifted_of_none hρ₁ _ _)).elim
     | lifted has₂ hB₂ =>
       exact (has₁.results_listEquiv hd has₂ hρ₁ hρ₂ hb hA.of_snoc.2).append
         (.cons (hB₁.result_levelEquiv hd hB₂
@@ -151,7 +151,7 @@ theorem InstanceArgs.Lifts.results_listEquiv {sig : Signature} (hd : sig.Distinc
           (hb.liftN _).weaken hA.of_snoc.1) .nil)
   | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .absent has₁ _ hn, h₂, hρ₁, hρ₂, hb, hA => by
     cases h₂ with
-    | lifted _ hB₂ => exact (hB₂.not_avoidsLifted hn (Term.avoidsLifted_of_none hρ₂ _ _)).elim
+    | lifted _ hB₂ => exact (hB₂.not_unlifted hn (Term.unlifted_of_none hρ₂ _ _)).elim
     | absent has₂ _ _ => exact has₁.results_listEquiv hd has₂ hρ₁ hρ₂ hb hA.of_snoc.2
 
 end

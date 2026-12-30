@@ -351,12 +351,12 @@ theorem InstanceArgs.shapes_of_all_isPlain {Γ : Scope} {ν : Nesting Shape.Moti
       List.headD_nil, Nest.isPlain_iff.1 h.1, InstanceArgs.shapes_of_all_isPlain as h.2]
 
 /-- The arguments that vary of an instance have no shape when their nestings have no position and no
-variable of a shape occurs in them: the shapes of the arguments are those of its uniform arguments.
+variable of a shape has a position in them: the shapes of the arguments are those of its uniform arguments.
 -/
 theorem InstanceArgs.shapes_split {Γ : Scope} {ν : Nesting Shape.Motive Γ} :
     {Δ : Scope} → (n : Nat) → (as : InstanceArgs k Γ (Δ.extend n)) → (ns : List (Nest Name)) →
       (∀ μ ∈ ns.take n, μ = .plain) →
-      (∀ {e : Scope.Entry} (x : Var Γ e), ν x ≠ .plain → (as.varying n).Avoids x) →
+      (∀ μ ∈ (as.varying n).nest (fun _ => none) @ν, μ = .plain) →
         as.shapes v lookup block @ν ns = (as.uniform n).shapes v lookup block @ν (ns.drop n)
   | _, 0, _, _, _, _ => rfl
   | Δ, n + 1, as, ns, hns, hv => by
@@ -370,7 +370,7 @@ theorem InstanceArgs.shapes_split {Γ : Scope} {ν : Nesting Shape.Motive Γ} :
     cases u with
     | snoc u B =>
       dsimp only at ih hv ⊢
-      refine (ih fun x hx => (hv x hx).cons_inv.2).trans ?_
+      refine (ih fun μ hμ => hv μ (.tail _ hμ)).trans ?_
       have hhd : (ns.drop n).headD .plain = .plain := by
         cases h : ns.drop n with
         | nil => rfl
@@ -378,7 +378,7 @@ theorem InstanceArgs.shapes_split {Γ : Scope} {ν : Nesting Shape.Motive Γ} :
           exact hns μ (by rw [List.take_succ_eq_append, h]; exact List.mem_append_right _ (.head _))
       have hB : B.shape v lookup block (Nesting.liftN Scope.Entry.var.params.length @ν) .plain =
           none :=
-        Term.shape_eq_none_of_avoids fun x hx => (hv x hx).cons_inv.1
+        Term.shape_eq_none_of_nest B (hv _ (.head _))
       show _ = u.shapes v lookup block @ν (ns.drop (n + 1))
       rw [InstanceArgs.shapes, hhd, hB, List.tail_drop]
       cases u.shapes v lookup block @ν (ns.drop (n + 1)) <;> rfl
@@ -388,10 +388,10 @@ those of its uniform arguments, at the nestings of these arguments. -/
 theorem InstanceArgs.shapes_of_lifts {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     {ν : Nesting Shape.Motive Γ} (hν : ρ.Shapes @ν) {n : Nat} {Δ : Scope}
     {as : InstanceArgs k Γ (Δ.extend n)} {ns νs : List (Nest Name)} {asu : InstanceArgs k Γ Δ}
-    (hνs : ns.drop n = νs) (hasu : as.uniform n = asu) (hv : (as.varying n).AvoidsLifted ρ)
+    (hνs : ns.drop n = νs) (hasu : as.uniform n = asu) (hv : (as.varying n).Unlifted ρ)
     (hvn : ∀ μ ∈ ns.take n, μ = .plain) :
     as.shapes v lookup block @ν ns = asu.shapes v lookup block @ν νs := by
-  rw [InstanceArgs.shapes_split n as ns hvn fun x hx => hv x (hν.isSome x hx), hasu, hνs]
+  rw [InstanceArgs.shapes_split n as ns hvn (hv.nest_eq_plain hν.isSome), hasu, hνs]
 
 theorem InstanceArgs.shapes_ofArgs_args {Γ Δ : Scope} {ν : Nesting Shape.Motive Γ}
     (as : InstanceArgs k Γ Δ) (ns : List (Nest Name)) :
@@ -424,8 +424,8 @@ theorem Term.Lifts.shape_subst :
       νs', h₁, h₂ => by
     have hs : (as.subst θ).shapes v lookup block @νs' n.args =
         as.shapes v lookup block @νs n.args := by
-      rw [InstanceArgs.shapes_split _ _ _ hvn fun x hx => absurd (h₂ _ x) hx,
-        InstanceArgs.shapes_split _ _ _ hvn fun x hx => absurd (h₁ _ x) hx,
+      rw [InstanceArgs.shapes_split _ _ _ hvn (Args.nest_eq_plain_of_avoids fun x hx => absurd (h₂ _ x) hx),
+        InstanceArgs.shapes_split _ _ _ hvn (Args.nest_eq_plain_of_avoids fun x hx => absurd (h₁ _ x) hx),
         InstanceArgs.uniform_subst, hasu, hνN]
       exact InstanceArgs.Lifts.shapes_subst has hρ θ h₁ h₂
     cases n with
@@ -560,12 +560,13 @@ theorem Term.Lifts.shape_instantiate {block₀ : Name → Option Shape.Motive}
       rw [InstanceArgs.take_nest, List.mem_reverse] at hμ
       rw [Args.nest_of_unmarked hB.unmarked _ _ (Nest.varying_plain_of_ofArgs
         (by rwa [hn, Term.nest, hm] at hvn))] at hμ
-      exact Args.nest_eq_plain_of_avoids (fun x hx => hv x
-        (Option.isSome_iff_ne_none.2 fun hm => hx (hI.plain x hm))) μ hμ
+      exact hv.nest_eq_plain (fun x hx =>
+        Option.isSome_iff_ne_none.2 fun hm => hx (hI.plain x hm)) μ hμ
     have h' : (as.subst θ).shapes v lookup block @νs' (as.nest mark' @ν) =
         as.shapes v lookup block₀ @νs n.args := by
-      rw [InstanceArgs.shapes_split _ _ _ hvp' fun x hx => absurd (hνs' _ x) hx,
-        InstanceArgs.shapes_split (block := block₀) _ _ n.args hvn fun x hx => hv x (hνs x hx),
+      rw [InstanceArgs.shapes_split _ _ _ hvp'
+          (Args.nest_eq_plain_of_avoids fun x hx => absurd (hνs' _ x) hx),
+        InstanceArgs.shapes_split (block := block₀) _ _ n.args hvn (hv.nest_eq_plain hνs),
         InstanceArgs.uniform_subst, InstanceArgs.drop_nest, hasu, hνN]
       exact h
     rw [← InstanceArgs.shapes_ofArgs_args] at h'
@@ -631,7 +632,7 @@ theorem InstanceArgs.Lifts.shapes_instantiate {block₀ : Name → Option Shape.
     have hN := hI.liftN a.params.length
     have hp : B.nest mark' (Nesting.liftN a.params.length @ν) = .plain :=
       (Term.nest_of_unmarked hBl.unmarked (fun _ _ => rfl) _ B (hh.symm.trans hn)).trans
-        (Term.nest_eq_plain_of_avoids fun z hz => hB z (by
+        (hB.nest_eq_plain fun z hz => (by
           cases hm : (Lifting.liftN a.params.length _).motive z with
           | none => exact absurd (hN.plain z hm) hz
           | some _ => rfl))
@@ -639,8 +640,8 @@ theorem InstanceArgs.Lifts.shapes_instantiate {block₀ : Name → Option Shape.
         (Nesting.liftN a.params.length @νs') .plain = none :=
       Term.shape_eq_none_of_avoids fun x hx => absurd (Nesting.liftN_plain _ hνs' _ x) hx
     have e₂ : B.shape v lookup block₀ (Nesting.liftN a.params.length @νs) .plain = none :=
-      Term.shape_eq_none_of_avoids fun x hx =>
-        hB x (Lifting.isSome_of_weaken _ x
+      Term.shape_eq_none_of_nest B (hB.nest_eq_plain fun x hx =>
+        Lifting.isSome_of_weaken _ x
           (Lifting.Instantiates.isSome_liftN_weaken (e := .var) hνs _ x hx))
     rw [InstanceArgs.subst, InstanceArgs.nest, InstanceArgs.shapes, InstanceArgs.shapes,
       List.tail_cons, List.headD_cons, hp, hn,
