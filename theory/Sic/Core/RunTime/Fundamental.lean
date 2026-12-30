@@ -320,8 +320,8 @@ theorem fundamentalIn : FundamentalIn := by
     exact fun ρ => by
       let L : Fin k → Level 0 := fun i => .ofNat (ρ i)
       have hdT := (presuppositions.hasType ht).distinct
-      obtain ⟨γ', _, δs, gs, πs, hγ, -, htu, hRU, hbu, hg, hχ, hr, hprop, -⟩ :=
-        Usage.inv_recursor hdT h hI hU rfl
+      obtain ⟨_, γ', _, δs, gs, πs, hγ, -, htu, hRU, hbu, hg, hχ, hr, hprop, -⟩ :=
+        Usage.inv_recursor hdT h hU rfl
       obtain ⟨hM, hv⟩ := hι.hasDataType h
       have hI' := hI.atLevels ρ
       have has' := ValidInstanceArgs.atLevels hI
