@@ -141,7 +141,7 @@ theorem Scope.FirstOrder.nil : Scope.FirstOrder [] := fun _ h => nomatch h
 
 /-- The body of the constant `f` at the instance of the qualities `qs` and of the grades `ps`,
 erased by `S`, when the entry defines it in the mode `11ᵐ`, the mode of the only constants to which
-the positions that the erasure keeps in a term of this mode refer. -/
+the positions that the erasure by `S^{11ᵐ}` keeps in a term of this mode refer. -/
 def Entry.compile (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] (f : Name)
     (qs : List Quality) (ps : List Grade) : Entry → Option (Target 0)
   | .constantDefinition d =>
