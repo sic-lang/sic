@@ -20,8 +20,8 @@ import Sic.Core.Substitution.Nesting
 
 This module states the relation of run time of the recursive result of a nested field, `b.Ξ`: the
 corecursor without state whose branches the evaluation builds from the shape `Ξ` and the branches of
-the recursor, one for each destructor that the lifting keeps, each observing the field by the
-destructor that it lifts and giving the recursor on this observation, or the corecursor of the next
+the recursor, one for each destructor of the shape, each observing the field by the destructor that
+it lifts and giving the recursor on this observation, or the corecursor of the next
 lifting.
 The proof is by induction on the equality of the nested field, and reads its relation of run time at
 each instance.
