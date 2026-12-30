@@ -1075,6 +1075,18 @@ theorem Args.terms_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
   | [], .nil => rfl
   | _ :: _, .cons _ ts => congrArg _ (Args.terms_subst θ ts)
 
+/-- A branch of a recursor or of a corecursor at the terms of arguments is the branch instantiated
+by these arguments. -/
+theorem Term.instantiateTerms₃_terms {Γ : Scope} {pv ps' ps₁ : List Parameter}
+    (u : Term k (((Γ.extend pv.length).extend ps'.length).extend ps₁.length))
+    (bs : Args k Γ pv) (ts : Args k Γ ps') (us : Args k Γ ps₁) :
+    u.instantiateTerms₃ bs.terms ts.terms us.terms =
+      some (((u.instantiate ((us.rename (Ren.weakenN _)).rename (Ren.weakenN _))).instantiate
+        (ts.rename (Ren.weakenN _))).instantiate bs) := by
+  rw [Term.instantiateTerms₃, ← Args.terms_rename, ← Args.terms_rename, Term.instantiateTerms₂,
+    ← Args.terms_rename, Term.instantiateTerms_terms, Option.bind_some,
+    Term.instantiateTerms_terms, Option.bind_some, Term.instantiateTerms_terms]
+
 theorem Term.ctor_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (D : Name) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Δ Ξ) (c : Name)
     {ps' : List Parameter} (ts : Args k Δ ps') :
