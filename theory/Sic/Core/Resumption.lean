@@ -15,7 +15,7 @@ Each position holds what the resumption does at it, `Position`: at a position of
 resumption is `Term.observed`, which unpacks a new state into the corecursor or gives a term already
 built; at an instance of a codata type that has a map, the corecursor from the term itself, whose
 state of each type of the block is a term of this type, and whose branch of each destructor of the
-type resumes the observation of the state by it, at the nesting of its result, whose positions at
+block resumes the observation of the state by it, at the nesting of its result, whose positions at
 the types of the block give a new state of this corecursor.
 
 The map of a declared type is not a term of its own: the resumption derives it from the declaration,
