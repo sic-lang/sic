@@ -114,8 +114,9 @@ end
 
 The result of a destructor of a type of a block holds, besides the instances of the declared types
 of the signature before the block, instances of the types of the block at the uniform parameters of
-the type, below declared types that some marks hold at the parameter: below the result of a
-destructor these types have a map, and below a nested field they declare this parameter only. -/
+the type, below declared types that some marks hold at the parameter.
+In the result of a destructor, these types have a map at it; in the type of a field, they declare
+it, and may have no map. -/
 
 mutual
 
