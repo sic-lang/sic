@@ -8,15 +8,16 @@ import Sic.Core.Typing.Presuppositions
 /-!
 # Inversion
 
-This module proves the inversion of the rules `(var_X)` and `(D)` of annex 15 of RFC 36: a typing of
-an application of a second-order variable, or of an instance of a declared type, has the premises of
-its rule, since the rule of its term and the rule `(conv)`, which keeps the term and its premises,
-are the only ones that conclude it.
+This module proves the inversion of the rules `(var_X)`, `(D)`, `(U)` and `(Ω)` of annex 15 of
+RFC 36: a typing of an application of a second-order variable, or of an instance of a declared type,
+has the premises of its rule, and a typing of a sort gives it a type equal to the one of its rule,
+since the rule of its term and the rule `(conv)`, which keeps the term and its premises, are the
+only ones that conclude it.
 The proof is by the induction on the derivations, `Derivations.induction`, through the premise of
 `(conv)`.
 
-The type of the typing is left out: it is the type that the rule gives or a type equal to it, which
-nothing reads so far.
+The inversions of `(var_X)` and `(D)` leave out the type of the typing, which is the type that the
+rule gives or a type equal to it.
 
 The type declaration of the premises of `(D)` is the one of the signature that declares the name of
 the instance, since the names of a well-formed signature are distinct.
@@ -63,6 +64,32 @@ where
         hasType_equality | hasType_reflProof | hasType_transp | hasType_propExt |
         hasType_projField | hasType_projArgument | hasType_projResult | hasType_coind |
         hasType_ctor | hasType_recursor | hasType_obs | hasType_corec =>
+      intros; cases ‹_ = _›
+    all_goals intros; trivial
+
+/-- A typing of a sort gives it a type equal to the universe above its level.
+
+ADE: [`inversion-U`][ADE], in `Definition/Typed/Inversion/Primitive.agda`. -/
+theorem HasType.sort_inv {Γ : Scope} {ctx : Context k Γ} {κ : Universe k} {B : Term k Γ}
+    (h : HasType sig ctx (.sort κ) B) :
+    EqType sig ctx (.sort ⟨.type, .succ κ.level⟩) B :=
+  go h rfl
+where
+  go {Γ : Scope} {ctx : Context k Γ} {κ : Universe k} : {t B : Term k Γ} →
+      HasType sig ctx t B → t = .sort κ → EqType sig ctx (.sort ⟨.type, .succ κ.level⟩) B := by
+    suffices H : Derivations.Conclusion
+        (hasType := fun sig {k Γ} ctx t B _ => ∀ {κ : Universe k}, t = .sort κ →
+          EqType sig ctx (.sort ⟨.type, .succ κ.level⟩) B) from
+      fun {_ _} h e => H.hasType h e
+    apply Derivations.induction
+    case hasType_univ | hasType_prop =>
+      refine fun hctx hctx_ih => fun e => ?_
+      cases e; exact .refl (.univType (.univ hctx))
+    case hasType_conv => exact fun _ hA ht_ih _ => fun e => (ht_ih e).trans hA
+    case hasType_var | hasType_secondOrder | hasType_const | hasType_inst | hasType_equality |
+        hasType_reflProof | hasType_transp | hasType_propExt | hasType_projField |
+        hasType_projArgument | hasType_projResult | hasType_coind | hasType_ctor |
+        hasType_recursor | hasType_obs | hasType_corec =>
       intros; cases ‹_ = _›
     all_goals intros; trivial
 

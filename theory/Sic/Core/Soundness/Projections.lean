@@ -1,7 +1,6 @@
 module
 
 public import Sic.Core.Meaning.StructuralEquality.EqualParts
-import Sic.Core.Meaning.StructuralEquality.Transitivity
 import Sic.Core.Meaning.StructuralEquality.Unfolding
 import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Soundness.Corecursors
@@ -103,21 +102,6 @@ theorem Universe.ListEquiv.get : {κs₁ κs₂ : List (Universe 0)} → ListEqu
     {κ₁ : Universe 0} → κs₁[i]? = some κ₁ → ∃ κ₂, κs₂[i]? = some κ₂ ∧ LevelEquiv κ₁ κ₂
   | _, _, .cons _ hl _, 0, _, h => by cases h; exact ⟨_, rfl, rfl, hl⟩
   | _, _, .cons _ _ hs, _ + 1, _, h => hs.get h
-
-/-- Two instances of the levels at which the destructors record the same sorts give the destructor
-at each position the same sorts of its arguments. -/
-theorem Destructors.Pos.argumentSorts_equiv {k : Nat} {L₁ L₂ : Fin k → Level 0} {d : Name}
-    {p q ς : Grade} {ps : List Parameter} :
-    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
-      {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
-      {ψ : ResultOwnership Grade ps.length} → (hpos : Destructors.Pos d p q ς ds Ξ Θ B ψ) →
-      Universe.ListEquiv (ds.substLevels L₁).sorts (ds.substLevels L₂).sorts →
-      Universe.ListEquiv (hpos.argumentSorts.map (Universe.substLevels L₁))
-        (hpos.argumentSorts.map (Universe.substLevels L₂))
-  | _, _, _, _, _, _, _, .here, h => (Universe.ListEquiv.append_inv (by simp) h).1
-  | _, _, _, _, _, _, _, .there hpos, h => by
-    cases (Universe.ListEquiv.append_inv (by simp) h).2 with
-    | cons _ _ h => exact hpos.argumentSorts_equiv h
 
 theorem EqTypeClauseAt.sort_equiv {κ κ' : Universe 0} (h : Universe.LevelEquiv κ κ')
     {A B : Term 0 []} (hA : EqTypeClauseAt sig ι κ A B) : EqTypeClauseAt sig ι κ' A B := by
