@@ -43,7 +43,9 @@ ADE and Pujet state the canonicity of the closed terms of the natural numbers al
 judgmental equality to a numeral, from their logical relation on the typed reduction, and have no
 counterpart of `(canon_κ)`.
 ADE state the consistency for their empty type alone, in a context of definitions that all have
-bodies, so that they need no interpretation, and Pujet has no counterpart of it.
+bodies, so that they need no interpretation.
+Pujet states as the consistency another property, that zero and one are not judgmentally equal,
+[`zero≢one`][Pujet], and has no counterpart for a type without constructor.
 -/
 
 @[expose] public section
