@@ -14,9 +14,11 @@ type, the nesting of each of its arguments.
 A field is recursive when its nesting is a type of the block, and nested when its nesting is that of
 an instance: the nestings of the fields of a constructor hold the names of the types of the block.
 
-The nesting reads the syntax alone, once, on the declaration: a substitution keeps the instances of
-a type, and so its nesting, while it may bring a type of the block where the declaration has a
-parameter, which is no position of the block.
+The nesting reads the syntax alone.
+The instantiation of the level variables keeps it, and a substitution keeps it when what it gives
+each variable has the nesting of this variable.
+The rules read the nesting on the declaration, and not on an instance, whose arguments may hold a
+type of the block that its parameters do not show.
 It reads the instances only, and neither the terms nor the parameters in which a declared type is
 strictly positive: the formation of a declaration checks them.
 
@@ -165,7 +167,7 @@ end
 mutual
 
 /-- The type `A` is an instance at each position of the nesting `λ` and at each instance of it, as a
-type whose variables have no position is at its own nesting, which a substitution keeps. -/
+type whose variables have no position is at its own nesting. -/
 def Term.InstancesAt {Γ : Scope} : Nest α → Term k Γ → Prop
   | .plain, _ => True
   | .direct _, A => A.IsInst
@@ -858,8 +860,8 @@ def TypeDeclaration.HasPositions (decl : TypeDeclaration) (I : Instance decl.sor
   ∃ (j : Nat) (T : CodataType decl.sorts decl.grades decl.levels decl.scope) (i : Nat),
     decl.codataTypes[j]? = some T ∧ (T.body I).nestAt decl.names i ≠ .plain
 
-/-- The codata type `D` of the block has no nested destructor, and no recursive destructor to
-another type of the block, at any instance. -/
+/-- The codata type `D` holds its block directly: at every instance, it has no nested destructor,
+and no recursive destructor to another type of the block. -/
 def TypeDeclaration.DirectCodata (decl : TypeDeclaration) (D : Name) : Prop :=
   ∀ T ∈ decl.codataTypes, T.name = D → ∀ I, (T.body I).Direct decl.names D
 

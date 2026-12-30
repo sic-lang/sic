@@ -155,7 +155,7 @@ theorem Heap.Binds.cell {H : Heap} {cs bs : List Nat} (h : H.Binds cs bs) {l c b
 
 The scope of a branch gives the parameters that vary grades that the erasure does not keep. -/
 
-/-- The variables of the parameters that vary have the grade `0` in the scope of a branch, which
+/-- The variables of the parameters that vary have the grade `00ᵖ` in the scope of a branch, which
 the erasure does not keep. -/
 theorem Parameter.grades_varyingParams_erased (decl : TypeDeclaration) (r : Grade) (l : Nat) :
     r * Parameter.grades decl.varyingParams l ∈ Mode.oneOne.erased := by

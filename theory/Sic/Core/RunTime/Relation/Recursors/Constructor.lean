@@ -390,7 +390,7 @@ theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataT
     hrs' hEq (hsorts ⟨i, j, T', con, hi⟩ _ hθ) hQ ϖ₀ H' (List.prefix_refl _) g E' hgE
   have hEqbr := (EqSubst.append_append_iff _ (Rs con) _ _ _ _).2 ⟨hθ, hEq⟩
   -- The environment of the branch: the cells of the fields and of the recursive results, then no
-  -- cell for the parameters that vary, whose grade `0` the erasure does not keep.
+  -- cell for the parameters that vary, whose grade `00ᵖ` the erasure does not keep.
   have hδc : ∀ x, δs i x ∉ Mode.oneOne.erased → δ x ∉ Mode.oneOne.erased := fun x hx =>
     (by decide : ∀ c d x : Grade, c ≤ d + x → d ∉ Mode.oneOne.erased →
       c ∉ Mode.oneOne.erased) _ _ _ (hδ ⟨i, j, T', con, hi⟩ x) hx

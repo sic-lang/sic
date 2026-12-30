@@ -53,7 +53,7 @@ def rename {Γ : Scope} : {Δ : Scope} → GradeVector Δ.length → Ren Γ Δ �
   | _ :: _, γ, α => GradeVector.update 𝟘ᶜ (α .zero).toFin (γ (Var.toFin .zero)) +ᶜ
       GradeVector.rename (fun x => γ x.succ) (fun x => α (.succ x))
 
-/-- The zero vector updated at a variable with the grade `0` is the zero vector. -/
+/-- The zero vector updated at a variable with the grade `00ᵖ` is the zero vector. -/
 theorem update_zero {n : Nat} (i : Fin n) : update 𝟘ᶜ i Grade.zero = 𝟘ᶜ :=
   funext fun _ => by show (if _ then _ else _) = _; split <;> rfl
 

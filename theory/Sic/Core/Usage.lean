@@ -17,8 +17,8 @@ So do the usages of an equality and of its proofs for their parts, since every e
 them, and that of a transport for all its parts but its term, which it erases to.
 The usage of a type declaration checks the telescopes of its constructors or of its destructors, at
 each instance, whatever their uses of the parameters, with judgments defined here.
-The usage of a signature does not check the destructors of a lifting of annex 13, which may not be
-well used.
+The usage of a signature does not check the destructors of a lifting of annex 13, which replaces by
+an observation each destructor on which a later one depends.
 
 ADE have no second-order variables, no constants, no sorts of propositions and no declared types.
 -/
@@ -447,9 +447,11 @@ inductive UsageSig : Signature → Prop where
       (hu : ∀ ι, decl.constraint ι → ∀ T ∈ decl.codataTypes, ∃ γ,
         UsageDestructors (.typeDeclaration decl :: sig) γ .oneOne (T.body ι)) :
       UsageSig (.typeDeclaration decl :: sig)
-  /-- The lifting of a codata type of a block of the signature, whose destructors are not checked,
-  since the lifting replaces each destructor on which a later one depends by an observation of its
-  term, so that the destructors lifted of a well-used type may not be well used.
+  /-- The lifting of a codata type of a block of the signature, whose destructors are not checked:
+  the lifting replaces each destructor on which a later one depends by an observation of its term,
+  which `(d_▶)` checks against the grade `p` of the destructor, while the usage of the type lifted
+  checks the variable that the observation replaces against the grade `q` of the destructor in those
+  after it.
   RFC: `\mathsf{sig}_{\mathsf{lift}▶}` -/
   | lifting {sig : Signature} {decl : TypeDeclaration} {F : Name} {S : List Nat} {ns : List Name}
       {body : decl.LiftingBody S ns}

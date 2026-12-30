@@ -525,7 +525,8 @@ positions `S`, with the destructors `d̄'`, whose names are `ns`: a block of one
 the variables of `decl` and those that the lifting adds, whose uniform parameters are those of
 `decl`, each parameter of `S` followed by its motive, and whose parameters that vary are those of
 `decl` followed by a term `y` of `D` at the parameters.
-Its motives are types when `D` has a nested destructor.
+Its motives are types unless `D` holds its block directly: at every instance, the result of each
+destructor of `D` holds no type of the block or is an instance of `D` itself.
 RFC: `\mathsf{lifting}_{\mathcal{D}}`
 RFC: `\Phi_{\uparrow}` -/
 def TypeDeclaration.lifting (decl : TypeDeclaration) (D : Name) (S : List Nat) (ns : List Name)
@@ -602,8 +603,9 @@ inductive Term.Factor (sig : Signature) :
       {y : Var Γ' a.motive} {m : Lifting.Result k} (hx : ρ.motive x = some (y, m))
       (ts : Args k Γ' a.motive.params) :
       Term.Factor sig ρ (.var y ts) m.factor
-  /-- An instance of the lifting of the type `D` of the type declaration `decl`, whose destructors
-  at this instance have the meet `π`, if any.
+  /-- An instance of the lifting of the type `D` of the type declaration `decl`, a type without
+  motive whose lifting the signature declares, whose destructors at this instance have the meet `π`,
+  if any.
   RFC: `\mathsf{factor}_D` -/
   | inst {k : Nat} {Γ' Γ Δ : Scope} {ρ : Lifting k Γ' Γ} {decl : TypeDeclaration} {D : Name}
       {S : List Nat} {ns : List Name}
@@ -615,8 +617,9 @@ inductive Term.Factor (sig : Signature) :
       (hds : Destructors.Factor sig (decl.liftingScope D S hqp.inst)
         (body hqp.inst) π) :
       Term.Factor sig ρ (.inst (Lifting.name D S) qs ls ps as) (π.getD .noneNone)
-  /-- An instance of the lifting of the type `D` whose motive is the lifting itself, the result of a
-  recursive destructor of `D` lifted: the factor of this motive.
+  /-- An instance of the lifting of the type `D`, at any of its parameters, when `D` has a motive,
+  the result of a recursive destructor of `D` lifted, whose motive is the lifting itself: the factor
+  of this motive.
   RFC: `\mathsf{factor}_T` -/
   | self {k : Nat} {Γ' Γ Δ : Scope} {ρ : Lifting k Γ' Γ} {D : Name} {S : List Nat}
       {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ' Δ}
@@ -698,9 +701,9 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
   position, so that the lifting is at uniform parameters.
   The uniform arguments and their nestings are named apart from the instance, so that a proof by
   recursion on the relation recurses on their lifting.
-  The lifting of a type with a nested destructor is at motives that are types, since the branch of
-  this destructor in a corecursor of the lifting, a corecursor of another lifting, is a map, which
-  no corecursor of a proposition has.
+  The motives are types unless the type holds its block directly, as the constraint of the lifting
+  asks: the branch of a nested destructor in a corecursor of the lifting is a term whose type is a
+  type of a universe at the positions of the corecursor, which a proposition is not.
   RFC: `\uparrow_D` -/
   | inst {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {n : Nest Name} {u : Term k Γ'}
       {decl : TypeDeclaration} {Δ' : Scope}
