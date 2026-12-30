@@ -1404,6 +1404,54 @@ theorem InstanceArgs.varyingTerms_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
   | _, n + 1, .snoc (e := .var) as B, ts => InstanceArgs.varyingTerms_subst θ n as (.cons B ts)
   | _, _ + 1, .snoc (e := .secondOrder _ _) _ _, _ => rfl
 
+/-- The terms of the arguments `ā` followed by the terms `ū`. -/
+private def Args.termsOnto {Γ : Scope} : {ps : List Parameter} → Args k Γ ps → Terms k Γ → Terms k Γ
+  | _, .nil, us => us
+  | _, .cons t ts, us => .cons t (ts.termsOnto us)
+
+private theorem Args.termsOnto_nil {Γ : Scope} :
+    {ps : List Parameter} → (bs : Args k Γ ps) → bs.termsOnto .nil = bs.terms
+  | _, .nil => rfl
+  | _, .cons _ bs => congrArg (Terms.cons _) (Args.termsOnto_nil bs)
+
+private theorem InstanceArgs.varyingTerms_zero {Γ Δ : Scope} (as : InstanceArgs k Γ Δ)
+    (ts : Terms k Γ) : as.varyingTerms 0 ts = ts := by
+  cases as <;> rfl
+
+private theorem InstanceArgs.varyingTerms_withVarying_add {Γ : Scope} :
+    {Δ : Scope} → {n : Nat} → (as : InstanceArgs k Γ Δ) →
+      (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) → (ts : Terms k Γ) → (j : Nat) →
+      (as.withVarying bs).varyingTerms (n + j) ts = as.varyingTerms j (bs.termsOnto ts)
+  | _, 0, _, .nil, _, j => by rw [Nat.zero_add]; rfl
+  | Δ, n + 1, as, .cons B bs, ts, j => by
+    rw [Nat.add_right_comm, Nat.add_assoc]
+    exact InstanceArgs.varyingTerms_withVarying_add (Δ := .var :: Δ) (.snoc (e := .var) as B) bs
+      ts (j + 1)
+
+/-- The arguments that vary of arguments whose last `n` parameters vary are their last `n`
+arguments. -/
+theorem InstanceArgs.varyingTerms_eq {Γ Δ : Scope} (n : Nat) (as : InstanceArgs k Γ (Δ.extend n)) :
+    as.varyingTerms n .nil = (as.varying n).terms := by
+  have h := InstanceArgs.varyingTerms_withVarying_add (as.uniform n) (as.varying n) .nil 0
+  rw [InstanceArgs.withVarying_split, InstanceArgs.varyingTerms_zero, Args.termsOnto_nil] at h
+  exact h
+
+/-- The arguments that vary of arguments followed by `n` arguments that vary are these arguments. -/
+theorem InstanceArgs.varyingTerms_withVarying {Γ Δ : Scope} {n : Nat} (as : InstanceArgs k Γ Δ)
+    (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) :
+    (as.withVarying bs).varyingTerms (List.replicate n (⟨.zero, .zero⟩ : Parameter)).length .nil =
+      bs.terms := by
+  rw [List.length_replicate, InstanceArgs.varyingTerms_eq, InstanceArgs.varying,
+    InstanceArgs.split_withVarying]
+
+/-- The arguments that vary of the arguments of an instance of a declaration, read for the binders
+of its parameters that vary, are its last arguments. -/
+theorem InstanceArgs.varyingTerms_varyingParams {Γ : Scope} (decl : TypeDeclaration)
+    (as : InstanceArgs k Γ decl.scope) :
+    as.varyingTerms decl.varyingParams.length .nil = (as.varying decl.varying).terms := by
+  rw [List.length_replicate]
+  exact InstanceArgs.varyingTerms_eq _ as
+
 theorem Term.IsInst.subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     {T : Term k Δ} → T.IsInst → (T.subst θ).IsInst
   | .inst .., _ => trivial
