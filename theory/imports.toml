@@ -271,8 +271,8 @@ reason = """\
   the ownership is a judgment of its own, with no premise of the usage: its module, which these \
   modules import, and its properties read no usage, except its stability under the extensions of \
   the signature in `Sic.Core.Ownership.Extension`, which supposes the usage of the terms, since \
-  the usage asks that their signature declare the liftings that the shapes of the nested fields \
-  read"""
+  the usage asks that their signature declare the lifting of each instance that the types of the \
+  nested fields lift"""
 modules = [
   "Sic.Core.Ownership.Lifting",
   "Sic.Core.Ownership.Prelude",

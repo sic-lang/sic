@@ -182,9 +182,9 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   On each axis of the grades, each destructor that the shape of a nested field observes requires of
   the value that it observes an ownership within `o · r̂`, and the arguments of its observation meet
   their requirements and give its result an ownership, `Shape.Meets`.
-  A nested field has no shape when the signature lacks a lifting that the shape reads: it then gives
-  `r̂` nothing and has no requirement to meet, while its recursive result keeps the ownership of a
-  new value.
+  A nested field has no shape when the signature does not declare the lifting of an instance that its
+  type lifts: it then gives `r̂` nothing and has no requirement to meet, while its recursive result
+  keeps the ownership of a new value.
   The typing and the usage, which ask that the fields have recursive results, refuse such a recursor
   in a signature whose names are distinct and that declares its liftings in order.
   When the block has a nested field, each branch is checked a second time, with the ownership `χ`,
