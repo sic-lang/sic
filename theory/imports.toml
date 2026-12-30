@@ -336,8 +336,8 @@ forbidden = ["Sic.Core.Ownership", "Sic.Core.Usage"]
 
 [[rule]]
 reason = """\
-  the canonicity follows from the soundness of the typing, and reads neither the usage, the \
-  ownership nor the relation of run time"""
+  the canonicity and the consistency follow from the soundness of the typing, and read neither the \
+  usage, the ownership nor the relation of run time"""
 modules = ["Sic.Core.Canonicity"]
 forbidden = ["Sic.Core.Ownership", "Sic.Core.RunTime", "Sic.Core.Usage"]
 
