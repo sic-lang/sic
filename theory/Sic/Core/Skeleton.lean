@@ -62,9 +62,10 @@ def Entry.skeleton (D : Name) (qs : List Quality) (ps : List Grade) :
 in the last entry of the signature that declares it, which the erasure of a recursor on an erased
 term reads: in a block whose types have one constructor at most, the type of a term gives its form,
 which the skeleton rebuilds, so that the recursor runs its branches on the term of the skeleton.
-The depth of the number of the types of the block is reached only on a type without closed term:
-along a path of a closed term of a type, no type of the block comes twice, since each type has one
-constructor, so that the term would hold a term of the same form, without end.
+When the declared constants have a meaning, the depth of the number of the types of the block is
+reached only on a type without closed term: along a path of a closed term of a type, no type of the
+block comes twice, since each type has one constructor, so that the term would hold a term of the
+same form, without end.
 RFC: `\mathsf{skeleton}_D` -/
 def Signature.skeleton (sig : Signature) (D : Name) (qs : List Quality)
     (ps : List Grade) : Skeleton :=
