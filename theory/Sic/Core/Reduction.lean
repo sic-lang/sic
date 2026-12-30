@@ -52,8 +52,8 @@ ADE reduce typed terms, [`Γ ⊢ t ⇒ u ∷ A`][ADE], so that a step gives the 
 at once, which their logical relation needs before it proves the preservation of the types; their
 definitions are numbered in their context, so that two definitions never share a name, while the
 names of a signature are distinct when it is well formed.
-Here `Red.eqTerm`, in `Sic/Core/StepEquality.lean`, gives this equality under the premises that a step
-does not hold.
+Here `Red.eqTerm`, in `Sic/Core/StepEquality.lean`, gives this equality under the premises that a
+step does not hold.
 -/
 
 @[expose] public section
@@ -839,8 +839,8 @@ theorem Red.det {sig : Signature} {k : Nat} {Γ : Scope} {t u₁ u₂ : Term k �
         (hT.2.2.trans hT₂.2.2.symm)
       cases Option.some.inj (hB.symm.trans hB₂)
       subst hts' hts₂'
-      have key := Term.castObservation_unique (hsig.destructors_nodup hT) hI₁ hI₂ D₀ as₁ as₂ T₁ T₂ e u
-        u' κ_B hd hd₂ hx
+      have key := Term.castObservation_unique (hsig.destructors_nodup hT) hI₁ hI₂ D₀ as₁ as₂ T₁ T₂ e
+        u u' κ_B hd hd₂ hx
       simp only [Term.castObservation] at key
       rw [hx] at key
       exact key

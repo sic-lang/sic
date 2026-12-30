@@ -269,9 +269,9 @@ inductive StepPremises (sig : Signature) {k : Nat} {Γ : Scope} (ctx : Context k
         (.transp (.sort κ₀) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) (.var .zero .nil) κ e
           (.ctor D qs ls₁ ps as₁ con.name ts.terms))
         (.inst D qs ls₂ ps as₂)
-  /-- The premises of `(transp_d)`, for an observation, at the second instance, of the cast `u'` of a
-  term `u` between two instances of a codata type: the two instances, the proof of their equality,
-  the term `u` and the arguments of the observation are typed.
+  /-- The premises of `(transp_d)`, for an observation, at the second instance, of the cast `u'` of
+  a term `u` between two instances of a codata type: the two instances, the proof of their
+  equality, the term `u` and the arguments of the observation are typed.
   The type of the cast is the sort `κ` of its motive itself, as the rule writes it, rather than a
   sort at an equal level, since the types of the arguments and of the result hold the cast `u'`.
   The step gives the sorts of the two instances and those of the arguments and of the result, since
