@@ -18,8 +18,8 @@ The shape follows the lifting of annex 13: the shape of a type lifted is that of
 variable lifted, `⋆_Z` for an instance of a type of the block, and, for an instance of another
 declared type, of which an argument at least is lifted, the shape of the lifting of this type, at
 the shapes of these arguments.
-The shape of a lifting has an element for each destructor of the type whose result is lifted, in
-order, as the lifting keeps it: the case of the destructor, its multiplicity on the axis, the
+The shape of a lifting has an element for each destructor of the type whose result has a shape, in
+order: the case of the destructor, its multiplicity on the axis, the
 parameters of its arguments in the observation and in the lifting, the ownerships of the results and
 the requirements on the value observed, and the shape of its result, the result lifted where the
 parameters of the type have the shapes of the arguments.

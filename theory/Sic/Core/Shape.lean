@@ -7,12 +7,13 @@ public import Sic.Core.Skeleton
 
 This module defines the shape of annex 14 of RFC 36 of a recursive result that a nested field gives,
 in a branch of a recursor of the target language of annex 19, `b.Ξ`.
-The result is the corecursor of a lifting, with a branch for each destructor that the lifting keeps,
-and the shape `Ξ` gives the evaluation what it needs to build these branches from the recursor,
-without the terms of the branches: the case of the destructor in its block, the positions of its
-arguments in the observation and in the lifted destructor, the ownership of its result and the
-ownership that it requires of the value that it observes, at run time, and the shape of the result,
-which is the recursor itself or the next lifting, two levels of nesting deep or more.
+The result is the corecursor of a lifting, with a branch for each destructor of the type lifted
+whose result has a shape, and the shape `Ξ` gives the evaluation what it needs to build these
+branches from the recursor, without the terms of the branches: the case of the destructor in its
+block, the positions of its arguments in the observation and in the lifted destructor, the ownership
+of its result and the ownership that it requires of the value that it observes, at run time, and the
+shape of the result, which is the recursor itself or the next lifting, two levels of nesting deep or
+more.
 A destructor whose multiplicity at run time is `0` is never observed at run time, and its branch is
 erased.
 
@@ -33,12 +34,13 @@ open Sic.Grading
 
 mutual
 
-/-- `Ξ`: the shape of a lifting, one element for each destructor that it keeps, in order, which
-gives the case `i` of the destructor in its block, its multiplicity `ρ` at run time, the positions
-`π̄ ◀ ϱ̄` of its `c` arguments in the observation and `π̄' ◀ ϱ̄'` in the lifted destructor, the
-ownership `ψ` of the result of the lifted destructor and the ownership `ς` that it requires of the
-value that it observes, the same two ownerships `ψ₀` and `ς₀` of the destructor that it lifts, which
-the observation of the field reads, and the shape `Υ` of its result.
+/-- `Ξ`: the shape of a lifting, one element for each destructor of the type lifted whose result has
+a shape, in order, which gives the case `i` of the destructor in its block, the multiplicity `ρ` of
+the lifted destructor at run time, the positions `π̄ ◀ ϱ̄` of its `c` arguments in the observation
+and `π̄' ◀ ϱ̄'` in the lifted destructor, the ownership `ψ` of the result of the lifted destructor
+and the ownership `ς` that it requires of the value that it observes, the same two ownerships `ψ₀`
+and `ς₀` of the destructor of the type lifted, which the observation of the field reads, and the
+shape `Υ` of its result.
 RFC: `\mathsf{syntax}_\Xi` -/
 inductive Shape : Type where
   /-- `()`. -/
