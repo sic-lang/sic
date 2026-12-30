@@ -12,6 +12,8 @@ import Sic.Core.Syntax.Signature
 This module states that, in a signature whose names are distinct, a type has one lifting at most, at
 a term and at its nesting, of one level: each rule reads the form of the type and its nesting, the
 signature has one declaration for a name, and an argument is either lifted or kept.
+The destructors of the lifting of a codata type of such a signature are thus unique too, with their
+names.
 The factors are functions of the result of a destructor of a lifting too, in such a signature.
 
 ADE have no declared types, and no liftings.
@@ -563,6 +565,49 @@ theorem InstanceArgs.Lifts.unique (hd : sig.Distinct) :
       exact ⟨rfl, rfl, rfl⟩
 
 end
+
+/-! ## Destructors of a Lifting
+
+In a signature whose names are distinct, the destructors of a codata type are lifted in one way at
+most, at their names and at their types, so that a codata type of the signature has one lifting at
+most at a set of its parameters. -/
+
+theorem Destructors.Lifts.unique (hd : sig.Distinct) {Γ₀ : Scope} {κ : Universe k}
+    {names : List Name} {o : Name → (ps : List Parameter) → Term k (Γ₀.extend ps.length)} :
+    {Γ' : Scope} → {ρ : Lifting k Γ' Γ₀} → {Ξ : Scope} → {θ : Subst k Γ₀ Ξ} → {ns : List Name} →
+      {ds : Destructors k Ξ ns} → {ns₁ ns₂ : List Name} → {ds₁ : Destructors k Γ' ns₁} →
+      {ds₂ : Destructors k Γ' ns₂} → Destructors.Lifts sig v κ names o ρ @θ ds ds₁ →
+        Destructors.Lifts sig v κ names o ρ @θ ds ds₂ →
+          (⟨ns₁, ds₁⟩ : (ns : List Name) × Destructors k Γ' ns) = ⟨ns₂, ds₂⟩
+  | _, _, _, _, _, _, _, _, _, _, .nil, h₂ => by
+    cases h₂
+    rfl
+  | _, _, _, _, _, _, _, _, _, _, .lifted hB₁ _ hds₁, h₂ => by
+    cases h₂ with
+    | lifted hB₂ _ hds₂ =>
+      obtain ⟨rfl, rfl⟩ := Term.Lifts.unique hd hB₁ hB₂
+      cases Destructors.Lifts.unique hd hds₁ hds₂
+      rfl
+    | absent hB₂ hn _ => exact (hB₁.not_avoidsLifted hn hB₂).elim
+  | _, _, _, _, _, _, _, _, _, _, .absent hB₁ hn hds₁, h₂ => by
+    cases h₂ with
+    | lifted hB₂ => exact (hB₂.not_avoidsLifted hn hB₁).elim
+    | absent _ _ hds₂ => exact Destructors.Lifts.unique hd hds₁ hds₂
+
+/-- The uniqueness of the lifting of a codata type that the signature declares: the names of its
+destructors and, at these names, its body.
+The type of a body depends on these names, so that the bodies are equal across the two types. -/
+theorem TypeDeclaration.Lifts.unique (hd : sig.Distinct) {decl : TypeDeclaration}
+    (hdecl : .typeDeclaration decl ∈ sig) {F : Name} {S : List Nat} {ns₁ ns₂ : List Name}
+    {body₁ : decl.LiftingBody S ns₁} {body₂ : decl.LiftingBody S ns₂}
+    (h₁ : decl.Lifts sig F S body₁) (h₂ : decl.Lifts sig F S body₂) :
+    ns₁ = ns₂ ∧ HEq body₁ body₂ := by
+  obtain ⟨T₁, hT₁, hn₁, h₁⟩ := h₁
+  obtain ⟨T₂, hT₂, hn₂, h₂⟩ := h₂
+  cases eq_of_heq (hd.hasCodataType_unique ⟨hdecl, hT₁, hn₁⟩ ⟨hdecl, hT₂, hn₂⟩).2
+  have h := fun I => Destructors.Lifts.unique hd (h₁ I) (h₂ I)
+  obtain rfl := congrArg Sigma.fst (h ⟨fun _ => .type, fun _ => .unrestrictedUnrestricted⟩)
+  exact ⟨rfl, heq_of_eq (funext fun I => eq_of_heq (Sigma.mk.inj (h I)).2)⟩
 
 /-! ## Liftings Away From the Block
 
