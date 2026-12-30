@@ -16,6 +16,9 @@ observe, so that the uniqueness at run time is stated on it.
 `↯`, which the evaluation never reads, has every ownership, and a position satisfies its requirement
 in every case: the erasure stores no position whose requirement the source does not check and whose
 ownership a result reads.
+An observation of a value of the ownership `0` also has the ownership `0`, by a second rule that the
+source does not have: a recursor checks its branches at the ownership of its term, and the recursion
+from a nested field runs them on an observation of this field.
 A recursor whose branches have nested results also gives them the ownership `ς` that the destructors
 of the liftings require of the value that they observe, and the ownership `χ` of their results that
 are motives.
@@ -71,15 +74,24 @@ inductive Target.Ownership (Ω : Name → Multiplicity) :
       {Ns : TargetBranches n} (hM : Target.Ownership Ω φ o M)
       (hNs : TargetBranches.Ownership Ω φ ρ (o * ϱ) o' ς χ Ns) :
       Target.Ownership Ω φ o' (.recursor ρ ϱ M Ns)
-  /-- An observation has the ownership `o` of its term times the value `o'` of the ownership `ψ` of
-  the result of its destructor, given the ownerships `os` of its arguments, which satisfy the
-  requirements of their positions, and `o` satisfies the requirement `ς` of the destructor on the
+  /-- An observation has the value `o'` of the ownership `ψ` of the result of its destructor, given
+  the ownerships `os` of its arguments, which satisfy the requirements of their positions, whatever
+  the ownership `o` of its term is, once `o` satisfies the requirement `ς` of the destructor on the
   value that it observes.
   RFC: `\mathsf{own}_M.d` -/
   | obs {n : Nat} {φ : MultiplicityVector n} {M : Target n} {i c : Nat}
       {ψ : ResultOwnership Multiplicity c} {ς : Multiplicity} {Ms : Targets n} {o o' : Multiplicity}
       {os : List Multiplicity} (hM : Target.Ownership Ω φ o M) (hMs : Targets.Ownership Ω φ os Ms)
-      (hv : ψ.value os = some o') (hς : ς ≤ o) : Target.Ownership Ω φ (o * o') (.obs M i ψ ς Ms)
+      (hv : ψ.value os = some o') (hς : ς ≤ o) : Target.Ownership Ω φ o' (.obs M i ψ ς Ms)
+  /-- An observation of a value of the ownership `0` also has the ownership `0`, whatever the
+  ownership of the result of its destructor is, so that each observation of a nested field keeps the
+  ownership `0` of the term of a recursor, at which its branches are checked.
+  RFC: `\mathsf{own}_M.d.0` -/
+  | obsZero {n : Nat} {φ : MultiplicityVector n} {M : Target n} {i c : Nat}
+      {ψ : ResultOwnership Multiplicity c} {ς : Multiplicity} {Ms : Targets n} {o' : Multiplicity}
+      {os : List Multiplicity} (hM : Target.Ownership Ω φ .zero M)
+      (hMs : Targets.Ownership Ω φ os Ms) (hv : ψ.value os = some o') (hς : ς ≤ .zero) :
+      Target.Ownership Ω φ .zero (.obs M i ψ ς Ms)
   /-- A corecursor builds a new value, of the ownership `1`, whose state satisfies the requirements
   of its positions, and whose branches have the ownerships of the results of their destructors.
   RFC: `\mathsf{own}_M.\mathsf{corec}` -/

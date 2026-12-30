@@ -935,9 +935,9 @@ parameters `fs` of their fields, and whose nested fields give on each axis `ax` 
 `nested ax`.
 Each recursion of a recursor is a use of a recursive field, whose ownership is the ownership of its
 value times the coefficient of the variable of the field, or of an observation of a nested field,
-whose ownership the pair bounds, so that the branches, which run at each level of the recursion, see
-the term of the recursor at its ownership times `r̂`, which every level has, since the grades are
-idempotent.
+whose ownership is the one that its destructor states, which the pairs of the field read, so that
+the branches, which run at each level of the recursion, see the term of the recursor at its
+ownership times `r̂`, which every level has, since the grades are idempotent.
 A field without parameter, in a term that no declaration types, has the coefficient `ωωᵖ`, which
 states nothing, and the pairs of the nested fields are read from their shapes on each axis, which
 the syntax does not give.

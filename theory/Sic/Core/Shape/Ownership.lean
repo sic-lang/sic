@@ -98,8 +98,11 @@ end
 
 mutual
 
-/-- `Ξ keeps o; ς`: the observations of a field keep the ownership `o` of the term of the recursor,
-which the requirement `r̂` of the recursion gives along the prefixes of the paths of the destructors
+/-- `Ξ keeps o; ς`: the observations of a field keep the ownership `o` of the term of the recursor:
+`o` is within its product with the value `v` of the ownership of the result of each destructor
+observed, so that `o` is within `v`, the ownership of the observation, when `o` is not `0`, while in
+the target language an observation of a value of the ownership `0` has the ownership `0` too.
+The requirement `r̂` of the recursion gives it along the prefixes of the paths of the destructors
 observed.
 RFC: `\mathsf{keeps}_\Xi` -/
 def Shape.Keeps (o ς : Multiplicity) : Shape → Prop
@@ -124,8 +127,7 @@ end
 
 /-- `Ξ requires o; ς`: the shape meets the requirements of the recursions on the observations of a
 field, whose branches see the term of the recursor at the ownership `o`, the corecursors capturing
-the scope at `ς`, so that each observation has an ownership within `o`, as each level of the
-recursion.
+the scope at `ς`, so that each observation has the ownership `o`, as each level of the recursion.
 The RFC writes the ownerships of the arguments of the observation `ō'`, which `Shape.argOwnerships`
 gives.
 The source checks the first part, `Shape.Meets`, and its requirement of the recursion gives the
