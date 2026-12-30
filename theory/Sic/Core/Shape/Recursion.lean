@@ -10,9 +10,10 @@ import Sic.Core.Syntax.Signature
 This module defines the requirement `r̂` of the recursion of a recursor of annex 18 of RFC 36,
 `(recursion_p)`, on a block of data types: on each axis of the grades, the meet of `11ᵖ`, of the
 coefficient of each recursive field, and of the pairs that each nested field gives along the paths
-of its shape, read in the mode of the recursor and on the axis, so that every value that a recursion
-observes keeps the ownership of the term of the recursor times `r̂`, which every level of the
-recursion has.
+of its shape, read in the mode of the recursor and on the axis.
+On each axis on which the recursor uses its term, every level of the recursion has the ownership of
+this term times `r̂`, and every value that the recursion observes keeps it, provided that the
+recursion eliminates no field without use, which `r̂` skips.
 The ownership of the source reads it in the mode of the recursor, and the erasure, which keeps it at
 run time, in the mode `11ᵐ`, from the entry of the signature that declares the block.
 

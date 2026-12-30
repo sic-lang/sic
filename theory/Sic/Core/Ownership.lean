@@ -171,11 +171,14 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   A field of a unique value has the ownership that its entry requires, a field of a shared value is
   shared, and a variable used more than once is shared.
   The branches run at each level of the recursion, on a recursive field or on an observation of a
-  nested field, so that they see the term at the ownership `o · r̂`, which every level has: a
-  recursion is a use of a recursive field, whose ownership is that of its value times the
-  coefficient of the variable of the field, the requirement of its entry times the grade
-  `⌜m⌝ · r · q`, or of an observation of a nested field, whose ownership is the one that its
-  destructor states, and `r̂` reads both, the second one from the shape of the field.
+  nested field, so that they see the term at the ownership `o · r̂`: a recursion is a
+  use of a recursive field, whose ownership is that of its value times the coefficient of the
+  variable of the field, the requirement of its entry times the grade `⌜m⌝ · r · q`, or of an
+  observation of a nested field, whose ownership is the one that its destructor states, and `r̂`
+  reads both, the second one from the shape of the field.
+  On each axis on which the recursor uses its term, every level has the ownership `o · r̂`, provided
+  that the recursion eliminates no field without use, which `r̂` skips and the ownership does not
+  check.
   Each nested field of the block has a shape, which reads the liftings that the signature declares.
   On each axis of the grades, each destructor that its shape observes requires of the value that it
   observes an ownership within `o · r̂`, and the arguments of its observation meet their

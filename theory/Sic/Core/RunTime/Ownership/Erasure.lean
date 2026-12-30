@@ -29,10 +29,10 @@ ownerships of the arguments checked in the mode of the observation, is kept.
 A recursor whose block has nested fields gives each nested result the ownership `1` of a new value,
 and checks its branches a second time, at the requirement `ς` of the lifted destructors and the
 ownership `χ`, as the target does.
-The shape of each nested result has these ownerships, and, when the recursor runs a recursion
-through it, meets the requirements of the recursions and keeps the ownership of the term, since the
-usage of the recursor makes the field used at run time, so that the requirement of the recursion
-reads its pairs.
+The shape of each nested result has these ownerships, and, when the recursor uses its term at run
+time and runs a recursion through the result, meets the requirements of the recursions and keeps the
+ownership of the term, since the usage of the recursor makes the field used at run time, so that the
+requirement of the recursion reads its pairs.
 The term is thus supposed to have a usage in the mode `11ᵐ`, at any grades of its variables.
 A block without nested field checks its branches a second time as the first.
 
@@ -449,8 +449,8 @@ The names of the signature are distinct, so that the ownership, the usage and th
 parameters of the fields, of the arguments and of the branches in the same declaration, and its
 entries have their ownerships, so that the result of each recursive destructor has a constant
 ownership.
-It declares its liftings in order and the term has a usage, so that a recursor uses at run time each
-nested field through which it runs a recursion.
+It declares its liftings in order and the term has a usage, so that the recursion of a recursor that
+uses its term at run time eliminates no nested field without use at run time.
 The mode is a premise `m = 11ᵐ`, so that the same theorem checks the positions of the term, which
 the ownership and the usage check in the mode `m ⊙ p`.
 RFC: `\mathsf{erase}_{◀}` -/

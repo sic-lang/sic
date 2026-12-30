@@ -912,8 +912,8 @@ def TypeDeclaration.recursivePositions (decl : TypeDeclaration)
     ((x.2.2.fields I).recursion decl.names).zipIdx.filterMap fun y => y.1.map fun _ => y.2
 
 /-- The requirement of the recursion on one axis, the uses at run time or in total, from the
-requirement and the multiplicity of each recursive field, a field that the recursor does not use
-being eliminated by no recursion. -/
+requirement and the multiplicity of each recursive field, which skips the fields that the recursor
+does not use. -/
 def Parameter.recursionAxis : List (Multiplicity × Multiplicity) → Multiplicity
   | [] => .one
   | (ϱ, π) :: xs =>
@@ -937,7 +937,9 @@ Each recursion of a recursor is a use of a recursive field, whose ownership is t
 value times the coefficient of the variable of the field, or of an observation of a nested field,
 whose ownership is the one that its destructor states, which the pairs of the field read, so that
 the branches, which run at each level of the recursion, see the term of the recursor at its
-ownership times `r̂`, which every level has, since the grades are idempotent.
+ownership times `r̂`.
+On each axis on which the recursor uses its term, every level has this ownership, since the grades
+are idempotent, provided that the recursion eliminates no field without use, which `r̂` skips.
 A field without parameter, in a term that no declaration types, has the coefficient `ωωᵖ`, which
 states nothing, and the pairs of the nested fields are read from their shapes on each axis, which
 the syntax does not give.

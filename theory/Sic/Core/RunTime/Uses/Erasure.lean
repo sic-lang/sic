@@ -42,7 +42,8 @@ theorem _root_.Sic.Grading.MultiplicityVector.smul_le_of_not_erased {n : Nat} {p
 
 /-! ## Uses of the Nested Fields
 
-The usage of a recursor makes each nested field used at run time when its recursion is. -/
+The usage of a recursor that uses its term at run time makes each nested field that its recursion
+eliminates used at run time. -/
 
 theorem _root_.Sic.Grading.Multiplicity.used_of_recursion_used :
     ∀ a r q g e π : Multiplicity, a * r * q ≤ g + ((a * e) * π) * r → (a * r * e) * π ≠ .zero →
@@ -59,10 +60,11 @@ theorem _root_.Sic.Grading.Grade.used_of_usage (m : Mode) (r q g e π : Grade)
   simp only [(Grade.run_op _ _).1, (Grade.run_op _ _).2.1] at h ⊢
   exact Multiplicity.used_of_recursion_used _ _ _ _ _ _ h
 
-/-- A recursor whose usage counts its fields and their recursive results uses at run time each
-nested field through whose result it runs a recursion: when the grade of the result in its branch,
-times those of the mode and of the recursor and times the factor of the shape of the field, is not
-`0` at run time, neither is the grade of the field times those of the mode and of the recursor. -/
+/-- A recursor that uses its term at run time and whose usage counts its fields and their recursive
+results uses at run time each nested field through whose result it runs a recursion: when the
+grade of the result in its branch, times those of the mode and of the recursor and times the factor
+of the shape of the field, is not `0` at run time, neither is the grade of the field times those of
+the mode and of the recursor. -/
 theorem Usage.recursor_used {sig : Signature} (hsig : sig.Distinct) (hord : sig.LiftsInOrder)
     {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)}
     {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {r ς χ : Grade} {κ : Universe k}
