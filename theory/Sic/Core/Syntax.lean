@@ -939,7 +939,8 @@ whose ownership is the one that its destructor states, which the pairs of the fi
 the branches, which run at each level of the recursion, see the term of the recursor at its
 ownership times `r̂`.
 On each axis on which the recursor uses its term, every level has this ownership, since the grades
-are idempotent, provided that the recursion eliminates no field without use, which `r̂` skips.
+are idempotent, provided that the recursion eliminates no field without use and observes a nested
+field only as its pairs read: `r̂` skips the others.
 A field without parameter, in a term that no declaration types, has the coefficient `ωωᵖ`, which
 states nothing, and the pairs of the nested fields are read from their shapes on each axis, which
 the syntax does not give.

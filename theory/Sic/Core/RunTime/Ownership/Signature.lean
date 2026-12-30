@@ -5,7 +5,7 @@ public import Sic.Core.Lifting.Extension
 public import Sic.Core.Ownership
 public import Sic.Core.Usage
 public import Sic.Grading.GradeSet
-import Sic.Core.Ownership.Signature
+import Sic.Core.Ownership.Extension
 import Sic.Core.RunTime.Ownership.Erasure
 import Sic.Core.Usage.Signature
 
@@ -50,7 +50,7 @@ theorem OwnershipSig.compile_ownership {sig : Signature} (hd : sig.Distinct)
     cases hc
     rw [← hn.1, hΩ _ _ _ _ _ _ _ _ (.constantDefinition he)]
     exact Ownership.erase_ownership hd hord hs hΩ Scope.FirstOrder.nil (fun x => nomatch x) hn.2
-      (hs.constantDefinition_ownership hd he hqp.inst)
+      (hs.constantDefinition_ownership hu hd he hqp.inst)
       (hu.constantDefinition_usage hd he hqp.inst)
   | _ => simp only [Entry.compile] at hc; exact nomatch hc
 

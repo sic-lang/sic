@@ -18,8 +18,8 @@ The shape follows the lifting of annex 13: the shape of a type lifted is that of
 variable lifted, `⋆_Z` for an instance of a type of the block, and, for an instance of another
 declared type, of which an argument at least is lifted, the shape of the lifting of this type, at
 the shapes of these arguments.
-The shape of a lifting has an element for each destructor of the type whose result is lifted, in
-order, as the lifting keeps it: the case of the destructor, its multiplicity on the axis, the
+The shape of a lifting has an element for each destructor of the type whose result has a shape, in
+order: the case of the destructor, its multiplicity on the axis, the
 parameters of its arguments in the observation and in the lifting, the ownerships of the results and
 the requirements on the value observed, and the shape of its result, the result lifted where the
 parameters of the type have the shapes of the arguments.
@@ -267,14 +267,5 @@ def Constructor.nestedShapes {j g k' : Nat} {Δ : Scope} (sig : Signature) (v : 
     (ps : List Grade) (χ : Grade) (con : Constructor j g k' Δ) (I : Instance j g) :
     List (Option Shape) :=
   (con.fields I).nestedShapes v (sig.shapes v m ax) (sig.blockShapes names qs ps χ) names
-
-/-- Each nested field of the constructor `con` at the instance `I` has a shape, computed as
-`Constructor.nestedShapes` computes it. -/
-def Constructor.NestedHaveShapes {j g k' : Nat} {Δ : Scope} (sig : Signature)
-    (v : Lifting.Variables) (m : Mode) (ax : Grade → Multiplicity) (names : List Name)
-    (qs : List Quality) (ps : List Grade) (χ : Grade) (con : Constructor j g k' Δ)
-    (I : Instance j g) : Prop :=
-  ∀ (l : Nat) (ns : List (Nest Name)), ((con.fields I).nest names)[l]? = some (.inst ns) →
-    ∃ σ, (con.nestedShapes sig v m ax names qs ps χ I)[l]? = some (some σ)
 
 end Sic.Core

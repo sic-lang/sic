@@ -33,6 +33,8 @@ The shape of each nested result has these ownerships, and, when the recursor use
 time and runs a recursion through the result, meets the requirements of the recursions and keeps the
 ownership of the term, since the usage of the recursor makes the field used at run time, so that the
 requirement of the recursion reads its pairs.
+The usage of the recursor also gives each nested field recursive results, and so a shape, since the
+signature declares its liftings in order.
 The term is thus supposed to have a usage in the mode `11ᵐ`, at any grades of its variables.
 A block without nested field checks its branches a second time as the first.
 
@@ -449,8 +451,9 @@ The names of the signature are distinct, so that the ownership, the usage and th
 parameters of the fields, of the arguments and of the branches in the same declaration, and its
 entries have their ownerships, so that the result of each recursive destructor has a constant
 ownership.
-It declares its liftings in order and the term has a usage, so that the recursion of a recursor that
-uses its term at run time eliminates no nested field without use at run time.
+It declares its liftings in order and the term has a usage, so that each nested field of a recursor
+has a shape, and the recursion of a recursor that uses its term at run time eliminates no nested
+field without use at run time.
 The mode is a premise `m = 11ᵐ`, so that the same theorem checks the positions of the term, which
 the ownership and the usage check in the mode `m ⊙ p`.
 RFC: `\mathsf{erase}_{◀}` -/
@@ -485,7 +488,7 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct) (hord : 
     rw [Parameter.map_eta] at hos
     exact .ctor hos
   | .recursor (D := D) (decl := decl) (qs := qs) (ps := ps) (r := r) (ς := ς) (χ := χ) (κ := κ)
-      (us := us) (o := o) (p := p) h hqp ht hns hul hus hu hu' hmeets, hut => by
+      (us := us) (o := o) (p := p) h hqp ht hul hus hu hu' hmeets, hut => by
     obtain ⟨hI, _, _, _, _, _, -, -, hut, hR, huu, hg, -, -, -, -⟩ :=
       Usage.inv_recursor hd h hut rfl
     have hused := Usage.recursor_used hd hord hI hR hg
@@ -499,7 +502,7 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct) (hord : 
       intro o' ho₁ ho₂
       rw [hd.recursionRequirement_eq h hqp] at ho₁
       rw [hd.recursiveResults h hqp, hd.caseFieldParams h hqp, Option.getD_some]
-      rw [hm] at hns hmeets hused
+      rw [hm] at hmeets hused
       have hcase : ∀ i v a b (u : Term k (((Γ.extend v).extend a).extend b)),
           us.get i = some ⟨v, a, b, u⟩ →
           ∃ j T' con u', decl.cases[i]? = some (j, T', con) ∧
@@ -576,7 +579,12 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct) (hord : 
             · rw [Nat.zero_add, Telescope.recursionAt, Telescope.recursion_eq_map_nest,
                 List.getElem?_map, hms]
               rfl
-            · obtain ⟨σ, hσ⟩ := hns ⟨i, j, T', con, hc⟩ Grade.run List.mem_cons_self i' ms hms
+            · obtain ⟨_, hRc⟩ := hR ⟨i, j, T', con, hc⟩
+              obtain ⟨_, hl⟩ := List.mem_iff_getElem?.1
+                (Telescope.mem_nestPositions (o := 0).2 ⟨_, hms, rfl⟩)
+              rw [Nat.zero_add] at hl
+              obtain ⟨σ, hσ⟩ := hRc.nestedShapes_isSome (md := .oneOne) (ax := Grade.run) hd hord hl
+                hms
               rw [Nat.zero_add, hσ]
               rfl
       rcases decl.hasNestedField_or_not hqp.inst with hN | hN

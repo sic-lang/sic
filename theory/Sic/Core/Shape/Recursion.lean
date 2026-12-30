@@ -13,7 +13,8 @@ coefficient of each recursive field, and of the pairs that each nested field giv
 of its shape, read in the mode of the recursor and on the axis.
 On each axis on which the recursor uses its term, every level of the recursion has the ownership of
 this term times `r̂`, and every value that the recursion observes keeps it, provided that the
-recursion eliminates no field without use, which `r̂` skips.
+recursion eliminates no field without use and observes a nested field only as its shape does, hence
+no nested field without a shape: `r̂` skips the others.
 The ownership of the source reads it in the mode of the recursor, and the erasure, which keeps it at
 run time, in the mode `11ᵐ`, from the entry of the signature that declares the block.
 
@@ -39,17 +40,6 @@ def TypeDeclaration.nestedPairs (decl : TypeDeclaration) (sig : Signature) (v : 
       | (some σ, p) => (σ.recursion (ax v.requirement)).map fun y =>
           (ax p.requirement * y, ax ((m.grade * v.recursion) * p.usage))
       | (none, _) => []).flatten
-
-/-- The nested fields of the constructors of the block have shapes on the two axes of the grades,
-for a recursor of the variables `v`, checked in the mode `m`, whose results that are motives have
-the ownership `χ`, at the instance `I` of the qualities `qs` and of the grades `ps`: each lifting
-that the requirement of the recursion reads is declared, so that it reads the same shapes in a
-signature that has more entries before theirs, all of distinct names. -/
-def TypeDeclaration.NestedHaveShapes (decl : TypeDeclaration) (sig : Signature)
-    (v : Lifting.Variables) (m : Mode) (χ : Grade) (qs : List Quality) (ps : List Grade)
-    (I : Instance decl.sorts decl.grades) : Prop :=
-  ∀ c : decl.DataCase, ∀ ax ∈ [Grade.run, Grade.total],
-    c.con.NestedHaveShapes sig v m ax decl.names qs ps χ I
 
 /-- `recursion_Σ;m(𝒟.{s̄'; p̄'}; s_C, r, ς, χ)`: the requirement `r̂` of the recursion of a recursor
 checked in the mode `m`, of the variables `v`, the quality `s_C` of the sorts of its motives, its

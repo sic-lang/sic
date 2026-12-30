@@ -9,8 +9,8 @@ This module defines the corecursor that a nested result of a branch of a recurso
 language of annex 19 of RFC 36 gives at run time, `b.Ξ`.
 The evaluation builds its branches from the branches of the recursor and from the shape `Ξ`, as the
 rule `(res_D)` of annex 14 builds the corecursor of the lifting from the observations of the field,
-one branch for each destructor that the lifting keeps, which observes the field by the destructor
-that it lifts and gives the result of this observation: the recursor on it, or the corecursor of the
+one branch for each destructor of the shape, which observes the field by the destructor that it
+lifts and gives the result of this observation: the recursor on it, or the corecursor of the
 next lifting.
 The corecursor of `(res_D)` has one empty state over the parameters that vary of the lifting, at the
 arguments that vary of the instance followed by the field, and its branches observe the binder `y`
