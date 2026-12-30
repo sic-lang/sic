@@ -14,9 +14,9 @@ with more entries before them gives it, when their names are distinct, or that b
 The lifting of a type asks that the signature declare the lifting of each instance that it lifts,
 and the shape of a lifting reads the entries from the lifting on, which an extension does not
 change.
-A type has no shape when the signature does not declare the lifting of an instance at a position of
-its nesting, and may have one in a signature with more entries, which declares it: the statements
-suppose that the type is lifted.
+A type has no shape when its lifting needs that of an instance that the signature does not declare,
+and may have one in a signature with more entries, which declares it: the statements suppose that
+the type is lifted.
 They suppose nothing of the order of the liftings, which the existence of the shapes needs, and not
 their equality.
 The shapes of the nested fields of a constructor of a block of the signature are then the same in
