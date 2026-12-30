@@ -90,12 +90,6 @@ def NestUse.marks : NestUse → Signature → TypeDeclaration → Name → Nat �
 theorem NestUse.inner_inner (use : NestUse) : use.inner.inner = use.inner := by
   cases use <;> rfl
 
-/-- A type out of a block, strictly positive in a parameter at the marks of the maps, has a map at
-this parameter. -/
-theorem Signature.MapsIn.hasMapAt {sig : Signature} {decl : TypeDeclaration} {D : Name}
-    (hD : D ∉ decl.names) {i : Nat} (h : sig.MapsIn decl D i) : sig.HasMapAt D i :=
-  h.resolve_left fun h => hD h.mem_names
-
 /-- The type at the head of a type of a use that no map resumes, declared before the block, may be
 at the head of the type of a nested field at the parameters that the use marks. -/
 theorem NestUse.recursiveAt_of_marks {sig : Signature} (hd : sig.Distinct) {decl : TypeDeclaration}

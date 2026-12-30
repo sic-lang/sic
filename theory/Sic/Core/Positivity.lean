@@ -638,6 +638,12 @@ theorem Signature.Declares.positive {sig : Signature} {decl : TypeDeclaration}
     (h : decl.Positive D i ∨ sig.Declares D i) : decl.Positive D i :=
   h.resolve_right fun ⟨_, hdecl, hp⟩ => fresh _ hdecl D hD hp.mem_names
 
+/-- A type out of a block, strictly positive in a parameter at the marks of the maps, has a map at
+this parameter. -/
+theorem Signature.MapsIn.hasMapAt {sig : Signature} {decl : TypeDeclaration} {D : Name}
+    (hD : D ∉ decl.names) {i : Nat} (h : sig.MapsIn decl D i) : sig.HasMapAt D i :=
+  h.resolve_left fun h => hD h.mem_names
+
 /-- A type of a block whose names are fresh, strictly positive in a parameter at the marks of the
 maps, declares it. -/
 theorem Signature.MapsIn.positive {sig : Signature} {decl : TypeDeclaration}
