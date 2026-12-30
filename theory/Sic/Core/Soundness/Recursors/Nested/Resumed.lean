@@ -471,7 +471,7 @@ theorem ResultResumedAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder) (hvq 
     refine .codata (T := TL) hTL (hIL.levelEquiv hl₁) ?_
       (hl₁.symm.trans (hll.trans hl₂)) P ⟨rfl, hB₁, hB₂⟩
       (fun y C₁ C₂ C₁' C₂' ⟨hy, h₁, h₂⟩ h₁' h₂' => ⟨hy, h₁.trans h₁', h₂.trans h₂'⟩)
-      (fun y C₁ C₂ ⟨hy, h₁, h₂⟩ => ⟨hy ▸ .refl, a₁.varying _, a₂.varying _, ?_, ?_⟩) ?_
+      (fun y C₁ C₂ ⟨hy, h₁, h₂⟩ => ⟨a₁.varying _, a₂.varying _, ?_, ?_⟩) ?_
     · have : I'.lifted = hI.inst := hI.toAsMany.lifted_inst hqpL
       exact ⟨this ▸ hadm, .inr ((Instance.AsMany.sorts_last_inst hqpL).trans hvq)⟩
     · subst hy

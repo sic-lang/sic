@@ -109,7 +109,7 @@ theorem Res.evaluates (hd : sig.Distinct) (hleaf : ∀ j, (leaf j).IsLeaf) {H₀
   | .codata h hI hA .., _, _, _, _, _, _, ha, _, _, _, _, _, _, _, _, _
   | .codataProp h hI hA .., _, _, _, _, _, _, ha, _, _, _, _, _, _, _, _, _ => by
     subst hA
-    obtain ⟨_, _, _, rfl, -⟩ := ha.codata_inv hd h hI
+    obtain ⟨_, rfl, -⟩ := ha.codata_inv hd h hI
     exact ⟨_, _, .codata⟩
   | .dataProp (νs := νs) h hI hA hκ .., _, _, _, _, _, _, ha, _, _, hn, _, _, _, _, _, _ => by
     subst hA
@@ -155,10 +155,10 @@ theorem Res.evaluates (hd : sig.Distinct) (hleaf : ∀ j, (leaf j).IsLeaf) {H₀
     have hG' : EvaluatesPositions sig ι P names κ r Ss E₀ Ps leaf (innerBase q νs)
         (Sum.elim σ fun D => .direct (RunBlockFamily.leaf sig ι X D))
         (Sum.elim a Z) (Sum.elim E Zp)
-        (ResumedNest.unfoldedLeaf G (fun _ => True) decl.names maps) H₀ := by
+        (ResumedNest.unfoldedLeaf G decl.names maps) H₀ := by
       rintro (b | D') ϰ A x y H c hϰ hE hxy hH hs H₁ hH₁
       · exact hG b ϰ A x y H c hϰ hE hxy hH hs H₁ hH₁
-      · obtain ⟨-, rfl⟩ := hϰ
+      · subst hϰ
         obtain ⟨v, hv, hx⟩ := hs.direct_inv _ (.refl _)
         exact hX _ _ _ hx A rfl x y hv hxy hE hH H₁ hH₁
     have hfs' : fs.shift 1 = fs := cs.shift_of_get hcs' hfs

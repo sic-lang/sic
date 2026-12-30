@@ -169,7 +169,7 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) :
     cases h with
     | plain h => exact h.sort_levelEquiv hU
   inst := by
-    intro i _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI hrec hlift hpre hadm _ hargs hr₀
+    intro i use decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI hrec hlift hpre hadm _ hargs hr₀
     have hinst : ∀ a : InstanceArgs 0 [] decl.scope, Term.LevelEquiv
         (((decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
           fun x => (hI.levelSubst x).closedValue).subst
@@ -189,14 +189,14 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) :
     cases Nest.inst.inj e
     cases hr with
     | inst hr =>
-    let S : Name → Prop := fun y => y ∈ decl.names ∧ decl.Reaches hI.inst D y
+    let S : Name → Prop := fun y => y ∈ decl.names ∧ (use = .map ∨ y = D)
     refine .codata hT hI hadm (Level.ListEquiv.refl _) hκ hrec hlift hpre
       ((decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').on S)
       (fun y _ _ ⟨hy, _, _, _, e₁, e₂⟩ => by
         obtain ⟨l₁, a₁, rfl, hl₁, -⟩ := decl.blockInstance_atLevels_subst_inv hI e₁
         obtain ⟨l₂, a₂, rfl, hl₂, -⟩ := decl.blockInstance_atLevels_subst_inv hI e₂
         exact ⟨hy.1, _, _, _, _, hl₁.symm, hl₂.symm, rfl, rfl⟩)
-      ⟨⟨hDn, .refl⟩, _, _, hargs, hinst as₁', hinst as₂'⟩
+      ⟨⟨hDn, .inr rfl⟩, _, _, hargs, hinst as₁', hinst as₂'⟩
       (fun _ _ _ _ ⟨_, bs₁, bs₂, _, e₁, e₂⟩ => ⟨bs₁, bs₂,
         e₁.symm.trans (decl.blockInstance_atLevels_subst hI
           ((as₁'.uniform decl.varying).withVarying bs₁) _),

@@ -31,11 +31,10 @@ open Sic.Grading
 
 /-- The resumed nestings at the positions below a map: a position out of the map holds one of its
 resumed nestings out of the map, `G`, below this map, and a type of the block of the map, whose
-types are named `names`, holds itself, when it is one of the types `S`. -/
-abbrev ResumedNest.innerLeaf {β : Type} (G : β → ResumedNest → Prop) (S : Name → Prop)
-    (names : List Name) : β ⊕ Name → ResumedNest → Prop :=
-  Sum.elim (fun b ϰ => ∃ ϰ₀, G b ϰ₀ ∧ ϰ = ϰ₀.shift)
-    fun D ϰ => S D ∧ ϰ = .self 0 (names.idxOf D)
+types are named `names`, holds itself. -/
+abbrev ResumedNest.innerLeaf {β : Type} (G : β → ResumedNest → Prop) (names : List Name) :
+    β ⊕ Name → ResumedNest → Prop :=
+  Sum.elim (fun b ϰ => ∃ ϰ₀, G b ϰ₀ ∧ ϰ = ϰ₀.shift) fun D ϰ => ϰ = .self 0 (names.idxOf D)
 
 mutual
 
@@ -57,23 +56,21 @@ inductive ResumedNest.Agrees (sig : Signature) :
   /-- A position, which holds the resumed nesting. -/
   | direct {β : Type} {G : β → ResumedNest → Prop} {ϰ : ResumedNest} {b : β} {A : Term 0 []}
       (h : G b ϰ) : ResumedNest.Agrees sig G ϰ (.direct b) A
-  /-- An instance of a codata type `D` that has a map, whose types `S` of the block hold `D` and
-  every type that their destructors reach. -/
+  /-- An instance of a codata type whose block has a map. -/
   | codata {β : Type} {G : β → ResumedNest → Prop} {νs : List (Nest β)} {A : Term 0 []}
       {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
       {ds : ResumedNestCases}
       (h : sig.HasCodataType D decl T) (hI : decl.AsMany qs ls ps)
-      (hA : A = .inst D qs ls ps as) (S : Name → Prop) (hD : S D)
-      (hget : ∀ c : decl.CodataCase hI.inst, S c.T'.name →
-        ∃ ϰ, ds.get c.i = some (c.j, c.p, ϰ))
-      (step : ∀ c : decl.CodataCase hI.inst, S c.T'.name →
-        ∀ ϰ, ds.get c.i = some (c.j, c.p, ϰ) →
+      (hA : A = .inst D qs ls ps as)
+      (hget : ∀ c : decl.CodataCase hI.inst, ∃ ϰ, ds.get c.i = some (c.j, c.p, ϰ))
+      (step : ∀ (c : decl.CodataCase hI.inst) (ϰ : ResumedNest),
+        ds.get c.i = some (c.j, c.p, ϰ) →
         ∀ (bs : Args 0 [] decl.varyingParams)
           (o : Name → (ps' : List Parameter) → Term 0 (Scope.extend [] ps'.length))
           (ts : Args 0 [] c.ps₁),
-        ResumedNest.Agrees sig (ResumedNest.innerLeaf G S decl.names) ϰ
+        ResumedNest.Agrees sig (ResumedNest.innerLeaf G decl.names) ϰ
           (c.B.nest (Nest.marks decl.names .inr)
             (Nesting.liftN c.ps₁.length (c.hd.nesting (innerNesting νs))))
           ((c.B.substLevels hI.levelSubst).subst
@@ -91,7 +88,7 @@ inductive ResumedNest.Agrees (sig : Signature) :
       (hget : ∀ c : decl.DataCase, ∃ fs, cs.get c.i = some (c.j, fs))
       (step : ∀ (c : decl.DataCase) (fs : ResumedNestFields), cs.get c.i = some (c.j, fs) →
         ∀ bs : Args 0 [] decl.varyingParams,
-        ResumedNestFields.Agrees sig (ResumedNest.innerLeaf G (fun _ => True) decl.names)
+        ResumedNestFields.Agrees sig (ResumedNest.innerLeaf G decl.names)
           (Nest.marks decl.names .inr) (innerNesting νs)
           ((c.con.fields hI.inst).substLevels hI.levelSubst)
           ((as.uniform decl.varying).withVarying bs).toSubst fs) :
@@ -171,11 +168,11 @@ theorem ResumedNest.Operation.unfold_op {maps : Nat → ResumedNest}
 theorem ResumedNest.innerLeaf_op {φ : Nat → ResumedNest → ResumedNest}
     {φs : Nat → ResumedNestFields → ResumedNestFields} (hφ : ResumedNest.Operation φ φs)
     {β γ : Type} {G : β → ResumedNest → Prop} {G' : γ → ResumedNest → Prop} {g : β → γ} {d : Nat}
-    (hG : ∀ b ϰ, G b ϰ → G' (g b) (φ d ϰ)) (S : Name → Prop) (names : List Name) :
-    ∀ b ϰ, ResumedNest.innerLeaf G S names b ϰ →
-      ResumedNest.innerLeaf G' S names (Sum.map g id b) (φ (d + 1) ϰ)
+    (hG : ∀ b ϰ, G b ϰ → G' (g b) (φ d ϰ)) (names : List Name) :
+    ∀ b ϰ, ResumedNest.innerLeaf G names b ϰ →
+      ResumedNest.innerLeaf G' names (Sum.map g id b) (φ (d + 1) ϰ)
   | .inl b, _, ⟨ϰ₀, h, rfl⟩ => ⟨φ d ϰ₀, hG b ϰ₀ h, hφ.shift d ϰ₀⟩
-  | .inr _, _, ⟨h, rfl⟩ => ⟨h, hφ.self _ _ _ (Nat.succ_pos d)⟩
+  | .inr _, _, rfl => hφ.self _ _ _ (Nat.succ_pos d)
 
 theorem innerNesting_mapList {β γ : Type} {Δ : Scope} (g : β → γ) (νs : List (Nest β))
     (e : Scope.Entry) (x : Var Δ e) :
@@ -198,18 +195,17 @@ theorem ResumedNest.Agrees.op {φ : Nat → ResumedNest → ResumedNest}
     rw [hφ.plain]
     exact .plain
   | .direct h, _, _, _, _, hG => .direct (hG _ _ h)
-  | .codata (νs := νs) (decl := decl) (D := D) (ds := ds) h hI hA S hD hget step, _, _, g, d,
-      hG => by
+  | .codata (νs := νs) (decl := decl) (D := D) (ds := ds) h hI hA hget step, _, _, g, d, hG => by
     obtain ⟨ds', e, hds⟩ := hφ.codata d ds (decl.names.idxOf D)
     rw [e]
-    refine .codata h hI hA S hD (fun c hc => ?_) fun c hc ϰ' hϰ' bs o ts => ?_
-    · obtain ⟨ϰ, hϰ⟩ := hget c hc
+    refine .codata h hI hA (fun c => ?_) fun c ϰ' hϰ' bs o ts => ?_
+    · obtain ⟨ϰ, hϰ⟩ := hget c
       exact ⟨φ (d + 1) ϰ, by rw [hds, hϰ]; rfl⟩
-    · obtain ⟨ϰ, hϰ⟩ := hget c hc
+    · obtain ⟨ϰ, hϰ⟩ := hget c
       rw [hds, hϰ] at hϰ'
       cases hϰ'
-      have h := (step c hc ϰ hϰ bs o ts).op hφ (Sum.map g id) (d + 1)
-        (ResumedNest.innerLeaf_op hφ hG S decl.names)
+      have h := (step c ϰ hϰ bs o ts).op hφ (Sum.map g id) (d + 1)
+        (ResumedNest.innerLeaf_op hφ hG decl.names)
       rw [Term.nest_map (Sum.map g id) _ (Nesting.liftN_map _ _ (c.hd.nesting_map _
         (innerNesting_mapList g νs))), Nest.marks_map] at h
       exact h
@@ -223,7 +219,7 @@ theorem ResumedNest.Agrees.op {φ : Nat → ResumedNest → ResumedNest}
       rw [hcs, hfs] at hfs'
       cases hfs'
       exact (step c fs hfs bs).op hφ (Sum.map g id) (d + 1)
-        (ResumedNest.innerLeaf_op hφ hG _ decl.names) (Nest.marks_map _ _ _)
+        (ResumedNest.innerLeaf_op hφ hG decl.names) (Nest.marks_map _ _ _)
         (innerNesting_mapList g νs)
 
 theorem ResumedNestFields.Agrees.op {φ : Nat → ResumedNest → ResumedNest}
@@ -250,37 +246,36 @@ end
 
 /-- The resumed nestings at the positions of a resumed nesting that a map has been unfolded from: a
 position out of the map holds one of its resumed nestings, `G`, and a type of the block of the map,
-whose types are named `names`, holds its resumed nesting in `maps`, when it is one of the types
-`S`. -/
-abbrev ResumedNest.unfoldedLeaf {β : Type} (G : β → ResumedNest → Prop) (S : Name → Prop)
-    (names : List Name) (maps : Nat → ResumedNest) : β ⊕ Name → ResumedNest → Prop :=
-  Sum.elim G fun D ϰ => S D ∧ ϰ = maps (names.idxOf D)
+whose types are named `names`, holds its resumed nesting in `maps`. -/
+abbrev ResumedNest.unfoldedLeaf {β : Type} (G : β → ResumedNest → Prop) (names : List Name)
+    (maps : Nat → ResumedNest) : β ⊕ Name → ResumedNest → Prop :=
+  Sum.elim G fun D ϰ => ϰ = maps (names.idxOf D)
 
-theorem ResumedNest.unfold_innerLeaf {β : Type} {G : β → ResumedNest → Prop} {S : Name → Prop}
-    {names : List Name} {maps : Nat → ResumedNest} :
-    ∀ b ϰ, ResumedNest.innerLeaf G S names b ϰ →
-      ResumedNest.unfoldedLeaf G S names maps (id b) (ϰ.unfold maps 0)
+theorem ResumedNest.unfold_innerLeaf {β : Type} {G : β → ResumedNest → Prop} {names : List Name}
+    {maps : Nat → ResumedNest} :
+    ∀ b ϰ, ResumedNest.innerLeaf G names b ϰ →
+      ResumedNest.unfoldedLeaf G names maps (id b) (ϰ.unfold maps 0)
   | .inl _, _, ⟨ϰ₀, h, rfl⟩ => (ϰ₀.shift_unfold (maps := maps) 0).symm ▸ h
-  | .inr _, _, ⟨h, rfl⟩ => ⟨h, rfl⟩
+  | .inr _, _, rfl => rfl
 
 /-- The agreement of a resumed nesting below a map gives that of its unfolding out of this map. -/
-theorem ResumedNest.Agrees.unfold {β : Type} {G : β → ResumedNest → Prop} {S : Name → Prop}
-    {names : List Name} {maps : Nat → ResumedNest} (hm : ∀ j c, (maps j).ClosedAt c)
+theorem ResumedNest.Agrees.unfold {β : Type} {G : β → ResumedNest → Prop} {names : List Name}
+    {maps : Nat → ResumedNest} (hm : ∀ j c, (maps j).ClosedAt c)
     {ϰ : ResumedNest} {ν : Nest (β ⊕ Name)} {A : Term 0 []}
-    (h : ResumedNest.Agrees sig (ResumedNest.innerLeaf G S names) ϰ ν A) :
-    ResumedNest.Agrees sig (ResumedNest.unfoldedLeaf G S names maps) (ϰ.unfold maps) ν A := by
-  have h := h.op (.unfold_op hm) id 0 (ResumedNest.unfold_innerLeaf (G := G) (S := S))
+    (h : ResumedNest.Agrees sig (ResumedNest.innerLeaf G names) ϰ ν A) :
+    ResumedNest.Agrees sig (ResumedNest.unfoldedLeaf G names maps) (ϰ.unfold maps) ν A := by
+  have h := h.op (.unfold_op hm) id 0 (ResumedNest.unfold_innerLeaf (G := G))
   rwa [Nest.map_id] at h
 
 /-- `ResumedNest.Agrees.unfold` of the fields of a constructor. -/
-theorem ResumedNestFields.Agrees.unfold {β : Type} {G : β → ResumedNest → Prop} {S : Name → Prop}
+theorem ResumedNestFields.Agrees.unfold {β : Type} {G : β → ResumedNest → Prop}
     {names : List Name} {maps : Nat → ResumedNest} (hm : ∀ j c, (maps j).ClosedAt c)
     {fs : ResumedNestFields} {m : Name → Option (β ⊕ Name)} {Γ : Scope} {ν : Nesting (β ⊕ Name) Γ}
     {ps : List Parameter} {Θ : Telescope 0 Γ ps} {θ : Subst 0 [] Γ}
-    (h : ResumedNestFields.Agrees sig (ResumedNest.innerLeaf G S names) m @ν Θ @θ fs) :
-    ResumedNestFields.Agrees sig (ResumedNest.unfoldedLeaf G S names maps) m @ν Θ @θ
+    (h : ResumedNestFields.Agrees sig (ResumedNest.innerLeaf G names) m @ν Θ @θ fs) :
+    ResumedNestFields.Agrees sig (ResumedNest.unfoldedLeaf G names maps) m @ν Θ @θ
       (fs.unfold maps 0) :=
-  h.op (.unfold_op hm) id 0 (ResumedNest.unfold_innerLeaf (G := G) (S := S))
+  h.op (.unfold_op hm) id 0 (ResumedNest.unfold_innerLeaf (G := G))
     (funext fun D => by simp only [Option.map_id_fun, id]) fun _ x => Nest.map_id (ν x)
 
 /-! ## Agreeable Types -/

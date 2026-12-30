@@ -272,8 +272,8 @@ theorem PosInduction.placed (hd : sig.Distinct) {e : Bool} :
       (hPB : P T'.name (.inst T'.name qs l ps as') B) => by
       have hpos := hm.codataPositions (ls' := l) (as' := as') hd.interpret h.interpret hI
         (InstanceArgs.instancesAt_of_ofArgs hin)
-      refine hpos.2 hI' (fun e x hx => ?_) T' hT' (hu _ _ _ hPB).1
-      obtain ⟨-, bs₁, -, h₁, -⟩ := hu _ _ _ hPB
+      refine hpos.2 hI' (fun e x hx => ?_) T' hT'
+      obtain ⟨bs₁, -, h₁, -⟩ := hu _ _ _ hPB
       cases h₁ with
       | inst _ _ _ _ ha =>
       exact ha.symm.toSubst_of_uniform x (hpos.1 e x hx)
@@ -282,13 +282,13 @@ theorem PosInduction.placed (hd : sig.Distinct) {e : Bool} :
     · exact (hm.codataPositions (ls' := ls) (as' := as) hd.interpret h.interpret hI
         (InstanceArgs.instancesAt_of_ofArgs hin)).1
     · rintro D' A ⟨B, hB⟩
-      obtain ⟨-, bs₁, _, h₁, -⟩ := hu _ _ _ hB
+      obtain ⟨bs₁, _, h₁, -⟩ := hu _ _ _ hB
       obtain ⟨l, as', rfl, hls', has'⟩ := h₁.symm.inst_inv_left
       exact ⟨l, hI.levelEquiv hls', as', rfl, hls'.symm, bs₁, has'.symm⟩
     · rintro T' hT' l hI' as' ⟨B, hB⟩
       exact (hF T' hT' l hI' as' B hB).1
     · rintro T' hT' l hI' as' ⟨B₀, hB⟩ f o hf d p q' ς ps' Ξ Θ B ψ hpos ts₀ ts hts
-      obtain ⟨-, _, bs₂, -, h₂⟩ := hu _ _ _ hB
+      obtain ⟨_, bs₂, -, h₂⟩ := hu _ _ _ hB
       obtain ⟨l₂, as₂', rfl, -, -⟩ := h₂.symm.inst_inv_left
       have hk := hF T' hT' l hI' as' _ hB
       obtain ⟨us, hus, hts'⟩ : ∃ us : Args 0 [] ps',

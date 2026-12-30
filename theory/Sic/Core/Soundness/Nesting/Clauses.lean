@@ -187,10 +187,10 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
     ok i κ → κ.quality = .type → ValidEqTerm₀ sig ι A₁ A₂ (.sort κ) →
     A₁.IsTypeOfSort sig κ.quality κ.level.closedValue → rd use j .plain .plain A₁ A₂ → ok j κ
   /-- An instance of a codata type is read at the nestings of its arguments, when the destructors of
-  each type of its block that it reaches are read at the instances of this type at the uniform
-  arguments and at equal arguments of the parameters that vary, with the instances of the types
-  that it reaches read, in the results of these destructors, by any relations that a reading of the
-  positions gives them.
+  each type of its block, at the use `map`, or of the type alone, at the other uses, are read at the
+  instances of this type at the uniform arguments and at equal arguments of the parameters that
+  vary, with the instances of the same types read, in the results of these destructors, by any
+  relations that a reading of the positions gives them.
   Its destructors hold no other type of its block than itself, and hold it below plain codata types
   only, except at the use `map`, and at the use `below` they hold no type of its block.
   When a destructor has a position of the block, the signature has the prelude. -/
@@ -210,7 +210,7 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
     rd use.inner i .plain .plain (.inst D qs ls ps as₁) (.inst D qs ls ps as₂) →
     ∃ j, ok j ((decl.sort hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) ∧
       ((∀ m₁ m₂ : Name → α,
-          (∀ D' ∈ decl.names, decl.Reaches hI.inst D D' →
+          (∀ D' ∈ decl.names, use = .map ∨ D' = D →
             ∀ bs₁ bs₂ : Args 0 [] decl.varyingParams,
             EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
               ((as₁.uniform decl.varying).withVarying bs₁).toSubst
@@ -223,7 +223,7 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
               (((decl.blockInstance hI.inst D' (.identity decl.scope)).atLevels
                 fun x => (hI.levelSubst x).closedValue).subst
                 ((as₂'.uniform decl.varying).withVarying bs₂).toSubst)) →
-          ∀ T' ∈ decl.codataTypes, decl.Reaches hI.inst D T'.name →
+          ∀ T' ∈ decl.codataTypes, use = .map ∨ T'.name = D →
             ∀ bs₁ bs₂ : Args 0 [] decl.varyingParams,
             EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
               ((as₁.uniform decl.varying).withVarying bs₁).toSubst

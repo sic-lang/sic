@@ -1,7 +1,6 @@
 module
 
 public import Sic.Core.Typing.Block
-import Sic.Core.Nesting.Reaches
 import Sic.Core.Positivity.Nesting
 import Sic.Core.Positivity.Substitution
 import Sic.Core.Resumption.Positions
@@ -227,7 +226,7 @@ theorem Term.resumable_of
         ((Term.substLevels L (.inst D qs' ls' ps'
           ((as.uniform decl.varying).withVarying bs))).subst φ)) :
     {Ψ Γ : Scope} → (A : Term k' Ψ) → {as : InstanceArgs k' Ψ decl.scope} →
-      A.InBlock sig' decl as → (Λ : Nesting Position Ψ) → R as @Λ → (φ : Subst k Γ Ψ) →
+      A.InBlock sig' decl sig'.HasMapAt as → (Λ : Nesting Position Ψ) → R as @Λ → (φ : Subst k Γ Ψ) →
       (∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain →
         Term.Positive (sig'.MapsIn decl) x A) →
       (∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain →
@@ -264,7 +263,7 @@ theorem Term.resumable_of
         rw [Term.substLevels, Term.subst]
         refine hI ⟨decl', hΔ, hJ.substLevels L, hD, hadm⟩
           (InstanceArgs.length_nest _ _ as')
-          (fun e y hy => InstanceArgs.InBlock.hasMapAt hE has hpos' y fun h => by
+          (fun e y hy => InstanceArgs.InBlock.marked hE has hpos' y fun h => by
             rw [h] at hy
             exact nomatch hy)
           (InstanceArgs.exists_ofArgs _ as' hall)
@@ -295,7 +294,7 @@ theorem InstanceArgs.resumable_of
         ((Term.substLevels L (.inst D qs' ls' ps'
           ((as.uniform decl.varying).withVarying bs))).subst φ)) {E : Name} :
     {Ψ Γ Δ : Scope} → (as' : InstanceArgs k' Ψ Δ) → {as : InstanceArgs k' Ψ decl.scope} →
-      as'.InBlock sig' decl E as → (Λ : Nesting Position Ψ) → R as @Λ → (φ : Subst k Γ Ψ) →
+      as'.InBlock sig' decl sig'.HasMapAt E as → (Λ : Nesting Position Ψ) → R as @Λ → (φ : Subst k Γ Ψ) →
       (∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain →
         InstanceArgs.Positive (sig'.MapsIn decl) (sig'.MapsIn decl E) x as') →
       (∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain →
@@ -325,7 +324,7 @@ end
 the types of the block in the corecursor of the block, whose positions are instances. -/
 theorem Term.resumable_corec (hI : Signature.InstancesResumable sig names r qs ls ps κ χ sig')
     (L : Fin k' → Level k) {Ψ Γ : Scope} (A : Term k' Ψ) {as : InstanceArgs k' Ψ decl.scope}
-    (hA : A.InBlock sig' decl as) (Λ : Nesting Position Ψ) (φ : Subst k Γ Ψ)
+    (hA : A.InBlock sig' decl sig'.HasMapAt as) (Λ : Nesting Position Ψ) (φ : Subst k Γ Ψ)
     (hpos : ∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain →
       Term.Positive (sig'.MapsIn decl) x A)
     (hφ : ∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain →
@@ -617,7 +616,7 @@ theorem Term.InBlock.nest_source (hlen : νs.length = decl.scope.length)
     (hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying, marks D j →
       j < decl.uniformScope.length) :
     {Γ : Scope} → {A : Term k Γ} → {as : InstanceArgs k Γ decl.scope} →
-      A.InBlock sig' decl as → {Λ : Nesting Position Γ} → {Λ' : Nesting Name Γ} →
+      A.InBlock sig' decl sig'.HasMapAt as → {Λ : Nesting Position Γ} → {Λ' : Nesting Name Γ} →
       (∀ (e : Scope.Entry) (x : Var Γ e), (Λ x).source = Λ' x) →
       InstanceArgs.UniformNests decl νs as @Λ →
       (∀ (e : Scope.Entry) (x : Var Γ e), Λ x ≠ .plain → Term.Positive marks x A) →
@@ -650,7 +649,7 @@ theorem InstanceArgs.InBlock.nest_source (hlen : νs.length = decl.scope.length)
     (hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying, marks D j →
       j < decl.uniformScope.length) {E : Name} {head : Nat → Prop} :
     {Γ Δ : Scope} → {as' : InstanceArgs k Γ Δ} → {as : InstanceArgs k Γ decl.scope} →
-      as'.InBlock sig' decl E as → {Λ : Nesting Position Γ} → {Λ' : Nesting Name Γ} →
+      as'.InBlock sig' decl sig'.HasMapAt E as → {Λ : Nesting Position Γ} → {Λ' : Nesting Name Γ} →
       (∀ (e : Scope.Entry) (x : Var Γ e), (Λ x).source = Λ' x) →
       InstanceArgs.UniformNests decl νs as @Λ →
       (∀ (e : Scope.Entry) (x : Var Γ e), Λ x ≠ .plain →
@@ -682,7 +681,7 @@ theorem Term.InBlock.resumable_next
     (hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying,
       sig'.MapsIn decl D j → j < decl.uniformScope.length)
     {k' : Nat} (L : Fin k' → Level k) {Ψ Γ : Scope} {A : Term k' Ψ}
-    {as : InstanceArgs k' Ψ decl.scope} (hA : A.InBlock sig' decl as) {Λ : Nesting Position Ψ}
+    {as : InstanceArgs k' Ψ decl.scope} (hA : A.InBlock sig' decl sig'.HasMapAt as) {Λ : Nesting Position Ψ}
     (hΛ : InstanceArgs.UniformNests decl νs as @Λ) (φ : Subst k Γ Ψ)
     (hpos : ∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain →
       Term.Positive (sig'.MapsIn decl) x A)
@@ -710,7 +709,7 @@ end
 
 /-- The instances of the types of a well-formed signature that have a map are resumable at the
 nestings of their arguments when these are: the corecursor of a codata type from the term resumes
-the observation of its state by each destructor of the types that it reaches at the nesting of its
+the observation of its state by each destructor of the types of its block at the nesting of its
 result, which is strictly positive below the declared types that have a map, in the signature before
 the type, and resumable by recursion on this signature.
 The types of the block that the result of a destructor holds keep the nestings of the arguments,
@@ -875,11 +874,10 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
     · obtain ⟨b, hb, hP⟩ := hus c.i (hlt' c.hi)
       exact (hP c rfl).2.2 ws (Option.some.inj (hb.symm.trans hu))
   replace hT : Signature.HasCodataType sig' E decl T := ⟨hDm, hT⟩
-  -- Each type that the type reaches is strictly positive at the positions of the arguments.
-  have hTmark : ∀ T' ∈ decl.codataTypes, decl.Reaches hI.inst E T'.name →
-      ∀ {e : Scope.Entry} (y : Var decl.scope e), (Nesting.ofArgs νs y).isPlain = false →
-        T'.positive y.level = true :=
-    fun T' hT' hR _ y hy => (hmark _ y hy).codataMapAt hd hT _ T' hT' hR
+  -- Each type of the block is strictly positive at the positions of the arguments.
+  have hTmark : ∀ T' ∈ decl.codataTypes, ∀ {e : Scope.Entry} (y : Var decl.scope e),
+      (Nesting.ofArgs νs y).isPlain = false → T'.positive y.level = true :=
+    fun T' hT' _ y hy => (hmark _ y hy).codataMapAt hd hT T' hT'
   obtain ⟨sigF, hsuf, hdecl⟩ := hsig.wfTypeDeclaration hT.1
   have hIF : Signature.InstancesResumable sig names r qs ls ps κ χ sigF :=
     Signature.instancesResumable sigF (hsig.of_suffix ((List.suffix_cons _ _).trans hsuf))
@@ -887,7 +885,7 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
   have hU : ∀ {e : Scope.Entry} (y : Var decl.scope e), (Nesting.ofArgs νs y).isPlain = false →
       y.level < decl.uniformScope.length := fun y hy =>
     hdecl.positive_uniform (Var.level_lt y)
-      (.inr ⟨T, hT.2.1, hT.2.2, hTmark T hT.2.1 (hT.2.2 ▸ .refl) y hy⟩)
+      (.inr ⟨T, hT.2.1, hT.2.2, hTmark T hT.2.1 y hy⟩)
   have hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying,
       Signature.MapsIn sigF decl D j → j < decl.uniformScope.length :=
     fun _ hD _ => hdecl.mapsIn_uniform hD
@@ -912,49 +910,48 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
     have hmem : ∀ c : decl.CodataCase hI.inst, c.T' ∈ decl.codataTypes := fun c =>
       List.mem_of_getElem?
         (TypeDeclaration.codataTypes_getElem?_of_codataCases (List.mem_of_getElem? c.hi))
-    -- The result of a destructor of a type reached, at the nestings of the arguments.
-    have hres : ∀ c : decl.CodataCase hI.inst, decl.Reaches hI.inst E c.T'.name →
+    -- The result of a destructor of the block, at the nestings of the arguments.
+    have hres : ∀ c : decl.CodataCase hI.inst,
         ∃ as₁ : InstanceArgs decl.levels (c.Ξ.extend c.ps₁.length) decl.scope,
-          c.B.InBlock sigF decl as₁ ∧
+          c.B.InBlock sigF decl (Signature.HasMapAt sigF) as₁ ∧
           InstanceArgs.UniformNests decl νs as₁
             (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))) ∧
           ∀ (e : Scope.Entry) (z : Var _ e),
             Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs)) z ≠ .plain →
-              Term.Positive (Signature.MapsIn sigF decl) z c.B := fun c hR => by
+              Term.Positive (Signature.MapsIn sigF decl) z c.B := fun c => by
       obtain ⟨as₁, hB, has₁⟩ :=
         ((hds hI.inst hadm c.T' (hmem c)).inBlock freshF).pos c.hd
       refine ⟨_, hB, InstanceArgs.liftN_of
         (R := fun as Λ => InstanceArgs.UniformNests decl νs as @Λ) (fun h => h.weaken) _
         (fun y _ => ?_), c.hd.positive fun e x hx => hpF hI.inst hadm c.T' (hmem c) x
-          (hTmark c.T' (hmem c) hR x (Nest.isPlain_eq_false hx))⟩
+          (hTmark c.T' (hmem c) x (Nest.isPlain_eq_false hx))⟩
       rw [has₁, ← InstanceArgs.rename_id_of (fun _ => rfl) (InstanceArgs.identity decl.scope),
         InstanceArgs.identity_rename_toSubst]
       exact Nesting.liftN_weakenN _ _ y
-    have hnest : ∀ c : decl.CodataCase hI.inst, decl.Reaches hI.inst E c.T'.name →
-        c.B.nest (fun _ => none)
+    have hnest : ∀ c : decl.CodataCase hI.inst, c.B.nest (fun _ => none)
           (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs (Nest.sources νs)))) =
-            (hI.mapNest c νs).source := fun c hR => by
-      obtain ⟨_, hB, hΛ, hpos⟩ := hres c hR
+            (hI.mapNest c νs).source := fun c => by
+      obtain ⟨_, hB, hΛ, hpos⟩ := hres c
       exact hB.nest_source hlen hvar hall hu (Nesting.liftN_apply rfl _
         (c.hd.nesting_apply rfl fun _ x => (Nesting.source_ofArgs νs x).symm)) hΛ hpos
-    have hind : ∀ T' ∈ decl.codataTypes, decl.Reaches hI.inst E T'.name →
+    have hind : ∀ T' ∈ decl.codataTypes,
         (T'.body hI.inst).Independent (fun _ => none) (Nesting.ofArgs (Nest.sources νs)) :=
-      fun T' hT' hR => (hds hI.inst hadm T' hT').independent (fun _ _ => rfl) fun e x hx => by
+      fun T' hT' => (hds hI.inst hadm T' hT').independent (fun _ _ => rfl) fun e x hx => by
           cases h : (Nesting.ofArgs νs x).isPlain with
           | true => rw [Nesting.source_ofArgs, Nest.isPlain_iff.1 h, Nest.source, Nest.isPlain]
-          | false => simp [Nesting.ofPositive, hTmark T' hT' hR x h, Nest.isPlain] at hx
+          | false => simp [Nesting.ofPositive, hTmark T' hT' x h, Nest.isPlain] at hx
     intro Γ' θ Ss gs t
     rw [Term.subst]
     have has' := InstanceArgs.Resumable.subst θ has
-    have inner : ∀ c : decl.CodataCase hI.inst, decl.Reaches hI.inst E c.T'.name →
+    have inner : ∀ c : decl.CodataCase hI.inst,
         ∃ g, Term.Resumed sig names r qs ls ps κ (hI.mapOwnership c)
           (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN 1)).rename (Ren.weakenN _))
           (((gs.rename (Ren.weakenN _)).rename (Ren.weakenN 1)).rename (Ren.weakenN _))
           (hI.mapNest c νs) (hI.mapResult c (as.subst θ))
           (hI.mapObservation c
             (InstanceArgs.positionsIn names κ r Ss (Nest.sources νs) (as.subst θ))) g := by
-      intro c hR
-      obtain ⟨_, hB, hΛ, hpos⟩ := hres c hR
+      intro c
+      obtain ⟨_, hB, hΛ, hpos⟩ := hres c
       refine Term.Resumable.exists ((hB.resumable_next hIF hlen hvar hu hI.levelSubst hΛ _ hpos
         fun e z hz => ?_).regrade _) _ _ _
       obtain ⟨x', rfl, hx'⟩ := Nesting.exists_of_liftN _ z hz
@@ -971,30 +968,22 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
     let Branch (c : decl.CodataCase hI.inst)
         (g : Term k (((Γ'.extend decl.varyingParams.length).extend 1).extend c.ps₁.length)) :
         Prop :=
-      (¬decl.Reaches hI.inst E c.T'.name →
-        g = (Term.var₀ .zero).rename (Ren.weakenN c.ps₁.length)) ∧
-      (decl.Reaches hI.inst E c.T'.name →
-        Term.Resumed sig names r qs ls ps κ (hI.mapOwnership c)
-          (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN 1)).rename (Ren.weakenN _))
-          (((gs.rename (Ren.weakenN _)).rename (Ren.weakenN 1)).rename (Ren.weakenN _))
-          (hI.mapNest c νs) (hI.mapResult c (as.subst θ))
-          (hI.mapObservation c
-            (InstanceArgs.positionsIn names κ r Ss (Nest.sources νs) (as.subst θ))) g)
+      Term.Resumed sig names r qs ls ps κ (hI.mapOwnership c)
+        (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN 1)).rename (Ren.weakenN _))
+        (((gs.rename (Ren.weakenN _)).rename (Ren.weakenN 1)).rename (Ren.weakenN _))
+        (hI.mapNest c νs) (hI.mapResult c (as.subst θ))
+        (hI.mapObservation c
+          (InstanceArgs.positionsIn names κ r Ss (Nest.sources νs) (as.subst θ))) g
     obtain ⟨gs', hgl, hgs'⟩ := DestructorBranches.exists_of_forall decl.codataCases.length
       (fun i b => ∀ c : decl.CodataCase hI.inst, c.i = i →
         ∃ g, b = ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩ ∧ Branch c g)
       (fun i hi => by
         obtain ⟨c, rfl⟩ := TypeDeclaration.exists_codataCase hI.inst hi
-        suffices ∃ g, Branch c g from
-          let ⟨g, hg⟩ := this
-          ⟨⟨_, _, _, g⟩, fun c' hc' => by
-            cases TypeDeclaration.CodataCase.ext_index
-              (hd.destructors_nodup ⟨hT.1, hmem c, rfl⟩) hc'
-            exact ⟨g, rfl, hg⟩⟩
-        by_cases hTT : decl.Reaches hI.inst E c.T'.name
-        · obtain ⟨g, hg⟩ := inner c hTT
-          exact ⟨g, fun h => absurd hTT h, fun _ => hg⟩
-        · exact ⟨_, fun _ => rfl, fun h => absurd h hTT⟩)
+        obtain ⟨g, hg⟩ := inner c
+        refine ⟨⟨_, _, _, g⟩, fun c' hc' => ?_⟩
+        cases TypeDeclaration.CodataCase.ext_index
+          (hd.destructors_nodup ⟨hT.1, hmem c, rfl⟩) hc'
+        exact ⟨g, rfl, hg⟩)
     have hb : ∀ c : decl.CodataCase hI.inst, ∃ g,
         gs'.get c.i = some ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩ ∧ Branch c g :=
       fun c => by
@@ -1009,11 +998,9 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
         cases hg.symm.trans hg'
         exact hP
     exact ⟨_, .codata ⟨hs _ hT.1, hT.2⟩ hI (InstanceArgs.Resumable.instancesAt has')
-      (fun e x hx => ⟨hU x (hsrc x hx), fun T' hT' hR =>
-        (hpF hI.inst hadm T' hT' x (hTmark T' hT' hR x (hsrc x hx))).mono fun _ _ _ => trivial⟩)
-      hind hnest hgl
-      (fun c => let ⟨g, hg, _⟩ := hb c; ⟨g, hg⟩) (fun c g hT hg => (hb' c g hg).1 hT)
-      (fun c g hT hg => (hb' c g hg).2 hT)⟩
+      (fun e x hx => ⟨hU x (hsrc x hx), fun T' hT' =>
+        (hpF hI.inst hadm T' hT' x (hTmark T' hT' x (hsrc x hx))).mono fun _ _ _ => trivial⟩)
+      hind hnest hgl (fun c => let ⟨g, hg, _⟩ := hb c; ⟨g, hg⟩) hb'⟩
 termination_by sig'.length
 decreasing_by
   -- The order of `Nat` by `≤` gives the decrease; `omega` would bring `Classical.choice`.

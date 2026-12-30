@@ -64,7 +64,7 @@ theorem Signature.HasCodataType.agreeable (hsig : WfSig sig) {D : Name} {decl : 
     obtain ⟨_, hB, -⟩ := ((hds _ hadm T' hT').inBlock fresh).pos hpos
     exact Term.agreeable_of (f := id) (Signature.instancesAgree sig' hsig'
         fun decl' h' => Signature.subset_of_cons_suffix hsuf h')
-      (by rintro _ _ rfl; rfl) L B hB ResumedNesting.plain Nesting.plain φ (fun _ _ _ => rfl)
+      (by rintro _ _ rfl; rfl) L B hB ResumedNesting.plain Nesting.plain φ (fun _ _ => rfl)
       (fun _ _ h => absurd rfl h) fun _ => ResumedNest.Agreeable.plain _
 
 end Sic.Core

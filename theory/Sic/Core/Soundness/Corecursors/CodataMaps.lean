@@ -123,12 +123,12 @@ theorem DestructorBranches.subst_rename_weakenN_closed {n : Nat} (gs : Destructo
     DestructorBranches.subst_id_of (fun x => by cases x)]
 
 variable (sig ι names r qs ls ps κ) in
-/-- The states `Ss'` and the branches `gs'` are those of the map of the codata type `D` at an
+/-- The states `Ss'` and the branches `gs'` are those of the map of the block of codata types at an
 instance with the arguments `as'`, whose nestings `νs` hold, at their positions, what a corecursor
-with the states `Ss` and the branches `gs` does there: at each type of its block that `D` reaches,
-the observations of the corecursor that they give, at any arguments that vary `a` and at any state
-`x`, are those of `x` resumed twice. -/
-structure TypeDeclaration.IsMap {decl : TypeDeclaration} (D : Name) {qs₀ : List Quality}
+with the states `Ss` and the branches `gs` does there: at each type of the block, the observations
+of the corecursor that they give, at any arguments that vary `a` and at any state `x`, are those of
+`x` resumed twice. -/
+structure TypeDeclaration.IsMap {decl : TypeDeclaration} {qs₀ : List Quality}
     {ls' : List (Level 0)} {ps₀ : List Grade} (hI' : decl.AsMany qs₀ ls' ps₀)
     (νs : List (Nest Position)) (as' : InstanceArgs 0 [] decl.scope) (Ss : States 0 [])
     (gs : DestructorBranches 0 []) (Ss' : States 0 []) (gs' : DestructorBranches 0 []) : Prop where
@@ -139,7 +139,7 @@ structure TypeDeclaration.IsMap {decl : TypeDeclaration} (D : Name) {qs₀ : Lis
   positions of the block are new states of the map, and the observation of the corecursor computes
   as each second resumption of `g`, into the corecursor itself. -/
   passes : ∀ {T : CodataType decl.sorts decl.grades decl.levels decl.scope},
-    T ∈ decl.codataTypes → decl.Reaches hI'.inst D T.name →
+    T ∈ decl.codataTypes →
     ∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
     {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
     {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hI'.inst).Pos d p q ς Ξ Θ B ψ)
@@ -174,20 +174,20 @@ theorem Term.Resumed.codata_map (hd : sig.Distinct) {decl : TypeDeclaration} {D 
     ∃ (hI' : decl.AsMany qs₀ ls' ps₀) (Ss' : States 0 []) (gs' : DestructorBranches 0 []),
       w = .corec Grade.one D qs₀ ls' ps₀ (InstanceArgs.targetIn names κ r Ss νs as') (.cons t .nil)
         Ss' gs' ∧
-      TypeDeclaration.IsMap sig ι names r qs ls ps κ D hI' νs as' Ss gs Ss' gs' := by
+      TypeDeclaration.IsMap sig ι names r qs ls ps κ hI' νs as' Ss gs Ss' gs' := by
   generalize hA : Term.inst D qs₀ ls' ps₀ as' = A at hr
   cases hr with
   | data h' =>
     injection hA with _ _ hD
     subst hD
     exact (hd.interpret.not_hasDataType_hasCodataType h' h.interpret).elim
-  | @codata _ _ _ _ _ _ _ _ _ _ _ _ _ gs' h' hI' _ _ _ _ _ hgs _ hgt =>
+  | @codata _ _ _ _ _ _ _ _ _ _ _ _ _ gs' h' hI' _ _ _ _ _ hgs hgt =>
     injection hA with _ _ hD hqs hls hps has
     subst hD hqs hls hps
     obtain ⟨rfl, hT⟩ := hd.interpret.hasCodataType_unique h.interpret h'
     cases eq_of_heq hT
     cases eq_of_heq has
-    refine ⟨hI', _, _, rfl, rfl, fun {T} hTm hR {d p q ς ps' Ξ Θ B ψ} hpos a x => ?_⟩
+    refine ⟨hI', _, _, rfl, rfl, fun {T} hTm {d p q ς ps' Ξ Θ B ψ} hpos a x => ?_⟩
     obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 hTm
     obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1 (TypeDeclaration.mem_codataCases_of hj hpos.mem)
     let c : decl.CodataCase hI'.inst := ⟨i, j, T, d, p, q, ς, _, Ξ, Θ, B, ψ, hi, hpos⟩
@@ -201,7 +201,7 @@ theorem Term.Resumed.codata_map (hd : sig.Distinct) {decl : TypeDeclaration} {D 
         (Subst.append bs.toSubst s.toSubst) = gs :=
       (DestructorBranches.subst_rename_weakenN_append _ s _).trans
         (DestructorBranches.subst_rename_weakenN_closed _ _)
-    have hr₁ := (hgt c g hR hg).subst
+    have hr₁ := (hgt c g hg).subst
       (Subst.liftN ps'.length (Subst.append bs.toSubst s.toSubst))
     rw [States.subst_liftN_rename_weakenN, DestructorBranches.subst_liftN_rename_weakenN,
       eSs, egs, hI'.mapResult_subst_append as' bs _ x c,

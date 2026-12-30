@@ -44,8 +44,7 @@ inductive SamePositions (sig : Signature) (ι : Interpretation) (e : Bool) :
       (hP : P D (.inst D qs ls ps as) (.inst D qs ls₂ ps as₂))
       (hl : ∀ y B₁ B₂ B₁' B₂', P y B₁ B₂ → Term.LevelEquiv B₁ B₁' → Term.LevelEquiv B₂ B₂' →
         P y B₁' B₂')
-      (hu : ∀ y B₁ B₂, P y B₁ B₂ → decl.Reaches hI.inst D y ∧
-        ∃ bs₁ bs₂ : Args 0 [] decl.varyingParams,
+      (hu : ∀ y B₁ B₂, P y B₁ B₂ → ∃ bs₁ bs₂ : Args 0 [] decl.varyingParams,
           Term.LevelEquiv B₁ (.inst y qs ls ps ((as.uniform decl.varying).withVarying bs₁)) ∧
           Term.LevelEquiv B₂ (.inst y qs ls₂ ps ((as₂.uniform decl.varying).withVarying bs₂)))
       (hS : ∀ T' ∈ decl.codataTypes, ∀ (l₁ l₂ : List (Level 0)) (hI₁ : decl.AsMany qs l₁ ps)

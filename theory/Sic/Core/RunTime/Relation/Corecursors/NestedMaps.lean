@@ -163,7 +163,7 @@ theorem RunNestRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
     | plain | direct => cases hν
     | inst νs =>
     have hν' := Nest.inst.inj hν
-    obtain ⟨ds, S₀, hD, rfl, hds⟩ := ha.codata_inv hd h hI
+    obtain ⟨ds, rfl, hds⟩ := ha.codata_inv hd h hI
     cases hev with
     | done ho => exact nomatch ho
     | codata =>
@@ -187,7 +187,7 @@ theorem RunNestRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
       ResumedNest.ClosedAt.mono (congrArg (ResumedNest.codata · j) hds')
     let Q₁ : RunBlockFamily := fun D₁ b z => ∃ x y c Hs, H₀.Extends Hs ∧ Hs.Extends z.1 ∧
       RunRel.computed sig ι (fun H v a => X₀ D₁ (p b) (H, v, a)) Hs x c ∧ Z D₁ b x y ∧ Zp D₁ b ∧
-      S₀ D₁ ∧ Computesι sig ι y z.2.1 ∧
+      Computesι sig ι y z.2.1 ∧
       z.1[z.2.2]? = some (.resumed m E₀ Ps (ds.erase leaf) (decl.names.idxOf D₁) c)
     let X : RunBlockFamily := fun D c a => ∃ b, Q₁ D b a ∧ IndexRel.Near E D b c
     have hX : X.Respects E := IndexRel.Near.exists_respects hE.isPer Q₁
@@ -195,10 +195,10 @@ theorem RunNestRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
       fun X hX _ _ _ hA => CodataType.runBlockStep_congr fun T hT hD => hb X hX T hT _ _ (hD ▸ hA)
     have hEv' : EvaluatesPositions sig ι P names κ r Ss E₀ Ps leaf (innerBase q νs)
         (Sum.elim σ fun D => .direct (RunBlockFamily.leaf sig ι X₀ D)) (Sum.elim a Z)
-        (Sum.elim Ep Zp) (ResumedNest.unfoldedLeaf G S₀ decl.names maps) H₀ := by
+        (Sum.elim Ep Zp) (ResumedNest.unfoldedLeaf G decl.names maps) H₀ := by
       rintro (b | D') ϰ A x y H c hϰ hE hxy hH hs H₁ hH₁
       · exact hEv b ϰ A x y H c hϰ hE hxy hH hs H₁ hH₁
-      · obtain ⟨-, rfl⟩ := hϰ
+      · subst hϰ
         exact ⟨_, _, .codata⟩
     -- A term of the source computes to a canonical term, which its resumption computes to in turn.
     have hZv : ∀ D₁ b x y Hs c, RunRel.computed sig ι (fun H v a => X₀ D₁ (p b) (H, v, a)) Hs x c →
@@ -209,11 +209,11 @@ theorem RunNestRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
       exact ⟨v', hy⟩
     have hT' : RelatesPositions sig ι P names κ r Ss E₀ Ps leaf (innerBase q νs)
         (Sum.elim σ fun D => .direct (RunBlockFamily.leaf sig ι X₀ D)) (Sum.elim a Z)
-        (Sum.elim Ep Zp) (ResumedNest.unfoldedLeaf G S₀ decl.names maps)
+        (Sum.elim Ep Zp) (ResumedNest.unfoldedLeaf G decl.names maps)
         (Sum.elim Q (RunBlockFamily.leaf sig ι X)) H₀ := by
       rintro (b | D') ϰ A x y H c hϰ hE hxy hH hs H₁ v H' hH₁ hev H'' hH''
       · exact hT b ϰ A x y H c hϰ hE hxy hH hs H₁ v H' hH₁ hev H'' hH''
-      · obtain ⟨hS₀, rfl⟩ := hϰ
+      · subst hϰ
         cases hev with
         | done ho => exact nomatch ho
         | codata =>
@@ -222,13 +222,12 @@ theorem RunNestRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
         have hz := hl _ _ _ _ _ _ _ hA' (fun _ => .rfl) (fun _ => .rfl) hxy
         obtain ⟨v, hy⟩ := hZv _ _ _ _ _ _ hx hz
         exact ⟨v, hy, A', ⟨x, y, c, H, hH, hH₁.trans ((List.prefix_append _ _).trans hH''), hx, hz,
-          hlp _ _ _ hA' hE, hS₀, hy, hH''.getElem? List.getElem?_concat_length⟩, .inl rfl⟩
+          hlp _ _ _ hA' hE, hy, hH''.getElem? List.getElem?_concat_length⟩, .inl rfl⟩
     obtain ⟨v, hy⟩ := hZv _ _ _ _ _ _ hX₀ hZ
     refine ⟨v, hy, Family.gfp_near (Q := Q₁) hE.isPer hbi ?_ ⟨t, w, c, H, hH,
-      hH₁.trans ((List.prefix_append _ _).trans hH''), hX₀, hZ, hZp, hD, hy,
+      hH₁.trans ((List.prefix_append _ _).trans hH''), hX₀, hZ, hZp, hy,
       hH''.getElem? List.getElem?_concat_length⟩⟩
-    rintro D₁ b hb' ⟨H₂, y', v₂⟩ ⟨x, y, c, Hs, hHs, hHs₂, ⟨vx, hx, hx₀⟩, hz, hzp, hS₀, hy,
-      hcell⟩
+    rintro D₁ b hb' ⟨H₂, y', v₂⟩ ⟨x, y, c, Hs, hHs, hHs₂, ⟨vx, hx, hx₀⟩, hz, hzp, hy, hcell⟩
     dsimp only at hHs₂ hy hcell
     obtain ⟨l, hI', as', rfl, hls, bs, has⟩ := hip _ _ hzp
     obtain ⟨T', hT'', ls', hI'', as₀, rfl, hb₀, o, ho, hs⟩ := hc _ _ _ _ _ hx₀
@@ -257,7 +256,7 @@ theorem RunNestRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
       intro Ξ Θ B ψ hpos hpu
       exact (congrArg Universe.quality (hpos.sort_substLevels _)).trans
         (Quality.eq_type_of_not_erased (hu ⟨h.1, hT'', rfl⟩ hadm hpos) hpu)
-    · obtain ⟨ϰ, hϰ, hag⟩ := hds T' hT'' hS₀ hI' hls has hpos hi
+    · obtain ⟨ϰ, hϰ, hag⟩ := hds T' hT'' hI' hls has hpos hi
       refine ⟨ϰ.unfold maps, ?_, fun ts => (hag o ts).unfold hm', ?_⟩
       · exact (ϰ.shift_succ_unfold hm' 0).symm.trans
           (congrArg (fun f => f.unfold maps 0) (ds.shift_of_get hds' hϰ))
@@ -319,19 +318,19 @@ theorem RunNestRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
       obtain ⟨hpos, hin⟩ := hk trivial T' hT'' ls' hI' as' _ _ hz
       have hEv' : EvaluatesPositions sig ι P names κ r Ss E₀ Ps leaf (innerBase q νs)
           (Sum.elim σ fun D => .direct (RunBlockFamily.leaf sig ι X₀ D)) (Sum.elim a Z)
-          (Sum.elim Ep Zp) (ResumedNest.unfoldedLeaf G (fun _ => True) decl.names maps) H₀ := by
+          (Sum.elim Ep Zp) (ResumedNest.unfoldedLeaf G decl.names maps) H₀ := by
         rintro (b | D') ϰ A x y H c hϰ hE hxy hH hs H₁ hH₁
         · exact hEv b ϰ A x y H c hϰ hE hxy hH hs H₁ hH₁
-        · obtain ⟨-, rfl⟩ := hϰ
+        · subst hϰ
           obtain ⟨vx, hx, hx₀⟩ := hs.direct_inv _ (.refl _)
           exact (hX₀ _ _ _ hx₀ A rfl x y hx hxy hE hH H₁ hH₁).1
       have hT' : RelatesPositions sig ι P names κ r Ss E₀ Ps leaf (innerBase q νs)
           (Sum.elim σ fun D => .direct (RunBlockFamily.leaf sig ι X₀ D)) (Sum.elim a Z)
-          (Sum.elim Ep Zp) (ResumedNest.unfoldedLeaf G (fun _ => True) decl.names maps)
+          (Sum.elim Ep Zp) (ResumedNest.unfoldedLeaf G decl.names maps)
           (Sum.elim Q (RunBlockFamily.leaf sig ι X)) H₀ := by
         rintro (b | D') ϰ A x y H c hϰ hE hxy hH hs H₁ v H' hH₁ hev H'' hH''
         · exact hT b ϰ A x y H c hϰ hE hxy hH hs H₁ v H' hH₁ hev H'' hH''
-        · obtain ⟨-, rfl⟩ := hϰ
+        · subst hϰ
           intro A' hA'
           obtain ⟨vx, hx, hx₀⟩ := hs.direct_inv _ (hp hA')
           exact (hX₀ _ _ _ hx₀ A' rfl x y hx

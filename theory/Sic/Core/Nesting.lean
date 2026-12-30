@@ -809,8 +809,8 @@ theorem Nest.AllHoldOnly.mem {D : Name} :
   | _ :: _, ⟨_, h⟩, _, .tail _ hν => Nest.AllHoldOnly.mem h hν
 
 /-- The results of the destructors `d̄` hold, among the types of the block whose types are named
-`names`, the type `D` alone, directly or nested: a codata type whose destructors reach no other type
-of its block, whose lifting is a block of one type. -/
+`names`, the type `D` alone, directly or nested: the lifting of such a codata type is a block of one
+type. -/
 def Destructors.HoldsOnly {Γ : Scope} {ns : List Name} (names : List Name) (D : Name)
     (ds : Destructors k Γ ns) : Prop :=
   ∀ ν ∈ ds.nest names, ν.HoldsOnly D
@@ -872,6 +872,37 @@ inductive Nest.Holds (a : α) : Nest α → Prop where
   | inst {ν : Nest α} {νs : List (Nest α)} (hν : ν ∈ νs) (h : Nest.Holds a ν) :
       Nest.Holds a (.inst νs)
 
+mutual
+
+/-- Whether a nesting holds a position is decided by its structure, so that a case on it needs no
+choice. -/
+def Nest.decidableHolds [DecidableEq α] (a : α) : (ν : Nest α) → Decidable (Nest.Holds a ν)
+  | .plain => isFalse nofun
+  | .direct b =>
+    if h : a = b then isTrue (h ▸ .direct) else isFalse fun h' => by cases h'; exact h rfl
+  | .inst νs =>
+    match Nest.decidableHoldsIn a νs with
+    | isTrue h => isTrue (have ⟨_, hν, h⟩ := h; .inst hν h)
+    | isFalse h => isFalse fun h' => by cases h' with | inst hν h' => exact h ⟨_, hν, h'⟩
+
+/-- Whether one of some nestings holds a position is decided by their structure. -/
+def Nest.decidableHoldsIn [DecidableEq α] (a : α) :
+    (νs : List (Nest α)) → Decidable (∃ ν ∈ νs, Nest.Holds a ν)
+  | [] => isFalse fun ⟨_, h, _⟩ => nomatch h
+  | ν :: νs =>
+    match Nest.decidableHolds a ν, Nest.decidableHoldsIn a νs with
+    | isTrue h, _ => isTrue ⟨ν, .head _, h⟩
+    | _, isTrue h => isTrue (have ⟨μ, hμ, h⟩ := h; ⟨μ, .tail _ hμ, h⟩)
+    | isFalse h, isFalse h' => isFalse fun ⟨μ, hμ, hh⟩ => by
+      cases hμ with
+      | head => exact h hh
+      | tail _ hμ => exact h' ⟨μ, hμ, hh⟩
+
+end
+
+instance [DecidableEq α] (a : α) (ν : Nest α) : Decidable (Nest.Holds a ν) :=
+  ν.decidableHolds a
+
 /-- The nesting of an instance holds what the nestings of its arguments hold. -/
 theorem Nest.Holds.ofArgs {a : α} {ν : Nest α} {νs : List (Nest α)} (hν : ν ∈ νs)
     (h : ν.Holds a) : (Nest.ofArgs νs).Holds a := by
@@ -909,19 +940,6 @@ theorem InstanceArgs.blockNest_mem_nest (names : List Name) {Γ Δ : Scope} {e :
   rw [InstanceArgs.nest, Nesting.liftN_plain_eq]
   exact .head _
 
-/-- The codata type `E` of the block reaches the type `D` at the instance `I`: `D` is `E` itself, or
-the result of a destructor of a type that `E` reaches holds `D`, directly or nested. -/
-inductive TypeDeclaration.Reaches (decl : TypeDeclaration)
-    (I : Instance decl.sorts decl.grades) (E : Name) : Name → Prop where
-  /-- The type itself, which the RFC also asks to be a type of the block.
-  RFC: `\rightsquigarrow_D` -/
-  | refl : decl.Reaches I E E
-  /-- A type that the result of a destructor of a type reached holds.
-  RFC: `\rightsquigarrow_d` -/
-  | step {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {ν : Nest Name}
-      {D : Name} (h : decl.Reaches I E T.name) (hT : T ∈ decl.codataTypes)
-      (hν : ν ∈ (T.body I).nest decl.names) (hD : ν.Holds D) : decl.Reaches I E D
-
 mutual
 
 /-- A nesting that holds one type holds no other one. -/
@@ -935,16 +953,6 @@ theorem Nest.AllHoldOnly.eq {D E : Name} :
   | _ :: _, ⟨_, h⟩, _, .tail _ hν, hE => Nest.AllHoldOnly.eq h hν hE
 
 end
-
-/-- A codata type whose destructors hold no other type of the block reaches only itself. -/
-theorem TypeDeclaration.reaches_iff_of_holdsOnly {decl : TypeDeclaration} {E D : Name}
-    {I : Instance decl.sorts decl.grades}
-    (honly : ∀ T ∈ decl.codataTypes, T.name = E → (T.body I).HoldsOnly decl.names E) :
-    decl.Reaches I E D ↔ D = E := by
-  refine ⟨fun h => ?_, fun h => h ▸ .refl⟩
-  induction h with
-  | refl => rfl
-  | step _ hT hν hD ih => exact (honly _ hT ih _ hν).eq hD
 
 /-- A codata type of the block has, at the instance `I`, a nested destructor, whose result holds
 types of the block below other declared types. -/
