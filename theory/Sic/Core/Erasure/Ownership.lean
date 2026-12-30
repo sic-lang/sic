@@ -84,7 +84,8 @@ inductive Target.Ownership (Ω : Name → Multiplicity) :
       (hv : ψ.value os = some o') (hς : ς ≤ o) : Target.Ownership Ω φ o' (.obs M i ψ ς Ms)
   /-- An observation of a value of the ownership `0` also has the ownership `0`, whatever the
   ownership of the result of its destructor is, so that each observation of a nested field keeps the
-  ownership `0` of the term of a recursor, at which its branches are checked. -/
+  ownership `0` of the term of a recursor, at which its branches are checked.
+  RFC: `\mathsf{own}_M.d.0` -/
   | obsZero {n : Nat} {φ : MultiplicityVector n} {M : Target n} {i c : Nat}
       {ψ : ResultOwnership Multiplicity c} {ς : Multiplicity} {Ms : Targets n} {o' : Multiplicity}
       {os : List Multiplicity} (hM : Target.Ownership Ω φ .zero M)

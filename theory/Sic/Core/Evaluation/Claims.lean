@@ -110,7 +110,8 @@ def Heap.Annotation.Valid (Ω : Name → Multiplicity) (H : Heap) (𝒜 : Heap.A
 
 /-- The scope of a closure of the branches `Ps`, owned as `φ` gives and read as `ν` allows, is
 shared when the closure resumes: when a branch resumes the closure, no variable of the scope that
-the closure uses is owned alone. -/
+the closure uses is owned alone.
+RFC: `\mathsf{shared}_{\bar P}` -/
 def TargetCorecBranches.ResumeShared {n : Nat} (φ ν : MultiplicityVector n)
     (Ps : TargetCorecBranches n) : Prop :=
   ∀ i k b, Ps.get i = some (k, b) → k.factor ≠ .zero → ∀ x, φ x = .one → ν x = .zero
@@ -118,7 +119,8 @@ def TargetCorecBranches.ResumeShared {n : Nat} (φ ν : MultiplicityVector n)
 /-- No closure of the heap `H` that resumes owns alone a variable of its scope that it uses, as the
 annotation `𝒜` gives the ownership and the usage of its scope: neither a corecursor one of whose
 branches resumes it, nor a value whose positions a corecursor resumes, whose results then share the
-scope of this corecursor. -/
+scope of this corecursor.
+RFC: `\mathsf{shared}_{\mathcal{A}}` -/
 def Heap.Annotation.ResumeShared (H : Heap) (𝒜 : Heap.Annotation) : Prop :=
   (∀ ℓ n E Ps πs ϱs as, H[ℓ]? = some (.corec n E Ps πs ϱs as) →
     TargetCorecBranches.ResumeShared (𝒜.ownership ℓ n) (𝒜.usage ℓ n) Ps) ∧
