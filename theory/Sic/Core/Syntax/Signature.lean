@@ -529,6 +529,22 @@ theorem Signature.Distinct.constructorCase {c : Name} : {sig : Signature} → si
   rw [Entry.lookup_typeDeclaration hDm]
   exact hd.findSome?_lookup hm hDm
 
+/-- A constructor of a data type of a signature whose names are distinct has a case. -/
+theorem Signature.Distinct.constructorCase_of_mem {sig : Signature} (hd : sig.Distinct) {D : Name}
+    {decl : TypeDeclaration} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : sig.HasDataType D decl T)
+    {con : Constructor decl.sorts decl.grades decl.levels decl.scope} (hc : con ∈ T.constructors) :
+    ∃ i, sig.constructorCase D con.name = some i := by
+  obtain ⟨hm, hT, rfl⟩ := h
+  obtain ⟨j, hj⟩ := List.getElem?_of_mem hT
+  rw [hd.constructorCase ⟨hm, hT, rfl⟩]
+  simp only [Entry.constructorCase,
+    Entry.lookup_typeDeclaration (TypeDeclaration.name_mem_names hT)]
+  exact Option.isSome_iff_exists.1 (List.findIdx?_isSome_of_mem
+    (p := fun x => x.2.1.name == T.name && x.2.2.name == con.name)
+    (TypeDeclaration.mem_casesFrom_of (i := 0) hj hc)
+    (by simp only [Bool.and_eq_true, beq_iff_eq, and_self]))
+
 theorem Entry.destructorCase_of_not_mem {D d : Name} :
     {e : Entry} → D ∉ e.names → Entry.destructorCase D d e = none :=
   fun h => Entry.lookup_of_not_mem h
@@ -693,6 +709,19 @@ theorem Destructors.Pos.mem {k : Nat} {d : Name} {p q ς : Grade} {ps : List Par
       {ψ : ResultOwnership Grade ps.length} → Destructors.Pos d p q ς ds Ξ Θ B ψ → d ∈ ns
   | _, _, _, _, _, _, _, .here => List.mem_cons_self
   | _, _, _, _, _, _, _, .there h => List.mem_cons_of_mem _ h.mem
+
+/-- A destructor of a codata type of a signature whose names are distinct has a case. -/
+theorem Signature.Distinct.destructorCase_of_pos {sig : Signature} (hd : sig.Distinct) {D : Name}
+    {decl : TypeDeclaration} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : sig.HasCodataType D decl T) {I : Instance decl.sorts decl.grades} {d : Name}
+    {p q ς : Grade} {ps : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps}
+    {B : Term decl.levels (Ξ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
+    (hpos : (T.body I).Pos d p q ς Ξ Θ B ψ) : ∃ i, sig.destructorCase D d = some i := by
+  obtain ⟨hm, hT, rfl⟩ := h
+  obtain ⟨j, hj⟩ := List.getElem?_of_mem hT
+  obtain ⟨i, hi⟩ := List.getElem?_of_mem
+    (TypeDeclaration.mem_casesFrom_of (f := CodataType.destructors) (i := 0) hj hpos.mem)
+  exact ⟨i, hd.destructorCase_of_codataCases hm hi⟩
 
 theorem Destructors.Pos.getElem?_index {k : Nat} {d : Name} {p q ς : Grade}
     {ps : List Parameter} :

@@ -258,6 +258,26 @@ theorem Telescope.resultGrades_of_nestPositions : (ns : List (Nest Name)) → (e
         | nil => exact Telescope.resultGrades_nil _ _
         | cons e es => exact Telescope.resultGrades_of_nestPositions ns es (o + 1) j l h
 
+/-- The field at a position without recursive result has no grade for one. -/
+theorem Telescope.resultGrades_of_not_mem : (ns : List (Nest Name)) → (es : List Grade) →
+    (o l : Nat) → o + l ∉ Telescope.nestPositions ns o →
+      Telescope.resultGrades ns es l = Grade.zero
+  | [], _, _, _, _ | .plain :: _, _, _, 0, _ => rfl
+  | .plain :: ns, es, o, l + 1, h => by
+    rw [Telescope.nestPositions_plain, show o + (l + 1) = o + 1 + l by omega] at h
+    exact Telescope.resultGrades_of_not_mem ns es (o + 1) l h
+  | .direct _ :: ns, es, o, l, h | .inst _ :: ns, es, o, l, h => by
+    rw [Telescope.nestPositions_cons rfl] at h
+    cases l with
+    | zero => exact absurd List.mem_cons_self h
+    | succ l =>
+      rw [show o + (l + 1) = o + 1 + l by omega] at h
+      cases es with
+      | nil => exact Telescope.resultGrades_nil _ _
+      | cons e es =>
+        exact Telescope.resultGrades_of_not_mem ns es (o + 1) l fun hm =>
+          h (List.mem_cons_of_mem _ hm)
+
 theorem Telescope.resultGrades_of_index {ns : List (Nest Name)} {es πs : List Grade} {j l : Nat}
     (hj : (Telescope.nestPositions ns 0)[j]? = some l) {e π : Grade} (he : es[j]? = some e)
     (hπ : πs[j]? = some π) :
@@ -307,6 +327,19 @@ def Telescope.resultSum (e : Nat → Grade) : List (Nest Name) → Grade
   | [] => Grade.zero
   | .plain :: ns => Telescope.resultSum (fun b => e (b + 1)) ns
   | _ :: ns => e 0 + Telescope.resultSum (fun b => e (b + 1)) ns
+
+/-- The sum of the grades of the recursive results, read at the positions of their fields, is that
+of their list. -/
+theorem Telescope.resultSum_resultGrades : (ns : List (Nest Name)) → (ps : List Parameter) →
+    (es : List Grade) → ns.length = ps.length →
+      es.length = (Telescope.nestResultParams ns ps).length →
+        Telescope.resultSum (Telescope.resultGrades ns es) ns = es.foldr (· + ·) Grade.zero
+  | [], [], [], _, _ => rfl
+  | .plain :: ns, _ :: ps, es, h, he =>
+    Telescope.resultSum_resultGrades ns ps es (Nat.succ.inj h) he
+  | .direct _ :: ns, _ :: ps, e :: es, h, he | .inst _ :: ns, _ :: ps, e :: es, h, he =>
+    congrArg (e + ·)
+      (Telescope.resultSum_resultGrades ns ps es (Nat.succ.inj h) (Nat.succ.inj he))
 
 /-! ## Terms of the Recursive Results
 
