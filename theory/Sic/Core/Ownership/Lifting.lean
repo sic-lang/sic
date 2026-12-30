@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Ownership
 import Sic.Core.Lifting.Substitution
+import Sic.Core.Syntax.Terms
 
 /-!
 # Ownership of the Liftings

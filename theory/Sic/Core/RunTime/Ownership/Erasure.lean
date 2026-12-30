@@ -1,13 +1,17 @@
 module
 
 public import Sic.Core.Erasure.Ownership
+public import Sic.Core.Lifting.Extension
 public import Sic.Core.Ownership
+public import Sic.Core.Usage
 public import Sic.Grading.GradeSet
 import Sic.Core.Erasure.Ownership.Renaming
 import Sic.Core.Ownership.Signature
 import Sic.Core.RunTime.Ownership.Nested
+import Sic.Core.RunTime.Uses.Erasure
 import Sic.Core.Shape.Results.Fields
 import Sic.Core.Syntax.Signature
+import Sic.Core.Usage.Inversion
 
 /-!
 # Ownership of the Erasure
@@ -27,8 +31,9 @@ and checks its branches a second time, at the requirement `ς` of the lifted des
 ownership `χ`, as the target does.
 The shape of each nested result has these ownerships, and, when the recursor runs a recursion
 through it, meets the requirements of the recursions and keeps the ownership of the term, since the
-premise `hused` of the rule of the recursor makes the field used at run time, so that the
-requirement of the recursion reads its pairs.
+usage of the recursor makes the field used at run time, so that the requirement of the recursion
+reads its pairs.
+The term is thus supposed to have a usage in the mode `11ᵐ`, at any grades of its variables.
 A block without nested field checks its branches a second time as the first.
 
 ADE have no such property: their erasure keeps no ownership.
@@ -440,41 +445,50 @@ run-time multiplicity of its ownership. -/
 mutual
 
 /-- The ownership of the erasure.
-The names of the signature are distinct, so that the ownership and the erasure read the parameters
-of the fields, of the arguments and of the branches in the same declaration, and its entries have
-their ownerships, so that the result of each recursive destructor has a constant ownership.
+The names of the signature are distinct, so that the ownership, the usage and the erasure read the
+parameters of the fields, of the arguments and of the branches in the same declaration, and its
+entries have their ownerships, so that the result of each recursive destructor has a constant
+ownership.
+It declares its liftings in order and the term has a usage, so that a recursor uses at run time each
+nested field through which it runs a recursion.
 The mode is a premise `m = 11ᵐ`, so that the same theorem checks the positions of the term, which
-the ownership checks in the mode `m ⊙ p`.
+the ownership and the usage check in the mode `m ⊙ p`.
 RFC: `\mathsf{erase}_{◀}` -/
-theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
+theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hs : OwnershipSig sig)
     {Ω : Name → Multiplicity}
     (hΩ : ∀ f j k' g m p A κ, sig.HasConstant f j k' g m p A κ → Ω f = p.run)
     {k : Nat} {Γ : Scope}
     (hΓ : Γ.FirstOrder) {φ : Var Γ .var → Grade} {φ' : MultiplicityVector Γ.length}
-    (hφ : Ownership.RunAgree φ' φ) {m : Mode} {p : Grade} {t : Term k Γ} (hm : m = .oneOne) :
-    Ownership sig φ m p t → Target.Ownership Ω φ' p.run (t.erase sig Mode.oneOne.erased hΓ)
-  | .var (x := y) => by
+    (hφ : Ownership.RunAgree φ' φ) {γ : GradeVector Γ.length} {m : Mode} {p : Grade} {t : Term k Γ}
+    (hm : m = .oneOne) :
+    Ownership sig φ m p t → Usage sig γ m t →
+      Target.Ownership Ω φ' p.run (t.erase sig Mode.oneOne.erased hΓ)
+  | .var (x := y), _ => by
     simp only [Term.erase]
     rw [← hφ y]
     exact .var _
-  | .secondOrder (X := X) .. => nomatch hΓ _ X.mem
-  | .const h => by
+  | .secondOrder (X := X) .., _ => nomatch hΓ _ X.mem
+  | .const h, _ => by
     simp only [Term.erase]
     rw [← hΩ _ _ _ _ _ _ _ _ h]
     exact .const _ _ _
-  | .sort => .erased _
-  | .inst => .erased _
-  | .ctor (con := con) h hc hqp hts => by
+  | .sort, _ => .erased _
+  | .inst, _ => .erased _
+  | .ctor (con := con) h hc hqp hts, hut => by
+    obtain ⟨_, -, huts⟩ := Usage.inv_ctor hd h hc hqp hut rfl
     obtain ⟨i, hi⟩ := Signature.constructorCase_of_mem h.1 h.2.1 hc
     rw [h.2.2] at hi
     simp only [Term.erase, hi, hd.fieldParams h hc hqp, Option.getD_some]
-    obtain ⟨_, hos, -⟩ := OwnershipArgs.erase_ownership_map hd hs hΩ hΓ hφ id
-      (Mode.oneOne_odot_of_not_erased hm) hts
+    obtain ⟨_, hos, -⟩ := OwnershipArgs.erase_ownership_map hd hord hs hΩ hΓ hφ id
+      (Mode.oneOne_odot_of_not_erased hm) hts huts
     rw [Parameter.map_eta] at hos
     exact .ctor hos
   | .recursor (D := D) (decl := decl) (qs := qs) (ps := ps) (r := r) (ς := ς) (χ := χ) (κ := κ)
-      (us := us) (o := o) (p := p) h hqp ht hns hul hus hu hu' hmeets hused => by
+      (us := us) (o := o) (p := p) h hqp ht hns hul hus hu hu' hmeets, hut => by
+    obtain ⟨hI, _, _, _, _, _, -, -, hut, hR, huu, hg, -, -, -, -⟩ :=
+      Usage.inv_recursor hd h hut rfl
+    have hused := Usage.recursor_used hd hord hI hR hg
     have branches_owned : ∀ o',
         (r ∉ Mode.oneOne.erased →
           o' = o.run * (sig.recursionRequirement D qs ps ⟨κ.quality, r, ς⟩ χ).run) →
@@ -581,14 +595,14 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
             rw [hφ x, (Grade.run_op _ _).2.1])
           (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst) (m.grade * r)
           decl.varyingParams
-        refine ⟨(Target.Ownership.cast _ (Ownership.erase_ownership hd hs hΩ
+        refine ⟨(Target.Ownership.cast _ (Ownership.erase_ownership hd hord hs hΩ
             (((hΓ.extend _).extend _).extend _) (hagree i j T' con gs' _ φv p hc hgs' hφv) hm
-            (hu ⟨i, j, T', con, hc⟩ u' hget))).rename _
+            (hu ⟨i, j, T', con, hc⟩ u' hget) (huu ⟨i, j, T', con, hc⟩ u' hget))).rename _
               (MultiplicityVector.extendBinders_lift _ hdv _ _),
-          (Target.Ownership.cast _ (Ownership.erase_ownership hd hs hΩ
+          (Target.Ownership.cast _ (Ownership.erase_ownership hd hord hs hΩ
             (((hΓ.extend _).extend _).extend _)
             (hagree i j T' con gs' _ φv₂ χ hc hgs' hφv₂) hm
-            (hu' hN ⟨i, j, T', con, hc⟩ u' hget))).rename _
+            (hu' hN ⟨i, j, T', con, hc⟩ u' hget) (huu ⟨i, j, T', con, hc⟩ u' hget))).rename _
               (MultiplicityVector.extendBinders_lift _ hdv₂ _ _), fun j' l σ hS hj => ?_⟩
         obtain ⟨-, hσ⟩ := Constructor.inst_of_recursiveResults_eq_nested hj
         refine ⟨Constructor.nestedShapes_uniform hσ, fun hg => ?_⟩
@@ -624,9 +638,9 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
         obtain ⟨φv, hφv, hdv⟩ := hφ.dropFields
           (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst) (m.grade * r)
           decl.varyingParams
-        have hN₀ := (Target.Ownership.cast _ (Ownership.erase_ownership hd hs hΩ
+        have hN₀ := (Target.Ownership.cast _ (Ownership.erase_ownership hd hord hs hΩ
           (((hΓ.extend _).extend _).extend _) (hagree i j T' con gs' _ φv p hc hgs' hφv) hm
-          (hu ⟨i, j, T', con, hc⟩ u' hget))).rename _
+          (hu ⟨i, j, T', con, hc⟩ u' hget) (huu ⟨i, j, T', con, hc⟩ u' hget))).rename _
             (MultiplicityVector.extendBinders_lift _ hdv _ _)
         refine ⟨hN₀, ?_, fun j' l σ _ hj => ?_⟩
         · rw [(MultiplicityVector.module Multiplicity.modality).one_smul]
@@ -641,8 +655,9 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
     · simp only [hr, ↓reduceIte]
       have hm' : m ⊙ r = .oneOne := hm ▸ (Mode.erasesUncounted .oneOne).mode _ hr
       obtain ⟨_, _, hNs⟩ := branches_owned _ (fun _ => rfl) fun h' => absurd h' hr
-      exact .recursor (Ownership.erase_ownership hd hs hΩ hΓ hφ hm' ht) hNs
-  | .obs (ψ := ψ) (os := os) h hqp hpos ht hbs hv hf hς => by
+      exact .recursor (Ownership.erase_ownership hd hord hs hΩ hΓ hφ hm' ht hut) hNs
+  | .obs (ψ := ψ) (os := os) h hqp hpos ht hbs hv hf hς, hut => by
+    obtain ⟨_, _, -, hut, hubs, -⟩ := Usage.inv_obs hd h hqp hpos hut rfl
     obtain ⟨i, hi⟩ := Signature.destructorCase_of_mem h.1 h.2.1 hpos.mem
     rw [h.2.2] at hi
     simp only [Term.erase, hi]
@@ -650,18 +665,19 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
     rw [hd.argumentParams h hqp hpos] at hA
     subst hA
     simp only [Option.getD_some]
-    obtain ⟨os', hos, hl, ha⟩ := OwnershipArgs.erase_ownership_map hd hs hΩ hΓ hφ id
-      (Mode.oneOne_odot_of_not_erased hm) hbs
+    obtain ⟨os', hos, hl, ha⟩ := OwnershipArgs.erase_ownership_map hd hord hs hΩ hΓ hφ id
+      (Mode.oneOne_odot_of_not_erased hm) hbs hubs
     rw [Parameter.map_eta] at hos
-    refine .obs (Ownership.erase_ownership hd hs hΩ hΓ hφ hm ht) hos ?_ (Grade.run_le hς)
+    refine .obs (Ownership.erase_ownership hd hord hs hΩ hΓ hφ hm ht hut) hos ?_ (Grade.run_le hς)
     rw [ResultOwnership.value_map_run ψ os os' hl fun i hi => ha i _
       (List.getElem?_eq_getElem i.2) (Mode.not_erased_of_odot hm (hf i hi)), hv]
     rfl
   | .corec (D := D) (decl := decl) (qs := qs) (ps := ps) (r := r) (Ss := Ss) (gs := vs)
-      h hqp hh hS hss _ hSs hgl hgs hgo hgr => by
+      h hqp hh hS hss _ hSs hgl hgs hgo hgr, hut => by
+    obtain ⟨_, _, _, -, -, huss, hugu, -, -⟩ := Usage.inv_corec hd h hqp hh hS hut rfl
     simp only [Term.erase, hd.position h hh, Option.bind_some, hS, Option.elim]
-    obtain ⟨_, hos, -⟩ := OwnershipArgs.erase_ownership_map hd hs hΩ hΓ hφ (r * ·)
-      (fun u hu => by rw [hm]; exact Mode.oneOne_odot_mul _ _ hu) hss
+    obtain ⟨_, hos, -⟩ := OwnershipArgs.erase_ownership_map hd hord hs hΩ hΓ hφ (r * ·)
+      (fun u hu => by rw [hm]; exact Mode.oneOne_odot_mul _ _ hu) hss huss
     refine .corec hos (DestructorBranches.erase_ownership hΓ φ' vs _ _ _ fun i hi => ?_)
     obtain ⟨c, ps'', S', g, rfl, hSj, hg, hpg, hargs⟩ := hd.corecCase h hqp hSs hgl hgs hi
     obtain ⟨sig', hrn⟩ := hd.resumedNestCase h hqp c.hi c.hd
@@ -745,43 +761,46 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
             have := congrArg (·[(l : Nat)]?) hgs
             simpa using this.symm)] at hw
         obtain ⟨val, hval, rfl⟩ := Option.map_eq_some_iff.1 hw
-        exact (Target.Ownership.cast _ (Ownership.erase_ownership hd hs hΩ
+        exact (Target.Ownership.cast _ (Ownership.erase_ownership hd hord hs hΩ
           (((hΓ.extend _).extend _).extend _) (hag _ fun _ => rfl) hm'
-          (hgo c ps'' S' g hSj hg hbp gs val hal hval))).rename _
+          (hgo c ps'' S' g hSj hg hbp gs val hal hval) (hugu c ps'' S' g hSj hg))).rename _
             (MultiplicityVector.extendBinders_lift _ hdv _ _)
       · exact absurd rfl hne
     · rcases hk with ⟨h0, -⟩ | ⟨-, rfl⟩
       · obtain rfl := ResumedNest.erase_eq_none (fun _ => Resumption.ofArity_ne_none _ _) h0
         rw [Nest.isPlain_eq_false hbp] at hX
         cases hX
-      · exact (Target.Ownership.cast _ (Ownership.erase_ownership hd hs hΩ
+      · exact (Target.Ownership.cast _ (Ownership.erase_ownership hd hord hs hΩ
           (((hΓ.extend _).extend _).extend _) (hag _ fun _ => rfl) hm'
-          (hgr c ps'' S' g hSj hg hbp gs hal))).rename _
+          (hgr c ps'' S' g hSj hg hbp gs hal) (hugu c ps'' S' g hSj hg))).rename _
             (MultiplicityVector.extendBinders_lift _ hdv _ _)
-  | .equality | .reflProof | .propExt | .proj | .coind => .erased _
-  | .transp (u := u) hu => Ownership.erase_ownership (t := u) hd hs hΩ hΓ hφ hm hu
-  | .sub h hle => .sub (Ownership.erase_ownership hd hs hΩ hΓ hφ hm h) (Grade.run_le hle)
+  | .equality, _ | .reflProof, _ | .propExt, _ | .proj, _ | .coind, _ => .erased _
+  | .transp (u := u) hu, hut =>
+    have ⟨_, _, _, _, _, _, _, huu⟩ := Usage.inv_transp hut rfl
+    Ownership.erase_ownership (t := u) hd hord hs hΩ hΓ hφ hm hu huu
+  | .sub h hle, hut =>
+    .sub (Ownership.erase_ownership hd hord hs hΩ hΓ hφ hm h hut) (Grade.run_le hle)
 
 /-- Holds for the arguments of a constructor or of an observation, with `f` the identity, and for
 the state of a corecursor, with `f` the product by its grade. -/
 theorem OwnershipArgs.erase_ownership_map {sig : Signature} (hd : sig.Distinct)
-    (hs : OwnershipSig sig)
+    (hord : sig.LiftsInOrder) (hs : OwnershipSig sig)
     {Ω : Name → Multiplicity}
     (hΩ : ∀ f j k' g m p A κ, sig.HasConstant f j k' g m p A κ → Ω f = p.run)
     {k : Nat} {Γ : Scope}
     (hΓ : Γ.FirstOrder) {φ : Var Γ .var → Grade} {φ' : MultiplicityVector Γ.length}
-    (hφ : Ownership.RunAgree φ' φ) {m' : Mode} (f : Grade → Grade)
+    (hφ : Ownership.RunAgree φ' φ) {γ : GradeVector Γ.length} {m' : Mode} (f : Grade → Grade)
     (hm' : ∀ u, f u ∉ Mode.oneOne.erased → m' ⊙ u = .oneOne) {ps : List Parameter}
     {ts : Args k Γ ps} {os : List Grade} :
-    OwnershipArgs sig φ m' ts os → ∃ os' : List Multiplicity,
+    OwnershipArgs sig φ m' ts os → UsageArgs sig γ m' ts → ∃ os' : List Multiplicity,
       Targets.Ownership Ω φ' os' (ts.terms.erase sig Mode.oneOne.erased hΓ
         (ps.map fun q => ⟨f q.usage, q.requirement⟩)) ∧
       os'.length = os.length ∧
       ∀ (i : Nat) (q : Parameter), ps[i]? = some q → f q.usage ∉ Mode.oneOne.erased →
         os'[i]? = os[i]?.map Grade.run
-  | .nil => ⟨[], .nil, rfl, fun _ _ h => nomatch h⟩
-  | .cons (p := q) (o := o) ht hr hts => by
-    obtain ⟨os', h, hl, ha⟩ := OwnershipArgs.erase_ownership_map hd hs hΩ hΓ hφ f hm' hts
+  | .nil, _ => ⟨[], .nil, rfl, fun _ _ h => nomatch h⟩
+  | .cons (p := q) (o := o) ht hr hts, .cons hut huts => by
+    obtain ⟨os', h, hl, ha⟩ := OwnershipArgs.erase_ownership_map hd hord hs hΩ hΓ hφ f hm' hts huts
     simp only [Args.terms, List.map_cons, Terms.erase]
     by_cases hq : f q.usage ∈ Mode.oneOne.erased
     · simp only [hq, ↓reduceIte]
@@ -792,7 +811,7 @@ theorem OwnershipArgs.erase_ownership_map {sig : Signature} (hd : sig.Distinct)
       | succ i => simpa using ha i q' (by simpa using hi) hk
     · simp only [hq, ↓reduceIte]
       have hmq := hm' _ hq
-      refine ⟨o.run :: os', .cons (Ownership.erase_ownership hd hs hΩ hΓ hφ hmq ht)
+      refine ⟨o.run :: os', .cons (Ownership.erase_ownership hd hord hs hΩ hΓ hφ hmq ht hut)
         (Grade.run_le (hr (by rw [hmq]; decide))) h, by simp [hl], fun i q' hi hk => ?_⟩
       cases i with
       | zero => rfl

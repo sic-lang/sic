@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Ownership
+public import Sic.Core.Prelude
 import Sic.Core.Ownership.Renaming
 import Sic.Core.Shape.Results.Extension
 
@@ -74,7 +75,7 @@ theorem Ownership.pairRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
     Ownership sig φ m p'
       (.recursor r ς χ "Pair" [q] ls [p, ρ] as t κ (.cons 0 C .nil) (.cons 0 2 0 #v[] u .nil)) := by
   refine .recursor (decl := Prelude.pair) (T := Prelude.pairType) hpre.pair ⟨rfl, rfl⟩ ht ?_ rfl ?_
-    ?_ ?_ ?_ ?_
+    ?_ ?_ ?_
   · intro ⟨i, j, T', con, hi⟩ ax _ l ns hl
     match i, hi with
     | 0, rfl =>
@@ -96,11 +97,6 @@ theorem Ownership.pairRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
     match i, hi with
     | 0, rfl =>
       exact nomatch (show Nest.inst ms ∈ [Nest.plain, Nest.plain] from List.mem_of_getElem? hms)
-  · intro ⟨i, j, T', con, hi⟩ l σ _ hσ _ _
-    obtain ⟨ms, hms⟩ := Constructor.nest_of_nestedShapes hσ
-    match i, hi with
-    | 0, rfl =>
-      exact nomatch (show Nest.inst ms ∈ [Nest.plain, Nest.plain] from List.mem_of_getElem? hms)
 
 theorem Ownership.unitRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ .var → Grade}
     {m : Mode} {l : Level k} {r ς χ o p' : Grade} {κ : Universe k} {t u : Term k Γ}
@@ -109,7 +105,7 @@ theorem Ownership.unitRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
     Ownership sig φ m p'
       (.recursor r ς χ "Unit" [] [l] [] .nil t κ (.cons 0 C .nil) (.cons 0 0 0 #v[] u .nil)) := by
   refine .recursor (decl := Prelude.unit) (T := Prelude.unitType) hpre.unit ⟨rfl, rfl⟩ ht ?_ rfl ?_
-    ?_ ?_ ?_ ?_
+    ?_ ?_ ?_
   · intro ⟨i, j, T', con, hi⟩ ax _ l ns hl
     match i, hi with
     | 0, rfl =>
@@ -131,11 +127,6 @@ theorem Ownership.unitRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
     match i, hi with
     | 0, rfl =>
       exact nomatch (show Nest.inst ms ∈ ([] : List (Nest Name)) from List.mem_of_getElem? hms)
-  · intro ⟨i, j, T', con, hi⟩ l σ _ hσ _ _
-    obtain ⟨ms, hms⟩ := Constructor.nest_of_nestedShapes hσ
-    match i, hi with
-    | 0, rfl =>
-      exact nomatch (show Nest.inst ms ∈ ([] : List (Nest Name)) from List.mem_of_getElem? hms)
 
 theorem Ownership.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ .var → Grade}
     {m : Mode} {q : Quality} {ls : List (Level k)} {p q' ρ r ς χ o p' : Grade} {κ : Universe k}
@@ -147,7 +138,7 @@ theorem Ownership.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
       (.recursor r ς χ "Step" [q] ls [p, q', ρ] as t κ (.cons 0 C .nil)
         (.cons 0 1 0 #v[] u₀ (.cons 0 1 0 #v[] u₁ .nil))) := by
   refine .recursor (decl := Prelude.step) (T := Prelude.stepType) hpre.step ⟨rfl, rfl⟩ ht ?_ rfl ?_
-    ?_ ?_ ?_ ?_
+    ?_ ?_ ?_
   · intro ⟨i, j, T', con, hi⟩ ax _ l ns hl
     match i, hi with
     | 0, rfl => exact nomatch (show Nest.inst ns ∈ [Nest.plain] from List.mem_of_getElem? hl)
@@ -171,11 +162,6 @@ theorem Ownership.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
     | 0, rfl => exact nomatch (show Nest.inst ms ∈ [Nest.plain] from hm)
     | 1, rfl => exact nomatch (show Nest.inst ms ∈ [Nest.plain] from hm)
   · intro ⟨i, j, T', con, hi⟩ ax _ l σ hσ
-    obtain ⟨ms, hms⟩ := Constructor.nest_of_nestedShapes hσ
-    match i, hi with
-    | 0, rfl => exact nomatch (show Nest.inst ms ∈ [Nest.plain] from List.mem_of_getElem? hms)
-    | 1, rfl => exact nomatch (show Nest.inst ms ∈ [Nest.plain] from List.mem_of_getElem? hms)
-  · intro ⟨i, j, T', con, hi⟩ l σ _ hσ _ _
     obtain ⟨ms, hms⟩ := Constructor.nest_of_nestedShapes hσ
     match i, hi with
     | 0, rfl => exact nomatch (show Nest.inst ms ∈ [Nest.plain] from List.mem_of_getElem? hms)
