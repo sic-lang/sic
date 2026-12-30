@@ -158,13 +158,12 @@ ADE: [`inv-usage-emptyrec`][ADE], in `Graded/Usage/Inversion.agda`. -/
 theorem Usage.inv_recursor {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
     {decl : TypeDeclaration} {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasDataType D decl T) {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
-    {as : InstanceArgs k Γ decl.scope} (hI : decl.AsMany qs ls ps)
-    {r ς χ' : Grade} {t : Term k Γ} {κ : Universe k}
-    {Cs : Motives k Γ} {us : Branches k Γ} {m : Mode} :
+    {as : InstanceArgs k Γ decl.scope} {r ς χ' : Grade} {t : Term k Γ}
+    {κ : Universe k} {Cs : Motives k Γ} {us : Branches k Γ} {m : Mode} :
     ∀ {γ : GradeVector Γ.length} {v : Term k Γ}, Usage sig γ m v →
       v = .recursor r ς χ' D qs ls ps as t κ Cs us →
-      ∃ (γ' χ : GradeVector Γ.length) (δs : Nat → GradeVector Γ.length) (gs : Nat → Nat → Grade)
-        (πs : Nat → List Grade),
+      ∃ (hI : decl.AsMany qs ls ps) (γ' χ : GradeVector Γ.length)
+        (δs : Nat → GradeVector Γ.length) (gs : Nat → Nat → Grade) (πs : Nat → List Grade),
         γ ≤ᶜ (r ·ᶜ γ') +ᶜ χ ∧
         (∀ j n (C : Term k ((Γ.extend n).extend 1)), Cs.get j = some ⟨n, C⟩ →
           Usage sig 𝟘ᶜ .zeroZero C) ∧
@@ -200,19 +199,19 @@ theorem Usage.inv_recursor {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ :
         (∀ c : decl.DataCase,
           ∃ u, us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI.inst).length,
             (c.con.nestResultParams hI.inst decl.names).length, u⟩)
-  | _, _, .recursor h' _ hC ht _ hus' hR hu hg hχ _ hr hprop, he => by
+  | _, _, .recursor h' hI hC ht _ hus' hR hu hg hχ _ hr hprop, he => by
     injection he with _ hΔ hr' hς hχ' hD hqs hls hps has ht' hκ hCs hus
     subst hr' hς hχ' hD hqs hls hps ht' hκ hCs hus
     obtain ⟨rfl, hT⟩ := hd.hasDataType_unique h' h
     cases hT
     cases has
-    exact ⟨_, _, _, _, _, (Sic.Math.Vector.preorder Grade.modality).refl _, hC, ht, hR, hu, hg, hχ,
-      hr, hprop, hus'⟩
-  | _, _, .sub h' hle, he =>
-    have ⟨γ', χ, δs, gs, πs, hγ, hC, ht, hR, hu, hg, hχ, hr, hprop, hus'⟩ :=
-      Usage.inv_recursor hd h hI h' he
-    ⟨γ', χ, δs, gs, πs, (Sic.Math.Vector.preorder Grade.modality).trans hle hγ, hC, ht, hR, hu, hg,
+    exact ⟨hI, _, _, _, _, _, (Sic.Math.Vector.preorder Grade.modality).refl _, hC, ht, hR, hu, hg,
       hχ, hr, hprop, hus'⟩
+  | _, _, .sub h' hle, he =>
+    have ⟨hI, γ', χ, δs, gs, πs, hγ, hC, ht, hR, hu, hg, hχ, hr, hprop, hus'⟩ :=
+      Usage.inv_recursor hd h h' he
+    ⟨hI, γ', χ, δs, gs, πs, (Sic.Math.Vector.preorder Grade.modality).trans hle hγ, hC, ht, hR, hu,
+      hg, hχ, hr, hprop, hus'⟩
   | _, _, .var .., he | _, _, .const .., he | _, _, .sort, he | _, _, .inst .., he
   | _, _, .ctor .., he | _, _, .obs .., he | _, _, .corec .., he
   | _, _, .equality .., he | _, _, .reflProof .., he | _, _, .transp .., he

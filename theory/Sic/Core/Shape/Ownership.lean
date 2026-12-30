@@ -131,7 +131,7 @@ the scope at `ς`, so that each observation has the ownership `o`, as each level
 The RFC writes the ownerships of the arguments of the observation `ō'`, which `Shape.argOwnerships`
 gives.
 The source checks the first part, `Shape.Meets`, and its requirement of the recursion gives the
-second, `Shape.Keeps`.
+second, `Shape.Keeps`, for a field used at run time.
 RFC: `\mathsf{requires}_\Xi` -/
 def Shape.Requires (o ς : Multiplicity) (σ : Shape) : Prop :=
   σ.Meets o ς ∧ σ.Keeps o ς

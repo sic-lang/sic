@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Ownership
 import Sic.Core.Substitution.Levels
+import Sic.Core.Substitution.Rules
 
 /-!
 # Renaming of the Ownership
@@ -107,9 +108,9 @@ where
     | .ctor h hc hqp hts, hθ, hφ => by
       rw [Term.ctor_subst]
       exact .ctor h hc hqp (ownershipArgs hts hθ hφ)
-    | .recursor (us := us) h hqp ht hns hul hus hu hu' hmeets hused, hθ, hφ => by
+    | .recursor (us := us) h hqp ht hns hul hus hu hu' hmeets, hθ, hφ => by
       refine .recursor h hqp (ownership ht hθ hφ) hns ((Branches.length_subst _ us).trans hul)
-        ?_ ?_ ?_ hmeets ?_
+        ?_ ?_ ?_ hmeets
       · intro c
         obtain ⟨u, hu'⟩ := hus c
         exact ⟨_, Branches.get_subst _ hu'⟩
@@ -127,9 +128,6 @@ where
           (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ hθ)))
           (Ownership.extendResults_liftN (Ownership.extendFields_liftN
             (Ownership.extendFields_liftN (fun x => congrArg (_ * ·) (hφ x)) _ _ _) _ _ _) _ _ _)
-      · intro c l σ p' hσ hp'
-        rw [Branches.grades_subst]
-        exact hused c l σ p' hσ hp'
     | .obs h hqp hd ht hbs hv hf hς, hθ, hφ => by
       rw [Term.obs_subst]
       exact .obs h hqp hd (ownership ht hθ hφ) (ownershipArgs hbs hθ hφ) hv hf hς

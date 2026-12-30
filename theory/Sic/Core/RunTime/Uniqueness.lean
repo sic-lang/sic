@@ -47,10 +47,11 @@ theorem extraction_uniqueness {sig : Signature} {k : Nat} {t : Term k []}
       (t.erase sig Mode.oneOne.erased Scope.FirstOrder.nil) a H R) :
     ∃ (g : Heap.Annotation) (U : Demand), g.Valid Ω H ∧ Heap.ValueReach H g a U ∧
       ∀ b, Heap.Claims H g a b → U b ≠ .omega := by
-  have hM := Ownership.erase_ownership hd hs hΩ Scope.FirstOrder.nil
-    (φ' := 𝟘ᵛ) (fun x => nomatch x) rfl hot
+  have hM := Ownership.erase_ownership hd hord hs hΩ Scope.FirstOrder.nil
+    (φ' := 𝟘ᵛ) (fun x => nomatch x) rfl hot hut
   rw [ho] at hM
   have hν := Usage.erase_usage hd hord Scope.FirstOrder.nil rfl hut
-  exact Eval.uniqueness_empty (hs.compile_ownership hd hΩ) (hu.compile_usage hd hord) h hM hν
+  exact Eval.uniqueness_empty (hs.compile_ownership hd hord hu hΩ) (hu.compile_usage hd hord) h hM
+    hν
 
 end Sic.Core
