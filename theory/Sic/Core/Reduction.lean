@@ -496,6 +496,28 @@ def Term.castObservation {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {d : Na
     (.proj (.result d) T₁ T₂ e (.cons u ts.terms))
     (.obs D qs ls₁ ps as₁ u d ts'.terms)
 
+/-- The cast to which an observation of a cast steps does not depend on the position at which the
+destructors, of distinct names, have the destructor. -/
+theorem Term.castObservation_unique {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {d : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    {qs : List Quality} {ls₁ ls₂ : List (Level k)} {ps : List Grade}
+    {p q ς p' q' ς' : Grade} {ps₀ ps₀' : List Parameter} {Ξ Ξ' : Scope}
+    {Θ : Telescope decl.levels Ξ ps₀} {B : Term decl.levels (Ξ.extend ps₀.length)}
+    {ψ : ResultOwnership Grade ps₀.length} {Θ' : Telescope decl.levels Ξ' ps₀'}
+    {B' : Term decl.levels (Ξ'.extend ps₀'.length)} {ψ' : ResultOwnership Grade ps₀'.length}
+    (hn : T.destructors.Nodup) (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+    (D : Name) (as₁ as₂ : InstanceArgs k Γ decl.scope) (T₁ T₂ e u u' : Term k Γ)
+    (κ_B : Universe decl.levels) (hd : (T.body hI₁.inst).Pos d p q ς Ξ Θ B ψ)
+    (hd' : (T.body hI₁.inst).Pos d p' q' ς' Ξ' Θ' B' ψ') {ts : Args k Γ ps₀} {ts' : Args k Γ ps₀'}
+    (hts : ts.terms = ts'.terms) :
+    Term.castObservation hI₁ hI₂ D as₁ as₂ T₁ T₂ e u u' κ_B hd ts =
+      Term.castObservation hI₁ hI₂ D as₁ as₂ T₁ T₂ e u u' κ_B hd' ts' :=
+  Destructors.Pos.forall_of hn
+    (motive := fun {_ _ _ ps₁ _ _ _ _} hd₀ => ∀ us : Args k Γ ps₁, us.terms = ts.terms →
+      Term.castObservation hI₁ hI₂ D as₁ as₂ T₁ T₂ e u u' κ_B hd ts =
+        Term.castObservation hI₁ hI₂ D as₁ as₂ T₁ T₂ e u u' κ_B hd₀ us)
+    hd (fun us h => by rw [Args.terms_inj h]) hd' ts' hts.symm
+
 theorem Term.IsCast.of {k : Nat} {Γ : Scope} {κ₀ κ : Universe k} (h : Universe.LevelEquiv κ₀ κ) :
     Term.IsCast (Γ := Γ) (.sort κ₀) (.var .zero .nil) κ := ⟨κ₀, rfl, h, rfl⟩
 
@@ -769,11 +791,8 @@ theorem Red.det {sig : Signature} {k : Nat} {Γ : Scope} {t u₁ u₂ : Term k �
         (hT.2.2.trans hT₂.2.2.symm)
       cases Option.some.inj (hB.symm.trans hB₂)
       subst hts' hts₂'
-      have key := (Destructors.Pos.forall_of (hsig.destructors_nodup hT)
-        (motive := fun {_ _ _ ps₁ _ _ _ _} hd₀ => ∀ us : Args k Γ ps₁, us.terms = ts.terms →
-          Term.castObservation hI₁ hI₂ D₀ as₁ as₂ T₁ T₂ e u u' κ_B hd ts =
-            Term.castObservation hI₁ hI₂ D₀ as₁ as₂ T₁ T₂ e u u' κ_B hd₀ us)
-        hd (fun us h => by rw [Args.terms_inj h]) hd₂ ts₂ hx.symm)
+      have key := Term.castObservation_unique (hsig.destructors_nodup hT) hI₁ hI₂ D₀ as₁ as₂ T₁ T₂ e u
+        u' κ_B hd hd₂ hx
       simp only [Term.castObservation] at key
       rw [hx] at key
       exact key
