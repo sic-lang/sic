@@ -13,7 +13,8 @@ coefficient of each recursive field, and of the pairs that each nested field giv
 of its shape, read in the mode of the recursor and on the axis.
 On each axis on which the recursor uses its term, every level of the recursion has the ownership of
 this term times `r̂`, and every value that the recursion observes keeps it, provided that the
-recursion eliminates no field without use, which `r̂` skips.
+recursion eliminates no field without use and observes a nested field only as its shape does, hence
+no nested field without a shape: `r̂` skips the others.
 The ownership of the source reads it in the mode of the recursor, and the erasure, which keeps it at
 run time, in the mode `11ᵐ`, from the entry of the signature that declares the block.
 

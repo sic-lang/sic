@@ -177,8 +177,9 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   observation of a nested field, whose ownership is the one that its destructor states, and `r̂`
   reads both, the second one from the shape of the field.
   On each axis on which the recursor uses its term, every level has the ownership `o · r̂`, provided
-  that the recursion eliminates no field without use, which `r̂` skips and the ownership does not
-  check.
+  that the recursion eliminates no field without use and observes a nested field only as its shape
+  does, hence no nested field without a shape: `r̂` skips the others, and the ownership does not
+  check it.
   On each axis of the grades, each destructor that the shape of a nested field observes requires of
   the value that it observes an ownership within `o · r̂`, and the arguments of its observation meet
   their requirements and give its result an ownership, `Shape.Meets`.

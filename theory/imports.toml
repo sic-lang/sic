@@ -422,7 +422,7 @@ forbidden = ["Sic.Core.Typing"]
 [[rule]]
 reason = """\
   the ownership of the nested fields at run time follows from the requirement of the recursion, \
-  for a field used at run time, and reads neither the typing nor the usage"""
+  for a field that has a shape and is used at run time, and reads neither the typing nor the usage"""
 modules = ["Sic.Core.RunTime.Ownership.Nested"]
 forbidden = ["Sic.Core.Typing", "Sic.Core.Usage"]
 
