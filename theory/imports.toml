@@ -274,8 +274,8 @@ forbidden = ["Sic.Core.Ownership", "Sic.Core.Typing", "Sic.Core.Usage"]
 
 [[rule]]
 reason = """\
-  the usage, the absence and the single use do not depend on the order of evaluation, so they read \
-  no calling convention"""
+  the usage, the absence and the single use do not depend on the order of evaluation, so they \
+  read no calling convention"""
 modules = [
   "Sic.Core.Absence",
   "Sic.Core.Once",
