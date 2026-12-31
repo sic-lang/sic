@@ -74,16 +74,16 @@ def Scope.results (Γ : Scope) (μ : Mode) (πs : List Grade) (v a b : Nat) :
 The rules of the single use put the variables that they leave out of a part in the erasure of this
 part, from which they are absent. -/
 
-/-- No variable of `X` occurs in the erasure of the term by `S^μ`. -/
+/-- `X` is absent from the erasure of the term by `S^μ`. -/
 def Term.Absent (sig : Signature) (μ : Mode) {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder)
     (X : Set (Fin Γ.length)) (t : Term k Γ) : Prop :=
-  ∀ x, x ∈ X → ¬ (t.erase sig μ.erased hΓ).Occurs x
+  (t.erase sig μ.erased hΓ).Absent X
 
-/-- No variable of `X` occurs in the erasure by `S^μ` of the terms, at their parameters `ps`, which
-removes each term whose grade is in `S^μ`. -/
+/-- `X` is absent from the erasure by `S^μ` of the terms, at their parameters `ps`, which removes
+each term whose grade is in `S^μ`. -/
 def Terms.Absent (sig : Signature) (μ : Mode) {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder)
     (X : Set (Fin Γ.length)) (ts : Terms k Γ) (ps : List Parameter) : Prop :=
-  ∀ x, x ∈ X → ¬ (ts.erase sig μ.erased hΓ ps).Occurs x
+  (ts.erase sig μ.erased hΓ ps).Absent X
 
 /-! ## Single Use
 

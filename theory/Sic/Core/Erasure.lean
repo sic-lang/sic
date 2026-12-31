@@ -1011,6 +1011,16 @@ inductive TargetCorecBranches.Occurs : {n : Nat} → Fin n → TargetCorecBranch
 
 end
 
+/-- `𝒳` is absent from `M`: no variable of the set `X` occurs in the term of the target language.
+RFC: `\mathsf{absent}_M` -/
+def Target.Absent {n : Nat} (X : Set (Fin n)) (M : Target n) : Prop :=
+  ∀ x, x ∈ X → ¬ M.Occurs x
+
+/-- `𝒳` is absent from `M̄`: no variable of the set `X` occurs in the terms of the target language.
+RFC: `\mathsf{absent}_{\bar M}` -/
+def Targets.Absent {n : Nat} (X : Set (Fin n)) (Ms : Targets n) : Prop :=
+  ∀ x, x ∈ X → ¬ Ms.Occurs x
+
 mutual
 
 /-- The term of the target language is data. -/
