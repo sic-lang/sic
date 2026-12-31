@@ -267,8 +267,8 @@ forbidden = ["Sic.Core.Ownership", "Sic.Core.Typing"]
 
 [[rule]]
 reason = """\
-  the single use is defined on the terms and on their erasure, and reads no judgment, so that it is \
-  a property that the usage proves"""
+  the single use is defined on the terms and on their erasure, and reads no judgment, so that it \
+  is a property that the usage proves"""
 modules = ["Sic.Core.Once"]
 forbidden = ["Sic.Core.Ownership", "Sic.Core.Typing", "Sic.Core.Usage"]
 
