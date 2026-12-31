@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Lifting
 public import Sic.Core.Lifting.Outline
+import Sic.Core.Substitution.Levels
 
 /-!
 # Conditions of the Existence of the Liftings

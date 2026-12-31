@@ -2,7 +2,6 @@ module
 
 public import Sic.Core.Nesting
 public import Sic.Core.Substitution
-public import Sic.Core.Substitution.Levels
 
 /-!
 # Outlines of Types

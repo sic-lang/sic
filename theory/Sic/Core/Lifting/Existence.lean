@@ -5,11 +5,7 @@ public import Sic.Core.Lifting.Functionality
 public import Sic.Core.Lifting.Observations
 public import Sic.Math.Choice
 import Sic.Core.Lifting.MotivePositions
-import Sic.Core.Positivity.Nesting
 import Sic.Core.Positivity.Substitution
-import Sic.Core.Substitution.Closed
-import Sic.Core.Substitution.Composition
-import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Terms
 
 /-!

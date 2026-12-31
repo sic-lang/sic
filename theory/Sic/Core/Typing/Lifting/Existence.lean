@@ -2,10 +2,7 @@ module
 
 public import Sic.Core.Lifting.Existence
 public import Sic.Core.Typing.Block
-import Sic.Core.Positivity.Block
-import Sic.Core.Positivity.Nesting
 import Sic.Core.Positivity.Substitution
-import Sic.Core.Syntax.Signature
 import Sic.Core.Typing.Lifting
 import Sic.Core.Typing.Presuppositions
 import Sic.Core.Typing.Signature
