@@ -61,21 +61,6 @@ theorem Branches.occurs_erase {sig : Signature} {S : Set Grade} [DecidablePred (
       obtain ⟨i, v', a', b', u', hu, ho⟩ := Branches.occurs_erase hΓ r us ws.tail fs.tail h
       exact ⟨i + 1, v', a', b', u', hu, ho⟩
 
-theorem _root_.Sic.Grading.GradeVector.extendParams_addNat {Γ : Scope} (γ : GradeVector Γ.length)
-    (r : Grade) :
-    (ps : List Parameter) → (x : Fin Γ.length) →
-      γ.extendParams r ps ((x.addNat ps.length).cast (Scope.length_extend Γ ps.length).symm) =
-        γ x
-  | [], _ => rfl
-  | p :: ps, x => by
-    have h := extendParams_addNat (Γ := .var :: Γ) (γ ∙ (r * p.usage)) r ps x.succ
-    have he : ((x.addNat (p :: ps).length).cast (Scope.length_extend Γ (p :: ps).length).symm :
-        Fin (Γ.extend (p :: ps).length).length) =
-        (x.succ.addNat ps.length).cast (Scope.length_extend (.var :: Γ) ps.length).symm :=
-      Fin.ext (by simp only [Fin.val_cast, Fin.val_addNat, Fin.val_succ, List.length_cons]; omega)
-    rw [he]
-    exact h
-
 theorem DestructorBranches.occurs_erase {sig : Signature} {S : Set Grade} [DecidablePred (· ∈ S)]
     {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) {x : Fin Γ.length} :
     (vs : DestructorBranches k Γ) → (ps : List Grade) → (ks : List Resumption) →
@@ -107,74 +92,6 @@ theorem DestructorBranches.occurs_erase {sig : Signature} {S : Set Grade} [Decid
       obtain ⟨_, _, _, _, _, _, _, hp, _⟩ := DestructorBranches.occurs_erase hΓ vs [] ks.tail
           pss.tail h
       simp at hp
-
-theorem _root_.Sic.Grading.GradeVector.extendParams_extendParams_extendParams_addNat {Γ : Scope}
-    (γ : GradeVector Γ.length) (r₀ r₁ r₂ : Grade) (ps₀ ps₁ ps₂ : List Parameter)
-    (x : Fin Γ.length) :
-    ((γ.extendParams r₀ ps₀).extendParams r₁ ps₁).extendParams r₂ ps₂
-        ((x.addNat (ps₀.length + ps₁.length + ps₂.length)).cast
-          (Scope.length_extend_extend_extend Γ _ _ _).symm) = γ x := by
-  have he : ((x.addNat (ps₀.length + ps₁.length + ps₂.length)).cast
-      (Scope.length_extend_extend_extend Γ _ _ _).symm :
-        Fin (((Γ.extend ps₀.length).extend ps₁.length).extend ps₂.length).length) =
-      ((((((x.addNat ps₀.length).cast (Scope.length_extend Γ _).symm).addNat
-        ps₁.length).cast (Scope.length_extend _ _).symm).addNat ps₂.length).cast
-          (Scope.length_extend _ _).symm) :=
-    Fin.ext (by simp only [Fin.val_cast, Fin.val_addNat]; omega)
-  rw [he, GradeVector.extendParams_addNat, GradeVector.extendParams_addNat,
-    GradeVector.extendParams_addNat]
-
-theorem _root_.Sic.Grading.GradeVector.extendResults_addNat {Γ : Scope} (γ : GradeVector Γ.length)
-    (e : Nat → Grade) : (ns : List (Nest Name)) → (ps : List Parameter) → (x : Fin Γ.length) →
-      γ.extendResults e ns ps ((x.addNat (Telescope.nestResultParams ns ps).length).cast
-        (Scope.length_extend Γ _).symm) = γ x
-  | .direct _ :: ns, _ :: ps, x | .inst _ :: ns, _ :: ps, x => extendResults_addNat_cons
-    (extendResults_addNat (Γ := .var :: Γ) (γ ∙ e 0) (fun l => e (l + 1)) ns ps ·.succ) x
-  | .plain :: ns, _ :: ps, x => extendResults_addNat γ (fun l => e (l + 1)) ns ps x
-  | [], _, _ | .direct _ :: _, [], _ | .inst _ :: _, [], _ | .plain :: _, [], _ => rfl
-where
-  extendResults_addNat_cons {Γ : Scope} {n : Nat} {δ : GradeVector (Γ.extend (n + 1)).length}
-      {γ : GradeVector Γ.length}
-      (h : ∀ x : Fin Γ.length, δ ((x.succ.addNat n).cast (Scope.length_extend (.var :: Γ) _).symm) =
-        γ x) (x : Fin Γ.length) :
-      δ ((x.addNat (n + 1)).cast (Scope.length_extend Γ _).symm) = γ x := by
-    have he : ((x.addNat (n + 1)).cast (Scope.length_extend Γ _).symm :
-          Fin (Γ.extend (n + 1)).length) =
-        (x.succ.addNat n).cast (Scope.length_extend (.var :: Γ) _).symm :=
-      Fin.ext (show x.val + (n + 1) = (x.val + 1) + n by omega)
-    rw [he]
-    exact h x
-
-theorem _root_.Sic.Grading.GradeVector.extendGrades_extendResults_addNat {Γ : Scope}
-    (γ : GradeVector Γ.length) (g e : Nat → Grade) (ns : List (Nest Name)) (ps : List Parameter)
-    (x : Fin Γ.length) :
-    (γ.extendGrades g ps).extendResults e ns ps
-        ((x.addNat (ps.length + (Telescope.nestResultParams ns ps).length)).cast
-          (Scope.length_extend_extend Γ _ _).symm) = γ x := by
-  have he : ((x.addNat (ps.length + (Telescope.nestResultParams ns ps).length)).cast
-      (Scope.length_extend_extend Γ _ _).symm :
-        Fin ((Γ.extend ps.length).extend (Telescope.nestResultParams ns ps).length).length) =
-      ((((x.addNat ps.length).cast (Scope.length_extend Γ ps.length).symm).addNat
-        (Telescope.nestResultParams ns ps).length).cast (Scope.length_extend _ _).symm) :=
-    Fin.ext (show x.val + (ps.length + (Telescope.nestResultParams ns ps).length) =
-      (x.val + ps.length) + (Telescope.nestResultParams ns ps).length by omega)
-  rw [he, GradeVector.extendResults_addNat, GradeVector.extendGrades_addNat]
-
-theorem _root_.Sic.Grading.GradeVector.extendParams_extendGrades_extendResults_addNat {Γ : Scope}
-    (γ : GradeVector Γ.length) (r : Grade) (vs : List Parameter) (g e : Nat → Grade)
-    (ns : List (Nest Name)) (ps : List Parameter) (x : Fin Γ.length) :
-    ((γ.extendParams r vs).extendGrades g ps).extendResults e ns ps
-        ((x.addNat (vs.length + ps.length + (Telescope.nestResultParams ns ps).length)).cast
-          (Scope.length_extend_extend_extend Γ _ _ _).symm) = γ x := by
-  have he : ((x.addNat (vs.length + ps.length + (Telescope.nestResultParams ns ps).length)).cast
-      (Scope.length_extend_extend_extend Γ _ _ _).symm :
-        Fin (((Γ.extend vs.length).extend ps.length).extend
-          (Telescope.nestResultParams ns ps).length).length) =
-      ((((x.addNat vs.length).cast (Scope.length_extend Γ _).symm).addNat
-        (ps.length + (Telescope.nestResultParams ns ps).length)).cast
-          (Scope.length_extend_extend _ _ _).symm) :=
-    Fin.ext (by simp only [Fin.val_cast, Fin.val_addNat]; omega)
-  rw [he, GradeVector.extendGrades_extendResults_addNat, GradeVector.extendParams_addNat]
 
 /-- A set `M` of modes that a set `S` of grades keeps: the grade of each mode of `M` is not in `S`,
 and a term checked in a mode of `M` checks each position whose grade is not in `S` in a mode of `M`

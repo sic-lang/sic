@@ -559,53 +559,6 @@ The vector of grades of a branch gives the variables of the scope, those of the 
 the recursive results the grades that the rule of the recursor gives them, and one use of the bound
 of a recursor is one use of the variable by the branch or one use of one recursive result. -/
 
-theorem _root_.Sic.Grading.GradeVector.extendParams₃_outer {Γ : Scope} (γ : GradeVector Γ.length)
-    (r₀ r₁ r₂ : Grade) (ps₀ ps₁ ps₂ : List Parameter) {x : Fin Γ.length}
-    {y : Fin (((Γ.extend ps₀.length).extend ps₁.length).extend ps₂.length).length}
-    (hy : (y : Nat) = x + (ps₀.length + ps₁.length + ps₂.length)) :
-    ((γ.extendParams r₀ ps₀).extendParams r₁ ps₁).extendParams r₂ ps₂ y = γ x := by
-  rw [← GradeVector.extendParams_extendParams_extendParams_addNat γ r₀ r₁ r₂ ps₀ ps₁ ps₂ x]
-  exact congrArg _ (Fin.ext hy)
-
-theorem _root_.Sic.Grading.GradeVector.extendResults_outer {Γ : Scope} (γ : GradeVector Γ.length)
-    (r : Grade) (vs : List Parameter) (g e : Nat → Grade) (ns : List (Nest Name))
-    (ps : List Parameter) {x : Fin Γ.length}
-    {y : Fin (((Γ.extend vs.length).extend ps.length).extend
-      (Telescope.nestResultParams ns ps).length).length}
-    (hy : (y : Nat) =
-      x + (vs.length + ps.length + (Telescope.nestResultParams ns ps).length)) :
-    ((γ.extendParams r vs).extendGrades g ps).extendResults e ns ps y = γ x := by
-  rw [← GradeVector.extendParams_extendGrades_extendResults_addNat γ r vs g e ns ps x]
-  exact congrArg _ (Fin.ext hy)
-
-/-- The variable of the field at the position `l`, the first one at `0`, has the grade `g l`. -/
-theorem _root_.Sic.Grading.GradeVector.extendResults_field {Γ : Scope} (γ : GradeVector Γ.length)
-    (g e : Nat → Grade) (ns : List (Nest Name)) (ps : List Parameter) {l : Nat} (hl : l < ps.length)
-    {y : Fin ((Γ.extend ps.length).extend (Telescope.nestResultParams ns ps).length).length}
-    (hy : (y : Nat) + (l + 1) = ps.length + (Telescope.nestResultParams ns ps).length) :
-    (γ.extendGrades g ps).extendResults e ns ps y = g l := by
-  have hlen := Scope.length_extend Γ ps.length
-  have he : y = ((⟨ps.length - 1 - l, by omega⟩ : Fin (Γ.extend ps.length).length).addNat
-      (Telescope.nestResultParams ns ps).length).cast (Scope.length_extend _ _).symm :=
-    Fin.ext (by simp only [Fin.val_cast, Fin.val_addNat]; omega)
-  rw [he, GradeVector.extendResults_addNat, GradeVector.extendGrades_lt _ _ _ _ (by
-    dsimp only
-    omega)]
-  congr 1
-  dsimp only
-  omega
-
-/-- The variable of the recursive result at the position `j`, the first one at `0`, has the grade of
-`es` at this position. -/
-theorem _root_.Sic.Grading.GradeVector.extendResults_result {Γ : Scope} (γ : GradeVector Γ.length)
-    (ns : List (Nest Name)) (ps : List Parameter) (es : List Grade) {j : Nat}
-    {y : Fin (Γ.extend (Telescope.nestResultParams ns ps).length).length}
-    (hy : (y : Nat) + (j + 1) = (Telescope.nestResultParams ns ps).length) :
-    γ.extendResults (Telescope.resultGrades ns es) ns ps y = es.getD j Grade.zero := by
-  rw [GradeVector.extendResults_resultGrades, GradeVector.extendGrades_lt _ _ _ _ (by omega)]
-  congr 1
-  omega
-
 /-- A branch of a recursor whose bound `δ` allows one use of `X` allows one use of `X` or of its
 recursive results.
 The bound is below the uses `δ₁` of the branch plus itself times the grades of the recursive
@@ -698,12 +651,6 @@ theorem UsageArgs.absent_set {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ
     (h : UsageArgs sig γ (m ⊙ r) ts) (hX : GradeVector.AllowsNone μ (r ·ᶜ γ) X) :
     Terms.Absent sig μ hΓ X ts.terms (ps.map fun p => ⟨r * p.usage, p.requirement⟩) :=
   fun x hx => UsageArgs.absent_mul_in hd μ.erasesUncounted μ.countNone hm hΓ rfl h (hX x hx)
-
-theorem Parameter.map_one_mul (ps : List Parameter) :
-    (ps.map fun p => (⟨Grade.one * p.usage, p.requirement⟩ : Parameter)) = ps := by
-  have h : (fun p : Parameter => (⟨Grade.one * p.usage, p.requirement⟩ : Parameter)) = id :=
-    funext fun p => by rw [Grade.modality.semiring.one_mul]; rfl
-  rw [h, List.map_id]
 
 theorem _root_.Sic.Grading.GradeVector.one_smul {n : Nat} (γ : GradeVector n) :
     Grade.one ·ᶜ γ = γ :=
