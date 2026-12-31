@@ -12,13 +12,13 @@ judgment in a context when it holds under every pair of equal closed substitutio
 Each judgment of the typing has a meaning, with the same objects: the signatures and their entries,
 the contexts, the types, the terms, the arguments of the telescopes and of the instances, the
 telescopes in a sort and the destructors in a sort.
-The meaning ignores the modes and the ownerships, as the typing does, no rule of which has a premise
-of the usage or of the ownership.
-It reads the grades through the relations of run time, and through the equality of the types, which
-is structural: two instances of declared types that are not propositions are equal only when they
-are instances of the same type at the same qualities and grades, whatever their terms.
-Otherwise, it reads of the grades only whether run time uses an entry of a telescope or a field that
-is not recursive, to ask that its type compute only to types of sorts of the quality `type`.
+Like the typing, no rule of which has a premise of the usage or of the ownership, the meaning asks
+nothing of the usage or of the ownership of a term, and it ignores the modes.
+It reads the grades, those of the ownerships included, only in the places that the annex lists: the
+entries of the signature, read at the grades of an instance, the constraints of the blocks, the
+comparisons of two instances of a declared type, of two telescopes and of the fields of a block, the
+conditions that ask that the type of an entry that run time uses be of a universe, and the relations
+of run time.
 Each entry is meaningful in the whole signature, and a closed judgment requires the names of its
 signature to be distinct, rather than its meaning, so that the soundness proves each entry
 meaningful in the whole signature from its typing in the signature before it.
@@ -299,8 +299,8 @@ The telescopes, the destructors of a codata type and the fields of a constructor
 sort, at levels without variables. -/
 
 /-- `Σ ⊨ Θ₁ ≡ Θ₂ : κ`: the closed telescopes `Θ₁` and `Θ₂` are equal in the sort `κ`.
-The meaning reads of their grades only whether run time uses an entry, whose types are then equal in
-a universe, as the typing of the telescopes asks.
+Their entries have the same grades and requirements, those of `ps`, and the two types of an entry
+that run time uses are equal in a universe, as the typing of the telescopes asks.
 RFC: `{\vDash}\mathsf{tel}_{\kappa\varepsilon}`
 RFC: `{\vDash}\mathsf{tel}_{\kappa,}` -/
 def ValidEqTelescope₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) :
@@ -740,8 +740,8 @@ are, which `NestPos.validEqTerm` proves.
 The relations need not be the same at both sides, so that one of them may be empty off the support
 of `E`.
 The fields after a recursive or a nested field do not depend on it.
-The meaning reads the grade of a field that is not recursive only to ask, when run time uses the
-field, that the sort that it records be a universe.
+The fields of the two sides have the same grades and requirements, those of `ps`, and the sort that
+a field that is not recursive records is a universe when run time uses the field.
 RFC: `{\vDash}\mathsf{fields}_\varepsilon`
 RFC: `{\vDash}\mathsf{fields}_{,}`
 RFC: `{\vDash}\mathsf{fields}_{\mathsf{rec}}`
@@ -954,9 +954,9 @@ whole signature. -/
 
 /-- `Σ ⊨ 𝒟`: the type declaration `𝒟` is meaningful in the signature `Σ`, by `(⊨data)` for a block
 of data types and by `(⊨codata)` for a block of codata types.
-Outside the relations of run time, the meaning reads of the grades only whether run time uses a
-field that is not recursive or an argument of a destructor, to ask that its type compute only to
-types of sorts of the quality `type`.
+Of the grades, this meaning reads those of each instance that the constraint of the block admits, at
+which it reads the declaration, and those that the meanings of the fields and of the destructors
+read.
 The names of the constructors and of the destructors, distinct, are those of the signature.
 The context of the parameters is meaningful, which the relation between the instances of the block
 that its graph reads needs to be a partial equivalence relation, even for a block without
