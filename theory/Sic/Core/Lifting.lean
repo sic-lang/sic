@@ -521,8 +521,9 @@ def TypeDeclaration.liftingBound (decl : TypeDeclaration) (S : List Nat) :
 /-- The motive `x̄ z. D^Π(ā_u, x̄, z)` of the type `D` of the type declaration `decl` in the lifting
 of `D` at its parameters at the positions `S`, at an instance `I` of its variables: over the
 parameters that vary of `D` and a term of `D`, the lifting itself at these, in the sort of the
-lifting, of the factor `ωωᵖ`, since a corecursor of the lifting may observe its recursive results
-any number of times, and of the ownership `11ᵖ` of a new value, a corecursor. -/
+lifting, of the factor `ωωᵖ`, a closed form that allows any number of observations of its recursive
+results whatever the grades of its destructors are, and of the ownership `11ᵖ` of a new value, a
+corecursor. -/
 def TypeDeclaration.liftingBlock (decl : TypeDeclaration) (D : Name) (S : List Nat)
     (I : Instance (decl.sorts + 1) (decl.liftingGrades S)) :
     Lifting.BlockMotive (decl.levels + S.length)
@@ -603,7 +604,8 @@ positions `S`, with the destructors `d̄'`, whose names are `ns`: a block of one
 the variables of `decl` and those that the lifting adds, whose uniform parameters are those of
 `decl`, each parameter of `S` followed by its motive, and whose parameters that vary are those of
 `decl` followed by a term `y` of `D` at the parameters.
-Its motives are types when `D` has a nested destructor.
+Its motives are types unless `D` holds its block directly: at every instance, the result of each
+destructor of `D` holds no type of the block or is an instance of `D` itself.
 RFC: `\mathsf{lifting}_{\mathcal{D}}`
 RFC: `\Phi_{\uparrow}` -/
 def TypeDeclaration.lifting (decl : TypeDeclaration) (D : Name) (S : List Nat) (ns : List Name)
@@ -655,7 +657,7 @@ of a corecursor bounds its uses by those of each branch.
 A lifting without destructor is never observed, and uses nothing, of the factor `00ᵖ`.
 The factor reads the syntax, the liftings that the signature declares and the motives of the lifting
 of the scope, and no judgment, and is a relation, as the lifting is: an instance of a lifting that
-the signature does not declare has no factor. -/
+the signature does not declare has no factor when the type lifted has no motive. -/
 
 /-- The meet of a grade and of the meet of a list of grades, the latter absent when the list is
 empty: the meet of the grades of a list of destructors, of which there may be none. -/
@@ -680,8 +682,9 @@ inductive Term.Factor (sig : Signature) :
       {y : Var Γ' a.motive} {m : Lifting.Result k} (hx : ρ.motive x = some (y, m))
       (ts : Args k Γ' a.motive.params) :
       Term.Factor sig ρ (.var y ts) m.factor
-  /-- An instance of the lifting of the type `D` of the type declaration `decl`, whose destructors
-  at this instance have the meet `π`, if any.
+  /-- An instance of the lifting of the type `D` of the type declaration `decl`, a type without
+  motive whose lifting the signature declares, whose destructors at this instance have the meet `π`,
+  if any.
   RFC: `\mathsf{factor}_D` -/
   | inst {k : Nat} {Γ' Γ Δ : Scope} {ρ : Lifting k Γ' Γ} {decl : TypeDeclaration} {D : Name}
       {S : List Nat} {ns : List Name}
@@ -693,8 +696,9 @@ inductive Term.Factor (sig : Signature) :
       (hds : Destructors.Factor sig (decl.liftingScope D S hqp.inst)
         (body hqp.inst) π) :
       Term.Factor sig ρ (.inst (Lifting.name D S) qs ls ps as) (π.getD .noneNone)
-  /-- An instance of the lifting of the type `D` whose motive is the lifting itself, the result of a
-  recursive destructor of `D` lifted: the factor of this motive.
+  /-- An instance of the lifting of the type `D`, at any of its parameters, when `D` has a motive,
+  the result of a recursive destructor of `D` lifted, whose motive is the lifting itself: the factor
+  of this motive.
   RFC: `\mathsf{factor}_T` -/
   | self {k : Nat} {Γ' Γ Δ : Scope} {ρ : Lifting k Γ' Γ} {D : Name} {S : List Nat}
       {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ' Δ}
@@ -777,9 +781,9 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
   nor of a type of the block, so that the lifting is at uniform parameters.
   The uniform arguments and their nestings are named apart from the instance, so that a proof by
   recursion on the relation recurses on their lifting.
-  The lifting of a type with a nested destructor is at motives that are types, since the branch of
-  this destructor in a corecursor of the lifting, a corecursor of another lifting, is a map, which
-  no corecursor of a proposition has.
+  The motives are types unless the type holds its block directly, as the constraint of the lifting
+  asks: the branch of a nested destructor in a corecursor of the lifting is a term whose type is a
+  type of a universe at the positions of the corecursor, which a proposition is not.
   RFC: `\uparrow_D` -/
   | inst {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {n : Nest Name} {u : Term k Γ'}
       {decl : TypeDeclaration} {Δ' : Scope}
@@ -848,9 +852,9 @@ end
 /-! ## Liftings of Destructors
 
 The lifting has the destructors of the codata type in whose results a parameter lifted has a
-position, each at the arguments of its own, used as many times as the recursor that computes its
-result uses them, the grade of the recursor times the factor of the result lifted, and its result is
-the result lifted at the observation of `y`. -/
+position, each at the arguments of its own, their uses scaled by the grade of the recursor times the
+factor of the result lifted, which bounds the uses of the observation by the recursor that computes
+its result, and its result is the result lifted at the observation of `y`. -/
 
 /-- The parameter `p` of an argument of a destructor, in the lifting, used `r` times more, `r` being
 the grade of the recursor times the factor of the result lifted. -/

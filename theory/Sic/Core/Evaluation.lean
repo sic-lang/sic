@@ -53,9 +53,8 @@ runs the recursor on an observation of the field.
 A constant is unfolded at each of its uses, as the rule `(δ_⟶)` of the reduction unfolds a constant
 whose type is not a proposition, rather than evaluated once: the program has no state of its own.
 
-The evaluation is big-step: the core is total, so that a run of a closed term of the core never
-diverges, and the guarantees on the uses at run time and on the ownership count the uses of a whole
-run, which the heap at its end gives, rather than at an intermediate step.
+The evaluation is big-step: the guarantees on the uses at run time and on the ownership count the
+uses of a whole run, which the heap at its end gives, rather than the state of an intermediate step.
 The heap is a list of values, the address of a value being its position, and each allocation puts
 the new value at its end.
 
@@ -141,8 +140,8 @@ abbrev Program : Type := Name → List Quality → List Grade → Option (Target
 theorem Scope.FirstOrder.nil : Scope.FirstOrder [] := fun _ h => nomatch h
 
 /-- The body of the constant `f` at the instance of the qualities `qs` and of the grades `ps`,
-erased by `S`, when the entry defines it in the mode `11ᵐ`, the only constants that a term of this
-mode refers to. -/
+erased by `S`, when the entry defines it in the mode `11ᵐ`, the mode of the only constants to which
+the positions that the erasure by `S^{11ᵐ}` keeps in a term of this mode refer. -/
 def Entry.compile (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] (f : Name)
     (qs : List Quality) (ps : List Grade) : Entry → Option (Target 0)
   | .constantDefinition d =>
@@ -234,9 +233,8 @@ inductive EvalResume : Heap → (n : Nat) → List Nat → TargetCorecBranches n
       {ψ : ResultOwnership Multiplicity c} {ks : ResumptionCases} {j ℓ₁ : Nat} :
       EvalResume H n E Ps (.codata ks j) ψ ℓ₁ H.length (H ++ [.resumed n E Ps ks j ℓ₁])
   /-- The value at the address `w` of an instance of the type `j` of a block of data types that has
-  a map, a constructor whose fields the evaluation resumes, into a new constructor of the same
-  multiplicities and requirements.
-  The Lean also asks that the constructor be one of the type `j`.
+  a map, a constructor of the type `j`, whose fields the evaluation resumes, into a new constructor
+  of the same multiplicities and requirements.
   RFC: `\mathsf{resume}_\Downarrow.\mu` -/
   | data {H H' : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
       {ψ : ResultOwnership Multiplicity c} {ks : ResumptionCtors} {fs : ResumptionFields}
@@ -283,8 +281,9 @@ end
 
 /-- `recursions(w̄, π̄', b)`: the multiplicity of the recursions that a branch of a recursor runs on
 its field at the position `b`.
-A recursion runs once, but each read of its result, as its binder allows, uses the value that it
-builds from the field, as often as the factor of the result says.
+A recursion runs once, but its result is read as its binder allows, and the factor of the result,
+times the multiplicity of the recursor, bounds the uses of the field that a read of it makes.
+The premise of `(ι_⇓)` multiplies these recursions by the multiplicity of the recursor.
 RFC: `\mathsf{recursions}_{\bar w, \bar\pi', b}` -/
 def recursionsAt : List RecursiveResult → List Multiplicity → Nat → Multiplicity
   | k :: ks, π :: πs, b =>
@@ -479,7 +478,7 @@ inductive EvalObs (𝒫 : Program) : Multiplicity → Heap → Nat → Nat → {
   /-- The observation of a value whose positions are resumed: the observation of the value that it
   wraps by the same destructor, resumed by the resumption of the result of this destructor, unfolded
   by the maps of the types of its block.
-  A position below a map is owned `11ᵖ`, so that a term already built there must be owned `1`.
+  The positions below a map are owned `1`, so that a term already built there must be.
   RFC: `\beta_\Downarrow.\varkappa` -/
   | resumed {ϖ : Multiplicity} {H₁ H₂ H₃ : Heap} {a i c₀ : Nat}
       {ψ₀ : ResultOwnership Multiplicity c₀} {ς₀ : Multiplicity} {πs₂ ϱs₂ : List Multiplicity}

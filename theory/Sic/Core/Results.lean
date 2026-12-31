@@ -50,7 +50,7 @@ The lifting of the block of a recursor gives each type of the block its motive. 
 /-- The lifting of the scope of a recursor in itself, which lifts no variable and gives the types of
 the block whose names are `names` their motives in `C̄`, over the `n` parameters that vary `Θ` and
 the instance at the uniform arguments of `ā` and at the new variables of these parameters, of the
-factor `11ᵖ`, since its recursive result runs the recursor once. -/
+factor `11ᵖ`, since its recursive result is the recursor on the field. -/
 def Lifting.ofMotives {Γ Δ : Scope} (names : List Name) (qs : List Quality) (ls : List (Level k))
     (ps : List Grade) {n : Nat} (Θ : Telescope k Γ (List.replicate n ⟨.zero, .zero⟩))
     (as : InstanceArgs k Γ (Δ.extend n)) (l : Level k) (χ : Grade) (Cs : Motives k Γ) :
@@ -258,6 +258,26 @@ theorem Telescope.resultGrades_of_nestPositions : (ns : List (Nest Name)) → (e
         | nil => exact Telescope.resultGrades_nil _ _
         | cons e es => exact Telescope.resultGrades_of_nestPositions ns es (o + 1) j l h
 
+/-- The field at a position without recursive result has no grade for one. -/
+theorem Telescope.resultGrades_of_not_mem : (ns : List (Nest Name)) → (es : List Grade) →
+    (o l : Nat) → o + l ∉ Telescope.nestPositions ns o →
+      Telescope.resultGrades ns es l = Grade.zero
+  | [], _, _, _, _ | .plain :: _, _, _, 0, _ => rfl
+  | .plain :: ns, es, o, l + 1, h => by
+    rw [Telescope.nestPositions_plain, show o + (l + 1) = o + 1 + l by omega] at h
+    exact Telescope.resultGrades_of_not_mem ns es (o + 1) l h
+  | .direct _ :: ns, es, o, l, h | .inst _ :: ns, es, o, l, h => by
+    rw [Telescope.nestPositions_cons rfl] at h
+    cases l with
+    | zero => exact absurd List.mem_cons_self h
+    | succ l =>
+      rw [show o + (l + 1) = o + 1 + l by omega] at h
+      cases es with
+      | nil => exact Telescope.resultGrades_nil _ _
+      | cons e es =>
+        exact Telescope.resultGrades_of_not_mem ns es (o + 1) l fun hm =>
+          h (List.mem_cons_of_mem _ hm)
+
 theorem Telescope.resultGrades_of_index {ns : List (Nest Name)} {es πs : List Grade} {j l : Nat}
     (hj : (Telescope.nestPositions ns 0)[j]? = some l) {e π : Grade} (he : es[j]? = some e)
     (hπ : πs[j]? = some π) :
@@ -307,6 +327,19 @@ def Telescope.resultSum (e : Nat → Grade) : List (Nest Name) → Grade
   | [] => Grade.zero
   | .plain :: ns => Telescope.resultSum (fun b => e (b + 1)) ns
   | _ :: ns => e 0 + Telescope.resultSum (fun b => e (b + 1)) ns
+
+/-- The sum of the grades of the recursive results, read at the positions of their fields, is that
+of their list. -/
+theorem Telescope.resultSum_resultGrades : (ns : List (Nest Name)) → (ps : List Parameter) →
+    (es : List Grade) → ns.length = ps.length →
+      es.length = (Telescope.nestResultParams ns ps).length →
+        Telescope.resultSum (Telescope.resultGrades ns es) ns = es.foldr (· + ·) Grade.zero
+  | [], [], [], _, _ => rfl
+  | .plain :: ns, _ :: ps, es, h, he =>
+    Telescope.resultSum_resultGrades ns ps es (Nat.succ.inj h) he
+  | .direct _ :: ns, _ :: ps, e :: es, h, he | .inst _ :: ns, _ :: ps, e :: es, h, he =>
+    congrArg (e + ·)
+      (Telescope.resultSum_resultGrades ns ps es (Nat.succ.inj h) (Nat.succ.inj he))
 
 /-! ## Terms of the Recursive Results
 
@@ -397,9 +430,10 @@ def TypeDeclaration.liftedInstanceAt {Γ Δ' : Scope} (decl : TypeDeclaration) (
       (Args.snocVarying ((Args.bound decl.varyingParams).rename Ren.weaken) (.var₀ .zero)))
 
 /-- The motive `T` of the type `D` of the type declaration `decl` at the instance `ā`, where `T` is
-the lifting of `D`, of the level `l`: its factor is `ωωᵖ`, since a corecursor of the lifting may
-observe its recursive results any number of times, and its ownership the `11ᵖ` of a new value, a
-corecursor, as `TypeDeclaration.liftingBlock` states at the variables of the lifting. -/
+the lifting of `D`, of the level `l`: its factor is `ωωᵖ`, a closed form that allows any number of
+observations of its recursive results whatever the grades of its destructors are, and its ownership
+the `11ᵖ` of a new value, a corecursor, as `TypeDeclaration.liftingBlock` states at the variables of
+the lifting. -/
 def TypeDeclaration.AsMany.liftedMotive {Γ : Scope} {decl : TypeDeclaration} {qs : List Quality}
     {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps) (D : Name) (l : Level k)
     (as : InstanceArgs k Γ decl.scope)

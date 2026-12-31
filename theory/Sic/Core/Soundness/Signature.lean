@@ -17,8 +17,8 @@ well-formed signature, typed in the signature before it, is meaningful in the wh
 
 The meaning is not proved in the signature before the entry and then extended.
 A type declaration quantifies over the closed terms of its fields, which a larger signature may add,
-so that a type meaningful in a signature need not be in a larger one, while the typing ensures that
-it is.
+so that nothing ensures by itself that a type meaningful in a signature is meaningful in a larger
+one, while the typing ensures it.
 
 ADE extend the typed judgments and the typed reductions along a well-formed extension of their
 context of definitions, [`» ∇′ ⊇ ∇`][ADE], on which their logical relation is defined.

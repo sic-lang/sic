@@ -124,7 +124,8 @@ abbrev RunBlockFamily : Type := Family (Term 0 []) (Heap × Term 0 [] × Nat)
 
 /-- The relation of run time that a nesting holds at the positions of the type named `D`: at a
 closed instance `A`, the relation `X D A`, computed, read at every instance equal to `A` up to the
-values of its levels as `BlockFamily.leaf` reads it. -/
+values of its levels as `BlockFamily.leaf` reads it.
+RFC: `\circledR_{\Downarrow\bar Q}` -/
 def RunBlockFamily.leaf (sig : Signature) (ι : Interpretation) (X : RunBlockFamily) (D : Name) :
     RunNestLeaf :=
   fun A H t a => ∀ A', Term.LevelEquiv A A' → RunRel.computed sig ι (fun H v a => X D A' (H, v, a))
@@ -338,7 +339,7 @@ The destructors at the positions `i` where `rs i` is `.direct Y` are recursive, 
 are related by `Y` at the closed instance of their result type, given rather than computed.
 The destructors at the positions `i` where `rs i` is an instance are nested, and their results are
 related by the relation of run time that this nesting gives their result type.
-The Lean carries the closed substitution of the scope of the destructors, as the equality does.
+The closed substitution stays beside the destructors, as in the graph of the equality.
 -/
 inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : Nat)
     (below : LevelRel.Below n) :
@@ -557,8 +558,8 @@ substitution `θ` of their scope, are of run time in `U_n`, and the observations
 address are related by `J`, where `mark` gives the types of the block what their positions hold and
 `Λ` the nestings of the variables of their scope, those of the arguments of the parameters.
 The destructors after a destructor whose result has a position do not depend on it, as those after a
-recursive destructor, and the relation does not read the equality of its observation, which the
-equality of the result, given at the positions, does not relate to itself.
+recursive destructor, and the relation does not read the equality of its observation, since nothing
+ensures that the equality of the result, given at the positions, relates this observation to itself.
 -/
 inductive RunNestDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : Nat)
     (below : LevelRel.Below n) :

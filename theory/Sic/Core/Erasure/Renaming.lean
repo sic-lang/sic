@@ -189,6 +189,49 @@ theorem TargetCorecBranches.rename_rename {n m l : Nat} (α : TargetRen n m) (β
 
 end
 
+/-! ## Occurrences
+
+A variable that occurs in a term occurs in the renamed term as the variable that the renaming gives
+it. -/
+
+theorem TargetRen.lift_addNat {n m : Nat} {α : TargetRen n m} {x : Fin m} {y : Fin n}
+    (h : α x = some y) (k : Nat) : α.lift k (x.addNat k) = some (y.addNat k) := by
+  rw [TargetRen.lift_of_ge α k _ (by simp only [Fin.val_addNat]; omega)]
+  simp only [Fin.val_addNat, Nat.add_sub_cancel, h, Option.map_some]
+  rfl
+
+mutual
+
+theorem Target.Occurs.rename {n m : Nat} {α : TargetRen n m} {x : Fin m} {y : Fin n}
+    (hx : α x = some y) : {M : Target m} → M.Occurs x → (M.rename α).Occurs y
+  | .var _, .var => by
+    simp only [Target.rename, hx]
+    exact .var
+  | .ctor _ _, .ctor h => .ctor (Targets.Occurs.rename hx h)
+  | .recursor _ _ _ _, .recursor h => .recursor (Target.Occurs.rename hx h)
+  | .recursor _ _ _ _, .branch h => .branch (TargetBranches.Occurs.rename hx h)
+  | .obs _ _ _ _ _, .obs h => .obs (Target.Occurs.rename hx h)
+  | .obs _ _ _ _ _, .arg h => .arg (Targets.Occurs.rename hx h)
+  | .corec _ _, .corec h => .corec (Targets.Occurs.rename hx h)
+  | .corec _ _, .cobranch h => .cobranch (TargetCorecBranches.Occurs.rename hx h)
+
+theorem Targets.Occurs.rename {n m : Nat} {α : TargetRen n m} {x : Fin m} {y : Fin n}
+    (hx : α x = some y) : {Ms : Targets m} → Ms.Occurs x → (Ms.rename α).Occurs y
+  | .cons _ _ _ _, .head h => .head (Target.Occurs.rename hx h)
+  | .cons _ _ _ _, .tail h => .tail (Targets.Occurs.rename hx h)
+
+theorem TargetBranches.Occurs.rename {n m : Nat} {α : TargetRen n m} {x : Fin m} {y : Fin n}
+    (hx : α x = some y) : {Ns : TargetBranches m} → Ns.Occurs x → (Ns.rename α).Occurs y
+  | .cons .., .head h => .head (Target.Occurs.rename (TargetRen.lift_addNat hx _) h)
+  | .cons .., .tail h => .tail (TargetBranches.Occurs.rename hx h)
+
+theorem TargetCorecBranches.Occurs.rename {n m : Nat} {α : TargetRen n m} {x : Fin m} {y : Fin n}
+    (hx : α x = some y) : {Ps : TargetCorecBranches m} → Ps.Occurs x → (Ps.rename α).Occurs y
+  | .cons .., .head h => .head (Target.Occurs.rename (TargetRen.lift_addNat hx _) h)
+  | .cons .., .tail h => .tail (TargetCorecBranches.Occurs.rename hx h)
+
+end
+
 /-! ## Casts
 
 A renaming commutes with a cast of the number of variables. -/

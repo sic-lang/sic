@@ -163,14 +163,16 @@ abbrev BlockTruths : Type := Family (Term 0 []) Unit
 /-- The relation that a nesting holds at the positions of the type named `D`: at a closed instance
 `A`, the equality `X D A` of its terms, computed.
 It is read at every instance equal to `A` up to the values of its levels, so that the relation at a
-position does not depend on how its levels are written, whatever the family. -/
+position does not depend on how its levels are written, whatever the family.
+RFC: `\mathsf{eq}_{\Downarrow\bar R}` -/
 def BlockFamily.leaf (sig : Signature) (ι : Interpretation) (X : BlockFamily) (D : Name) :
     NestLeaf :=
   fun A t u => ∀ A', Term.LevelEquiv A A' → TermRel.computed sig ι (fun v w => X D A' (v, w)) t u
 
 /-- The relation that a nesting holds at the positions of the proposition named `D`: at a closed
 instance `A`, its truth `B D A`, read at every instance equal to `A` up to the values of its levels
-as `BlockFamily.leaf` reads it. -/
+as `BlockFamily.leaf` reads it.
+RFC: `\mathsf{true}_{\bar\tau}` -/
 def BlockTruths.leaf (B : BlockTruths) (D : Name) : NestLeaf :=
   fun A _ _ => ∀ A', Term.LevelEquiv A A' → B D A' ()
 
@@ -584,11 +586,9 @@ are equal by `Y` at the closed instance of their result type, given rather than 
 The destructors at the positions `i` where `rs i` is an instance are nested, and their results are
 equal by the relation that this nesting gives their result type, with the relations of its
 positions given rather than computed.
-The Lean carries the closed substitution of the scope of the destructors, rather than the closed
-destructors `d̄[θ]` of the RFC, as the closed judgments of the contexts do, so that the substitution
-of the destructors, their instance `d̄ⱼ[T]` at the arguments of the parameters and the sorts that
-this instance records need no definition of their own.
-RFC: `\mathsf{subst}_\theta.\bar d`
+The closed substitution stays beside the destructors, as beside the types of the closed judgments of
+the contexts, so that the instance `d̄ⱼ[T]` of the destructors of a declaration keeps the variables
+of its parameters, whose arguments the substitution `θ_T` gives.
 RFC: `\mathsf{inst}_{\bar d}`
 -/
 inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :
@@ -839,9 +839,9 @@ scope, are in the sort of the quality `s` at the level `n`, and the abstractions
 by `G`, where `mark` gives the types of the block what their positions hold and `Λ` the nestings of
 the variables of their scope, those of the arguments of the parameters.
 The destructors after a destructor whose result has a position do not depend on it, as those after a
-recursive destructor, since the relations given at the positions are any relations: an abstraction
-that the equality of the result relates to another need not be related to itself, and the
-destructors after it would have no equality at it.
+recursive destructor, since the relations given at the positions are any relations: nothing ensures
+that an abstraction that the equality of the result relates to another is related to itself, as an
+equality of the destructors after it that depended on it would ask.
 -/
 inductive NestDesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :
     Quality → (Name → Option NestLeaf) → {Γ : Scope} → Nesting NestLeaf Γ → {ns : List Name} →

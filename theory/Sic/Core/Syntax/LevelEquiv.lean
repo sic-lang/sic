@@ -290,6 +290,16 @@ theorem Universe.ListEquiv.symm {k : Nat} {κs₁ κs₂ : List (Universe k)} :
   | .nil => .nil
   | .cons s h hs => .cons s (Level.equivalence.symm h) hs.symm
 
+theorem Universe.ListEquiv.append_inv {k : Nat} :
+    {κs₁ κs₂ κs₁' κs₂' : List (Universe k)} → κs₁.length = κs₂.length →
+      ListEquiv (κs₁ ++ κs₁') (κs₂ ++ κs₂') → ListEquiv κs₁ κs₂ ∧ ListEquiv κs₁' κs₂'
+  | [], [], _, _, _, h => ⟨.nil, h⟩
+  | _ :: _, _ :: _, _, _, hn, h => by
+    cases h with
+    | cons s hl h =>
+      have ⟨h₁, h₂⟩ := Universe.ListEquiv.append_inv (Nat.succ.inj hn) h
+      exact ⟨.cons s hl h₁, h₂⟩
+
 mutual
 
 theorem Term.LevelEquiv.refl {k : Nat} {Γ : Scope} : (t : Term k Γ) → Term.LevelEquiv t t

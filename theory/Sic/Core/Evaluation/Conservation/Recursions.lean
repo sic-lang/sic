@@ -8,7 +8,7 @@ import Sic.Core.Evaluation.Conservation.Demands
 
 This module states what the proof of the invariant of the conservation of the bindings reads of the
 demands of the recursions of a branch of a recursor: the demands of the fields that the recursive
-results use, each as many times as the multiplicity of the binder of its result.
+results use, each times the multiplicity of the binder of its result and the factor of the result.
 -/
 
 @[expose] public section
@@ -27,8 +27,9 @@ def Multiplicity.computed : List RecursiveResult → List Multiplicity → Multi
   | k :: ks, π :: πs => π * k.factor + Multiplicity.computed ks πs
   | _, _ => .zero
 
-/-- The demands of the fields that the recursions of a branch use, each as many times as the
-multiplicity of the binder of its result times the factor of the result. -/
+/-- The demands of the fields that the recursions of a branch use, each times the multiplicity of
+the binder of its result and the factor of the result, which the invariant of the conservation
+multiplies by the multiplicity of the recursor. -/
 def Demand.recursions : List RecursiveResult → List Multiplicity → List Demand → Demand
   | .field l :: ks, π :: πs, Ds => π ·ᶜ Ds.getD l 𝟘ᵛ +ᶜ Demand.recursions ks πs Ds
   | .nested l σ :: ks, π :: πs, Ds =>

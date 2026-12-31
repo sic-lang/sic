@@ -32,7 +32,7 @@ that vary, the state and the arguments, and gives the observation, or a position
 into a new closure of the same branches or into a term already built.
 The equality of the instance relates the corecursor to itself, since its branches are equal to
 themselves.
-The parameters that vary have the grade `0` in the branches: the evaluation binds them to no cell.
+The parameters that vary have the grade `00ᵖ` in the branches: the evaluation binds them to no cell.
 
 The position that the branch of a recursive destructor gives is a constructor of the type of
 positions of the prelude, which has no recursive field.
@@ -493,7 +493,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       let H₂' := H₂.bind ((List.ofFn πs₁ ++ List.ofFn πs₂).map (ϖ₀ * ·)) (bs₁ ++ bs₂)
       have hH₂' : H₂.Extends H₂' := List.prefix_append _ _
       -- The cells of the state and of the arguments, then no cell for the parameters that vary,
-      -- whose grade `0` the erasure does not keep.
+      -- whose grade `00ᵖ` the erasure does not keep.
       let cs₁ := List.range' H₂.length bs₁.length
       let cs₂ := List.range' (H₂.length + bs₁.length) bs₂.length
       let Lb := (List.range' H₂.length (bs₁ ++ bs₂).length).reverse

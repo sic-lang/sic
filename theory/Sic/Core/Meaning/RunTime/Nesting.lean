@@ -12,9 +12,9 @@ import Sic.Core.Syntax.Signature
 This module states that the graph of the nestings of run time of annex 21 of RFC 36 agrees with the
 graph of run time, at positions that hold types with their relations of run time, on the terms that
 the equality of a type relates to themselves.
-The two graphs do not give a type the same relation: a position holds no equality, so that the
-observation of a term by a destructor whose result has a position is related at run time alone,
-while the graph of run time asks that it be one that the equality gives to the destructor.
+Nothing ensures that the two graphs give a type the same relation: a position holds no equality, so
+that the observation of a term by a destructor whose result has a position is related at run time
+alone, while the graph of run time asks that it be one that the equality gives to the destructor.
 The graph of the nestings then relates every term that the graph of run time relates, and the graph
 of run time relates those of them that the equality of the type relates to themselves.
 

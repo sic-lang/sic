@@ -18,10 +18,11 @@ A substitution of the second order replaces a second-order variable by an abstra
 substitutes the arguments of each application in the abstraction, which is not a subterm of the
 term.
 It is therefore built on a substitution of the first order, `subst₀`, which replaces each variable
-either by a variable with the same telescope or, when it has none, by a term, and which recurses on
-the term alone.
-The RFC names the variables, so that a substitution of the first order leaves the variables with a
-telescope; with de Bruijn indices, it renames them, as the lifts under binders need.
+`x : A` by a term and each second-order variable by a second-order variable of the same entry, and
+which recurses on the term alone.
+The RFC names the variables, so that a substitution of the first order leaves the second-order
+variables, whatever their telescopes are; with de Bruijn indices, it renames them, as the lifts
+under binders need.
 The modules of `Sic/Core/Substitution/` give the composition of the renamings and of the
 substitutions of both orders, the closed substitutions, the laws of the instantiation of the levels
 and the substitutions that the rules build.

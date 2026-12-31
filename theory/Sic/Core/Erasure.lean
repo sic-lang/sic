@@ -12,8 +12,9 @@ public import Sic.Math.Set
 This module defines the erasure of annex 19 of RFC 36, which compiles a term to an untyped target
 language.
 The erasure `⌊t⌋_S` replaces by `↯` the positions of `t` whose grade is in the set `S`.
-The set `S^m` of the grades that a term checked in the mode `m` does not count gives the extraction,
-`⌊t⌋_{S^{11ᵐ}}`, and the program that the proofs see, `⌊t⌋_{S^{01ᵐ}}`.
+The set `S^m` of the grades of the positions that a term checked in the mode `m` checks in a more
+erased mode gives the extraction, `⌊t⌋_{S^{11ᵐ}}`, and the program that the proofs see,
+`⌊t⌋_{S^{01ᵐ}}`.
 The target language has variables, the constants with their qualities and their grades,
 `f.{s̄; p̄}`, a value `↯` that stands for what was erased, the constructors and the recursors of the
 data types, and the observations and the corecursors of the codata types, whose fields, terms,
@@ -207,15 +208,15 @@ theorem ResumptionFields.get_unfold (maps : Nat → Resumption) (d : Nat) :
 
 mutual
 
-/-- `factor(ϰ)`: the factor of a resumption, the multiplicity of the closures of the corecursor that
-the resumption of a value builds when the value is used once: `0` without position, `1` at a
-position, and through a map the meet over the destructors of the type of their multiplicities times
-the factors of their results, `0` without destructor.
+/-- `factor(ϰ)`: the factor of a resumption, which bounds the reads of the scope of the corecursor
+that a use of the value resumed makes through the resumption, by the factor times the reads that the
+usage of the branches of the corecursor allows: `0` without position, `1` at a position, and through
+a map the meet over the destructors of the type of their multiplicities times the factors of their
+results, `0` without destructor.
 Through a map of a data type, it is the meet over the constructors of the type of the sums over
 their fields of their multiplicities times their factors, `0` without constructor.
-It is `ω` at a type of the block of a map around it.
-A rebound corecursor of a nested result, which each recursive observation resumes again, has the
-factor `ω`.
+It is `ω` at a type of the block of a map around it, which this map resumes again, and at a rebound
+corecursor of a nested result, whose closure may be observed and rebound any number of times.
 RFC: `\mathsf{factor}_\varkappa` -/
 def Resumption.factor : Resumption → Multiplicity
   | .none => .zero

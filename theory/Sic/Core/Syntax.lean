@@ -193,6 +193,7 @@ mutual
 A term over `k` level variables in the scope `Γ`.
 The core names no type but the sorts and the equality: the declared types come from the type
 declarations of the signature.
+RFC: `\mathsf{syntax}_t`
 
 ADE: [`Term`][ADE], in `Definition/Untyped.agda`.
 -/
@@ -525,7 +526,7 @@ inductive Context (k : Nat) : Scope → Type where
 
 The parameters that vary of a type declaration are the last ones, variables, so that its scope is
 that of its uniform parameters extended by as many variables, and the binders of the parameters that
-vary in the motives, the states and the branches are variables used with the grade `0`. -/
+vary in the motives, the states and the branches are variables used with the grade `00ᵖ`. -/
 
 /-- The arguments `ā` of an instance whose scope ends with `n` variables, split into the arguments
 `ā_u` of the scope before them and the arguments `b̄` of these variables, the first one first. -/
@@ -572,7 +573,7 @@ def Term.varyingTerms {k : Nat} {Γ : Scope} (n : Nat) : Term k Γ → Terms k �
   | _ => .nil
 
 /-- The context of a scope that ends with `n` variables, split into the context `Γ_u` of the scope
-before them and the telescope of these variables, each used with the grade `0` by the types after
+before them and the telescope of these variables, each used with the grade `00ᵖ` by the types after
 it.
 RFC: `\mathsf{telescope}_\Delta` -/
 def Context.split {k : Nat} : {Δ : Scope} → (n : Nat) → Context k (Δ.extend n) →
@@ -797,7 +798,7 @@ abbrev TypeDeclaration.scope (decl : TypeDeclaration) : Scope :=
   decl.uniformScope.extend decl.varying
 
 /-- The parameters of the binders of the parameters that vary, in the motives, the states and the
-branches, variables used with the grade `0`. -/
+branches, variables used with the grade `00ᵖ`. -/
 abbrev TypeDeclaration.varyingParams (decl : TypeDeclaration) : List Parameter :=
   List.replicate decl.varying ⟨.zero, .zero⟩
 

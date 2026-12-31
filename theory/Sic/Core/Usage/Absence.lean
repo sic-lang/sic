@@ -9,9 +9,9 @@ import Sic.Core.Syntax.Signature
 # Absence of the Erased Variables
 
 This module proves the absence of annex 19 of RFC 36: a variable whose grade is in a set of grades
-`S` does not occur in the erasure by `S` of a term checked in a mode whose uses `S` does not erase,
-and a variable of total multiplicity `0` does not occur in the erasure by `S^{01ᵐ}` of a term
-checked in a mode other than `00ᵐ`.
+`S` does not occur in the erasure by `S` of a term checked in a mode in which `S` is erasable, and a
+variable of total multiplicity `0` does not occur in the erasure by `S^{01ᵐ}` of a term checked in a
+mode other than `00ᵐ`.
 The property is one of the usage, stated on the erasure, which reads no judgment: the erasure
 follows the grades of the signature and of the terms alone, so that the property is with the usage,
 and the erasure and the evaluation of its target language import no judgment.
@@ -176,12 +176,11 @@ theorem _root_.Sic.Grading.GradeVector.extendParams_extendGrades_extendResults_a
     Fin.ext (by simp only [Fin.val_cast, Fin.val_addNat]; omega)
   rw [he, GradeVector.extendGrades_extendResults_addNat, GradeVector.extendParams_addNat]
 
-/-- A set `M` of modes that count no grade of a set `S` of grades: the grade of each mode of `M` is
-not in `S`, and a term checked in a mode of `M` checks each position whose grade is not in `S` in a
-mode of `M` again.
-The absence holds in the modes of such a set, for the erasure by a set `S` whose laws a mode gives:
-the set `{m}` for a set `S` that erases only what `m` does not count, and the modes other than `00ᵐ`
-for `S^{01ᵐ}`. -/
+/-- A set `M` of modes that a set `S` of grades keeps: the grade of each mode of `M` is not in `S`,
+and a term checked in a mode of `M` checks each position whose grade is not in `S` in a mode of `M`
+again.
+The absence holds in the modes of such a set, for the erasure by a set `S` erasable in a mode: the
+set `{m}` for a set `S` erasable in `m`, and the modes other than `00ᵐ` for `S^{01ᵐ}`. -/
 structure ModesCountNone (M : Set Mode) (S : Set Grade) : Prop where
   /-- The grade of each mode of `M` is not in `S`. -/
   grade : ∀ m, m ∈ M → m.grade ∉ S
@@ -190,9 +189,8 @@ structure ModesCountNone (M : Set Mode) (S : Set Grade) : Prop where
 
 mutual
 
-/-- The absence of the erased variables of a term checked in a mode of a set `M` of modes that count
-no grade of `S`, the laws of `S` being those of a set that erases only what a mode `m₀` does not
-count. -/
+/-- The absence of the erased variables of a term checked in a mode of a set `M` of modes that `S`
+keeps, for a set `S` erasable in a mode `m₀`. -/
 theorem Usage.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
     {γ : GradeVector Γ.length} {m₀ m : Mode} {M : Set Mode} {t : Term k Γ} {S : Set Grade}
     [DecidablePred (· ∈ S)] (hS : ErasesUncounted m₀ S) (hM : ModesCountNone M S) (hm : m ∈ M)
@@ -354,8 +352,9 @@ theorem Usage.absent {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope
 erasure by `S^{01ᵐ}` of a term checked in the mode `01ᵐ` or `11ᵐ`, in a signature whose names are
 distinct.
 In the mode `11ᵐ`, the absence by `S^{01ᵐ}` is not an instance of `Usage.absent`, since `S^{01ᵐ}`
-keeps `01ᵖ`, which this mode checks in the mode `01ᵐ`; the modes other than `00ᵐ` count no grade of
-`S^{01ᵐ}`, which is what the proof reads.
+keeps `01ᵖ`, whose positions this mode checks in the mode `01ᵐ`; the grade of each mode other than
+`00ᵐ` is not in `S^{01ᵐ}`, and a term checked in such a mode checks each position that `S^{01ᵐ}`
+keeps in such a mode, which is what the proof reads.
 RFC: `\mathsf{absent}_{\mathsf{total}}` -/
 theorem Usage.absent_total {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
     {γ : GradeVector Γ.length} {m : Mode} {t : Term k Γ} (hm : m ≠ .zeroZero) (hΓ : Γ.FirstOrder)

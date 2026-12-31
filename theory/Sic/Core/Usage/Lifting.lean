@@ -11,9 +11,9 @@ import Sic.Core.Usage.Renaming
 
 This module proves that the lifting of a type or of the destructors of a codata type checked in the
 mode `00ᵐ` is checked in this mode, when the motives and the observations that it is made of are.
-The judgment `⊢ Σ ▶` of annex 17 of RFC 36 does not check the destructors of a lifting, since they
-may use the variables more than their grades allow, but the mode `00ᵐ` counts no use, so that it
-checks them as it does the destructors lifted.
+The judgment `⊢ Σ ▶` of annex 17 of RFC 36 does not check the destructors of a lifting, whose
+observations replace variables that the usage of the type lifted checks against other grades, but
+the mode `00ᵐ` counts no use, so that it checks them as it does the destructors lifted.
 -/
 
 @[expose] public section

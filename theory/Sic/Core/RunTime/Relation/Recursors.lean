@@ -39,11 +39,12 @@ term to every address.
 When the grade of the recursor is erased, every type of the block has one constructor at most, and
 every field of the branch is erased, so that the term of the skeleton of the instance stands for the
 term: the term computes to a canonical term that `(eq_μ)` relates, and the relations of the
-canonical terms that `(eq_μ)` relates, whose type is accessible for `≺`, and on the terms of whose
-skeletons the recursor evaluates to the address of a value related to the recursor at the motive,
-are closed, since the term of the skeleton of a type unfolds into its constructor, applied to the
-terms of the skeletons of the types of its recursive fields, within a depth that their ancestors,
-fewer than the types of the block, never reach.
+canonical terms that `(eq_μ)` relates, and on the terms of whose skeletons the recursor evaluates to
+the address of a value related to the recursor at the motive, are closed, since the term of the
+skeleton of a type unfolds into its constructor, applied to the terms of the skeletons of the types
+of its recursive fields, within a depth that their ancestors, fewer than the types of the block,
+never reach: a type with a closed term is accessible for `≺` when the constants have a meaning,
+`ValidTypeDeclaration.acc_below`.
 
 Both cases eliminate a constructor in the same way, once its fields are related to their addresses
 and its recursive results evaluated, which `RunsAs.recursor_ctor` states.
@@ -60,26 +61,6 @@ open Sic.Grading
 open Sic.Math (IsPer)
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
-
-theorem Terms.NestedRel.exists_of_mem {n : Nat} {s : Quality} {L : Name → NestLeaf} {D : Name} :
-    {ps : List Parameter} → (ns : List (Nest Name)) → (Θ : Telescope 0 [] ps) →
-    (ts us : Args 0 [] ps) → ns.length = ps.length →
-    Terms.NestedRel sig ι n s L ns Θ ts.terms us.terms → some D ∈ ns.map Nest.blockName →
-    ∃ A t u, L D A t u
-  | [], [], .nil, .nil, .nil, _, _, h => nomatch h
-  | _ :: _, ν :: ns, .cons _ _ A Θ, .cons t ts, .cons u us, hl, hN, hm => by
-    rcases List.mem_cons.1 hm with he | hm
-    · cases ν with
-      | direct D' =>
-        cases he
-        obtain ⟨F, hF, hFt⟩ := hN.1 (fun h => nomatch h)
-        cases hF with
-        | direct _ => exact ⟨A, t, u, hFt⟩
-      | plain => cases he
-      | inst _ => cases he
-    · exact Terms.NestedRel.exists_of_mem ns _ ts us (Nat.succ.inj hl) hN.2 hm
-  | [], _ :: _, _, _, _, hl, _, _ => nomatch hl
-  | _ :: _, [], _, _, _, hl, _, _ => nomatch hl
 
 /-! ## Recursors
 
@@ -603,15 +584,15 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
     Family.lfp (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
       (DataType.blockStep decl.dataTypes
         fun X => decl.fieldsRelAt sig ι hI (X.leaf sig ι)) D' A p ∧
-    Acc (decl.Below hI.inst) D' ∧ Pk D' A p.1 ∧ Pk D' A p.2
+    Pk D' A p.1 ∧ Pk D' A p.2
   have hX : X.Respects (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue) :=
     fun D' A A' hA x =>
-      ⟨fun ⟨h₁, h₂, h₃, h₄⟩ => ⟨(Family.lfp_respects D' A A' hA x).1 h₁, h₂,
-          fun C' bs hC' e => h₃ C' bs hC' ((hE₀.isPer D').trans hA e),
-          fun C' bs hC' e => h₄ C' bs hC' ((hE₀.isPer D').trans hA e)⟩,
-        fun ⟨h₁, h₂, h₃, h₄⟩ => ⟨(Family.lfp_respects D' A A' hA x).2 h₁, h₂,
-          fun C' bs hC' e => h₃ C' bs hC' ((hE₀.isPer D').trans ((hE₀.isPer D').symm hA) e),
-          fun C' bs hC' e => h₄ C' bs hC' ((hE₀.isPer D').trans ((hE₀.isPer D').symm hA) e)⟩⟩
+      ⟨fun ⟨h₁, h₂, h₃⟩ => ⟨(Family.lfp_respects D' A A' hA x).1 h₁,
+          fun C' bs hC' e => h₂ C' bs hC' ((hE₀.isPer D').trans hA e),
+          fun C' bs hC' e => h₃ C' bs hC' ((hE₀.isPer D').trans hA e)⟩,
+        fun ⟨h₁, h₂, h₃⟩ => ⟨(Family.lfp_respects D' A A' hA x).2 h₁,
+          fun C' bs hC' e => h₂ C' bs hC' ((hE₀.isPer D').trans ((hE₀.isPer D').symm hA) e),
+          fun C' bs hC' e => h₃ C' bs hC' ((hE₀.isPer D').trans ((hE₀.isPer D').symm hA) e)⟩⟩
   have hXtype : ∀ D' A v w, X D' A (v, w) → ∃ k, A.IsTypeOfSort sig .type k :=
       fun D' A v w hx => by
     have hA' := Family.lfp_support hE₀.isPer hx.1
@@ -627,8 +608,8 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
           have hA' := Family.lfp_support hE₀.isPer hx.1
           obtain ⟨T', hT', rfl, -⟩ := DataType.blockRel_inv hE₀.isPer hm hb hA' hx.1
           exact UnivRel.isPer hd ih (hU hT' hA')
-        exact ⟨fun h => ⟨(hl h).symm h.1, h.2.1, h.2.2.2, h.2.2.1⟩,
-          fun h h' => ⟨(hl h).trans h.1 h'.1, h.2.1, h.2.2.1, h'.2.2.2⟩⟩)
+        exact ⟨fun h => ⟨(hl h).symm h.1, h.2.2, h.2.1⟩,
+          fun h h' => ⟨(hl h).trans h.1 h'.1, h.2.1, h'.2.2⟩⟩)
     exact ⟨fun h A' hA' => (hper A').symm (h A' hA'),
       fun h h' A' hA' => (hper A').trans (h A' hA') (h' A' hA')⟩
   have hr0 : r.run = .zero := (Mode.erased_values.1 r).1 hr
@@ -684,7 +665,7 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
     obtain ⟨a', H₅, hev, hH₅⟩ :=
       (decl.skeleton hI.inst decl.names.length T₃.name).target_isData.eval
       (n := m₂) P (ϖ * .zero) H₄ E₂
-    obtain ⟨b', H₆, tr, hevr, hH₆, hrun⟩ := hXv.2.2.1 C₃ _ ((hidx j₃ T₃ hj₃).symm ▸ hC₃) f₁
+    obtain ⟨b', H₆, tr, hevr, hH₆, hrun⟩ := hXv.2.1 C₃ _ ((hidx j₃ T₃ hj₃).symm ▸ hC₃) f₁
       (hvv.trans hvv.symm) [] _ List.nodup_nil (fun _ h => nomatch h) (fun _ h => nomatch h) rfl _
       E₂ H₄ a' H₅ [] (hHH₃.trans hH₄) hev ϖ H₅ (List.prefix_refl _) (fun x => (g₁ x).bind g₂) E₂
       (fun y hy => by
@@ -716,7 +697,7 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
       Family.lfp (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
         (DataType.blockStep decl.dataTypes
           fun X => decl.fieldsRelAt sig ι hI (X.leaf sig ι)) D' A (w, w₂) ∧
-        Acc (decl.Below hI.inst) D' ∧ Pk D' A w := by
+        Pk D' A w := by
     intro D' A hA w w₂ hp
     have hpl := hm X _ hX Family.lfp_respects (fun _ _ _ _ h => h.1) D' A hA _ hp
     obtain ⟨T', hT', rfl, con, hcon, fs, fs₂, hw, -, hSX⟩ := hp
@@ -725,19 +706,7 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
     obtain ⟨ls', as', hls', rfl⟩ := hE₀.support _ _ hA
     have hTel := hS X hX T' hT' con hcon ls' (hI.levelEquiv hls'.symm) as' hA
     obtain ⟨ts, us', rfl, rfl⟩ := TelRel.exists_args hd hTel _ _ hSX
-    have hacc : Acc (decl.Below hI.inst) T'.name :=
-      Acc.intro _ fun D'' ⟨T₀, hT₀, hn₀, c₀, hc₀, hmem⟩ => by
-        cases List.eq_of_nodup_map (TypeDeclaration.dataTypes_nodup hnd) hT₀ hT' hn₀
-        rw [hcons] at hc₀
-        cases hc₀
-        rw [Telescope.recursion_eq_map_nest] at hmem
-        obtain ⟨B, _, _, hx⟩ := Terms.NestedRel.exists_of_mem _ _ ts us'
-          (Telescope.length_nest _ _)
-          (TelRel.nestedRel hd hTel ((con.fields hI.inst).nest decl.names) (fun _ => rfl) _ _ hSX)
-          hmem
-        obtain ⟨_, _, _, _, hX₁⟩ := hx B (Term.LevelEquiv.refl _)
-        exact hX₁.2.1
-    refine ⟨Family.lfp_closed hm _ _ hA _ hpl, hacc, ?_⟩
+    refine ⟨Family.lfp_closed hm _ _ hA _ hpl, ?_⟩
     intro C' bs hC' e hwv Seen d hSeen hAn hAD hdA n₁ _ E₁ H₂ a H₃ _ hH₂ hev ϖ'' H' hH' _ g' E''
       hg'
     have he₁ := (hE₀.isPer _).right e
@@ -749,6 +718,7 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
       cases e₁
       cases e₂
       exact h
+    have hacc := hv.acc_below hd hdecl hI hadm hT' ha hwv
     have hlt := TypeDeclaration.length_ancestors_lt hacc (TypeDeclaration.name_mem_names hT') hSeen
       hAn hAD
     obtain ⟨d', rfl⟩ : ∃ d', d = d' + 1 := ⟨d - 1, by omega⟩
@@ -844,7 +814,7 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
           have hvt := (htu.trans htu.symm).conv (ValidEqType₀.of_instanceRel hd
             ⟨hdecl, List.mem_of_getElem? hj₃, rfl⟩ hv hI hadm f₁)
           have hvv := (ValidEqTerm₀.redStar_iff hd hcv.1).1 hvt
-          obtain ⟨b'', H₅, tr', hev', hH₅, hrun'⟩ := hX₁.2.2.1 C₃ _ ((hidx j₃ T₃ hj₃).symm ▸ hC₃)
+          obtain ⟨b'', H₅, tr', hev', hH₅, hrun'⟩ := hX₁.2.1 C₃ _ ((hidx j₃ T₃ hj₃).symm ▸ hC₃)
             f₁ (hvv.trans hvv.symm) (T'.name :: Seen) d'
             (List.nodup_cons.2 ⟨fun hm => hacc.not_transGen_self (hAD _ hm), hSeen⟩)
             (fun X hX => by
@@ -894,8 +864,8 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
       DataType.blockStep decl.dataTypes
         (fun X => decl.fieldsRelAt sig ι hI (X.leaf sig ι)) X D' A x → X D' A x := by
     intro D' A hA ⟨w, w₂⟩ hp
-    obtain ⟨h₁, h₂, h₃⟩ := hstep D' A hA w w₂ hp
-    refine ⟨h₁, h₂, h₃, (hstep D' A hA w₂ w ?_).2.2⟩
+    obtain ⟨h₁, h₂⟩ := hstep D' A hA w w₂ hp
+    refine ⟨h₁, h₂, (hstep D' A hA w₂ w ?_).2⟩
     obtain ⟨T', hT', rfl, con, hcon, fs, fs₂, hw, hw₂, hSX⟩ := hp
     obtain ⟨ls', as', hls', rfl⟩ := hE₀.support _ _ hA
     exact ⟨T', hT', rfl, con, hcon, fs₂, fs, hw₂, hw, (TelRel.isPer hd ih (fun _ =>
@@ -927,7 +897,7 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
     exact htv
   obtain ⟨a, H₂, hev, hH₂⟩ := (decl.skeleton hI.inst decl.names.length T.name).target_isData.eval
     (n := m) P (ϖ₀ * r.run) H₁ E'
-  obtain ⟨b, H₃, tr, hevr, hH₃, hrun⟩ := hXw.2.2.1 C _ hCT hA₁ hwv' [] _ List.nodup_nil
+  obtain ⟨b, H₃, tr, hevr, hH₃, hrun⟩ := hXw.2.1 C _ hCT hA₁ hwv' [] _ List.nodup_nil
     (fun _ h => nomatch h) (fun _ h => nomatch h) rfl _ E' H₁ a H₂ [] hH₁ hev ϖ₀ H₂
     (List.prefix_refl _) g E' hgE
   have hrun' := RunsAs.recursor_of_redStar hd hv hadm hprem hσ hh hC
