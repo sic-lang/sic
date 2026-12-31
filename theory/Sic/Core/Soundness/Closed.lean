@@ -458,7 +458,8 @@ The equality of two closed telescopes, in a sort or in one sort for each entry, 
 equal terms of an entry of the second telescope are equal terms of the entry of the first, whose
 type is equal, and both entries have the same grades, so that run time uses both or neither. -/
 
-/-- The equality of two closed telescopes in a sort is symmetric. -/
+/-- The equality of two closed telescopes in a sort is symmetric.
+RFC: `{\vDash}\mathsf{tel}_\kappa.\mathsf{symm}` -/
 theorem ValidEqTelescope₀.symm {sig : Signature} {ι : Interpretation} {κ : Universe 0} :
     {ps : List Parameter} → {Θ₁ Θ₂ : Telescope 0 [] ps} → ValidEqTelescope₀ sig ι κ Θ₁ Θ₂ →
       ValidEqTelescope₀ sig ι κ Θ₂ Θ₁
@@ -468,7 +469,8 @@ theorem ValidEqTelescope₀.symm {sig : Signature} {ι : Interpretation} {κ : U
     exact ⟨⟨κ₁, hκ, hA.symm, hp⟩, fun v₁ v₂ hv =>
       ValidEqTelescope₀.symm (hΘ v₂ v₁ (hv.symm.conv hA.symm.sortType))⟩
 
-/-- The equality of two closed telescopes, each entry in its sort, is symmetric. -/
+/-- The equality of two closed telescopes, each entry in its sort, is symmetric.
+RFC: `{\vDash}\mathsf{tel}_{\bar\kappa}.\mathsf{symm}` -/
 theorem ValidEqTelescopeSorts₀.symm {sig : Signature} {ι : Interpretation} {l : Level 0} :
     {ps : List Parameter} → {Θ₁ Θ₂ : Telescope 0 [] ps} → {κs : List (Universe 0)} →
       ValidEqTelescopeSorts₀ sig ι l Θ₁ Θ₂ κs → ValidEqTelescopeSorts₀ sig ι l Θ₂ Θ₁ κs

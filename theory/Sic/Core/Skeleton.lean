@@ -65,13 +65,12 @@ term.
 When the type is one of a universe, each type of its block has one constructor at most and the
 constant declarations of the signature have a meaning, the recursor evaluates on the skeleton to a
 value of this recursor on any closed term of the type.
-When these constant declarations have a meaning, the depth of the number of the types of the block
-is reached only on a type without closed term: a closed term of a type then gives closed terms to
-the recursive fields of one of its constructors, and so on along paths that all end, while a type of
-the block that came twice along a path of the skeleton, each type of which has one constructor,
-would give a path without end.
-A constant declaration without meaning may give a closed term to a type on which the depth is
-reached.
+The depth of the number of the types of the block ends the construction on a type that comes back
+below itself along the recursive fields of constructors that are each the only one of their type.
+When the constant declarations of the signature have a meaning, this depth is never reached on a
+type with a closed term, as `ValidTypeDeclaration.length_path_lt` states in
+`Sic/Core/RunTime/Relation/Skeleton.lean`, while a constant declaration without meaning may give a
+closed term to a type on which it is reached.
 RFC: `\mathsf{skeleton}_D` -/
 def Signature.skeleton (sig : Signature) (D : Name) (qs : List Quality)
     (ps : List Grade) : Skeleton :=

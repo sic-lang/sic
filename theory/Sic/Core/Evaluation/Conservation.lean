@@ -22,8 +22,8 @@ the reads of the run plus the demand of its value, at the weight:
 `ϖ · μ_E + new_H(H, H') ≤ #𝒯 + ϖ · μ`.
 A closed term, run at the weight `1`, then reads each cell of the multiplicity `1` that it allocates
 once, or leaves the read to its value, and never reads a cell of the multiplicity `0`; a value that
-holds no closure, except below its fields of the multiplicity `0`, leaves no read, so that each such
-cell is read exactly once.
+holds no closure at a position that run time uses leaves no read, so that each such cell is read
+exactly once.
 
 The modules of `Sic/Core/Evaluation/Conservation/` hold the lemmas that the proof of the invariant
 reads, which the RFC does not state.
@@ -723,7 +723,8 @@ theorem Heap.IsData.demand {H : Heap} {ℓ : Nat} (hd : H.IsData ℓ) {D : Deman
     cases hd with
     | erased h' | ctor h' _ => exact nomatch h'.symm.trans h
 
-/-- Positions whose values, at a multiplicity other than `0`, hold no closure read no cell. -/
+/-- Positions whose values, at a multiplicity other than `0`, hold no closure at a position that run
+time uses read no cell. -/
 theorem Heap.PositionsDemand.eq_zero {H : Heap} {πs : List Multiplicity} {as : List Nat}
     (hd : ∀ (j a : Nat) (π : Multiplicity), πs[j]? = some π → as[j]? = some a → π ≠ .zero →
       H.IsData a) {D : Demand} : H.PositionsDemand πs as D → D = 𝟘ᵛ
@@ -754,9 +755,8 @@ theorem Eval.conservation {P : Program} (hP : P.Usage) {M : Target 0}
   exact (by decide : ∀ π u d : Multiplicity, .one * .zero + π ≤ u + .one * d → π ≤ u + d) _ _ _
     hc'
 
-/-- `cons_data`: a closed run to a value that holds no closure, except below its fields of the
-multiplicity `0`, reads each cell of the multiplicity `1` once and each cell of the multiplicity `0`
-never.
+/-- `cons_data`: a closed run to a value that holds no closure at a position that run time uses
+reads each cell of the multiplicity `1` once and each cell of the multiplicity `0` never.
 RFC: `\mathsf{cons}_{\mathsf{data}}` -/
 theorem Eval.conservation_data {P : Program} (hP : P.Usage) {M : Target 0}
     (hM : Target.Usage 𝟘ᵛ M) {a : Nat} {H : Heap} {R : List Nat} (h : Eval P .one [] [] M a H R)
