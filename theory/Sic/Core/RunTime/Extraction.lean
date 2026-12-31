@@ -130,11 +130,6 @@ theorem extraction_conservation_type {ι : Interpretation} {sig : Signature} {k 
 
 /-! ### Types without Level Variables -/
 
-/-- A term without level variables is itself at every value of them. -/
-theorem Term.atLevels_closed {Γ : Scope} (t : Term 0 Γ) (ρ : Fin 0 → Nat) : t.atLevels ρ = t := by
-  rw [Term.atLevels, show (fun i => Level.ofNat (ρ i)) = Level.var from funext fun i => i.elim0,
-    Term.substLevels_var]
-
 /-- `extraction_isData` at a type without level variables. -/
 theorem extraction_isData_closed {ι : Interpretation} {P : Program} {sig : Signature}
     {t A : Term 0 []} {γ : GradeVector ([] : Scope).length} (hι : ValidInterpretation ι sig)
