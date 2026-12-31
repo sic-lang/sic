@@ -86,6 +86,7 @@ where
     simp only [Args.outline, InstanceArgs.outline, List.reverse_cons, List.append_assoc,
       List.singleton_append]
     rfl
+
 theorem Args.length_outline {Γ : Scope} : {ps : List Parameter} → (ts : Args k Γ ps) →
     ts.outline.length = ps.length
   | [], .nil => rfl
