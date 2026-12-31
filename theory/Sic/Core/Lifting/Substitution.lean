@@ -1,8 +1,6 @@
 module
 
 public import Sic.Core.Lifting
-import Sic.Core.Positivity.Substitution
-import Sic.Core.Substitution.Composition
 import Sic.Core.Substitution.Levels
 import Sic.Core.Substitution.Nesting
 

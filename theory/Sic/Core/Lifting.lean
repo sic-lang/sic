@@ -1,6 +1,7 @@
 module
 
-public import Sic.Core.Positivity
+public import Sic.Core.Nesting
+public import Sic.Core.Substitution
 
 /-!
 # Liftings

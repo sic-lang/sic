@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Lifting.Observations
+public import Sic.Core.Positivity
 public import Sic.Core.Shape.Results
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Positivity.Substitution
