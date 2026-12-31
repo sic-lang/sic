@@ -10,8 +10,9 @@ import Sic.Math.Nat
 /-!
 # Single Use of the Permissions
 
-This module defines when a term uses a set of variables once, and proves that a term uses once each
-variable whose grade allows one use, neither fewer nor more, at run time or in total.
+This module states the single use of annex 19 of RFC 36: it defines when a term uses a set of
+variables once, and proves that a term uses once each variable whose grade allows one use, neither
+fewer nor more, at run time or in total.
 `t.Once sig μ hΓ X` reads the term alone, with the grades that the signature and the syntax carry,
 as the erasure does: along each branch of `t`, one use of one variable of `X`.
 The mode `μ`, `01ᵐ` or `11ᵐ`, chooses the axis, the uses in total or at run time, and its set `S^μ`
@@ -60,9 +61,10 @@ def Scope.outer {Γ : Scope} (X : Set (Fin Γ.length)) (v a b : Nat) :
     Set (Fin (((Γ.extend v).extend a).extend b).length) :=
   { y | ∃ x, x ∈ X ∧ (y : Nat) = x + (v + a + b) }
 
-/-- `Z`: the variables of the recursive results of a branch, the `b` last variables of its scope,
-whose factors, given by `πs` in order, count a use on the axis of `μ`, those that are not in
-`S^μ`. -/
+/-- `counted_μ(z̄, π̄)`: the variables `z̄` of the recursive results of a branch, the `b` last
+variables of its scope, whose factors `π̄`, given by `πs` in order, count a use on the axis of `μ`,
+those that are not in `S^μ`.
+RFC: `\mathsf{counted}_m` -/
 def Scope.results (Γ : Scope) (μ : Mode) (πs : List Grade) (v a b : Nat) :
     Set (Fin (((Γ.extend v).extend a).extend b).length) :=
   { y | ∃ j π, πs[j]? = some π ∧ π ∉ μ.erased ∧ (y : Nat) + (j + 1) = b }
@@ -89,24 +91,27 @@ The rules follow the parts that the erasure by `S^μ` keeps. -/
 
 mutual
 
-/-- `once(X, t)`: on the axis of the mode `μ`, `01ᵐ` or `11ᵐ`, the term `t` uses one variable of `X`
-once.
+/-- `once_μ(X, t)`: on the axis of the mode `μ`, `01ᵐ` or `11ᵐ`, the term `t` uses one variable of
+`X` once.
 A sort, a constant, an instance, an equality and a proof of an equality have no rule, since they use
 no variable. -/
 inductive Term.Once (sig : Signature) (μ : Mode) : {k : Nat} → {Γ : Scope} → Γ.FirstOrder →
     Set (Fin Γ.length) → Term k Γ → Prop where
-  /-- A variable of `X`. -/
+  /-- A variable of `X`.
+  RFC: `\mathsf{once}_t.x` -/
   | var {k : Nat} {Γ : Scope} {hΓ : Γ.FirstOrder} {X : Set (Fin Γ.length)} {x : Var Γ .var}
       {ts : Args k Γ []} (hx : x.toFin ∈ X) : Term.Once sig μ hΓ X (.var x ts)
   /-- A constructor one of whose fields, of a grade that is not in `S^μ`, uses `X` once, `X` being
-  absent from the others that the erasure keeps. -/
+  absent from the others that the erasure keeps.
+  RFC: `\mathsf{once}_t.c` -/
   | ctor {k : Nat} {Γ Δ : Scope} {hΓ : Γ.FirstOrder} {X : Set (Fin Γ.length)} {D c : Name}
       {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
       {ts : Terms k Γ} {i : Nat} {fs : List Parameter} (hi : sig.constructorCase D c = some i)
       (hf : sig.fieldParams D c qs ps = some fs) (hts : Terms.Once sig μ hΓ X ts fs) :
       Term.Once sig μ hΓ X (.ctor D qs ls ps as c ts)
   /-- An observation whose term uses `X` once, `X` being absent from the arguments
-  that the erasure keeps. -/
+  that the erasure keeps.
+  RFC: `\mathsf{once}_t.\mathsf{obs}` -/
   | obs {k : Nat} {Γ Δ : Scope} {hΓ : Γ.FirstOrder} {X : Set (Fin Γ.length)} {D d : Name}
       {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
       {t : Term k Γ} {bs : Terms k Γ} {i : Nat}
@@ -115,7 +120,8 @@ inductive Term.Once (sig : Signature) (μ : Mode) : {k : Nat} → {Γ : Scope} �
       (ht : Term.Once sig μ hΓ X t) (hbs : Terms.Absent sig μ hΓ X bs fs.1) :
       Term.Once sig μ hΓ X (.obs D qs ls ps as t d bs)
   /-- An observation one of whose arguments, of a grade that is not in `S^μ`, uses `X` once, `X`
-  being absent from the term and from the others that the erasure keeps. -/
+  being absent from the term and from the others that the erasure keeps.
+  RFC: `\mathsf{once}_t.\mathsf{args}` -/
   | arg {k : Nat} {Γ Δ : Scope} {hΓ : Γ.FirstOrder} {X : Set (Fin Γ.length)} {D d : Name}
       {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
       {t : Term k Γ} {bs : Terms k Γ} {i : Nat}
@@ -123,12 +129,14 @@ inductive Term.Once (sig : Signature) (μ : Mode) : {k : Nat} → {Γ : Scope} �
       (hi : sig.destructorCase D d = some i) (hf : sig.argumentParams D d qs ps = some fs)
       (ht : Term.Absent sig μ hΓ X t) (hbs : Terms.Once sig μ hΓ X bs fs.1) :
       Term.Once sig μ hΓ X (.obs D qs ls ps as t d bs)
-  /-- A transport whose term `u`, to which it erases, uses `X` once. -/
+  /-- A transport whose term `u`, to which it erases, uses `X` once.
+  RFC: `\mathsf{once}_t.\mathsf{transp}` -/
   | transp {k : Nat} {Γ : Scope} {hΓ : Γ.FirstOrder} {X : Set (Fin Γ.length)}
       {A t₁ t₂ t u : Term k Γ} {C : Term k (Γ.extend 1)} {κ : Universe k}
       (hu : Term.Once sig μ hΓ X u) : Term.Once sig μ hΓ X (.transp A t₁ t₂ C κ t u)
   /-- A recursor of a grade that is not in `S^μ` whose term uses `X` once, `X` being absent from
-  every branch. -/
+  every branch.
+  RFC: `\mathsf{once}_t.\mathsf{rec}` -/
   | recursor {k : Nat} {Γ Δ : Scope} {hΓ : Γ.FirstOrder} {X : Set (Fin Γ.length)}
       {r ς χ : Grade} {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
       {as : InstanceArgs k Γ Δ} {t : Term k Γ} {κ : Universe k} {Cs : Motives k Γ}
@@ -140,7 +148,8 @@ inductive Term.Once (sig : Signature) (μ : Mode) : {k : Nat} → {Γ : Scope} �
   /-- A recursor each of whose branches uses once `X` or its recursive results, `X` being absent
   from the term unless `r` is in `S^μ`, since the erasure then removes the term.
   The factors `πs i` of the recursive results of the branch `i` are those that `Usage.recursor`
-  reads, by the same premise. -/
+  reads, by the same premise.
+  RFC: `\mathsf{once}_t.\mathsf{with}` -/
   | branches {k : Nat} {Γ : Scope} {hΓ : Γ.FirstOrder} {X : Set (Fin Γ.length)}
       {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -163,7 +172,8 @@ inductive Term.Once (sig : Signature) (μ : Mode) : {k : Nat} → {Γ : Scope} �
           (Scope.outer X v a b ∪ Scope.results Γ μ (πs i) v a b) u) :
       Term.Once sig μ hΓ X (.recursor r ς χ D qs ls ps as t κ Cs us)
   /-- A corecursor one entry of whose state, used with a grade that is not in `S^μ`, uses `X` once,
-  `X` being absent from the others and from the branches, among those that the erasure keeps. -/
+  `X` being absent from the others and from the branches, among those that the erasure keeps.
+  RFC: `\mathsf{once}_t.\mathsf{from}` -/
   | corec {k : Nat} {Γ Δ : Scope} {hΓ : Γ.FirstOrder} {X : Set (Fin Γ.length)} {r : Grade}
       {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
       {as : InstanceArgs k Γ Δ} {ss : Terms k Γ} {Ss : States k Γ} {gs : DestructorBranches k Γ}
@@ -176,7 +186,8 @@ inductive Term.Once (sig : Signature) (μ : Mode) : {k : Nat} → {Γ : Scope} �
         Term.Absent sig μ (((hΓ.extend v).extend b).extend c) (Scope.outer X v b c) g) :
       Term.Once sig μ hΓ X (.corec r D qs ls ps as ss Ss gs)
   /-- A corecursor each of whose branches, of a destructor of a grade that is not in `S^μ`, uses `X`
-  once, `X` being absent from the entries of the state that the erasure keeps. -/
+  once, `X` being absent from the entries of the state that the erasure keeps.
+  RFC: `\mathsf{once}_t.\mathsf{with}_{\bar g}` -/
   | cobranches {k : Nat} {Γ Δ : Scope} {hΓ : Γ.FirstOrder} {X : Set (Fin Γ.length)} {r : Grade}
       {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
       {as : InstanceArgs k Γ Δ} {ss : Terms k Γ} {Ss : States k Γ} {gs : DestructorBranches k Γ}
@@ -191,16 +202,18 @@ inductive Term.Once (sig : Signature) (μ : Mode) : {k : Nat} → {Γ : Scope} �
         Term.Once sig μ (((hΓ.extend v).extend b).extend c) (Scope.outer X v b c) g) :
       Term.Once sig μ hΓ X (.corec r D qs ls ps as ss Ss gs)
 
-/-- `once(X, t̄)`: one of the terms, whose parameter among `ps` has a grade that is not in `S^μ`,
-uses `X` once, `X` being absent from the others that the erasure keeps. -/
+/-- `once_{μ; p̄ ◀ r̄}(X, t̄)`: one of the terms, whose parameter among `ps` has a grade that
+is not in `S^μ`, uses `X` once, `X` being absent from the others that the erasure keeps. -/
 inductive Terms.Once (sig : Signature) (μ : Mode) : {k : Nat} → {Γ : Scope} → Γ.FirstOrder →
     Set (Fin Γ.length) → Terms k Γ → List Parameter → Prop where
-  /-- The first term. -/
+  /-- The first term.
+  RFC: `\mathsf{once}_{\bar t}.t` -/
   | head {k : Nat} {Γ : Scope} {hΓ : Γ.FirstOrder} {X : Set (Fin Γ.length)} {t : Term k Γ}
       {ts : Terms k Γ} {p : Parameter} {ps : List Parameter} (hp : p.usage ∉ μ.erased)
       (ht : Term.Once sig μ hΓ X t) (hts : Terms.Absent sig μ hΓ X ts ps) :
       Terms.Once sig μ hΓ X (.cons t ts) (p :: ps)
-  /-- One of the others. -/
+  /-- One of the others.
+  RFC: `\mathsf{once}_{\bar t}.\bar t` -/
   | tail {k : Nat} {Γ : Scope} {hΓ : Γ.FirstOrder} {X : Set (Fin Γ.length)} {t : Term k Γ}
       {ts : Terms k Γ} {p : Parameter} {ps : List Parameter}
       (ht : p.usage ∉ μ.erased → Term.Absent sig μ hΓ X t) (hts : Terms.Once sig μ hΓ X ts ps) :
@@ -212,12 +225,13 @@ end
 
 Two terms take a use of a variable that no occurrence shows. -/
 
-/-- The term is one of the two that take a use without an occurrence. -/
+/-- `drop_μ(t)`: the term is one of the two that take a use without an occurrence. -/
 inductive Term.IsDrop (sig : Signature) (μ : Mode) : {k : Nat} → {Γ : Scope} → Γ.FirstOrder →
     Term k Γ → Prop where
   /-- A recursor each of whose branches uses a recursive result whose factor counts a use: a
-  variable of `Z` occurs in the erasure of the branch.
-  A recursor on a block without constructor, which has no branch, is one. -/
+  variable of `counted_μ(z̄, π̄)` occurs in the erasure of the branch.
+  A recursor on a block without constructor, which has no branch, is one.
+  RFC: `\mathsf{drop}_t.\mathsf{rec}` -/
   | recursor {k : Nat} {Γ : Scope} {hΓ : Γ.FirstOrder} {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {r ς χ : Grade}
@@ -237,63 +251,73 @@ inductive Term.IsDrop (sig : Signature) (μ : Mode) : {k : Nat} → {Γ : Scope}
         ∃ y, y ∈ Scope.results Γ μ (πs i) v a b ∧
           (u.erase sig μ.erased (((hΓ.extend v).extend a).extend b)).Occurs y) :
       Term.IsDrop sig μ hΓ (.recursor r ς χ D qs ls ps as t κ Cs us)
-  /-- The corecursor of a block without destructor, which has no branch. -/
+  /-- The corecursor of a block without destructor, which has no branch.
+  RFC: `\mathsf{drop}_t.\mathsf{corec}` -/
   | corec {k : Nat} {Γ Δ : Scope} {hΓ : Γ.FirstOrder} {r : Grade} {D : Name} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ} {ss : Terms k Γ}
       {Ss : States k Γ} : Term.IsDrop sig μ hΓ (.corec r D qs ls ps as ss Ss .nil)
 
 mutual
 
-/-- The term, or a part of it that its erasure by `S^μ` keeps, is one of the two that take a use
-without an occurrence. -/
+/-- `drops_μ(t)`: the term, or a part of it that its erasure by `S^μ` keeps, is one of the two that
+take a use without an occurrence. -/
 inductive Term.HasDrop (sig : Signature) (μ : Mode) : {k : Nat} → {Γ : Scope} → Γ.FirstOrder →
     Term k Γ → Prop where
-  /-- The term itself. -/
+  /-- The term itself.
+  RFC: `\mathsf{drops}_t.\mathsf{drop}` -/
   | here {k : Nat} {Γ : Scope} {hΓ : Γ.FirstOrder} {t : Term k Γ} (h : Term.IsDrop sig μ hΓ t) :
       Term.HasDrop sig μ hΓ t
-  /-- In a field of a constructor. -/
+  /-- In a field of a constructor.
+  RFC: `\mathsf{drops}_t.c` -/
   | ctor {k : Nat} {Γ Δ : Scope} {hΓ : Γ.FirstOrder} {D c : Name} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ} {ts : Terms k Γ} {i : Nat}
       {fs : List Parameter} (hi : sig.constructorCase D c = some i)
       (hf : sig.fieldParams D c qs ps = some fs) (h : Terms.HasDrop sig μ hΓ ts fs) :
       Term.HasDrop sig μ hΓ (.ctor D qs ls ps as c ts)
-  /-- In the term of an observation. -/
+  /-- In the term of an observation.
+  RFC: `\mathsf{drops}_t.\mathsf{obs}` -/
   | obs {k : Nat} {Γ Δ : Scope} {hΓ : Γ.FirstOrder} {D d : Name} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ} {t : Term k Γ}
       {bs : Terms k Γ} {i : Nat} (hi : sig.destructorCase D d = some i)
       (h : Term.HasDrop sig μ hΓ t) : Term.HasDrop sig μ hΓ (.obs D qs ls ps as t d bs)
-  /-- In an argument of an observation. -/
+  /-- In an argument of an observation.
+  RFC: `\mathsf{drops}_t.\mathsf{args}` -/
   | arg {k : Nat} {Γ Δ : Scope} {hΓ : Γ.FirstOrder} {D d : Name} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ} {t : Term k Γ}
       {bs : Terms k Γ} {i : Nat}
       {fs : Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade}
       (hi : sig.destructorCase D d = some i) (hf : sig.argumentParams D d qs ps = some fs)
       (h : Terms.HasDrop sig μ hΓ bs fs.1) : Term.HasDrop sig μ hΓ (.obs D qs ls ps as t d bs)
-  /-- In the term `u` of a transport. -/
+  /-- In the term `u` of a transport.
+  RFC: `\mathsf{drops}_t.\mathsf{transp}` -/
   | transp {k : Nat} {Γ : Scope} {hΓ : Γ.FirstOrder} {A t₁ t₂ t u : Term k Γ}
       {C : Term k (Γ.extend 1)} {κ : Universe k} (h : Term.HasDrop sig μ hΓ u) :
       Term.HasDrop sig μ hΓ (.transp A t₁ t₂ C κ t u)
-  /-- In the term of a recursor of a grade that is not in `S^μ`. -/
+  /-- In the term of a recursor of a grade that is not in `S^μ`.
+  RFC: `\mathsf{drops}_t.\mathsf{rec}` -/
   | recursor {k : Nat} {Γ Δ : Scope} {hΓ : Γ.FirstOrder} {r ς χ : Grade} {D : Name}
       {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
       {t : Term k Γ} {κ : Universe k} {Cs : Motives k Γ} {us : Branches k Γ}
       (hr : r ∉ μ.erased) (h : Term.HasDrop sig μ hΓ t) :
       Term.HasDrop sig μ hΓ (.recursor r ς χ D qs ls ps as t κ Cs us)
-  /-- In a branch of a recursor. -/
+  /-- In a branch of a recursor.
+  RFC: `\mathsf{drops}_t.\mathsf{with}` -/
   | branch {k : Nat} {Γ Δ : Scope} {hΓ : Γ.FirstOrder} {r ς χ : Grade} {D : Name}
       {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
       {t : Term k Γ} {κ : Universe k} {Cs : Motives k Γ} {us : Branches k Γ} {i v a b : Nat}
       {u : Term k (((Γ.extend v).extend a).extend b)} (hu : us.get i = some ⟨v, a, b, u⟩)
       (h : Term.HasDrop sig μ (((hΓ.extend v).extend a).extend b) u) :
       Term.HasDrop sig μ hΓ (.recursor r ς χ D qs ls ps as t κ Cs us)
-  /-- In an entry of the state of a corecursor. -/
+  /-- In an entry of the state of a corecursor.
+  RFC: `\mathsf{drops}_t.\mathsf{from}` -/
   | corec {k : Nat} {Γ Δ : Scope} {hΓ : Γ.FirstOrder} {r : Grade} {D : Name} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ} {ss : Terms k Γ}
       {Ss : States k Γ} {gs : DestructorBranches k Γ} {n : Nat} {ps' : List Parameter}
       {S : Telescope k (Γ.extend n) ps'} (hS : (sig.position D).bind Ss.get = some ⟨n, ps', S⟩)
       (h : Terms.HasDrop sig μ hΓ ss (ps'.map fun p => ⟨r * p.usage, p.requirement⟩)) :
       Term.HasDrop sig μ hΓ (.corec r D qs ls ps as ss Ss gs)
-  /-- In a branch of a corecursor whose destructor has a grade that is not in `S^μ`. -/
+  /-- In a branch of a corecursor whose destructor has a grade that is not in `S^μ`.
+  RFC: `\mathsf{drops}_t.\mathsf{with}_{\bar g}` -/
   | cobranch {k : Nat} {Γ Δ : Scope} {hΓ : Γ.FirstOrder} {r : Grade} {D : Name}
       {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
       {ss : Terms k Γ} {Ss : States k Γ} {gs : DestructorBranches k Γ} {qs' : List Grade}
@@ -303,15 +327,17 @@ inductive Term.HasDrop (sig : Signature) (μ : Mode) : {k : Nat} → {Γ : Scope
       (h : Term.HasDrop sig μ (((hΓ.extend v).extend b).extend c) g) :
       Term.HasDrop sig μ hΓ (.corec r D qs ls ps as ss Ss gs)
 
-/-- One of the terms, whose parameter among `ps` has a grade that is not in `S^μ`, takes a use
-without an occurrence in a part that its erasure keeps. -/
+/-- `drops_{μ; p̄ ◀ r̄}(t̄)`: one of the terms, whose parameter among `ps` has a grade that is not
+in `S^μ`, takes a use without an occurrence in a part that its erasure keeps. -/
 inductive Terms.HasDrop (sig : Signature) (μ : Mode) : {k : Nat} → {Γ : Scope} → Γ.FirstOrder →
     Terms k Γ → List Parameter → Prop where
-  /-- In the first term. -/
+  /-- In the first term.
+  RFC: `\mathsf{drops}_{\bar t}.t` -/
   | head {k : Nat} {Γ : Scope} {hΓ : Γ.FirstOrder} {t : Term k Γ} {ts : Terms k Γ} {p : Parameter}
       {ps : List Parameter} (hp : p.usage ∉ μ.erased) (h : Term.HasDrop sig μ hΓ t) :
       Terms.HasDrop sig μ hΓ (.cons t ts) (p :: ps)
-  /-- In the others. -/
+  /-- In the others.
+  RFC: `\mathsf{drops}_{\bar t}.\bar t` -/
   | tail {k : Nat} {Γ : Scope} {hΓ : Γ.FirstOrder} {t : Term k Γ} {ts : Terms k Γ} {p : Parameter}
       {ps : List Parameter} (h : Terms.HasDrop sig μ hΓ ts ps) :
       Terms.HasDrop sig μ hΓ (.cons t ts) (p :: ps)
@@ -387,7 +413,8 @@ mutual
 erasure keeps is one of the two terms that take a use without an occurrence.
 Each branch of a recursor that uses `X` once by its branches holds a variable of `X`, which then
 occurs in the recursor, or such a part, or a recursive result: when none gives one of the first two,
-all of them hold a recursive result, and the recursor is itself one of the two terms. -/
+all of them hold a recursive result, and the recursor is itself one of the two terms.
+RFC: `\mathsf{once}_{\mathsf{occurs}}` -/
 theorem Term.Once.occurs {sig : Signature} {μ : Mode} {k : Nat} {Γ : Scope} {hΓ : Γ.FirstOrder}
     {X : Set (Fin Γ.length)} {t : Term k Γ} : Term.Once sig μ hΓ X t →
       (∃ x, x ∈ X ∧ (t.erase sig μ.erased hΓ).Occurs x) ∨ Term.HasDrop sig μ hΓ t
@@ -810,7 +837,8 @@ end
 /-- A term checked in a mode that counts the uses that `μ` counts uses once, on the axis
 of `μ`, each variable whose grade allows one use there.
 The hypothesis `hx` holds of no variable in the mode `00ᵐ`, which counts no use, so that `μ` is
-`01ᵐ`, in the modes `01ᵐ` and `11ᵐ`, or `11ᵐ`, in the mode `11ᵐ`. -/
+`01ᵐ`, in the modes `01ᵐ` and `11ᵐ`, or `11ᵐ`, in the mode `11ᵐ`.
+RFC: `\mathsf{once}` -/
 theorem Usage.once {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
     {γ : GradeVector Γ.length} {m μ : Mode} {t : Term k Γ} (hm : m ·ᵐ μ = μ) (hΓ : Γ.FirstOrder)
     {x : Fin Γ.length} (h : Usage sig γ m t) (hx : μ.count (γ x) = .one) :
@@ -821,7 +849,8 @@ theorem Usage.once {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
 use, the field at the position `l` of the constructor, whose grade in the branch is `r` times that
 of its parameter `p`.
 The use is one of the variable of the field, or one of its recursive result, when it has one whose
-factor counts a use, which stands for a use of the field. -/
+factor counts a use, which stands for a use of the field.
+RFC: `\mathsf{once}_{\mathsf{field}}` -/
 theorem Usage.once_field {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
     {γ : GradeVector Γ.length} {m μ : Mode} (hm : m ·ᵐ μ = μ) (hΓ : Γ.FirstOrder)
     {decl : TypeDeclaration} {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
@@ -939,7 +968,8 @@ mode.
 Such a bound `δ` may hold a use of a variable of the scope, which the recursive results of each
 branch stand for.
 A recursor on a block without constructor has no branch, and satisfies the hypothesis `hπ` of the
-branches. -/
+branches.
+RFC: `\mathsf{drop}_{\mathsf{rec}}` -/
 theorem Usage.drop_rec {sig : Signature} {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {r ς χ : Grade}
@@ -987,7 +1017,8 @@ where
 
 /-- The corecursor of a block without destructor is used at every bound in the image
 of the mode.
-Such a bound `δ` may hold a use of a variable of the scope, which no observation reads. -/
+Such a bound `δ` may hold a use of a variable of the scope, which no observation reads.
+RFC: `\mathsf{drop}_{\mathsf{corec}}` -/
 theorem Usage.drop_corec {sig : Signature} {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {r : Grade}
@@ -1013,7 +1044,8 @@ theorem Usage.drop_corec {sig : Signature} {k : Nat} {Γ : Scope} {decl : TypeDe
     (fun c => (none c).elim) (fun c => (none c).elim) (fun c => (none c).elim) hδ
 
 /-- A term used at every bound in the image of its mode has no occurrence for this bound: a variable
-of which its other uses `ζ` count none does not occur in its erasure, whatever the bound holds. -/
+of which its other uses `ζ` count none does not occur in its erasure, whatever the bound holds.
+RFC: `\mathsf{drop}_{\mathsf{absent}}` -/
 theorem Usage.not_occurs_of_drop {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
     {ζ : GradeVector Γ.length} {m μ : Mode} {t : Term k Γ} (hm : m ·ᵐ μ = μ) (hΓ : Γ.FirstOrder)
     (h : ∀ δ : GradeVector Γ.length, δ ≤ᶜ m.grade ·ᶜ δ → Usage sig (ζ +ᶜ δ) m t)
