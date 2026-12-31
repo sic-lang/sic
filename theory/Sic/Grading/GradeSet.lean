@@ -214,7 +214,7 @@ def Mode.count : Mode → Grade → Multiplicity
   | .zeroOne, p => p.total
   | .zeroZero, _ => .zero
 
-/-- The set `S^m` of a mode other than `00ᵐ` holds the grades without use on the axis of this mode. -/
+/-- The set `S^m` of a mode other than `00ᵐ` holds the grades without use on the axis of `m`. -/
 theorem Mode.mem_erased_iff_count :
     ∀ m : Mode, m ≠ .zeroZero → ∀ p : Grade, p ∈ m.erased ↔ m.count p = .zero := by
   decide
