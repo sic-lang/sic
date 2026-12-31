@@ -157,12 +157,6 @@ theorem extraction_conservation_type_closed {ι : Interpretation} {sig : Signatu
 Every interpretation interprets a signature without constant declaration, and its erasure is a
 program that realizes it. -/
 
-/-- The erasure of a signature without constant declaration realizes it. -/
-theorem ValidProgram.of_no_constantDeclaration {ι : Interpretation} {sig : Signature}
-    (hsig : ∀ c, .constantDeclaration c ∉ sig) :
-    ValidProgram ι (sig.compile Mode.oneOne.erased) sig :=
-  ⟨fun _ _ _ _ h => h, fun c hc => (hsig c hc).elim⟩
-
 /-- `extraction_isData` in a signature without constant declaration. -/
 theorem extraction_isData_of_no_constantDeclaration {sig : Signature} {k : Nat} {t A : Term k []}
     {γ : GradeVector ([] : Scope).length} (hsig : ∀ c, .constantDeclaration c ∉ sig)
