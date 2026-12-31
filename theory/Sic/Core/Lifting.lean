@@ -189,7 +189,7 @@ end Lifting
 The rules of the lifting read whether a variable lifted has a position in a term, and the nestings
 of the arguments of an instance. -/
 
-/-- The nestings of the variables of the scope that the lifting `ρ` lifts: each variable lifted has a
+/-- The nestings that the lifting `ρ` gives the variables of its scope: a variable lifted has a
 position, and the others have none. -/
 def Lifting.nesting {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ) : Nesting Unit Γ := fun x =>
   if (ρ.motive x).isSome then .direct () else .plain

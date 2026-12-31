@@ -447,7 +447,8 @@ theorem Term.Lifts.not_unlifted :
     rw [hx] at h
     exact nomatch h
   | _, _, _, _, _, _, _, _, .block _, hn => nomatch hn
-  | _, _, _, _, _, _, _, _, .inst (decl := decl) _ _ _ _ hνs hasu has _ _ hS _ _ _, hn => fun h => by
+  | _, _, _, _, _, _, _, _, .inst (decl := decl) _ _ _ _ hνs hasu has _ _ hS _ _ _, hn => by
+    intro h
     have h := Nest.all_isPlain_of_ofArgs h
     rw [InstanceArgs.all_nest_split _ _ _ decl.varying, Bool.and_eq_true, hasu] at h
     exact has.not_unlifted (hνs.symm.trans (by rw [hn]; exact List.drop_nil)) hS h.2

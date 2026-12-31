@@ -351,8 +351,8 @@ theorem InstanceArgs.shapes_of_all_isPlain {Γ : Scope} {ν : Nesting Shape.Moti
       List.headD_nil, Nest.isPlain_iff.1 h.1, InstanceArgs.shapes_of_all_isPlain as h.2]
 
 /-- The arguments that vary of an instance have no shape when their nestings have no position and no
-variable of a shape has a position in them: the shapes of the arguments are those of its uniform arguments.
--/
+variable of a shape has a position in them: the shapes of the arguments are those of its uniform
+arguments. -/
 theorem InstanceArgs.shapes_split {Γ : Scope} {ν : Nesting Shape.Motive Γ} :
     {Δ : Scope} → (n : Nat) → (as : InstanceArgs k Γ (Δ.extend n)) → (ns : List (Nest Name)) →
       (∀ μ ∈ ns.take n, μ = .plain) →
@@ -424,8 +424,10 @@ theorem Term.Lifts.shape_subst :
       νs', h₁, h₂ => by
     have hs : (as.subst θ).shapes v lookup block @νs' n.args =
         as.shapes v lookup block @νs n.args := by
-      rw [InstanceArgs.shapes_split _ _ _ hvn (Args.nest_eq_plain_of_avoids fun x hx => absurd (h₂ _ x) hx),
-        InstanceArgs.shapes_split _ _ _ hvn (Args.nest_eq_plain_of_avoids fun x hx => absurd (h₁ _ x) hx),
+      rw [InstanceArgs.shapes_split _ _ _ hvn
+          (Args.nest_eq_plain_of_avoids fun x hx => absurd (h₂ _ x) hx),
+        InstanceArgs.shapes_split _ _ _ hvn
+          (Args.nest_eq_plain_of_avoids fun x hx => absurd (h₁ _ x) hx),
         InstanceArgs.uniform_subst, hasu, hνN]
       exact InstanceArgs.Lifts.shapes_subst has hρ θ h₁ h₂
     cases n with

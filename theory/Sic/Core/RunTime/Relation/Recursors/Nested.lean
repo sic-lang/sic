@@ -598,7 +598,7 @@ theorem NestRuns.plain {A t : Term 0 []} : NestRuns sig ι P .plain A t := by
   have h : ∀ {m : Nat} (g : TargetRen m m₀) (E : List Nat) (O : Target m) (A' : Term 0 [])
       (Q : RunRel), NestedRunsFrom sig ι P v ρ₁ φ block ρ ϱ Ns₀ Hb g E O .plain A' t Q :=
     fun _ _ _ _ _ _ _ _ _ _ _ hL => (hL.not_unlifted rfl
-      (Term.unlifted_of_motive_eq_none (fun x => nomatch x) _)).elim
+      (Term.unlifted_of_motive_eq_none (by intro _ x; exact nomatch x) _)).elim
   exact ⟨fun _ _ _ g E O _ => h g E O _ _, fun _ _ _ => h _ _ _ _ _, fun _ hf => absurd rfl hf⟩
 
 theorem NestRuns.direct {x : NestLeaf} {A t : Term 0 []} (hx : LeafCongr sig ι x)
