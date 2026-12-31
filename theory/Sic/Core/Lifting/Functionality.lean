@@ -311,6 +311,30 @@ theorem Term.Factor.self_motiveAt {Γ' Γ Δ : Scope} {ρ : Lifting k Γ' Γ} {D
   rw [he]
   exact .self hD
 
+theorem Term.blockNest_inst_mem {Γ Δ : Scope} {names : List Name} {D : Name} (hD : D ∈ names)
+    (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) :
+    (Term.inst D qs ls ps as).blockNest names = .direct D := by
+  unfold Term.blockNest
+  rw [Term.nest]
+  simp only [Nest.marks, id, hD, ite_true]
+
+theorem Term.Factor.cast_liftN {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {n₁ n₂ : Nat} (h : n₁ = n₂)
+    {B : Term k (Γ'.extend n₁)} {π : Grade} (hB : Term.Factor sig (ρ.liftN n₁) B π) :
+    Term.Factor sig (ρ.liftN n₂) (h ▸ B) π := by
+  subst h
+  exact hB
+
+/-- The lifting of a type of a declaration lifts this type only, to an instance of its lifting. -/
+theorem TypeDeclaration.liftingScope_selfBlocks (decl : TypeDeclaration) (D : Name) (S : List Nat)
+    (I : Instance (decl.sorts + 1) (decl.liftingGrades S)) : (decl.liftingScope D S I).SelfBlocks :=
+  fun E b h => by
+    simp only [TypeDeclaration.liftingScope] at h
+    split at h
+    · subst E
+      cases h
+      exact ⟨_, _, _, _, _, _, rfl⟩
+    · cases h
+
 /-- Lets the lifting of a destructor read the factor of its result from the lifting of this result,
 where the lifting gives each type that it lifts an instance of a lifting of this type, and the
 instances of the other types are not positions. -/

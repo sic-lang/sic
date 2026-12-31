@@ -238,19 +238,6 @@ end
 The shape of a lifting gives its destructors the factor and the elements that the lifting gives
 them. -/
 
-theorem Term.Factor.cast_liftN {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {n₁ n₂ : Nat} (h : n₁ = n₂)
-    {B : Term k (Γ'.extend n₁)} {π : Grade} (hB : Term.Factor sig (ρ.liftN n₁) B π) :
-    Term.Factor sig (ρ.liftN n₂) (h ▸ B) π := by
-  subst h
-  exact hB
-
-theorem Term.blockNest_inst_mem {Γ Δ : Scope} {names : List Name} {D : Name} (hD : D ∈ names)
-    (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) :
-    (Term.inst D qs ls ps as).blockNest names = .direct D := by
-  unfold Term.blockNest
-  rw [Term.nest]
-  simp only [Nest.marks, id, hD, ite_true]
-
 /-- The type `D` is the only type that a lifting whose blocks have the shapes of the lifting of `D`
 lifts. -/
 theorem Lifting.BlockShapes.eq_of_block {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {D F : Name}
@@ -519,17 +506,6 @@ theorem TypeDeclaration.liftingScope_shapes {decl : TypeDeclaration} {D : Name} 
         simpa [List.getElem?_map, h₂, hj] using this
       obtain ⟨h₃, h₄⟩ := Prod.mk.inj hmj
       exact ⟨h₃.trans hf.symm, h₄.trans ho.symm⟩) decl.uniformScope)
-
-/-- The lifting of a type of a declaration lifts this type only, to an instance of its lifting. -/
-theorem TypeDeclaration.liftingScope_selfBlocks (decl : TypeDeclaration) (D : Name) (S : List Nat)
-    (I : Instance (decl.sorts + 1) (decl.liftingGrades S)) : (decl.liftingScope D S I).SelfBlocks :=
-  fun E b h => by
-    simp only [TypeDeclaration.liftingScope] at h
-    split at h
-    · subst E
-      cases h
-      exact ⟨_, _, _, _, _, _, rfl⟩
-    · cases h
 
 /-- The lifting of a type of a declaration lifts this type only, of the shape `self`. -/
 theorem TypeDeclaration.liftingScope_blockShapes (decl : TypeDeclaration) (D : Name)

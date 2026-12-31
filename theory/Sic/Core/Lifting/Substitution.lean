@@ -182,6 +182,12 @@ theorem Level.subst_joins {k' : Nat} (ls' : Fin k → Level k') :
   | [], _ => rfl
   | l' :: ls, l => Level.subst_joins ls' ls (.max l l')
 
+theorem Level.le_joins {l' : Level k} :
+    (ls : List (Level k)) → (l : Level k) → l' ≤ l → l' ≤ l.joins ls
+  | [], _, h => h
+  | l₁ :: ls, l, h =>
+    Level.le_joins ls (.max l l₁) fun ρ => Nat.le_trans (h ρ) (Nat.le_max_left _ _)
+
 theorem Lifting.motiveLevel_subst {k' : Nat} {S : List Nat} (hS : S.Nodup)
     {ls ls' : List (Level k')} (hl : ls.length = k) (hl' : ls'.length = S.length)
     (h : (ls ++ ls').length = k + S.length) (j : Nat) (hj : j < S.length) (hj' : j < ls'.length) :

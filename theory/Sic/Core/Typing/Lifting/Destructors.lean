@@ -189,17 +189,6 @@ theorem HasType.observation (hT : sig.HasCodataType D decl T)
     Term.instantiate_bound_rename] at h
   exact h
 
-/-! ## Sort and Names of a Lifting
-
-The level of the sort of a lifting is that of the type lifted joined to the levels of the motives,
-so that it bounds every level below that of the type. -/
-
-theorem Level.le_joins {l' : Level k} :
-    (ls : List (Level k)) → (l : Level k) → l' ≤ l → l' ≤ l.joins ls
-  | [], _, h => h
-  | l₁ :: ls, l, h =>
-    Level.le_joins ls (.max l l₁) fun ρ => Nat.le_trans (h ρ) (Nat.le_max_left _ _)
-
 /-! ## Typing of the Destructors Lifted
 
 The destructors lifted are destructors of the sort of the lifting, whose grades have no use at run

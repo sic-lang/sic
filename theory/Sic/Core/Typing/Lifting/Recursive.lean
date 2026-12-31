@@ -25,11 +25,6 @@ open Sic.Grading
 
 variable {sig : Signature} {k : Nat}
 
-theorem InstanceArgs.uniform_toSubst {Γ Δ : Scope} (n : Nat) (as : InstanceArgs k Γ (Δ.extend n))
-    {a : Scope.Entry} (x : Var Δ a) : (as.uniform n).toSubst x = as.toSubst (x.weakenN n) := by
-  conv => rhs; rw [← InstanceArgs.withVarying_split n as]
-  exact (InstanceArgs.toSubst_withVarying_weakenN _ _ x).symm
-
 /-! ## Contexts Extended by a Telescope Used More
 
 A telescope used more extends a context with the same types, so that a judgment in the context
