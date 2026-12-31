@@ -79,8 +79,8 @@ def Term.IsDataType (sig : Signature) {k : Nat} (A : Term k []) : Prop :=
 
 /-! ## Greatest Predicate
 
-The types of data are the greatest predicate on the closed types that reduce to an instance of a data
-type in a universe of types, and the types of whose used fields satisfy it. -/
+The types of data are the greatest predicate on the closed types that reduce to an instance of a
+data type in a universe of types, and the types of whose used fields satisfy it. -/
 
 /-- A type of data reduces to an instance of a data type in a universe of types, and the types of
 the used fields of this instance are types of data. -/
