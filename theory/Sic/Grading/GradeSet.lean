@@ -10,7 +10,7 @@ This module defines the sets of grades of annex 11 of RFC 36: the greatest lower
 grades, which the usage of the recursion of the data and codata types takes over all the shapes of a
 term, and the sets of the grades of the positions that a term checked in a mode checks in a more
 erased mode, which the erasure replaces.
-It gives with them the multiplicity of a grade that a mode counts, `0` on these sets.
+It gives with them the multiplicity of a grade on the axis of a mode, `0` on these sets.
 
 ADE define the greatest lower bound of a sequence of grades rather than of a set
 ([`Greatest-lower-bound`][ADE], in `Graded/Modality.agda`), and state that the multiplication
@@ -204,23 +204,22 @@ theorem Mode.grade_odot_of_not_erased :
 
 /-! ## Counted Uses
 
-A mode counts one multiplicity of each grade, and one use of a sum or of a product, neither fewer
-nor more, is one use of the parts of which it is made. -/
+A mode chooses an axis of the uses of a grade, at run time or in total, on which one use of a sum or
+of a product, neither fewer nor more, is one use of the parts of which it is made. -/
 
-/-- `π_m(p)`: the multiplicity of the grade `p` that a term checked in the mode `m` counts, the one
-at run time in the mode `11ᵐ`, the total one in the mode `01ᵐ`, and none, `0`, in the mode `00ᵐ`.
--/
+/-- `π_m(p)`: the multiplicity of the grade `p` on the axis of the mode `m`, the one at run time in
+the mode `11ᵐ`, the total one in the mode `01ᵐ`, and `0` in the mode `00ᵐ`, which counts no use. -/
 def Mode.count : Mode → Grade → Multiplicity
   | .oneOne, p => p.run
   | .zeroOne, p => p.total
   | .zeroZero, _ => .zero
 
-/-- The set `S^m` of a mode other than `00ᵐ` holds the grades of which the mode counts no use. -/
+/-- The set `S^m` of a mode other than `00ᵐ` holds the grades without use on the axis of this mode. -/
 theorem Mode.mem_erased_iff_count :
     ∀ m : Mode, m ≠ .zeroZero → ∀ p : Grade, p ∈ m.erased ↔ m.count p = .zero := by
   decide
 
-/-- A grade of which a mode counts one use is not erased in this mode. -/
+/-- A grade that allows one use on the axis of a mode is not erased in this mode. -/
 theorem Mode.not_mem_erased_of_count : ∀ (m : Mode) (p : Grade),
     m.count p = .one → p ∉ m.erased := by
   decide
