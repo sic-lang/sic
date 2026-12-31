@@ -129,13 +129,6 @@ theorem Term.IsDataType.of_holds {sig : Signature} {k : Nat} {A B : Term k []}
 An instance of a declared type takes no step, so that whether it is a type of data is read from the
 fields of its constructors. -/
 
-theorem RedStar.inst_inv {sig : Signature} {k : Nat} {Γ Δ : Scope} {D : Name} {qs : List Quality}
-    {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ} {u : Term k Γ}
-    (h : RedStar sig (.inst D qs ls ps as) u) : u = .inst D qs ls ps as := by
-  cases h with
-  | refl => rfl
-  | step h _ => cases h
-
 /-- A type of data reduces to an instance of a data type that is itself a type of data. -/
 theorem Term.IsDataType.exists_inst {sig : Signature} {k : Nat} {A : Term k []}
     (h : A.IsDataType sig) :

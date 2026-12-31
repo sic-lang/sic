@@ -865,6 +865,16 @@ theorem RedStar.trans {sig : Signature} {k : Nat} {Γ : Scope} {t u v : Term k �
   | refl => exact h₂
   | step h _ ih => exact .step h (ih h₂)
 
+/-- An instance of a declared type reduces to itself only.
+
+ADE: [`whnfRed*Term`][ADE], in `Definition/Typed/Properties/Reduction.agda`. -/
+theorem RedStar.inst_inv {sig : Signature} {k : Nat} {Γ Δ : Scope} {D : Name} {qs : List Quality}
+    {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ} {u : Term k Γ}
+    (h : RedStar sig (.inst D qs ls ps as) u) : u = .inst D qs ls ps as := by
+  cases h with
+  | refl => rfl
+  | step h _ => cases h
+
 /-- A closed term computes to one head normal form at most.
 RFC: `\mathsf{det}_{\Downarrow}` -/
 theorem Computes.det {sig : Signature} {t v₁ v₂ : Term 0 []} (hsig : sig.Distinct)
