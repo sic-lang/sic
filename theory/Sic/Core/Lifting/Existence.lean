@@ -469,13 +469,14 @@ theorem TypeDeclaration.liftingScope_reads (decl : TypeDeclaration) (D : Name) (
       ((InstanceArgs.identity decl.scope).rename (Ren.weakenTop decl.varying)).toSubst
       (decl.liftingScope D S I) where
   nests := by
-    refine ⟨Nesting.ofLevels (decl.liftedAt S), .ofLevels fun l hl => ?_,
+    refine ⟨Nesting.map (fun _ => ()) (Nesting.ofPositive (decl.liftedAt S)),
+      .ofPositive fun l hl => ?_,
       InstanceArgs.identity_rename_nests _ fun x => ?_⟩
     · rw [show decl.scope = _ from rfl, Scope.length_extend]
       exact Nat.lt_add_right _ (TypeDeclaration.liftedAt_iff.1 hl).2
     · show (if (((decl.liftingUniform S I).liftN (decl.varying + 1)).motive _).isSome then _
         else _) = _
-      unfold Nesting.ofLevels
+      rw [Nesting.map_ofPositive]
       cases h : decl.liftedAt S x.level with
       | true =>
         obtain ⟨hS, hl⟩ := TypeDeclaration.liftedAt_iff.1 h

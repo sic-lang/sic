@@ -232,14 +232,18 @@ theorem Nesting.At.liftN : (n : Nat) → {Γ : Scope} → {Λ : Nesting α Γ} �
 theorem Nesting.At.plain {Γ : Scope} : Nesting.At (α := α) (Γ := Γ) Nesting.plain fun _ => false :=
   ⟨fun _ => rfl, nofun⟩
 
-/-- The nestings of the variables of a scope that have a position at the levels that satisfy `p`. -/
-def Nesting.ofLevels (p : Nat → Bool) {Γ : Scope} : Nesting Unit Γ :=
-  fun x => if p x.level then .direct () else .plain
+theorem Nesting.map_ofPositive {β : Type} (b : β) (p : Nat → Bool) {Γ : Scope} {e : Scope.Entry}
+    (x : Var Γ e) :
+    Nesting.map (fun _ => b) (Nesting.ofPositive p) x =
+      if p x.level then .direct b else .plain := by
+  show Nest.map _ (if p x.level then _ else _) = _
+  cases p x.level <;> rfl
 
-theorem Nesting.At.ofLevels {p : Nat → Bool} {Γ : Scope} (h : ∀ l, p l = true → l < Γ.length) :
-    Nesting.At (Γ := Γ) (Nesting.ofLevels p) p where
+theorem Nesting.At.ofPositive {p : Nat → Bool} {Γ : Scope}
+    (h : ∀ l, p l = true → l < Γ.length) :
+    Nesting.At (Γ := Γ) (Nesting.map (fun _ => ()) (Nesting.ofPositive p)) p where
   isPlain := fun x => by
-    unfold Nesting.ofLevels
+    rw [Nesting.map_ofPositive]
     cases p x.level <;> rfl
   lt := h
 

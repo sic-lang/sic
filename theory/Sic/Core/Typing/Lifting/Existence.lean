@@ -277,13 +277,14 @@ theorem TypeDeclaration.exists_lifts {sig : Signature} (hsig : WfSig sig) {decl 
     | codata _ hadm _ hds _ _ fresh _ =>
       obtain ⟨I, hI⟩ := hadm
       refine ⟨I, Destructors.outline_liftable hsig (Signature.subset_of_cons_suffix hs) (T.body I)
-        (Λ := Nesting.ofLevels (decl.liftedAt S)) (.ofLevels fun l hl => ?_)
+        (Λ := Nesting.map (fun _ => ()) (Nesting.ofPositive (decl.liftedAt S)))
+        (.ofPositive fun l hl => ?_)
         ((hds I hI T hT').inBlock fresh) (fun x hx => ?_) (hF T hT' hT.2.2 I).blockPositive
         (hF T hT' hT.2.2 I).holdsOnly (hd T hT' hT.2.2 I hI)⟩
       · rw [show decl.scope = _ from rfl, Scope.length_extend]
         exact Nat.lt_add_right _ (TypeDeclaration.liftedAt_iff.1 hl).2
       · have hx : decl.liftedAt S x.level = true := by
-          unfold Nesting.ofLevels at hx
+          rw [Nesting.map_ofPositive] at hx
           split at hx
           · assumption
           · exact absurd rfl hx
