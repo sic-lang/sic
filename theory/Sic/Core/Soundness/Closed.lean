@@ -289,6 +289,12 @@ theorem Red.interpret {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Sc
     .castObs hκ₀ hκ hT.interpret hI₁ hI₂ h₁ h₂ (Term.SameHead.interpret_iff.2 hh) hd hB hκB ts ts'
       u' hu' hts'
 
+theorem RedStar.interpret {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}
+    {t u : Term k Γ} (h : RedStar sig t u) : RedStar (sig.interpret ι) t u := by
+  induction h with
+  | refl => exact .refl _
+  | step h _ ih => exact .step h.interpret ih
+
 open Sic.Grading in
 theorem Red.iota_plain {sig : Signature} {k : Nat} {Γ : Scope} {decl : TypeDeclaration}
     {i j : Nat} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
