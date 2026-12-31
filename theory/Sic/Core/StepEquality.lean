@@ -27,12 +27,13 @@ The proof is by induction on the premises: at those of each rule, any other step
 of the term that steps, and the names of the signature, which are distinct, make the declaration of
 the premises the one of the step.
 
-The premises cover fewer terms than the steps in two ways, whatever the type, since the conversion
-changes the type of a term and not the term.
-The observation of a cast has premises only when the cast writes the same sort for its type and for
-its motive, while the step accepts two sorts at equal levels.
-A constructor that is eliminated or cast, and an observation that a corecursor or a cast computes,
-have premises only at the instance that the rule writes, while the step accepts any instance.
+The premises cover fewer terms than the steps in two ways, both for steps that compute a head, and
+whatever the type, since the conversion changes the type of a term and not the term.
+The step that computes the observation of a cast has premises only when the cast writes the same sort
+for its type and for its motive, while the step accepts two sorts at equal levels.
+The step that computes a constructor that is eliminated or cast, or an observation of a corecursor
+or of a cast, has premises only at the instance that the rule writes, while the step accepts any
+instance.
 
 ADE reduce typed terms, so that each of their steps holds these premises itself.
 -/
@@ -51,11 +52,12 @@ does not give.
 
 The case `StepPremises.conv` changes the type `A`, and each other case is for the steps at one form
 of `t`, at the instance that `t` carries.
-A constructor that is eliminated or cast, and an observation that a corecursor or a cast computes,
-carry the instance of their recursor, of their corecursor or of their cast, as the rule writes them,
-while the step reads no instance there.
-A cast that is observed writes one sort for its type and for its motive, as the rule does, while the
-step accepts two sorts at equal levels.
+In the cases of the steps that compute a constructor that is eliminated or cast, or an observation
+of a corecursor or of a cast, the constructor or the observation carries the instance of its
+recursor, of its corecursor or of its cast, as the rule writes it, while the step reads no instance
+there.
+In the case of the step that computes the observation of a cast, the cast writes one sort for its
+type and for its motive, as the rule does, while the step accepts two sorts at equal levels.
 These two limits hold at every type `A`, since the conversion changes no part of `t`: a constructor
 at another instance, even an equal one, leaves its recursor without premises.
 A case repeats the conditions of its step that say which part of `t` steps, so that a term
