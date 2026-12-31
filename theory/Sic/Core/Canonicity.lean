@@ -56,8 +56,9 @@ open Sic.Grading
 
 /-! ## Canonicity
 
-A closed term of a type of a universe computes to a constructor when this type computes to an
-instance of a data type, and to none when it computes to a sort. -/
+Under an interpretation that interprets the signature, a closed term of a type of a universe
+computes to a constructor when this type computes to an instance of a data type, and to none when it
+computes to a sort. -/
 
 /-- A typing in the empty context is meaningful as a closed judgment at every assignment of its
 level variables. -/
@@ -155,7 +156,8 @@ theorem HasType.not_computes_ctor {ι : Interpretation} {sig : Signature} {k : N
 
 /-! ## Consistency
 
-A type or a proposition declared without constructor has no closed term. -/
+Under an interpretation that interprets the signature, a type or a proposition declared without
+constructor has no closed term. -/
 
 /-- The equality of the terms of the type of a meaningful closed term, a type of a universe or a
 proposition, relates two terms. -/

@@ -207,8 +207,9 @@ theorem Mode.grade_odot_of_not_erased :
 A mode chooses an axis of the uses of a grade, at run time or in total, on which one use of a sum or
 of a product, neither fewer nor more, is one use of the parts of which it is made. -/
 
-/-- `π_m(p)`: the multiplicity of the grade `p` on the axis of the mode `m`, the one at run time in
-the mode `11ᵐ`, the total one in the mode `01ᵐ`, and `0` in the mode `00ᵐ`, which counts no use. -/
+/-- `count_m(p)`: the multiplicity of the grade `p` on the axis of the mode `m`, the one at run time
+in the mode `11ᵐ`, the total one in the mode `01ᵐ`, and `0` in the mode `00ᵐ`, which counts no use.
+RFC: `\mathsf{count}_m` -/
 def Mode.count : Mode → Grade → Multiplicity
   | .oneOne, p => p.run
   | .zeroOne, p => p.total
