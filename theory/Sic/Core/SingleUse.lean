@@ -30,7 +30,7 @@ open Sic.Grading Sic.Math
 /-! ## Single Use of the Permissions
 
 A term uses once each variable of which its grades allow one use, on each axis that its mode counts,
-and a branch each field. -/
+and a branch of a recursor each field of which the recursor allows one use. -/
 
 /-- A term checked in a mode that counts the uses that `μ` counts uses once, on the axis
 of `μ`, each variable whose grade allows one use there.
