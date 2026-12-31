@@ -1,7 +1,7 @@
 module
 
 public import Sic.Core.Usage.Absence
-import Sic.Core.Erasure.Renaming
+import Sic.Core.Erasure.Occurrences
 import Sic.Core.Results.Functionality
 import Sic.Core.Syntax.Signature
 import Sic.Core.Usage.Inversion
@@ -348,64 +348,6 @@ end
 
 A term that uses a set of variables once holds one of them in its erasure, except below the two
 terms that take a use without an occurrence. -/
-
-/-- A variable above the parameters that vary, which occurs in the erasure of the body of a branch,
-occurs in the erasure of the branch, which drops these parameters. -/
-theorem Target.Occurs.drop {Γ : Scope} {v a b : Nat}
-    {M : Target (((Γ.extend v).extend a).extend b).length} {x : Fin Γ.length}
-    {y : Fin (((Γ.extend v).extend a).extend b).length} (hy : (y : Nat) = x + (v + a + b))
-    (h : M.Occurs y) :
-    ((Scope.length_extend_extend (Γ.extend v) a b ▸ M).rename
-      ((TargetRen.drop Γ v).lift (a + b))).Occurs (x.addNat (a + b)) := by
-  rw [Target.rename_cast]
-  refine Target.Occurs.rename ?_ h
-  have hv : v + (x : Nat) < (Γ.extend v).length := by
-    have := Scope.length_extend Γ v
-    omega
-  have hd : TargetRen.drop Γ v ⟨v + x, hv⟩ = some x := by
-    simp only [TargetRen.drop, Nat.not_lt.2 (Nat.le_add_right v x), ↓reduceDIte,
-      Nat.add_sub_cancel_left]
-  rw [← TargetRen.lift_addNat hd]
-  exact congrArg _ (Fin.ext (by simp only [Fin.val_cast, Fin.val_addNat]; omega))
-
-/-- A variable of the scope occurs in the erasure of the branches of a recursor when it occurs in
-the erasure of the body of one, the converse of `Branches.occurs_erase`. -/
-theorem Branches.erase_occurs {sig : Signature} {S : Set Grade} [DecidablePred (· ∈ S)] {k : Nat}
-    {Γ : Scope} (hΓ : Γ.FirstOrder) {x : Fin Γ.length} (r : Grade) : (us : Branches k Γ) →
-      (ws : List (List RecursiveResult)) → (fs : List (List Parameter)) → {i v a b : Nat} →
-        {u : Term k (((Γ.extend v).extend a).extend b)} → us.get i = some ⟨v, a, b, u⟩ →
-          {y : Fin (((Γ.extend v).extend a).extend b).length} → (y : Nat) = x + (v + a + b) →
-            (u.erase sig S (((hΓ.extend v).extend a).extend b)).Occurs y →
-              (us.erase sig S hΓ r ws fs).Occurs x
-  | .nil, _, _, _, _, _, _, _, hu, _, _, _ => nomatch hu
-  | .cons _ _ _ _ _ _, _, _, 0, _, _, _, _, hu, _, hy, h => by
-    cases hu
-    exact .head (Target.Occurs.drop hy h)
-  | .cons _ _ _ _ _ us, ws, fs, _ + 1, _, _, _, _, hu, _, hy, h =>
-    .tail (Branches.erase_occurs hΓ r us ws.tail fs.tail hu hy h)
-
-/-- A variable of the scope occurs in the erasure of the branches of a corecursor when it occurs in
-the erasure of the body of one whose grade is not erased, the converse of
-`DestructorBranches.occurs_erase`. -/
-theorem DestructorBranches.erase_occurs {sig : Signature} {S : Set Grade}
-    [DecidablePred (· ∈ S)] {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) {x : Fin Γ.length} :
-    (vs : DestructorBranches k Γ) → (ps : List Grade) → (ks : List Resumption) →
-      (pss : List (List Parameter ×
-        Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade)) →
-      {i v b c : Nat} → {g : Term k (((Γ.extend v).extend b).extend c)} → {p : Grade} →
-        vs.get i = some ⟨v, b, c, g⟩ → ps[i]? = some p → p ∉ S →
-          {y : Fin (((Γ.extend v).extend b).extend c).length} → (y : Nat) = x + (v + b + c) →
-            (g.erase sig S (((hΓ.extend v).extend b).extend c)).Occurs y →
-              (vs.erase sig S hΓ ps ks pss).Occurs x
-  | .nil, _, _, _, _, _, _, _, _, _, hg, _, _, _, _, _ => nomatch hg
-  | .cons .., [], _, _, _, _, _, _, _, _, _, hp, _, _, _, _ => by simp at hp
-  | .cons _ _ _ _ _, _ :: _, _, _, 0, _, _, _, _, _, hg, hp, hpS, _, hy, h => by
-    cases hg
-    cases hp
-    simp only [DestructorBranches.erase, hpS, ↓reduceIte]
-    exact .head (Target.Occurs.drop hy h)
-  | .cons _ _ _ _ vs, _ :: ps, ks, pss, _ + 1, _, _, _, _, _, hg, hp, hpS, _, hy, h =>
-    .tail (DestructorBranches.erase_occurs hΓ vs ps ks.tail pss.tail hg hp hpS hy h)
 
 mutual
 
