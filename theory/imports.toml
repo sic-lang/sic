@@ -47,7 +47,7 @@ modules = ["Sic.Core.Coinduction", "Sic.Core.Typing"]
 
 [[group]]
 name = "Usage"
-modules = ["Sic.Core.Usage"]
+modules = ["Sic.Core.Absence", "Sic.Core.Usage"]
 
 [[group]]
 name = "Ownership"
@@ -254,13 +254,17 @@ allowed = [
 ]
 
 [[rule]]
-reason = "the usage is a judgment of its own, with no premise of the typing or of the ownership"
-modules = ["Sic.Core.Usage"]
+reason = """\
+  the usage is a judgment of its own, with no premise of the typing or of the ownership, and the \
+  absence, which follows from it, needs neither"""
+modules = ["Sic.Core.Absence", "Sic.Core.Usage"]
 forbidden = ["Sic.Core.Ownership", "Sic.Core.Typing"]
 
 [[rule]]
-reason = "the usage does not depend on the order of evaluation, so it reads no calling convention"
-modules = ["Sic.Core.Usage"]
+reason = """\
+  the usage and the absence do not depend on the order of evaluation, so they read no calling \
+  convention"""
+modules = ["Sic.Core.Absence", "Sic.Core.Usage"]
 forbidden = ["Sic.Core.Evaluation"]
 
 [[rule]]

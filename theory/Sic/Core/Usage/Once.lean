@@ -1,6 +1,9 @@
 module
 
-public import Sic.Core.Usage.Absence
+public import Sic.Core.Erasure
+public import Sic.Core.Usage
+public import Sic.Grading.GradeSet
+import Sic.Core.Absence.Modes
 import Sic.Core.Erasure.Occurrences
 import Sic.Core.Results.Functionality
 import Sic.Core.Syntax.Signature
@@ -572,12 +575,6 @@ theorem _root_.Sic.Grading.GradeVector.AllowsOne.branch {Γ : Scope} {μ : Mode}
 
 A term uses once each set of variables of which its grades allow one use, on each axis that its mode
 counts. -/
-
-/-- The set `S^μ` keeps the modes that count the uses that `μ` counts. -/
-theorem _root_.Sic.Grading.Mode.countNone (μ : Mode) :
-    ModesCountNone { m | m ·ᵐ μ = μ } μ.erased where
-  grade := (by decide : ∀ μ m : Mode, m ·ᵐ μ = μ → m.grade ∉ μ.erased) μ
-  mode := (by decide : ∀ μ m : Mode, m ·ᵐ μ = μ → ∀ p : Grade, p ∉ μ.erased → (m ⊙ p) ·ᵐ μ = μ) μ
 
 /-- A term checked in a mode that counts the uses that `μ` counts, whose grades allow no use of `X`,
 has no variable of `X` in its erasure. -/
