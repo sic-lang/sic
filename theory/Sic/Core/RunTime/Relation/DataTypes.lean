@@ -10,12 +10,12 @@ import Sic.Core.Soundness.Closed
 import Sic.Core.Syntax.Signature
 
 /-!
-# Data Types at Run Time
+# Closure-Free Types at Run Time
 
-This module states that the relation of run time relates the closed terms of a type of data, of
+This module states that the relation of run time relates the closed terms of a closure-free type, of
 `Sic/Core/DataType.lean`, to addresses of data only, `H ⊢ ℓ data`.
 The graph of the relations of run time gives the relation of a type from those of its fields, and
-the relation of a field that run time uses from the type of this field, which is a type of data.
+the relation of a field that run time uses from the type of this field, which is closure-free.
 
 ADE relate the terms of the natural numbers to numerals, without heap and without closure.
 -/
@@ -29,8 +29,8 @@ open Sic.Math (IsPer)
 
 /-! ## Canonical Types -/
 
-/-- The closed term `v` is an instance of a data type, in a universe of types, that is a type of
-data. -/
+/-- The closed term `v` is an instance of a data type, in a universe of types, that is
+closure-free. -/
 def Term.IsDataInst (sig : Signature) (v : Term 0 []) : Prop :=
   v.IsDataType sig ∧ (∃ k, v.IsTypeOfSort sig .type k) ∧ ∃ (decl : TypeDeclaration) (D : Name)
       (T : DataType decl.sorts decl.grades decl.levels decl.scope) (qs : List Quality)
@@ -53,7 +53,7 @@ A relation of run time is one of data when it relates terms to values that are d
 def RunRel.IsData (R : RunRel) : Prop :=
   ∀ (H : Heap) (t : Term 0 []) (a : Nat), R H t a → H.IsData a
 
-/-- What a position holds relates the terms of each type of data to addresses of data only. -/
+/-- What a position holds relates the terms of each closure-free type to addresses of data only. -/
 def RunNestLeaf.IsData (sig : Signature) (Y : RunNestLeaf) : Prop :=
   ∀ A : Term 0 [], A.IsDataType sig → (Y A).IsData
 
@@ -83,11 +83,11 @@ theorem RunFieldsRel.IsData.cons {p : Parameter} {ps : List Parameter} {Q : RunR
 
 /-! ## Blocks
 
-The least fixed point of a block relates the terms of a type of data to data only, by the family of
-the addresses that are data at the instances that `E` relates to a type of data. -/
+The least fixed point of a block relates the terms of a closure-free type to data only, by the
+family of the addresses that are data at the instances that `E` relates to a closure-free type. -/
 
 /-- The family that relates, at the instance `A`, a term to an address when this address is one of
-data as soon as `A` is a type of data or `E` relates `A` to one. -/
+data as soon as `A` is closure-free or `E` relates `A` to a closure-free type. -/
 def dataFamily (sig : Signature) (E : IndexRel (Term 0 [])) : RunBlockFamily :=
   fun D A x => ∀ A₀, A = A₀ ∨ E D A A₀ → A₀.IsDataType sig → x.1.IsData x.2.2
 
@@ -144,8 +144,8 @@ theorem runBlockRel_isData {sig : Signature} {decl : TypeDeclaration} {qs : List
 
 /-! ## Graph
 
-The relations that the graph of run time gives to the types of data are relations of data, by mutual
-induction on the graph and by induction on the level. -/
+The relations that the graph of run time gives to the closure-free types are relations of data, by
+mutual induction on the graph and by induction on the level. -/
 
 section
 
@@ -236,7 +236,7 @@ theorem levelRel_run_isData (hd : sig.Distinct) (n : Nat) {v : Term 0 []} {R : R
   | ind n ih =>
     exact RunUnivRel.isData hd (fun m hm _ _ h hv => ih m hm h hv) (levelRel_run_iff.1 h) hv
 
-/-- A closed term of a type of data is related to addresses of data only. -/
+/-- A closed term of a closure-free type is related to addresses of data only. -/
 theorem RunsAs.isData (hd : sig.Distinct) {H : Heap} {t A : Term 0 []} {a : Nat}
     (h : RunsAs sig ι P H t a A) (hA : A.IsDataType sig) : H.IsData a := by
   obtain ⟨v, hv, h⟩ := h

@@ -333,8 +333,8 @@ forbidden = ["Sic.Core.Evaluation"]
 
 [[rule]]
 reason = """\
-  the types of data are read from the reduction of the types and from the grades of the fields, \
-  and from no judgment, no meaning and no run"""
+  the closure-free types are read from the reduction of the types and from the grades of the \
+  fields, and from no judgment, no meaning and no run"""
 modules = ["Sic.Core.DataType"]
 forbidden = [
   "Sic.Core.Evaluation",

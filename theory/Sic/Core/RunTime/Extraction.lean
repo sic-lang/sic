@@ -19,10 +19,9 @@ the relation of run time of its type relates the term, `(sound_⌊⌋)`.
 At an instance of a data type that is not a proposition, this value is the constructor of the case
 of the constructor that the term computes, `(sound_c)`.
 
-When the type of the term is a type of data, of `Sic/Core/DataType.lean`, at one value of its level
-variables, the value of the run holds no closure, except below its fields of the multiplicity `0`,
-so that the run reads each cell of the multiplicity `1` exactly once, and no cell of the
-multiplicity `0`.
+When the type of the term is closure-free, as `Sic/Core/DataType.lean` defines it, at one value of
+its level variables, the value of the run holds no closure at a position that run time uses, so that
+the run reads each cell of the multiplicity `1` exactly once, and no cell of the multiplicity `0`.
 One value of the level variables is enough, since the erasure keeps no level.
 A type without level variables is read as it is, and a signature without constant declaration needs
 no interpretation.
@@ -93,13 +92,13 @@ theorem extraction_ctor {ι : Interpretation} {P : Program} {sig : Signature} {k
       intro _ _ _ _ ⟨_, _, _, c, _, i, ts, bs, hc, hi, ha, _⟩
       exact ⟨c.name, ts, i, _, _, bs, hc, hi, ha⟩
 
-/-! ## Types of Data
+/-! ## Closure-Free Types
 
-The extraction of a closed term of a type of data runs to a value that is data, and conserves the
-bindings without a hypothesis on this value. -/
+The extraction of a closed term of a closure-free type runs to a value that holds no closure at a
+position that run time uses, and conserves the bindings without a hypothesis on this value. -/
 
-/-- The value of the extraction of a closed term is data when its type is a type of data at one
-value `ρ` of the level variables.
+/-- The value of the extraction of a closed term holds no closure at a position that run time uses
+when the type of the term is closure-free at one value `ρ` of the level variables.
 RFC: `\mathsf{data}_{\lfloor\rfloor}` -/
 theorem extraction_isData {ι : Interpretation} {P : Program} {sig : Signature} {k : Nat}
     {t A : Term k []} {γ : GradeVector ([] : Scope).length} (hι : ValidInterpretation ι sig)
@@ -113,7 +112,7 @@ theorem extraction_isData {ι : Interpretation} {P : Program} {sig : Signature} 
   obtain ⟨rfl, rfl, -⟩ := h.det h'
   exact hr.isData (presuppositions.hasType ht).distinct hA
 
-/-- The extraction of a closed term whose type is a type of data at one value `ρ` of the level
+/-- The extraction of a closed term whose type is closure-free at one value `ρ` of the level
 variables reads each cell of the multiplicity `1` exactly once, and no cell of the multiplicity
 `0`.
 RFC: `\mathsf{cons}_{\lfloor\rfloor}.\mathsf{type}` -/
