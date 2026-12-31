@@ -10,8 +10,8 @@ import Sic.Core.Syntax.Signature
 # Skeletons at Run Time
 
 This module states the properties of the skeleton of annex 14 of RFC 36 at run time, on whose term
-the erasure of a recursor whose grade is erased runs, and that its depth is never reached at a type
-with a closed term, when the constants have a meaning.
+the erasure of a recursor whose grade is erased runs, and, as annex 21, that its depth is never
+reached at a type with a closed term, when the constants have a meaning.
 
 ADE erase the eliminations of the pairs and of the unit whose grade is erased by running their
 branch on erased fields, in `Graded/Erasure/Extraction.agda`, without recursive results, so that
@@ -231,7 +231,8 @@ theorem ValidTypeDeclaration.acc_below (hd : sig.Distinct) {decl : TypeDeclarati
       (hS _ (fun _ _ _ _ _ => .rfl) T' hT' con hcon ls' (hI.levelEquiv hls'.symm) as' hA') hx
 
 /-- The depth of the skeleton of a data type with a closed term is never reached, when the constants
-have a meaning: a path of types along which the skeleton unfolds has fewer steps than this depth. -/
+have a meaning: a path of types along which the skeleton unfolds has fewer steps than this depth.
+RFC: `\mathsf{depth}_{\mathsf{skeleton}}` -/
 theorem ValidTypeDeclaration.length_path_lt (hd : sig.Distinct) {decl : TypeDeclaration}
     (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)

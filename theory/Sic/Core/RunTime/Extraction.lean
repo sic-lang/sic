@@ -99,7 +99,8 @@ The extraction of a closed term of a type of data runs to a value that is data, 
 bindings without a hypothesis on this value. -/
 
 /-- The value of the extraction of a closed term is data when its type is a type of data at one
-value `ρ` of the level variables. -/
+value `ρ` of the level variables.
+RFC: `\mathsf{data}_{\lfloor\rfloor}` -/
 theorem extraction_isData {ι : Interpretation} {P : Program} {sig : Signature} {k : Nat}
     {t A : Term k []} {γ : GradeVector ([] : Scope).length} (hι : ValidInterpretation ι sig)
     (hP : ValidProgram ι P sig) (hu : UsageSig sig) (ht : HasType sig .empty t A)
@@ -114,7 +115,8 @@ theorem extraction_isData {ι : Interpretation} {P : Program} {sig : Signature} 
 
 /-- The extraction of a closed term whose type is a type of data at one value `ρ` of the level
 variables reads each cell of the multiplicity `1` exactly once, and no cell of the multiplicity
-`0`. -/
+`0`.
+RFC: `\mathsf{cons}_{\lfloor\rfloor}.\mathsf{type}` -/
 theorem extraction_conservation_type {ι : Interpretation} {sig : Signature} {k : Nat}
     {t A : Term k []} {γ : GradeVector ([] : Scope).length} (hι : ValidInterpretation ι sig)
     (hP : ValidProgram ι (sig.compile Mode.oneOne.erased) sig) (hu : UsageSig sig)
@@ -157,7 +159,8 @@ theorem extraction_conservation_type_closed {ι : Interpretation} {sig : Signatu
 Every interpretation interprets a signature without constant declaration, and its erasure is a
 program that realizes it. -/
 
-/-- `extraction_isData` in a signature without constant declaration. -/
+/-- `extraction_isData` in a signature without constant declaration.
+RFC: `\mathsf{data}_{\lfloor\rfloor}.\Sigma` -/
 theorem extraction_isData_of_no_constantDeclaration {sig : Signature} {k : Nat} {t A : Term k []}
     {γ : GradeVector ([] : Scope).length} (hsig : ∀ c, .constantDeclaration c ∉ sig)
     (hu : UsageSig sig) (ht : HasType sig .empty t A) (hut : Usage sig γ .oneOne t)
@@ -167,7 +170,8 @@ theorem extraction_isData_of_no_constantDeclaration {sig : Signature} {k : Nat} 
   extraction_isData (ι := fun _ _ => .sort ⟨.prop, .zero⟩) (fun c hc => (hsig c hc).elim)
     (.of_no_constantDeclaration hsig) hu ht hut ρ hA h
 
-/-- `extraction_conservation_type` in a signature without constant declaration. -/
+/-- `extraction_conservation_type` in a signature without constant declaration.
+RFC: `\mathsf{cons}_{\lfloor\rfloor}.\mathsf{type}.\Sigma` -/
 theorem extraction_conservation_type_of_no_constantDeclaration {sig : Signature} {k : Nat}
     {t A : Term k []} {γ : GradeVector ([] : Scope).length}
     (hsig : ∀ c, .constantDeclaration c ∉ sig) (hu : UsageSig sig) (ht : HasType sig .empty t A)

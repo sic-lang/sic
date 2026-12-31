@@ -33,7 +33,8 @@ open Sic.Grading
 /-! ## Types of Data -/
 
 /-- `Θ.UsedType B`: `B` is the type of an entry of the closed telescope `Θ` whose grade run time
-uses, at some closed terms of the entries before it. -/
+uses, at some closed terms of the entries before it.
+RFC: `\mathsf{used}_\Theta` -/
 inductive Telescope.UsedType {k : Nat} :
     {ps : List Parameter} → Telescope k [] ps → Term k [] → Prop where
   /-- The first entry. -/
@@ -48,10 +49,12 @@ inductive Telescope.UsedType {k : Nat} :
 
 /-- `A.Holds sig B`: the closed type `A` holds the closed type `B`. -/
 inductive Term.Holds (sig : Signature) {k : Nat} : Term k [] → Term k [] → Prop where
-  /-- `A` holds itself. -/
+  /-- `A` holds itself.
+  RFC: `\mathsf{constituent}.\mathsf{self}` -/
   | refl (A : Term k []) : Term.Holds sig A A
   /-- `A`, which reduces to an instance of a data type, holds what the type of a used field of a
-  constructor of this instance holds. -/
+  constructor of this instance holds.
+  RFC: `\mathsf{constituent}.\mathsf{field}` -/
   | field {A B C : Term k []} {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope}
       {con : Constructor decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -73,7 +76,8 @@ def Term.ReducesToData (sig : Signature) {k : Nat} (A : Term k []) : Prop :=
 type in a universe of types.
 The condition is sufficient for the values of `A` to hold no closure at a position that run time
 uses, and not necessary: it refuses a type computed by cases on an earlier field, and a used field
-of a sort. -/
+of a sort.
+RFC: `\mathsf{closurefree}_A` -/
 def Term.IsDataType (sig : Signature) {k : Nat} (A : Term k []) : Prop :=
   ∀ B, A.Holds sig B → B.ReducesToData sig
 

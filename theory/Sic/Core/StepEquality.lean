@@ -46,9 +46,9 @@ open Sic.Grading
 
 /-! ## Premises of the Steps -/
 
-/-- The premises, for the term `t` that steps, of the rule of the equality that its step follows,
-where `A` is the type of the conclusion of this rule, or a type equal to it: those that the step
-does not give.
+/-- `premises_{Σ; Γ}(t : A)`: the premises, for the term `t` that steps, of the rule of the equality
+that its step follows, where `A` is the type of the conclusion of this rule, or a type equal to it:
+those that the step does not give.
 
 The case `StepPremises.conv` changes the type `A`, and each other case is for the steps at one form
 of `t`, at the instance that `t` carries.
@@ -63,7 +63,8 @@ at another instance, even an equal one, leaves its recursor without premises.
 A case repeats the conditions of its step that say which part of `t` steps, so that a term
 that steps has the premises of no other step than its own.
 A part of `t` that a step below a recursor, an observation or a cast leaves as it is is equal to
-itself, as the rule that equates two of them asks. -/
+itself, as the rule that equates two of them asks.
+RFC: `\mathsf{premises}_{\longrightarrow}` -/
 inductive StepPremises (sig : Signature) {k : Nat} {Γ : Scope} (ctx : Context k Γ) :
     Term k Γ → Term k Γ → Prop where
   /-- The premise of `(δ)`, for the unfolding of a constant: the context is well formed. -/
@@ -383,6 +384,7 @@ theorem EqTerm.castLevel {κ₀ κ : Universe k} {T₁ T₂ e u : Term k Γ}
 
 /-- The two terms of a step are equal terms, under the premises of the rule of the equality that
 the step follows.
+RFC: `\mathsf{equal}_{\longrightarrow}`
 
 ADE: [`subsetTerm`][ADE], in `Definition/Typed/Properties/Reduction.agda`. -/
 theorem Red.eqTerm {t u A : Term k Γ} (h : Red sig t u) (hp : StepPremises sig ctx t A) :
