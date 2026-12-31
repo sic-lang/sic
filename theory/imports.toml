@@ -362,6 +362,7 @@ modules = ["Sic.Core.DataType"]
 forbidden = [
   "Sic.Core.Evaluation",
   "Sic.Core.Meaning",
+  "Sic.Core.Once",
   "Sic.Core.Ownership",
   "Sic.Core.RunTime",
   "Sic.Core.Typing",
