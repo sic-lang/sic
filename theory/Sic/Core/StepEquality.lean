@@ -29,8 +29,8 @@ the premises the one of the step.
 
 The premises cover fewer terms than the steps in two ways, both for steps that compute a head, and
 whatever the type, since the conversion changes the type of a term and not the term.
-The step that computes the observation of a cast has premises only when the cast writes the same sort
-for its type and for its motive, while the step accepts two sorts at equal levels.
+The step that computes the observation of a cast has premises only when the cast writes the same
+sort for its type and for its motive, while the step accepts two sorts at equal levels.
 The step that computes a constructor that is eliminated or cast, or an observation of a corecursor
 or of a cast, has premises only at the instance that the rule writes, while the step accepts any
 instance.
