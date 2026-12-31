@@ -14,8 +14,9 @@ import Sic.Core.Syntax.Signature
 # Soundness of the Observations of the Casts
 
 This module proves that the rule `(transp_d)` of annex 15 of RFC 36 keeps the meaning, and that the
-meaning of an observation does not depend on the levels, the grades nor the arguments of the
-instance that it carries.
+meaning of an observation depends on the levels, the grades and the arguments of the instance that
+it carries only through the quality of the sort that the block records for the result of its
+destructor at this instance.
 The cast of a term is equal to it, by `Sic/Core/Soundness/Transport.lean`, hence a term of the
 second instance, which the destructor observes.
 When the result of the destructor is in a universe, a closed observation of the cast steps to the
@@ -135,11 +136,10 @@ theorem RedStar.obs_inst {sig' : Signature} (hd : sig'.Distinct) {k : Nat} {Γ �
         (hq.symm.trans (congrArg (Option.map Universe.quality) hB))
       exact .step (.obs hr h hI₂ hB₂ (hκ₂.trans hκ)) (ih hw rfl)
 
-/-- The meaning of an observation does not depend on the levels, the grades nor the arguments of the
-instance that it carries.
-The Lean asks that the block records a sort of the same quality for the result at the two instances,
-which the RFC does not: there the sort of a result does not read a grade, while here a block is any
-function of its qualities and grades.
+/-- The meaning of an observation is the same at two instances of the same qualities, whatever their
+levels, their grades and their arguments, when the block records sorts of the same quality for the
+result of the destructor at both.
+The grades may change this quality.
 
 RFC: `\mathsf{obs}_{\mathsf{inst}}` -/
 theorem ValidEqTerm₀.obs_inst {Δ₁ Δ₂ : Scope} {decl : TypeDeclaration} {D : Name}
