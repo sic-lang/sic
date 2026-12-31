@@ -292,12 +292,14 @@ def Signature.Declares (sig : Signature) (D : Name) (i : Nat) : Prop :=
   ∃ decl, .typeDeclaration decl ∈ sig ∧ decl.Positive D i
 
 /-- What the positions of `nest_{𝒟; Π}` hold at the types of the block `𝒟`: the names of these
-types. -/
+types.
+RFC: `\mathsf{nest}_{\mathcal{D};\Pi}` -/
 abbrev TypeDeclaration.marks (decl : TypeDeclaration) : Name → Option (Name ⊕ Nat) :=
   Nest.marks decl.names .inl
 
 /-- The nestings that `nest_{𝒟; Π}` gives the variables, those of `nest_Π`, whose positions are not
-types of the block. -/
+types of the block.
+RFC: `\mathsf{nest}_{\mathcal{D};\Pi}` -/
 def Nesting.ofParameters {Γ : Scope} (positive : Nat → Bool) : Nesting (Name ⊕ Nat) Γ :=
   Nesting.map .inr (Nesting.ofPositive positive)
 
@@ -352,7 +354,8 @@ The lifting of several types needs type parameters of its own for each of them.
 The branch of a nested destructor in a corecursor of the lifting is a corecursor of the lifting of
 each type above the position, which computes its fields from the observations of the term lifted.
 Below a type with a recursive destructor, the results of this destructor would be corecursors of the
-inner lifting, beside those of the outer one, which the shape of a lifting does not tell apart. -/
+inner lifting, beside those of the outer one, which the shape of a lifting does not tell apart.
+RFC: `\mathsf{liftable}_{\bar d}` -/
 structure Destructors.Liftable (sig : Signature) (names : List Name) (D : Name) {Γ : Scope}
     {ns : List Name} (ds : Destructors k Γ ns) : Prop where
   /-- The destructors hold no other type of the block. -/
@@ -373,8 +376,8 @@ The map of a type of the block is the recursor of the block, which rebuilds each
 constructors.
 The formation of a type strictly positive in the parameter types the fields after a field in which
 it occurs without this field, which the map may then change alone.
-A block with a nested field has none, while the RFC gives one to a block whose nested fields hold
-its types below plain codata types only. -/
+A block with a nested field has none: to rebuild such a field, the map would need a term that reads
+the field and its recursive result together. -/
 def TypeDeclaration.DataMapAt (decl : TypeDeclaration) (i : Nat) : Prop :=
   ∀ T ∈ decl.dataTypes, T.positive i ∧ ∀ (I : Instance decl.sorts decl.grades),
     ∀ c ∈ T.constructors, ∀ ν ∈ (c.fields I).nest decl.names, ∀ νs, ν ≠ .inst νs
@@ -399,7 +402,8 @@ def Signature.RecursiveAt (sig : Signature) (D : Name) (i : Nat) : Prop :=
 
 /-- The declared type `D` of the signature has a map at its parameter at the position `i`, through
 which a destructor may nest the types of its block: a codata type or a data type whose block has a
-map at it. -/
+map at it.
+RFC: `\mathsf{maps}_D` -/
 def Signature.HasMapAt (sig : Signature) (D : Name) (i : Nat) : Prop :=
   (∃ (decl' : TypeDeclaration)
     (T : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope),

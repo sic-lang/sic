@@ -651,7 +651,7 @@ theorem _root_.Sic.Grading.GradeVector.AllowsOne.branch {Γ : Scope} {μ : Mode}
 A term uses once each set of variables of which its grades allow one use, on each axis that its mode
 counts. -/
 
-/-- The modes that count the uses that `μ` counts count no grade of `S^μ`. -/
+/-- The set `S^μ` keeps the modes that count the uses that `μ` counts. -/
 theorem _root_.Sic.Grading.Mode.countNone (μ : Mode) :
     ModesCountNone { m | m ·ᵐ μ = μ } μ.erased where
   grade := (by decide : ∀ μ m : Mode, m ·ᵐ μ = μ → m.grade ∉ μ.erased) μ

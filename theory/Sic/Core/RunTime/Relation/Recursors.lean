@@ -43,7 +43,8 @@ canonical terms that `(eq_μ)` relates, and on the terms of whose skeletons the 
 the address of a value related to the recursor at the motive, are closed, since the term of the
 skeleton of a type unfolds into its constructor, applied to the terms of the skeletons of the types
 of its recursive fields, within a depth that their ancestors, fewer than the types of the block,
-never reach: a type with a closed term is accessible for `≺`, `ValidTypeDeclaration.acc_below`.
+never reach: a type with a closed term is accessible for `≺` when the constants have a meaning,
+`ValidTypeDeclaration.acc_below`.
 
 Both cases eliminate a constructor in the same way, once its fields are related to their addresses
 and its recursive results evaluated, which `RunsAs.recursor_ctor` states.

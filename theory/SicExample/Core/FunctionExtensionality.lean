@@ -293,7 +293,7 @@ theorem Function.Formed.hasType_lambda (hF : Function.Formed sig ctx κA κB p q
 
 /-! ## Pointwise Equality -/
 
-/-- `Function.{s, Ω; l, l'; p, 0} A (x. f.(T.app)(x) ∼.{s'; l'}_B g.(T.app)(x))`: the equality of
+/-- `Function.{s, Ω; l, l'; p, 00ᵖ} A (x. f.(T.app)(x) ∼.{s'; l'}_B g.(T.app)(x))`: the equality of
 the functions `f` and `g` at every argument, a proposition. -/
 abbrev Function.pointwise (κA κB : Universe k) (p q : Grade) (A : Term k Γ)
     (B : Term k (Γ.extend 1)) (f g : Term k Γ) : Term k Γ :=

@@ -101,8 +101,10 @@ inductive Term.SameHead (sig : Signature) {k : Nat} {Γ : Scope} (κ : Universe 
         ((T.body hI₂.inst).substLevels hI₂.levelSubst).sorts) :
       SameHead sig κ (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
 
-/-- `t` is a canonical form: a head normal form that is not neutral, as `Canonical.not_neutral`
-says. -/
+/-- `t` is a canonical form: a sort, an instance of a declared type, a constructor, a corecursor, an
+equality or a cast between two instances of a codata type with the same head.
+No canonical form is neutral, as `Canonical.not_neutral` says.
+RFC: `\mathsf{canonical}_t` -/
 inductive Canonical (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Prop where
   /-- `U_l` and `Ω_l`.
 

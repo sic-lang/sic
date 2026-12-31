@@ -12,8 +12,8 @@ judgment in a context when it holds under every pair of equal closed substitutio
 Each judgment of the typing has a meaning, with the same objects: the signatures and their entries,
 the contexts, the types, the terms, the arguments of the telescopes and of the instances, the
 telescopes in a sort and the destructors in a sort.
-The meaning ignores the modes and the ownerships, as the typing does outside the judgments of usage
-and of ownership that the rule of the constant definitions reads.
+The meaning ignores the modes and the ownerships, as the typing does, no rule of which has a premise
+of the usage or of the ownership.
 It reads the grades through the relations of run time, and through the equality of the types, which
 is structural: two instances of declared types that are not propositions are equal only when they
 are instances of the same type at the same qualities and grades, whatever their terms.
@@ -463,8 +463,6 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
   A map resumes the results of any destructor, while at the other uses the destructors hold no other
   type of the block than `D`, and hold it below plain codata types only, and none of them holds a
   type of the block at the use `below`.
-  The Lean asks that the type be liftable at the instance alone, while the RFC asks it at every
-  instance, as `TypeDeclaration.LiftableCodata` does.
   The family is a greatest one: the positions of a recursive codata type lie at every depth of its
   observations, which a derivation of an inductive relation does not reach.
   When the result of a destructor holds a type of the block, the signature has the prelude, which
@@ -501,7 +499,6 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
   at their positions, those of the nestings of the arguments and those of the block, at the sort of
   the block and at the arguments of the parameters that vary that are equal beside the uniform
   arguments `a₁` and `a₂`, among which those of the instances.
-  The Lean asks that no constructor of the block have a nested field, which the RFC does not.
   RFC: `\mathsf{held}_\mu` -/
   | data {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {κ : Universe 0} {decl : TypeDeclaration} {D : Name}

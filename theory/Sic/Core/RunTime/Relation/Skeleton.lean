@@ -11,7 +11,7 @@ import Sic.Core.Syntax.Signature
 
 This module states the properties of the skeleton of annex 14 of RFC 36 at run time, on whose term
 the erasure of a recursor whose grade is erased runs, and that its depth is never reached at a type
-with a closed term.
+with a closed term, when the constants have a meaning.
 
 ADE erase the eliminations of the pairs and of the unit whose grade is erased by running their
 branch on erased fields, in `Graded/Erasure/Extraction.agda`, without recursive results, so that
@@ -78,7 +78,7 @@ types of the block, fewer than them. -/
 
 /-- `D' ≺ D`: the data type `D` of the block of the type declaration `decl` has exactly one
 constructor, of which a recursive field, at the instance `I`, is of the type `D'`, so that a closed
-term of `D` holds one of `D'`. -/
+term of `D` holds one of `D'` when the constants have a meaning. -/
 def TypeDeclaration.Below (decl : TypeDeclaration) (I : Instance decl.sorts decl.grades)
     (D' D : Name) : Prop :=
   ∃ T ∈ decl.dataTypes, T.name = D ∧ ∃ c, T.constructors = [c] ∧

@@ -94,8 +94,8 @@ inductive Targets.Usage : {n : Nat} → MultiplicityVector n → Targets n → P
 
 /-- `ρ; ν ⊢ N̄ ▶`: the branches `N̄` of a recursor of the multiplicity `ρ` read the variables of the
 scope as `ν` allows.
-Each recursive result that a branch computes runs the recursor again, which reads the scope as `ν`
-allows again, as many times as the binder of the result and its factor allow.
+Each recursive result that a branch computes runs the recursor again, whose reads of the scope are
+bounded by the multiplicity of the binder of the result times its factor times `ν`.
 A result that the branch computes has a multiplicity other than `0`, since the recursion that
 computes it reads the field, whose uses a result never read would not count.
 The shape of each nested result fits the recursor of the multiplicity `ρ`, so that its corecursor
@@ -122,8 +122,8 @@ inductive TargetBranches.Usage :
 
 /-- `ν ⊢ P̄ ▶`: the branches `P̄` of a corecursor, which its closure captures with the scope, read
 the variables of the scope as `ν` allows: an observation runs one branch, and the resumption of its
-result captures the scope again in new closures, as many as the factor of the resumption, which is
-well-formed. -/
+result, which is well-formed, captures the scope again in new closures, whose reads of the scope its
+factor bounds, by the factor times `ν`. -/
 inductive TargetCorecBranches.Usage : {n : Nat} → MultiplicityVector n → TargetCorecBranches n →
     Prop where
   /-- No branch.
