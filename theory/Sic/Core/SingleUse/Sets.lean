@@ -10,8 +10,9 @@ import Sic.Core.Syntax.Signature
 
 This module proves that a term uses once each set of variables of which its grades allow one use, on
 each axis that its mode counts, by mutual structural recursion on the derivations of the usage.
-The single use of annex 19 of RFC 36 is that of a set of one variable: the induction reads the sets,
-since a branch of a recursor uses the variable or a recursive result.
+The formulas of annex 19 of RFC 36 take for this set one variable, or the variable of a field with
+that of its recursive result, when it has one whose factor counts a use.
+The induction reads any set, since a branch of a recursor uses the variable or a recursive result.
 -/
 
 @[expose] public section
