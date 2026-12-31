@@ -18,7 +18,7 @@ definition reads no judgment.
 
 The condition is sufficient, and not necessary: it refuses a type that a recursor computes by cases
 on an earlier field, since it does not reduce at every closed term, and a type with a used field of
-a sort, whose value is erased.
+a sort, whose terms are types, which the relation of run time relates to every address.
 
 ADE have one data type whose closed terms they extract to numerals, the natural numbers, and need no
 condition on a type.
