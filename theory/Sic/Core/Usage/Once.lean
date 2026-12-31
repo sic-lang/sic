@@ -652,10 +652,6 @@ theorem UsageArgs.absent_set {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ
     Terms.Absent sig μ hΓ X ts.terms (ps.map fun p => ⟨r * p.usage, p.requirement⟩) :=
   fun x hx => UsageArgs.absent_mul_in hd μ.erasesUncounted μ.countNone hm hΓ rfl h (hX x hx)
 
-theorem _root_.Sic.Grading.GradeVector.one_smul {n : Nat} (γ : GradeVector n) :
-    Grade.one ·ᶜ γ = γ :=
-  funext fun x => Grade.modality.semiring.one_mul (γ x)
-
 mutual
 
 /-- The single use of a set of variables, of which the grades of the term allow one use: the
@@ -711,7 +707,8 @@ theorem Usage.once_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scop
     obtain ⟨i, hi⟩ := hd.destructorCase_of_pos h hpos
     have hbs' : UsageArgs sig δ (m ⊙ .one) _ := (Mode.odot_one m).symm ▸ hbs
     rcases hX.of_add with ⟨hγ, hδ⟩ | ⟨hγ, hδ⟩
-    · have hbs := UsageArgs.absent_set hd hm hΓ hbs' (δ.one_smul.symm ▸ hδ)
+    · have hbs := UsageArgs.absent_set hd hm hΓ hbs'
+        ((GradeVector.module Grade.modality).one_smul δ ▸ hδ)
       rw [Parameter.map_one_mul] at hbs
       exact .obs hi (hd.argumentParams h hqp hpos) (Usage.once_in hd hm hΓ ht hγ) hbs
     · have hbs := UsageArgs.once_mul_in hd hm hΓ (Mode.odot_one m) (r := .one) hbs hδ
