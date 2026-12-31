@@ -49,10 +49,10 @@ inductive Telescope.UsedType {k : Nat} :
       Telescope.UsedType (.cons q p A Θ) B
 
 /-- `B ∈ constituents_Σ(A)`: the closed type `B` is a constituent of the closed type `A`. -/
-inductive Term.Holds (sig : Signature) {k : Nat} : Term k [] → Term k [] → Prop where
+inductive Term.Constituent (sig : Signature) {k : Nat} : Term k [] → Term k [] → Prop where
   /-- `A` is a constituent of itself.
   RFC: `\mathsf{constituent}.\mathsf{self}` -/
-  | refl (A : Term k []) : Term.Holds sig A A
+  | self (A : Term k []) : Term.Constituent sig A A
   /-- A constituent of the type of a used field of a constructor of the instance of a data type to
   which `A` reduces is a constituent of `A`.
   RFC: `\mathsf{constituent}.\mathsf{field}` -/
@@ -62,8 +62,8 @@ inductive Term.Holds (sig : Signature) {k : Nat} : Term k [] → Term k [] → P
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k [] decl.scope}
       (hA : RedStar sig A (.inst D qs ls ps as)) (hD : sig.HasDataType D decl T)
       (hc : con ∈ T.constructors) (hI : decl.AsMany qs ls ps)
-      (hB : (con.fieldsAt hI.inst hI.levelSubst as).UsedType B) (h : Term.Holds sig B C) :
-      Term.Holds sig A C
+      (hB : (con.fieldsAt hI.inst hI.levelSubst as).UsedType B) (h : Term.Constituent sig B C) :
+      Term.Constituent sig A C
 
 /-- The closed type `A` reduces to an instance of a data type in a universe of types. -/
 def Term.ReducesToData (sig : Signature) {k : Nat} (A : Term k []) : Prop :=
@@ -79,8 +79,8 @@ The condition is sufficient for the values of `A` to hold no closure at a positi
 uses, and not necessary: it refuses a type computed by cases on an earlier field, and a used field
 of a sort.
 RFC: `\mathsf{closurefree}_A` -/
-def Term.IsDataType (sig : Signature) {k : Nat} (A : Term k []) : Prop :=
-  ∀ B, A.Holds sig B → B.ReducesToData sig
+def Term.IsClosureFree (sig : Signature) {k : Nat} (A : Term k []) : Prop :=
+  ∀ B, A.Constituent sig B → B.ReducesToData sig
 
 /-! ## Greatest Predicate
 
@@ -89,7 +89,8 @@ a data type in a universe of types, and the types of whose used fields satisfy i
 
 /-- A closure-free type reduces to an instance of a data type in a universe of types, and the types
 of the used fields of this instance are closure-free. -/
-theorem Term.IsDataType.unfold {sig : Signature} {k : Nat} {A : Term k []} (h : A.IsDataType sig) :
+theorem Term.IsClosureFree.unfold {sig : Signature} {k : Nat} {A : Term k []}
+    (h : A.IsClosureFree sig) :
     A.ReducesToData sig ∧
       ∀ {decl : TypeDeclaration} {D : Name}
         {T : DataType decl.sorts decl.grades decl.levels decl.scope}
@@ -97,11 +98,11 @@ theorem Term.IsDataType.unfold {sig : Signature} {k : Nat} {A : Term k []} (h : 
         {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k [] decl.scope},
         RedStar sig A (.inst D qs ls ps as) → sig.HasDataType D decl T → con ∈ T.constructors →
           ∀ (hI : decl.AsMany qs ls ps) B,
-            (con.fieldsAt hI.inst hI.levelSubst as).UsedType B → B.IsDataType sig :=
-  ⟨h A (.refl A), fun hA hD hc hI _ hB C hC => h C (.field hA hD hc hI hB hC)⟩
+            (con.fieldsAt hI.inst hI.levelSubst as).UsedType B → B.IsClosureFree sig :=
+  ⟨h A (.self A), fun hA hD hc hI _ hB C hC => h C (.field hA hD hc hI hB hC)⟩
 
 /-- A predicate that satisfies this property holds of closure-free types only. -/
-theorem Term.IsDataType.coind {sig : Signature} {k : Nat} (X : Term k [] → Prop)
+theorem Term.IsClosureFree.coind {sig : Signature} {k : Nat} (X : Term k [] → Prop)
     (hX : ∀ A, X A → A.ReducesToData sig ∧
       ∀ {decl : TypeDeclaration} {D : Name}
         {T : DataType decl.sorts decl.grades decl.levels decl.scope}
@@ -110,23 +111,23 @@ theorem Term.IsDataType.coind {sig : Signature} {k : Nat} (X : Term k [] → Pro
         RedStar sig A (.inst D qs ls ps as) → sig.HasDataType D decl T → con ∈ T.constructors →
           ∀ (hI : decl.AsMany qs ls ps) B,
             (con.fieldsAt hI.inst hI.levelSubst as).UsedType B → X B)
-    {A : Term k []} (hA : X A) : A.IsDataType sig := by
+    {A : Term k []} (hA : X A) : A.IsClosureFree sig := by
   intro B hB
   induction hB with
-  | refl => exact (hX _ hA).1
+  | self => exact (hX _ hA).1
   | field h hD hc hI hB _ ih => exact ih ((hX _ hA).2 h hD hc hI _ hB)
 
 /-! ## Constituents -/
 
-theorem Term.Holds.trans {sig : Signature} {k : Nat} {A B C : Term k []} (h : A.Holds sig B)
-    (h' : B.Holds sig C) : A.Holds sig C := by
+theorem Term.Constituent.trans {sig : Signature} {k : Nat} {A B C : Term k []}
+    (h : A.Constituent sig B) (h' : B.Constituent sig C) : A.Constituent sig C := by
   induction h with
-  | refl => exact h'
+  | self => exact h'
   | field hA hD hc hI hB _ ih => exact .field hA hD hc hI hB (ih h')
 
 /-- A constituent of a closure-free type is closure-free. -/
-theorem Term.IsDataType.of_holds {sig : Signature} {k : Nat} {A B : Term k []}
-    (h : A.IsDataType sig) (hB : A.Holds sig B) : B.IsDataType sig :=
+theorem Term.IsClosureFree.of_constituent {sig : Signature} {k : Nat} {A B : Term k []}
+    (h : A.IsClosureFree sig) (hB : A.Constituent sig B) : B.IsClosureFree sig :=
   fun C hC => h C (hB.trans hC)
 
 /-! ## Instances
@@ -135,30 +136,31 @@ An instance of a declared type takes no step, so that whether it is closure-free
 fields of its constructors. -/
 
 /-- A closure-free type reduces to an instance of a data type that is itself closure-free. -/
-theorem Term.IsDataType.exists_inst {sig : Signature} {k : Nat} {A : Term k []}
-    (h : A.IsDataType sig) :
+theorem Term.IsClosureFree.exists_inst {sig : Signature} {k : Nat} {A : Term k []}
+    (h : A.IsClosureFree sig) :
     ∃ (decl : TypeDeclaration) (D : Name)
       (T : DataType decl.sorts decl.grades decl.levels decl.scope) (qs : List Quality)
       (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k [] decl.scope)
       (hI : decl.AsMany qs ls ps), RedStar sig A (.inst D qs ls ps as) ∧
         sig.HasDataType D decl T ∧ hI.sort.quality = .type ∧
-          (Term.inst D qs ls ps as).IsDataType sig := by
+          (Term.inst D qs ls ps as).IsClosureFree sig := by
   obtain ⟨decl, D, T, qs, ls, ps, as, hI, hr, hD, hs⟩ := h.unfold.1
   refine ⟨decl, D, T, qs, ls, ps, as, hI, hr, hD, hs, fun B hB => ?_⟩
   cases hB with
-  | refl => exact ⟨decl, D, T, qs, ls, ps, as, hI, .refl _, hD, hs⟩
+  | self => exact ⟨decl, D, T, qs, ls, ps, as, hI, .refl _, hD, hs⟩
   | field hA hD' hc hI' hB h' => exact h B (.field (hr.trans hA) hD' hc hI' hB h')
 
 /-- An instance of a data type in a universe of types is closure-free when the type of each used
 field of its constructors is this instance, as for a recursive field, or a closure-free type. -/
-theorem Term.IsDataType.inst {sig : Signature} (hd : sig.Distinct) {k : Nat}
+theorem Term.IsClosureFree.inst {sig : Signature} (hd : sig.Distinct) {k : Nat}
     {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} (hD : sig.HasDataType D decl T)
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k [] decl.scope}
     (hI : decl.AsMany qs ls ps) (hs : hI.sort.quality = .type)
     (h : ∀ con ∈ T.constructors, ∀ B, (con.fieldsAt hI.inst hI.levelSubst as).UsedType B →
-      B = .inst D qs ls ps as ∨ B.IsDataType sig) : (Term.inst D qs ls ps as).IsDataType sig := by
-  refine Term.IsDataType.coind (fun B => B = .inst D qs ls ps as ∨ B.IsDataType sig)
+      B = .inst D qs ls ps as ∨ B.IsClosureFree sig) :
+    (Term.inst D qs ls ps as).IsClosureFree sig := by
+  refine Term.IsClosureFree.coind (fun B => B = .inst D qs ls ps as ∨ B.IsClosureFree sig)
     (fun B hB => ?_) (.inl rfl)
   rcases hB with rfl | hB
   · refine ⟨⟨decl, D, T, qs, ls, ps, as, hI, .refl _, hD, hs⟩, fun hr hD' hc _ B hB => ?_⟩
@@ -169,11 +171,11 @@ theorem Term.IsDataType.inst {sig : Signature} (hd : sig.Distinct) {k : Nat}
   · exact ⟨hB.unfold.1, fun h₁ h₂ h₃ hI B h₄ => .inr (hB.unfold.2 h₁ h₂ h₃ hI B h₄)⟩
 
 /-- An instance of a codata type is not closure-free. -/
-theorem Term.not_isDataType_codata {sig : Signature} (hd : sig.Distinct) {k : Nat}
+theorem Term.not_isClosureFree_codata {sig : Signature} (hd : sig.Distinct) {k : Nat}
     {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (hD : sig.HasCodataType D decl T) {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
-    {as : InstanceArgs k [] decl.scope} : ¬ (Term.inst D qs ls ps as).IsDataType sig := by
+    {as : InstanceArgs k [] decl.scope} : ¬ (Term.inst D qs ls ps as).IsClosureFree sig := by
   intro h
   obtain ⟨_, _, _, _, _, _, _, _, hr, hD', _⟩ := h.unfold.1
   obtain ⟨-, rfl, -⟩ := Term.inst.inj hr.inst_inv

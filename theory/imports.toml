@@ -70,8 +70,8 @@ name = "Reduction"
 modules = ["Sic.Core.Reduction"]
 
 [[group]]
-name = "Data Types"
-modules = ["Sic.Core.DataType"]
+name = "Closure-Free Types"
+modules = ["Sic.Core.ClosureFree"]
 
 [[group]]
 name = "Step Equality"
@@ -335,7 +335,7 @@ forbidden = ["Sic.Core.Evaluation"]
 reason = """\
   the closure-free types are read from the reduction of the types and from the grades of the \
   fields, and from no judgment, no meaning and no run"""
-modules = ["Sic.Core.DataType"]
+modules = ["Sic.Core.ClosureFree"]
 forbidden = [
   "Sic.Core.Evaluation",
   "Sic.Core.Meaning",

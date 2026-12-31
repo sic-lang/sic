@@ -1,6 +1,6 @@
 module
 
-public import Sic.Core.DataType
+public import Sic.Core.ClosureFree
 public import Sic.Core.Evaluation.Demand
 public import Sic.Core.Nesting.Relation
 public import Sic.Core.RunTime.Relation
@@ -13,7 +13,7 @@ import Sic.Core.Syntax.Signature
 # Closure-Free Types at Run Time
 
 This module states that the relation of run time relates the closed terms of a closure-free type, of
-`Sic/Core/DataType.lean`, to addresses of data only, `H ⊢ ℓ data`.
+`Sic/Core/ClosureFree.lean`, to addresses of data only, `H ⊢ ℓ data`.
 The graph of the relations of run time gives the relation of a type from those of its fields, and
 the relation of a field that run time uses from the type of this field, which is closure-free.
 
@@ -31,14 +31,15 @@ open Sic.Math (IsPer)
 
 /-- The closed term `v` is an instance of a data type, in a universe of types, that is
 closure-free. -/
-def Term.IsDataInst (sig : Signature) (v : Term 0 []) : Prop :=
-  v.IsDataType sig ∧ (∃ k, v.IsTypeOfSort sig .type k) ∧ ∃ (decl : TypeDeclaration) (D : Name)
+def Term.IsClosureFreeInst (sig : Signature) (v : Term 0 []) : Prop :=
+  v.IsClosureFree sig ∧ (∃ k, v.IsTypeOfSort sig .type k) ∧ ∃ (decl : TypeDeclaration) (D : Name)
       (T : DataType decl.sorts decl.grades decl.levels decl.scope) (qs : List Quality)
       (ls : List (Level 0)) (ps : List Grade) (as : InstanceArgs 0 [] decl.scope),
       v = .inst D qs ls ps as ∧ sig.HasDataType D decl T
 
-theorem Term.IsDataType.computes {sig : Signature} {ι : Interpretation} {A v : Term 0 []}
-    (hd : sig.Distinct) (hA : A.IsDataType sig) (hv : Computesι sig ι A v) : v.IsDataInst sig := by
+theorem Term.IsClosureFree.computes {sig : Signature} {ι : Interpretation} {A v : Term 0 []}
+    (hd : sig.Distinct) (hA : A.IsClosureFree sig) (hv : Computesι sig ι A v) :
+    v.IsClosureFreeInst sig := by
   obtain ⟨decl, D, T, qs, ls, ps, as, hI, hr, hD, hs, hi⟩ := hA.exists_inst
   cases RedStar.det hd.interpret hr.interpret (Whnf.inst _ _ _ _ _) hv.1 hv.2
   exact ⟨hi, ⟨hI.sort.level.closedValue, hs ▸
@@ -55,7 +56,7 @@ def RunRel.IsData (R : RunRel) : Prop :=
 
 /-- What a position holds relates the terms of each closure-free type to addresses of data only. -/
 def RunNestLeaf.IsData (sig : Signature) (Y : RunNestLeaf) : Prop :=
-  ∀ A : Term 0 [], A.IsDataType sig → (Y A).IsData
+  ∀ A : Term 0 [], A.IsClosureFree sig → (Y A).IsData
 
 theorem RunRel.IsData.computed {sig : Signature} {ι : Interpretation} {R : RunRel} (h : R.IsData) :
     (R.computed sig ι).IsData := fun H _ a ⟨v, _, hv⟩ => h H v a hv
@@ -89,7 +90,7 @@ family of the addresses that are data at the instances that `E` relates to a clo
 /-- The family that relates, at the instance `A`, a term to an address when this address is one of
 data as soon as `A` is closure-free or `E` relates `A` to a closure-free type. -/
 def dataFamily (sig : Signature) (E : IndexRel (Term 0 [])) : RunBlockFamily :=
-  fun D A x => ∀ A₀, A = A₀ ∨ E D A A₀ → A₀.IsDataType sig → x.1.IsData x.2.2
+  fun D A x => ∀ A₀, A = A₀ ∨ E D A A₀ → A₀.IsClosureFree sig → x.1.IsData x.2.2
 
 theorem dataFamily_respects {sig : Signature} {E : IndexRel (Term 0 [])} (hE : ∀ D, IsPer (E D)) :
     (dataFamily sig E).Respects E := by
@@ -117,11 +118,11 @@ theorem runBlockRel_isData {sig : Signature} {decl : TypeDeclaration} {qs : List
         ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
-        (∀ B, (c.fieldsAt hI.inst hI'.levelSubst as').UsedType B → B.IsDataType sig) →
+        (∀ B, (c.fieldsAt hI.inst hI'.levelSubst as').UsedType B → B.IsClosureFree sig) →
         (S (dataFamily sig E) c (.inst T'.name qs ls' ps as')).IsData (c.params hI.inst))
     (hb : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ A A', E T'.name A A' → ∀ H ts as, S X c A H ts as ↔ S X c A' H ts as)
-    {D : Name} {v : Term 0 []} (hv : v.IsDataType sig) :
+    {D : Name} {v : Term 0 []} (hv : v.IsClosureFree sig) :
     RunRel.IsData (DataType.runBlockRel sig hI.inst decl.dataTypes E S D v) := by
   intro H t a h
   refine Family.lfp_least (dataFamily_respects hE.isPer) ?_ h v (.inl rfl) hv
@@ -154,9 +155,9 @@ variable {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
 mutual
 
 theorem RunUnivRel.isData (hd : sig.Distinct)
-    (hb : ∀ m, m < n → ∀ v R, (levelRel sig ι m).run P v R → v.IsDataInst sig → R.IsData)
+    (hb : ∀ m, m < n → ∀ v R, (levelRel sig ι m).run P v R → v.IsClosureFreeInst sig → R.IsData)
     {v : Term 0 []} {R : RunRel} : RunUnivRel sig ι P n (fun m _ => levelRel sig ι m) v R →
-      v.IsDataInst sig → R.IsData
+      v.IsClosureFreeInst sig → R.IsData
   | .univ .., hv => by
     obtain ⟨-, -, _, _, _, _, _, _, _, h, _⟩ := hv; cases h
   | .prop .., hv => by
@@ -171,11 +172,11 @@ theorem RunUnivRel.isData (hd : sig.Distinct)
 termination_by structural h => h
 
 theorem RunTelRel.isData (hd : sig.Distinct)
-    (hb : ∀ m, m < n → ∀ v R, (levelRel sig ι m).run P v R → v.IsDataInst sig → R.IsData)
+    (hb : ∀ m, m < n → ∀ v R, (levelRel sig ι m).run P v R → v.IsClosureFreeInst sig → R.IsData)
     {rs : Nat → Nest RunNestLeaf} {ps : List Parameter} {Θ : Telescope 0 [] ps} {J : RunFieldsRel} :
     RunTelRel sig ι P n (fun m _ => levelRel sig ι m) rs Θ J →
       (∀ i, Nest.All (RunNestLeaf.IsData sig) (rs i)) →
-      (∀ B, Θ.UsedType B → B.IsDataType sig) → J.IsData ps
+      (∀ B, Θ.UsedType B → B.IsClosureFree sig) → J.IsData ps
   | .nil, _, _ => fun _ _ _ _ _ _ _ hp => nomatch hp
   | .cons hA _ hR G hG _ _, hrs, hB => .cons
       (fun hu H t a h => RunFieldRel.isData hd hb hR ((hB _ (.head hu)).computes hd hA) H t a
@@ -189,9 +190,9 @@ theorem RunTelRel.isData (hd : sig.Distinct)
 termination_by structural h => h
 
 theorem RunFieldRel.isData (hd : sig.Distinct)
-    (hb : ∀ m, m < n → ∀ v R, (levelRel sig ι m).run P v R → v.IsDataInst sig → R.IsData)
+    (hb : ∀ m, m < n → ∀ v R, (levelRel sig ι m).run P v R → v.IsClosureFreeInst sig → R.IsData)
     {v : Term 0 []} {R : RunRel} : RunFieldRel sig ι P n (fun m _ => levelRel sig ι m) v R →
-      v.IsDataInst sig → R.IsData
+      v.IsClosureFreeInst sig → R.IsData
   | .univ h, hv => (RunUnivRel.isData hd hb h hv).computed
   | .univBelow m hm h, hv => (hb m hm _ _ h hv).computed
   | .prop h, ⟨_, ⟨_, hk⟩, _⟩ => nomatch (hk.unique hd h.isTypeOfSort).1
@@ -200,10 +201,10 @@ theorem RunFieldRel.isData (hd : sig.Distinct)
 termination_by structural h => h
 
 theorem RunNestRel.isData (hd : sig.Distinct)
-    (hb : ∀ m, m < n → ∀ v R, (levelRel sig ι m).run P v R → v.IsDataInst sig → R.IsData)
+    (hb : ∀ m, m < n → ∀ v R, (levelRel sig ι m).run P v R → v.IsClosureFreeInst sig → R.IsData)
     {ν : Nest RunNestLeaf} {A : Term 0 []} {R : RunRel} :
     RunNestRel sig ι P n (fun m _ => levelRel sig ι m) ν A R →
-      Nest.All (RunNestLeaf.IsData sig) ν → A.IsDataType sig → R.IsData
+      Nest.All (RunNestLeaf.IsData sig) ν → A.IsClosureFree sig → R.IsData
   | .plain hA hR, _, hv => RunFieldRel.isData hd hb hR (hv.computes hd hA)
   | .direct (Y := Y), hν, hv => by
     cases hν with
@@ -231,14 +232,14 @@ termination_by structural h => h
 end
 
 theorem levelRel_run_isData (hd : sig.Distinct) (n : Nat) {v : Term 0 []} {R : RunRel}
-    (h : (levelRel sig ι n).run P v R) (hv : v.IsDataInst sig) : R.IsData := by
+    (h : (levelRel sig ι n).run P v R) (hv : v.IsClosureFreeInst sig) : R.IsData := by
   induction n using Nat.strongRecOn generalizing v R with
   | ind n ih =>
     exact RunUnivRel.isData hd (fun m hm _ _ h hv => ih m hm h hv) (levelRel_run_iff.1 h) hv
 
 /-- A closed term of a closure-free type is related to addresses of data only. -/
 theorem RunsAs.isData (hd : sig.Distinct) {H : Heap} {t A : Term 0 []} {a : Nat}
-    (h : RunsAs sig ι P H t a A) (hA : A.IsDataType sig) : H.IsData a := by
+    (h : RunsAs sig ι P H t a A) (hA : A.IsClosureFree sig) : H.IsData a := by
   obtain ⟨v, hv, h⟩ := h
   have hv := hA.computes hd hv
   have hn : ¬ IsProp sig ι v := fun ⟨_, _, h⟩ =>
