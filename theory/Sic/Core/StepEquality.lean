@@ -16,13 +16,23 @@ that the step follows hold.
 A type checker decides the equality by reducing, and the reduction reads no typing, so that its
 steps give an equality only under these premises.
 
-`StepPremises` gives the premises, from the term that steps alone, and `Red.eqTerm` the equality.
+`StepPremises` gives the premises, from the term that steps and its type, and `Red.eqTerm` the
+equality.
 The rule of a step at the head of a term is the one that computes this head, and the rule of a step
 below a recursor, an observation or a cast is the one that equates two of them, at the step of its
 part.
-The proof is by induction on the step: at each step, the premises of any other rule fail by the form
+A step that has its premises at a type has them at every type equal to it, so that the type of this
+part is any one equal to the type that the rule writes.
+The proof is by induction on the premises: at those of each rule, any other step fails by the form
 of the term that steps, and the names of the signature, which are distinct, make the declaration of
 the premises the one of the step.
+
+The premises cover fewer terms than the steps in two ways, whatever the type, since the conversion
+changes the type of a term and not the term.
+The observation of a cast has premises only when the cast writes the same sort for its type and for
+its motive, while the step accepts two sorts at equal levels.
+A constructor that is eliminated or cast, and an observation that a corecursor or a cast computes,
+have premises only at the instance that the rule writes, while the step accepts any instance.
 
 ADE reduce typed terms, so that each of their steps holds these premises itself.
 -/
@@ -36,12 +46,18 @@ open Sic.Grading
 /-! ## Premises of the Steps -/
 
 /-- The premises, for the term `t` that steps, of the rule of the equality that its step follows,
-where `A` is the type of the conclusion of this rule: those that the step does not give.
+where `A` is the type of the conclusion of this rule, or a type equal to it: those that the step
+does not give.
 
-Each case is for the steps at one form of `t`, at the instance that `t` carries.
+The case `StepPremises.conv` changes the type `A`, and each other case is for the steps at one form
+of `t`, at the instance that `t` carries.
 A constructor that is eliminated or cast, and an observation that a corecursor or a cast computes,
 carry the instance of their recursor, of their corecursor or of their cast, as the rule writes them,
 while the step reads no instance there.
+A cast that is observed writes one sort for its type and for its motive, as the rule does, while the
+step accepts two sorts at equal levels.
+These two limits hold at every type `A`, since the conversion changes no part of `t`: a constructor
+at another instance, even an equal one, leaves its recursor without premises.
 A case repeats the conditions of its step that say which part of `t` steps, so that a term
 that steps has the premises of no other step than its own.
 A part of `t` that a step below a recursor, an observation or a cast leaves as it is is equal to
@@ -294,6 +310,12 @@ inductive StepPremises (sig : Signature) {k : Nat} {Γ : Scope} (ctx : Context k
       (hts : HasArgs sig ctx ts (hd.argumentsAt D hI₂ as₂ u')) :
       StepPremises sig ctx (.obs D qs ls₂ ps as₂ u' d ts.terms)
         ((hd.resultAt D hI₂ as₂ u').instantiate ts)
+  /-- The premises of `(conv_≡)`, for a term at a type `B`: those of its step at a type `A`, and the
+  equality of the two types.
+
+  ADE: [`conv`][ADE], in `Definition/Typed.agda`. -/
+  | conv {t A B : Term k Γ} (h : StepPremises sig ctx t A) (hA : EqType sig ctx A B) :
+      StepPremises sig ctx t B
 
 /-! ## Equality of the Two Terms of a Step -/
 
@@ -302,13 +324,14 @@ section
 variable {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ}
 
 theorem StepPremises.wfCtx {t A : Term k Γ} (h : StepPremises sig ctx t A) : WfCtx sig ctx := by
-  cases h with
+  induction h with
   | delta h => exact h
   | iota _ _ _ h | beta _ _ _ _ _ h | castCtor _ _ _ _ _ _ h | castObs _ _ _ _ h =>
     exact contextPresuppositions.hasInstanceArgs h
   | recursor _ _ _ h | obs _ _ _ _ h => exact contextPresuppositions.eqInstanceArgs h
   | transpU _ h | castSort _ h => exact contextPresuppositions.hasType h
   | castLeft _ h | castRight _ _ h | castTerm _ _ _ _ h => exact contextPresuppositions.eqTerm h
+  | conv _ _ ih => exact ih
 
 theorem StepPremises.distinct {t A : Term k Γ} (h : StepPremises sig ctx t A) : sig.Distinct :=
   (presuppositions.wfCtx h.wfCtx).distinct
@@ -317,16 +340,27 @@ theorem StepPremises.distinct {t A : Term k Γ} (h : StepPremises sig ctx t A) :
 theorem StepPremises.not_canonical {t A : Term k Γ} (h : StepPremises sig ctx t A)
     (hc : Canonical sig t) : False := by
   have hsig := h.distinct
-  cases hc with
-  | cast hκ₀ _ hT h₁ h₂ =>
-    cases h with
-    | transpU hC => exact hC (.of hκ₀)
-    | castLeft _ _ h => subst h₁; cases h
-    | castRight _ _ _ _ h => subst h₂; cases h
-    | castTerm _ hD e => exact hsig.not_data_codata hD hT e h₁
-    | castSort => cases h₁
-    | castCtor _ hD => exact hsig.not_data_codata hD hT rfl h₁
-  | _ => cases h
+  induction h with
+  | conv _ _ ih => exact ih hc
+  | transpU hC =>
+    cases hc with
+    | cast hκ₀ => exact hC (.of hκ₀)
+  | castLeft _ _ _ _ _ _ _ ih =>
+    cases hc with
+    | cast _ _ _ h₁ => exact ih (h₁ ▸ .inst ..)
+  | castRight _ _ _ _ _ _ _ _ ih =>
+    cases hc with
+    | cast _ _ _ _ h₂ => exact ih (h₂ ▸ .inst ..)
+  | castTerm _ hD e =>
+    cases hc with
+    | cast _ _ hT h₁ => exact hsig.not_data_codata hD hT e h₁
+  | castSort =>
+    cases hc with
+    | cast _ _ _ h₁ => cases h₁
+  | castCtor _ hD =>
+    cases hc with
+    | cast _ _ hT h₁ => exact hsig.not_data_codata hD hT rfl h₁
+  | _ => cases hc
 
 /-- A cast whose type is the sort of its motive up to its level is the cast at this sort. -/
 theorem EqTerm.castLevel {κ₀ κ : Universe k} {T₁ T₂ e u : Term k Γ}
@@ -352,23 +386,24 @@ ADE: [`subsetTerm`][ADE], in `Definition/Typed/Properties/Reduction.agda`. -/
 theorem Red.eqTerm {t u A : Term k Γ} (h : Red sig t u) (hp : StepPremises sig ctx t A) :
     EqTerm sig ctx t u A := by
   have hsig := hp.distinct
-  induction h generalizing A with
-  | @delta d _ _ _ hd =>
-    generalize hx : d.name = x at hp
-    cases hp with
-    | @delta d₂ _ _ _ hctx hd₂ hqp hl =>
+  induction hp generalizing u with
+  | conv _ hA ih => exact .conv (ih h) hA
+  | @delta d _ _ _ hctx hd hqp hl =>
+    generalize hx : d.name = x at h
+    cases h with
+    | delta hd₂ =>
       cases hsig.entry_unique hd hd₂ (n := d.name) (by simp [Entry.names])
         (by simp [Entry.names, hx])
-      rw [← hx]
       exact .delta hctx hd hqp hl
-  | iota h hi hD hc _ hu hrs hv _ =>
-    generalize hx : Term.recursor _ _ _ _ _ _ _ _ _ _ _ _ = x at hp
-    cases hp with
-    | recursor _ _ _ _ ht =>
+  | iota h₂ hI hadm has hts hi₂ hC hCl hCs hCt hul hus hRs hut hκ =>
+    generalize hx : Term.recursor _ _ _ _ _ _ _ _ _ _ _ _ = x at h
+    cases h with
+    | recursor h =>
       simp only [Term.recursor.injEq] at hx
       obtain ⟨-, -, -, -, -, -, -, -, -, rfl, -⟩ := hx
-      cases ht
-    | iota h₂ hI hadm has hts hi₂ hC hCl hCs hCt hul hus hRs hut hκ =>
+      exact (Canonical.not_red hsig (.ctor ..) h).elim
+    | iota h hi hD hc _ hu hrs hv =>
+      rw [← hx]
       simp only [Term.recursor.injEq, Term.ctor.injEq] at hx
       obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl, rfl, has', ⟨rfl, rfl, rfl, rfl, -, -, hc', hts'⟩,
         rfl, rfl, rfl⟩ := hx
@@ -387,26 +422,33 @@ theorem Red.eqTerm {t u A : Term k Γ} (h : Red sig t u) (hp : StepPremises sig 
       cases Option.some.inj hv
       exact .iota h₂ hT₂.2 hI hadm has hts hi hC hu hrs hCl hCs hCt hul hus hRs hut hκ
     | _ => cases hx
-  | recursor _ _ ih =>
-    cases hp with
-    | iota => exact (Canonical.not_red hsig (.ctor ..) ‹_›).elim
-    | recursor h hI hadm has ht hh hC hCl hCs hCt hul hus hRs hut hκ =>
-      refine .recursor h hI hI hadm has (fun _ => Level.equivalence.refl _) (ih ht) hh hC hCl
+  | recursor hD hI hadm has ht hh hC hCl hCs hCt hul hus hRs hut hκ ih =>
+    generalize hx : Term.recursor _ _ _ _ _ _ _ _ _ _ _ _ = x at h
+    cases h with
+    | iota =>
+      simp only [Term.recursor.injEq] at hx
+      obtain ⟨-, -, -, -, -, -, -, -, -, rfl, -⟩ := hx
+      exact (ht.not_canonical (.ctor ..)).elim
+    | recursor h =>
+      cases hx
+      refine .recursor hD hI hI hadm has (fun _ => Level.equivalence.refl _) (ih h) hh hC hCl
         hCl hCs hCs (fun j T' C₁ C₂ hT' h₁ h₂ => ?_) hul hul hus hus rfl hRs hRs
         (fun c C' u₁ u₂ hC' h₁ h₂ => ?_) hκ
       · cases Option.some.inj (h₁.symm.trans h₂)
         exact hCt j T' _ hT' h₁
       · cases Option.some.inj (h₁.symm.trans h₂)
         exact hut c C' _ hC' h₁
-  | beta h hi hD _ hg hv hd hR _ _ hw =>
-    generalize hx : Term.obs _ _ _ _ _ _ _ _ = x at hp
-    cases hp with
-    | obs _ _ _ _ _ ht =>
+    | _ => cases hx
+  | beta hT₂ hI hadm hpre hlev has hh hS hss hd₂ hbs hSl hSs hSt hgl hgs hgt =>
+    generalize hx : Term.obs _ _ _ _ _ _ _ _ = x at h
+    cases h with
+    | obs h =>
       simp only [Term.obs.injEq] at hx
       obtain ⟨-, -, -, -, -, -, rfl, -⟩ := hx
-      cases ht
-    | castObs _ _ _ _ _ _ _ _ _ hu' => subst hu'; cases hx
-    | beta hT₂ hI hadm hpre hlev has hh hS hss hd₂ hbs hSl hSs hSt hgl hgs hgt =>
+      exact (Canonical.not_red hsig (.corec ..) h).elim
+    | castObs _ _ _ _ _ _ _ _ _ _ _ _ _ _ hu' => subst hu'; cases hx
+    | beta h hi hD _ hg hv hd hR _ _ hw =>
+      rw [← hx]
       simp only [Term.obs.injEq, Term.corec.injEq] at hx
       obtain ⟨-, rfl, -, -, -, -, ⟨-, rfl, rfl, rfl, rfl, rfl, has', rfl, rfl, rfl⟩, rfl, rfl⟩ := hx
       have hT := (TypeDeclaration.mem_casesFrom (List.mem_of_getElem? hi)).1
@@ -428,78 +470,82 @@ theorem Red.eqTerm {t u A : Term k Γ} (h : Red sig t u) (hp : StepPremises sig 
       rw [hd₂.resultConstant hn, hd₂.resultNest _ hn, ← hR₂] at hw
       exact .beta hT₂ hI hadm hpre hlev has hh hS hss hi hd₂ hg hbs hSl hSs hSt hgl hgs hgt hw
     | _ => cases hx
-  | obs h _ _ _ _ ih =>
-    cases hp with
-    | beta => exact (Canonical.not_red hsig (.corec ..) h).elim
-    | obs hT hI hadm hd has ht hbs =>
-      exact .obs hT hI hI hadm hd has (fun _ => Level.equivalence.refl _) (ih ht) hbs
-    | castObs hT _ _ _ _ _ _ _ _ hu' =>
+  | obs hT hI hadm hd has ht hbs ih =>
+    generalize hx : Term.obs _ _ _ _ _ _ _ _ = x at h
+    cases h with
+    | beta =>
+      simp only [Term.obs.injEq] at hx
+      obtain ⟨-, -, -, -, -, -, rfl, -⟩ := hx
+      exact (ht.not_canonical (.corec ..)).elim
+    | obs h =>
+      cases hx
+      exact .obs hT hI hI hadm hd has (fun _ => Level.equivalence.refl _) (ih h) hbs
+    | castObs hκ₀ hκ hT _ _ e₁ e₂ hh _ _ _ _ _ _ hu' =>
+      simp only [Term.obs.injEq] at hx
+      obtain ⟨-, -, -, -, -, -, rfl, -⟩ := hx
       subst hu'
-      cases h with
-      | transpU _ hC => exact (hC (.of (.refl _))).elim
-      | castLeft _ _ h | castRight _ _ _ h => cases h
-      | castTerm _ _ hD e | castCtor _ _ hD _ _ _ _ e =>
-        exact (hsig.not_data_codata hD hT e rfl).elim
-  | @transpU _ _ _ _ κ _ _ hκ hcast =>
-    cases hp with
-    | transpU _ hA ht₁ ht₂ hC ht hu =>
+      exact (ht.not_canonical (.cast hκ₀ hκ hT e₁ e₂ hh)).elim
+    | _ => cases hx
+  | @transpU _ _ κ _ _ _ _ _ _ hcast hA ht₁ ht₂ hC ht hu =>
+    cases h with
+    | transpU hκ =>
       obtain ⟨_, l'⟩ := κ
       cases hκ
       exact .transpU hA ht₁ ht₂ hC ht hu
     | _ => exact (hcast (.of ‹_›)).elim
-  | castLeft hκ₀ _ h ih =>
-    cases hp with
-    | transpU hcast => exact (hcast (.of hκ₀)).elim
-    | castLeft _ hA hT₁ hT₂ hC he hu =>
-      exact .transp (C := .var .zero .nil) (C' := .var .zero .nil) hA (ih hT₁) hT₂ hC he hu
-    | castRight _ hc => exact (hc.not_red hsig h).elim
-    | castTerm _ _ e => subst e; cases h
-    | castSort | castCtor => cases h
-  | castRight hκ₀ _ hc h ih =>
-    cases hp with
-    | transpU hcast => exact (hcast (.of hκ₀)).elim
-    | castLeft _ _ hT₁ => exact (hT₁.not_canonical hc).elim
-    | castRight _ _ hA hT₁ hT₂ hC he hu =>
-      exact .transp (C := .var .zero .nil) (C' := .var .zero .nil) hA hT₁ (ih hT₂) hC he hu
-    | castTerm _ _ _ e => subst e; cases h
-    | castSort | castCtor => cases h
-  | castTerm hκ₀ _ _ e₁ e₂ _ h ih =>
-    cases hp with
-    | transpU hcast => exact (hcast (.of hκ₀)).elim
-    | castLeft _ _ hT₁ => subst e₁; cases hT₁
-    | castRight _ _ _ _ hT₂ => subst e₂; cases hT₂
-    | castTerm _ _ _ _ hA hT₁ hT₂ hC he hu =>
-      exact .transp (C := .var .zero .nil) (C' := .var .zero .nil) hA hT₁ hT₂ hC he (ih hu)
+  | castLeft hκ₀ hA hT₁ hT₂ hC he hu ih =>
+    cases h with
+    | transpU _ hcast => exact (hcast (.of hκ₀)).elim
+    | castLeft _ _ h =>
+      exact .transp (C := .var .zero .nil) (C' := .var .zero .nil) hA (ih h) hT₂ hC he hu
+    | castRight _ _ hc => exact (hT₁.not_canonical hc).elim
+    | castTerm _ _ _ e => exact (hT₁.not_canonical (e ▸ .inst ..)).elim
+    | castSort => exact (hT₁.not_canonical (.sort _)).elim
+    | castCtor _ _ _ _ _ _ _ e => exact (hT₁.not_canonical (e ▸ .inst ..)).elim
+  | castRight hκ₀ hc hA hT₁ hT₂ hC he hu ih =>
+    cases h with
+    | transpU _ hcast => exact (hcast (.of hκ₀)).elim
+    | castLeft _ _ h => exact (hc.not_red hsig h).elim
+    | castRight _ _ _ h =>
+      exact .transp (C := .var .zero .nil) (C' := .var .zero .nil) hA hT₁ (ih h) hC he hu
+    | castTerm _ _ _ _ e => exact (hT₂.not_canonical (e ▸ .inst ..)).elim
+    | castSort => exact (hT₂.not_canonical (.sort _)).elim
+    | castCtor _ _ _ _ _ _ _ _ e => exact (hT₂.not_canonical (e ▸ .inst ..)).elim
+  | castTerm hκ₀ _ e₁ e₂ hA hT₁ hT₂ hC he hu ih =>
+    cases h with
+    | transpU _ hcast => exact (hcast (.of hκ₀)).elim
+    | castLeft _ _ h => subst e₁; cases h
+    | castRight _ _ _ h => subst e₂; cases h
+    | castTerm _ _ _ _ _ _ h =>
+      exact .transp (C := .var .zero .nil) (C' := .var .zero .nil) hA hT₁ hT₂ hC he (ih h)
     | castSort => cases e₁
-    | castCtor => cases h
-  | castSort hκ₀ _ hl =>
-    cases hp with
-    | transpU hcast => exact (hcast (.of hκ₀)).elim
-    | castLeft _ _ hT₁ => cases hT₁
-    | castRight _ _ _ _ hT₂ => cases hT₂
-    | castTerm _ _ e => cases e
-    | castSort _ hA hT₁ hT₂ hC he hu =>
+    | castCtor => exact (hu.not_canonical (.ctor ..)).elim
+  | castSort hκ₀ hA hT₁ hT₂ hC he hu =>
+    cases h with
+    | transpU _ hcast => exact (hcast (.of hκ₀)).elim
+    | castLeft _ _ h | castRight _ _ _ h => cases h
+    | castTerm _ _ _ e | castCtor _ _ _ _ _ _ _ e => cases e
+    | castSort _ _ hl =>
       have hctx := contextPresuppositions.hasType hA
       exact .transpSame (C := .var .zero .nil) hA hT₁ hT₂ hC he hu
         (.conv (.sort hctx ⟨rfl, hl⟩) (hT₁.sort_inv.trans (.sort hctx hκ₀)))
-  | @castCtor _ κ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hκ₀ hκ hT hc hn hI₁ hI₂ e₁ e₂ hh ts =>
-    generalize hx : Term.ctor _ _ _ _ _ _ _ = x at hp
-    cases hp with
-    | transpU hcast => exact (hcast (.of hκ₀)).elim
-    | castLeft _ _ hT₁ => subst e₁; cases hT₁
-    | castRight _ _ _ _ hT₂ => subst e₂; cases hT₂
-    | castTerm _ _ _ _ _ _ _ _ _ hu => subst hx; cases hu
-    | castSort => cases e₁
-    | castCtor _ hT' hc' _ _ hadm has₁ has₂ he hts =>
+  | @castCtor _ κ _ _ _ _ _ _ _ _ _ _ _ hκ₀ hT hc hI₁ hI₂ hadm has₁ has₂ he _ hts =>
+    generalize hx : Term.ctor _ _ _ _ _ _ _ = x at h
+    cases h with
+    | transpU _ hcast => exact (hcast (.of hκ₀)).elim
+    | castLeft _ _ h | castRight _ _ _ h => cases h
+    | castTerm _ _ _ _ _ _ h => subst hx; cases h
+    | castCtor _ hκ hT' hc' hn' _ _ e₁ e₂ hh =>
+      rw [← hx]
       simp only [Term.inst.injEq, Term.ctor.injEq] at hx e₁ e₂
       obtain ⟨-, rfl, rfl, rfl, rfl, has₁'⟩ := e₁
       obtain ⟨-, -, -, rfl, -, has₂'⟩ := e₂
-      obtain ⟨-, -, -, -, -, -, hn', hts'⟩ := hx
+      obtain ⟨-, -, -, -, -, -, hn, hts'⟩ := hx
       cases (hsig.hasDataType_unique hT hT').1
       cases eq_of_heq (hsig.hasDataType_unique hT hT').2
       cases eq_of_heq has₁'
       cases eq_of_heq has₂'
-      cases List.eq_of_nodup_map (hsig.constructors_nodup hT) hc hc' (hn.trans hn')
+      cases List.eq_of_nodup_map (hsig.constructors_nodup hT) hc hc' (hn.trans hn'.symm)
       cases Args.terms_inj hts'
       subst hn
       obtain ⟨_, l⟩ := κ
@@ -511,23 +557,29 @@ theorem Red.eqTerm {t u A : Term k Γ} (h : Red sig t u) (hp : StepPremises sig 
       exact (EqTerm.castLevel hκ₀ (.conv hT₁ (.sort hctx hl₁)) (.conv hT₂ (.sort hctx hl₂)) he
         (.ctor hT hc hI₁ hadm has₁ hts)).trans
         (.castCtor hT hc hI₁ hI₂ hadm has₁ has₂ hl₁ hl₂ he (hκs _ hc) hts)
-  | @castObs _ κ _ _ _ _ _ _ _ _ _ _ _ _ as₁ as₂ _ _ _ _ e u _ _ _ _ _ _ _ _ _ hκ₀ hκ hT hI₁
-      hI₂ e₁ e₂ hh hd hB _ ts ts' u' hu' hts' =>
-    generalize hx : Term.obs _ _ _ _ _ _ _ _ = x at hp
-    cases hp with
+  | @castObs κ _ _ _ _ _ _ _ as₁ as₂ _ _ u' _ _ _ _ _ _ _ _ _ hT hI₁ hI₂ hadm has₁ has₂ hd₂ he hu
+      hu₂ _ hts =>
+    generalize hx : Term.obs _ _ _ _ _ _ _ _ = x at h
+    cases h with
     | beta =>
       simp only [Term.obs.injEq] at hx
       obtain ⟨-, -, -, -, -, -, h, -⟩ := hx
-      cases hu'.symm.trans h
-    | obs _ _ _ _ _ ht =>
+      cases hu₂.symm.trans h
+    | obs h =>
       simp only [Term.obs.injEq] at hx
       obtain ⟨-, -, -, -, -, -, rfl, -⟩ := hx
-      subst hu'
-      exact (ht.not_canonical (.cast hκ₀ hκ hT e₁ e₂ hh)).elim
-    | castObs hT₂ _ _ hadm has₁ has₂ hd₂ he hu hu₂ hts =>
+      subst hu₂
+      cases h with
+      | transpU _ hC => exact (hC (.of (.refl _))).elim
+      | castLeft _ _ h | castRight _ _ _ h => cases h
+      | castTerm _ _ hD e | castCtor _ _ hD _ _ _ _ e =>
+        exact (hsig.not_data_codata hD hT e rfl).elim
+    | castObs _ hκ hT₂ _ _ e₁ e₂ hh hd hB _ _ _ _ hu' hts' =>
+      rw [← hx]
       simp only [Term.obs.injEq] at hx
       obtain ⟨-, rfl, rfl, rfl, rfl, has', hu₁, rfl, htt⟩ := hx
       subst hu₁
+      obtain ⟨_, l⟩ := κ
       simp only [hu', Term.transp.injEq, Term.sort.injEq] at hu₂
       obtain ⟨rfl, rfl, rfl, -, rfl, rfl, rfl⟩ := hu₂
       simp only [Term.inst.injEq] at e₁ e₂
@@ -541,11 +593,10 @@ theorem Red.eqTerm {t u A : Term k Γ} (h : Red sig t u) (hp : StepPremises sig 
       obtain ⟨hl₁, hl₂, hκs⟩ := hh.codata_inv hsig hT hI₁ hI₂
       cases Option.some.inj (hB.symm.trans (hd₂.resultSort hn))
       subst hts'
-      have key D T₁ T₂ κ_B :=
-        Term.castObservation_unique hn hI₁ hI₂ D as₁ as₂ T₁ T₂ e u u' κ_B hd hd₂ htt
+      have key D T₁ T₂ e u κ_B :=
+        Term.castObservation_unique hn hI₁ hI₂ D as₁ as₂ T₁ T₂ e u u' κ_B hd hd₂ htt.symm
       simp only [Term.castObservation] at key
       rw [key]
-      obtain ⟨_, l⟩ := κ
       cases hκ
       exact .castObs hT hI₁ hI₂ hadm has₁ has₂ hl₁ hl₂ hd₂ he hu hu'
         (hd₂.argumentSorts_equiv hκs) (hd₂.sort_equiv hκs) hts rfl
