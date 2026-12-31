@@ -70,6 +70,10 @@ name = "Reduction"
 modules = ["Sic.Core.Reduction"]
 
 [[group]]
+name = "Data Types"
+modules = ["Sic.Core.DataType"]
+
+[[group]]
 name = "Step Equality"
 modules = ["Sic.Core.StepEquality"]
 
@@ -326,6 +330,20 @@ reason = """\
   the reduction does not depend on the order of evaluation, so it reads no calling convention"""
 modules = ["Sic.Core.Reduction"]
 forbidden = ["Sic.Core.Evaluation"]
+
+[[rule]]
+reason = """\
+  the types of data are read from the reduction of the types and from the grades of the fields, \
+  and from no judgment, no meaning and no run"""
+modules = ["Sic.Core.DataType"]
+forbidden = [
+  "Sic.Core.Evaluation",
+  "Sic.Core.Meaning",
+  "Sic.Core.Ownership",
+  "Sic.Core.RunTime",
+  "Sic.Core.Typing",
+  "Sic.Core.Usage",
+]
 
 [[rule]]
 reason = """\

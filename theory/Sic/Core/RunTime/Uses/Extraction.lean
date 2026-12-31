@@ -16,8 +16,8 @@ erasure by `S^{11ᵐ}` of a closed term used in the mode `11ᵐ`, run under the 
 signature whose names are distinct and that declares its liftings in order, reads each cell of its
 heap as the multiplicity of the cell allows, once the reads that its value can still do are counted,
 `(cons_⌊⌋)`.
-When its value holds no closure, each cell of the multiplicity `1` is read exactly once, and no cell
-of the multiplicity `0`, `(cons_⌊⌋.data)`.
+When its value holds no closure, except below its fields of the multiplicity `0`, each cell of the
+multiplicity `1` is read exactly once, and no cell of the multiplicity `0`, `(cons_⌊⌋.data)`.
 The erasure keeps no level, so that the run is the same at every value of the level variables of the
 term, and the typing is not needed: the usage alone bounds the reads.
 
@@ -46,7 +46,8 @@ theorem extraction_conservation {sig : Signature} {k : Nat} {t : Term k []}
   rw [GradeVector.run_nil] at hM
   exact Eval.conservation (hu.compile_usage hd hord) hM h
 
-/-- The extraction to a value without closure reads each cell of the multiplicity `1` exactly once.
+/-- The extraction to a value that holds no closure, except below its fields of the multiplicity
+`0`, reads each cell of the multiplicity `1` exactly once.
 RFC: `\mathsf{cons}_{\lfloor\rfloor}.\mathsf{data}` -/
 theorem extraction_conservation_data {sig : Signature} {k : Nat} {t : Term k []}
     {γ : GradeVector ([] : Scope).length} (hd : sig.Distinct) (hord : sig.LiftsInOrder)
