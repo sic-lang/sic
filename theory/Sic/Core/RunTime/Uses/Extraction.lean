@@ -46,8 +46,8 @@ theorem extraction_conservation {sig : Signature} {k : Nat} {t : Term k []}
   rw [GradeVector.run_nil] at hM
   exact Eval.conservation (hu.compile_usage hd hord) hM h
 
-/-- The extraction to a value that holds no closure, except below its fields of the multiplicity `0`,
-reads each cell of the multiplicity `1` exactly once.
+/-- The extraction to a value that holds no closure, except below its fields of the multiplicity
+`0`, reads each cell of the multiplicity `1` exactly once.
 RFC: `\mathsf{cons}_{\lfloor\rfloor}.\mathsf{data}` -/
 theorem extraction_conservation_data {sig : Signature} {k : Nat} {t : Term k []}
     {γ : GradeVector ([] : Scope).length} (hd : sig.Distinct) (hord : sig.LiftsInOrder)
