@@ -340,7 +340,7 @@ theorem Term.Lifts.instantiateAbstraction {Γ' Γ : Scope} {ρ : Lifting k Γ' �
 /-! ## Liftings Instantiated
 
 A lifting instantiated gives each variable lifted an abstraction lifted, while a variable that is
-not lifted has no position, so that an argument in which no variable lifted occurs has none.
+not lifted has no position, so that an argument has none when no variable lifted has one in it.
 It stays a lifting instantiated under new entries of both scopes. -/
 
 /-- The lifting `ρ'` is the lifting `ρ` instantiated by `θ` in the scope that it lifts and by `θ'`

@@ -18,8 +18,8 @@ This module states that the destructors of the lifting of a codata type are stri
 motive of each parameter in which the destructors of this type are, at marks that give each lifting
 the motives of the parameters that the marks give the type lifted.
 A motive occurs in the lifting only as the result of a destructor, at arguments in which no variable
-lifted occurs, or as the argument of an instance of another lifting that follows the argument
-lifted.
+lifted has a position, or as the argument of an instance of another lifting that follows the
+argument lifted.
 The motive of a type of the block, the lifting itself, holds the motives of all the parameters, and
 stands in the lifting of a nested destructor below the liftings of other types, at the motive of
 each parameter whose argument holds a type of the block: these parameters are marked too.

@@ -16,8 +16,7 @@ substitution gives each variable a variable with its shape, or, to a variable th
 observation, which has none either.
 The shapes follow a lifting when each variable lifted has a shape that carries the factor and the
 ownership of its motive, and the others none.
-A type without position, at nestings of its variables none of which has a position where it occurs,
-has no shape.
+A type that has no position, neither at the nestings of its variables nor at its own, has no shape.
 
 The run time of the nested results relates the closed types of the results of the destructors, while
 the erasure computes the shapes on the types that their declarations give, where the parameters have
@@ -248,7 +247,8 @@ end
 
 /-! ## Types Without Shape
 
-A type in which no variable with a position occurs has no shape at a nesting without position. -/
+A type that has no position at the nestings of its variables has no shape at a nesting without
+position. -/
 
 mutual
 
