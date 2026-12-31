@@ -42,8 +42,8 @@ theorem UsageArgs.absent_set {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ
 
 /-! ## Single Use
 
-The one use that the grades allow is one of a single part of the term that is not a branch, or one of
-each of its branches, the other parts that the erasure keeps using none. -/
+The one use that the grades allow is one of a single part of the term that is not a branch, or one
+of each of its branches, the other parts that the erasure keeps using none. -/
 
 mutual
 
