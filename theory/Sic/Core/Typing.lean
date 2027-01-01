@@ -63,9 +63,8 @@ inductive WfSig : Signature → Prop where
       (h : WfTypeDeclaration sig decl) (hn : decl.names.Nodup)
       (hL : ∀ F S, Lifting.name F S ∉ decl.names) :
       WfSig (.typeDeclaration decl :: sig)
-  /-- The lifting of a codata type of a block of the signature, without recursive destructor to
-  another type of its block and whose nested destructors hold it below plain codata types only, with
-  the destructors of this type lifted.
+  /-- The lifting of a liftable codata type of a block of the signature, with the destructors of
+  this type lifted.
   RFC: `\mathsf{sig}_{\mathsf{lift}}` -/
   | lifting {sig : Signature} {decl : TypeDeclaration} {F : Name} {S : List Nat} {ns : List Name}
       {body : decl.LiftingBody S ns}
@@ -1392,9 +1391,8 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
   /-- A first field that is nested, a type `A₀` at the abstractions `x̄. D(ā_u, x̄)` of the types
   of the block in place of its type variables `X̄`, one for each type of the block, second-order
   variables over the parameters that vary at the uniform arguments, in each of which `A₀` is
-  strictly positive as the type of a nested field, whose head may be an instance of a codata type
-  that has a lifting, of the sort `κ₁`, and the others, which do not depend on it, in the same
-  context.
+  strictly positive as the type of a nested field, whose head may be an instance of a liftable
+  codata type, of the sort `κ₁`, and the others, which do not depend on it, in the same context.
   RFC: `\mathsf{fields}_\lambda` -/
   | nested {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}

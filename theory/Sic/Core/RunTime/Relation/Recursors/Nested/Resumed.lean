@@ -20,7 +20,7 @@ import Sic.Core.Syntax.Signature
 # Recursive Results at Run Time That a Resumption Changes
 
 This module states how run time builds the recursive result of a term whose type has positions that
-a lifting around it resumes, and proves it at an instance of a plain codata type from the same
+a lifting around it resumes, and proves it at an instance of a flat codata type from the same
 statement at each of its destructors.
 The body of the shape of the type evaluates to the closure of a lifting below the top, whose
 resumption wraps it with the closure of the lifting at the top, and the value wrapped is related to
@@ -71,7 +71,7 @@ def NestedResumesAt (sig : Signature) (ι : Interpretation) (P : Program) (v : L
 variable {sig : Signature} {ι : Interpretation} {P : Program} {v : Lifting.Variables}
   {ρ ϱ : Multiplicity} {m₀ : Nat} {Ns₀ : TargetBranches m₀} {E₀ : List Nat} {Hb : Heap}
 
-/-- The recursive result of a term of an instance of a plain codata type whose nesting has positions
+/-- The recursive result of a term of an instance of a flat codata type whose nesting has positions
 that `f` keeps is resumed at run time when the result of each of its observations is: one whose
 nesting has such a position is resumed, for each resumption of the instances of the lifting of the
 type, and one without such a position is built as at the top, the hypothesis `horacle`.
