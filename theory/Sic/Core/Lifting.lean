@@ -1,6 +1,7 @@
 module
 
-public import Sic.Core.Positivity
+public import Sic.Core.Nesting
+public import Sic.Core.Substitution
 
 /-!
 # Liftings
@@ -17,8 +18,9 @@ result of the recursor, of the factor `11ᵖ` and of the ownership of the result
 when an instance gives the motive the lifting of another type, a corecursor of this lifting, of its
 own factor and owned alone.
 The lifting is a relation, as the strict positivity is, whose cases it follows: its definition reads
-which parameters occur in a term, and a term in which a variable does not occur is a term of the
-scope without it.
+which parameters have a position in a type, as the nesting reads the positions of a block, and not
+which occur in its terms, since an observation of the term lifted carries every parameter of the
+type.
 It reads the signature for the level of the sort of a declared type and for the lifting that an
 instance lifted names, which the signature declares: the motive of each parameter has a level of its
 own, and a type lifted lives at the level of its instance joined to the levels of its motives.
@@ -185,17 +187,94 @@ end Lifting
 
 /-! ## What the Rules of the Lifting Read
 
-The rules of the lifting read whether a variable lifted occurs in a term, and the nestings of the
-arguments of an instance. -/
+The rules of the lifting read whether a variable lifted has a position in a term, and the nestings
+of the arguments of an instance. -/
 
-/-- No variable lifted occurs in the term `t`. -/
-def Term.AvoidsLifted {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ) (t : Term k Γ) : Prop :=
-  ∀ {e : Scope.Entry} (x : Var Γ e), (ρ.motive x).isSome → t.Avoids x
+/-- The nestings that the lifting `ρ` gives the variables of its scope: a variable lifted has a
+position, and the others have none. -/
+def Lifting.nesting {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ) : Nesting Unit Γ := fun x =>
+  if (ρ.motive x).isSome then .direct () else .plain
 
-/-- No variable lifted occurs in the arguments `t̄`. -/
-def Args.AvoidsLifted {Γ' Γ : Scope} {ps : List Parameter} (ρ : Lifting k Γ' Γ) (ts : Args k Γ ps) :
+/-- No variable lifted has a position in the term `t`, read as a type. -/
+def Term.Unlifted {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ) (t : Term k Γ) : Prop :=
+  t.nest (fun _ => none) ρ.nesting = .plain
+
+/-- No variable lifted has a position in the arguments `t̄`, read as types. -/
+def Args.Unlifted {Γ' Γ : Scope} {ps : List Parameter} (ρ : Lifting k Γ' Γ) (ts : Args k Γ ps) :
     Prop :=
-  ∀ {e : Scope.Entry} (x : Var Γ e), (ρ.motive x).isSome → ts.Avoids x
+  ∀ ν ∈ ts.nest (fun _ => none) ρ.nesting, ν = .plain
+
+theorem Lifting.nesting_isPlain_mono {α : Type} {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
+    {Λ : Nesting α Γ}
+    (h : ∀ {e : Scope.Entry} (x : Var Γ e), Λ x ≠ .plain → (ρ.motive x).isSome) :
+    ∀ (e : Scope.Entry) (x : Var Γ e), (ρ.nesting x).isPlain = true → (Λ x).isPlain = true := by
+  intro e x hx
+  refine Nest.isPlain_iff.2 (Decidable.byContradiction fun hΛ => ?_)
+  unfold Lifting.nesting at hx
+  rw [h x hΛ] at hx
+  exact nomatch hx
+
+/-- A term in which no variable lifted has a position has none at nestings whose positions are those
+of variables lifted. -/
+theorem Term.Unlifted.nest_eq_plain {α : Type} {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {t : Term k Γ}
+    (ht : t.Unlifted ρ) {Λ : Nesting α Γ}
+    (h : ∀ {e : Scope.Entry} (x : Var Γ e), Λ x ≠ .plain → (ρ.motive x).isSome) :
+    t.nest (fun _ => none) @Λ = .plain :=
+  Nest.isPlain_iff.1 (Term.nest_isPlain_mono (Lifting.nesting_isPlain_mono h) t
+    (Nest.isPlain_iff.2 ht))
+
+theorem Args.Unlifted.nest_eq_plain {α : Type} {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
+    {Λ : Nesting α Γ}
+    (h : ∀ {e : Scope.Entry} (x : Var Γ e), Λ x ≠ .plain → (ρ.motive x).isSome) :
+    {ps : List Parameter} → {ts : Args k Γ ps} → ts.Unlifted ρ →
+      ∀ ν ∈ ts.nest (fun _ => none) @Λ, ν = .plain
+  | [], .nil, _, _, hν => nomatch hν
+  | _ :: _, .cons _ _, ht, _, hν => by
+    rcases List.mem_cons.1 hν with rfl | hν
+    · exact Term.Unlifted.nest_eq_plain (ht _ (.head _)) h
+    · exact Args.Unlifted.nest_eq_plain h (fun ν hν => ht ν (.tail _ hν)) _ hν
+
+theorem Lifting.isSome_of_nesting {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {e : Scope.Entry}
+    {x : Var Γ e} (h : ρ.nesting x ≠ .plain) : (ρ.motive x).isSome := by
+  unfold Lifting.nesting at h
+  split at h
+  · assumption
+  · exact absurd rfl h
+
+theorem Lifting.nesting_eq_plain {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
+    (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) (e : Scope.Entry) (x : Var Γ e) :
+    ρ.nesting x = .plain := by
+  unfold Lifting.nesting
+  rw [hρ x]
+  rfl
+
+/-- No variable has a position in a term at a lifting that lifts no variable. -/
+theorem Term.unlifted_of_motive_eq_none {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
+    (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) (t : Term k Γ) : t.Unlifted ρ :=
+  Term.nest_plain (Lifting.nesting_eq_plain hρ) t
+
+theorem Args.unlifted_of_motive_eq_none {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
+    (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) :
+    {ps : List Parameter} → (ts : Args k Γ ps) → ts.Unlifted ρ
+  | [], .nil, _, hν => nomatch hν
+  | _ :: _, .cons t ts, _, hν => by
+    rcases List.mem_cons.1 hν with rfl | hν
+    · exact Term.unlifted_of_motive_eq_none hρ t
+    · exact Args.unlifted_of_motive_eq_none hρ ts _ hν
+
+/-- A term in which no variable that the lifting `ρ` lifts has a position has none of those that a
+lifting of fewer variables lifts. -/
+theorem Term.Unlifted.mono {k' : Nat} {Γ₁ Γ₂ Γ : Scope} {ρ : Lifting k Γ₁ Γ}
+    {ρ' : Lifting k' Γ₂ Γ} {t : Term k Γ} (ht : t.Unlifted ρ)
+    (h : ∀ {e : Scope.Entry} (x : Var Γ e), (ρ'.motive x).isSome → (ρ.motive x).isSome) :
+    t.nest (fun _ => none) ρ'.nesting = .plain :=
+  ht.nest_eq_plain fun x hx => h x (Lifting.isSome_of_nesting hx)
+
+theorem Args.Unlifted.mono {k' : Nat} {Γ₁ Γ₂ Γ : Scope} {ρ : Lifting k Γ₁ Γ}
+    {ρ' : Lifting k' Γ₂ Γ} {ps : List Parameter} {ts : Args k Γ ps} (ht : ts.Unlifted ρ)
+    (h : ∀ {e : Scope.Entry} (x : Var Γ e), (ρ'.motive x).isSome → (ρ.motive x).isSome) :
+    ∀ ν ∈ ts.nest (fun _ => none) ρ'.nesting, ν = .plain :=
+  ht.nest_eq_plain fun x hx => h x (Lifting.isSome_of_nesting hx)
 
 /-- The nestings `λ̄` of the arguments of an instance whose nesting is `(λ̄)`, the last one first,
 and none for the other nestings, whose arguments have no position. -/
@@ -672,11 +751,12 @@ the lifting.
 inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
     {Γ' Γ : Scope} → Lifting k Γ' Γ → Nest Name → Term k Γ' → Term k Γ → Term k Γ' →
       Lifting.Result k → Prop where
-  /-- A variable lifted, at arguments: its motive, at these arguments and at the term.
+  /-- A variable lifted, at arguments in which no variable lifted has a position: its motive, at
+  these arguments and at the term.
   RFC: `\uparrow_X` -/
   | var {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {u : Term k Γ'} {a : Scope.Entry} {x : Var Γ a}
       {y : Var Γ' a.motive} {m : Lifting.Result k} {ts : Args k Γ a.params}
-      (hx : ρ.motive x = some (y, m)) (hts : ts.AvoidsLifted ρ) :
+      (hx : ρ.motive x = some (y, m)) (hts : ts.Unlifted ρ) :
       Term.Lifts sig v ρ .plain u (.var x ts) (.var y ((ts.rename ρ.ren).snoc u)) m
   /-- An instance of a declared type, at a position that holds the type `E` of the block: the motive
   of `E` at the arguments that vary of the instance and at the term, of the factor and the ownership
@@ -697,8 +777,8 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
   lifting of this type at the parameters of these arguments, at these arguments lifted, at the
   arguments that vary and at the term, of the ownership `11ᵖ`, since its recursive result is a new
   value, a corecursor.
-  The arguments lifted are uniform: no variable lifted occurs in an argument that varies, nor a
-  position, so that the lifting is at uniform parameters.
+  The arguments lifted are uniform: an argument that varies has no position, of a variable lifted
+  nor of a type of the block, so that the lifting is at uniform parameters.
   The uniform arguments and their nestings are named apart from the instance, so that a proof by
   recursion on the relation recurses on their lifting.
   The motives are types unless the type holds its block directly, as the constraint of the lifting
@@ -717,7 +797,7 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
       {νs : List (Nest Name)} {asu : InstanceArgs k Γ decl.uniformScope}
       (hνs : n.args.drop decl.varying = νs) (hasu : as.uniform decl.varying = asu)
       (has : InstanceArgs.Lifts sig v ρ νs asu S ms as')
-      (hv : (as.varying decl.varying).AvoidsLifted ρ)
+      (hv : (as.varying decl.varying).Unlifted ρ)
       (hvn : ∀ ν ∈ n.args.take decl.varying, ν = .plain) (hS : S ≠ [])
       (hq : decl.DirectCodata D ∨ v.quality = .type)
       (hL : .typeDeclaration (decl.lifting D S ns body) ∈ sig)
@@ -755,14 +835,14 @@ inductive InstanceArgs.Lifts (sig : Signature) (v : Lifting.Variables) :
       InstanceArgs.Lifts sig v ρ ns (.snoc as B) (S ++ [Δ.length]) (ms ++ [m])
         (.snoc (e := a.motive) (.snoc as' (B.rename (Ren.liftN a.params.length ρ.ren)))
           (Scope.extend_snoc Γ' a.params Lifting.termParam ▸ B'))
-  /-- An argument in which no variable lifted occurs, and whose nesting has no position.
+  /-- An argument in which no variable lifted has a position, and whose nesting has none either.
   RFC: `\uparrow_{\bar a\notin}` -/
   | absent {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {ns : List (Nest Name)} {Δ Δ' : Scope}
       {a : Scope.Entry}
       {as : InstanceArgs k Γ Δ} {S : List Nat} {ms : List (Lifting.Result k)}
       {as' : InstanceArgs k Γ' Δ'}
       {B : Term k (Γ.extend a.params.length)} (has : InstanceArgs.Lifts sig v ρ ns.tail as S ms as')
-      (hB : B.AvoidsLifted (ρ.liftN a.params.length))
+      (hB : B.Unlifted (ρ.liftN a.params.length))
       (hn : ns.headD .plain = .plain) :
       InstanceArgs.Lifts sig v ρ ns (.snoc as B) S ms
         (.snoc as' (B.rename (Ren.liftN a.params.length ρ.ren)))
@@ -771,10 +851,10 @@ end
 
 /-! ## Liftings of Destructors
 
-The lifting has the destructors of the codata type whose results mention a parameter lifted, each at
-the arguments of its own, their uses scaled by the grade of the recursor times the factor of the
-result lifted, which bounds the uses of the observation by the recursor that computes its result,
-and its result is the result lifted at the observation of `y`. -/
+The lifting has the destructors of the codata type in whose results a parameter lifted has a
+position, each at the arguments of its own, their uses scaled by the grade of the recursor times the
+factor of the result lifted, which bounds the uses of the observation by the recursor that computes
+its result, and its result is the result lifted at the observation of `y`. -/
 
 /-- The parameter `p` of an argument of a destructor, in the lifting, used `r` times more, `r` being
 the grade of the recursor times the factor of the result lifted. -/
@@ -843,15 +923,15 @@ inductive Destructors.Lifts {Γ₀ : Scope} (sig : Signature) (v : Lifting.Varia
           (((Θ.subst θ).rename ρ.ren).scale (v.recursion * m.factor)) κs
           ((List.length_map (Parameter.scale (v.recursion * m.factor))).symm ▸ B')
           ⟨v.quality, m.level⟩ (Lifting.resultOwnership m.ownership _) ds')
-  /-- A destructor in whose result no variable lifted occurs, nor a type of the block, which the
-  lifting does not have.
+  /-- A destructor in whose result no variable lifted has a position, nor a type of the block, which
+  the lifting does not have.
   RFC: `\uparrow_{\bar d\notin}` -/
   | absent {Γ' : Scope} {ρ : Lifting k Γ' Γ₀} {Ξ : Scope} {θ : Subst k Γ₀ Ξ} {d : Name}
       {ns ns' : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Ξ ps}
       {κs : List (Universe k)}
       {B : Term k (Ξ.extend ps.length)} {κ_B : Universe k} {ψ : ResultOwnership Grade ps.length}
       {ds : Destructors k (.secondOrder ps ψ :: Ξ) ns} {ds' : Destructors k Γ' ns'}
-      (hB : (B.subst (Subst.liftN ps.length θ)).AvoidsLifted (ρ.liftN ps.length))
+      (hB : (B.subst (Subst.liftN ps.length θ)).Unlifted (ρ.liftN ps.length))
       (hn : B.blockNest names = .plain)
       (hds : Destructors.Lifts sig v κ names o ρ (θ.snoc (e := .secondOrder ps ψ) (o d ps)) ds
         ds') :

@@ -405,7 +405,7 @@ theorem Term.Lifts.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Variables
       rw [hg] at hπ
       rw [hg]
       exact ⟨_, _, .inst h hD hn hI₂ hνs rfl has₂
-          (fun x hx => absurd hx (by simp [hρ.motive_eq_none hρ₁ x])) hvn hS hq hL
+          (Args.unlifted_of_motive_eq_none (hρ.motive_eq_none hρ₁) _) hvn hS hq hL
           (hπ.inst_congr _ _ _ fun _ => rfl),
         .inst _ _ _ (hls.append hms.levels)
           (has'.withVarying ((hρ.args_rename (hase.split _).2).snocVarying he)),
@@ -437,9 +437,9 @@ theorem InstanceArgs.Lifts.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.V
     cases hA with
     | snoc hase hBe =>
       obtain ⟨ls₂, as₂', has₂, hls, has'⟩ := InstanceArgs.Lifts.levelEquiv has hρ hρ₁ hase
-      refine ⟨_, _, .absent has₂ (fun y hy => ?_) hn, hls, .snoc has' (hρ.rename_liftN _ hBe)⟩
-      rw [Lifting.liftN_motive_eq_none (hρ.motive_eq_none hρ₁) _ y] at hy
-      exact nomatch hy
+      exact ⟨_, _, .absent has₂ (Term.unlifted_of_motive_eq_none
+          (Lifting.liftN_motive_eq_none (hρ.motive_eq_none hρ₁) _) _) hn, hls,
+        .snoc has' (hρ.rename_liftN _ hBe)⟩
 
 end
 

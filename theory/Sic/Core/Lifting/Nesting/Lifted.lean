@@ -363,28 +363,28 @@ theorem Nest.ArgsOf.cons {h : Name → Name} {ns ms : List (Nest Name)} {m : Nes
 theorem Nest.isPlain_false_of_ne {n : Nest Name} (h : n ≠ .plain) : ¬ n.isPlain = true :=
   fun h' => h (Nest.isPlain_iff.1 h')
 
-theorem Term.nest_of_avoidsLifted {Γ' Γ : Scope} {mark : Name → Option Name} {ρ : Lifting k Γ' Γ}
+theorem Term.nest_of_unlifted {Γ' Γ : Scope} {mark : Name → Option Name} {ρ : Lifting k Γ' Γ}
     {f : Name → Option β} {h : Name → Name} {M : Name → Option β} {Λ : Nesting Name Γ}
     {Λ' : Nesting β Γ'} (H : Lifting.Nests mark f h M ρ @Λ @Λ') {A : Term k Γ}
-    (hA : A.nest mark Nesting.plain = .plain) (ha : A.AvoidsLifted ρ) :
+    (hA : A.nest mark Nesting.plain = .plain) (ha : A.Unlifted ρ) :
     A.nest mark @Λ = .plain := by
   rw [Term.nest_of_unmarked (fun _ h => h) (fun _ _ => rfl) _ A hA]
-  refine Term.nest_eq_plain_of_avoids fun {e} x hx => ha x ?_
+  refine ha.nest_eq_plain fun {e} x hx => ?_
   cases hm : ρ.motive x with
   | none => exact absurd (H.none e x hm) hx
   | some _ => rfl
 
-theorem Args.nest_of_avoidsLifted {Γ' Γ : Scope} {mark : Name → Option Name} {ρ : Lifting k Γ' Γ}
+theorem Args.nest_of_unlifted {Γ' Γ : Scope} {mark : Name → Option Name} {ρ : Lifting k Γ' Γ}
     {f : Name → Option β} {h : Name → Name} {M : Name → Option β} {Λ : Nesting Name Γ}
     {Λ' : Nesting β Γ'} (H : Lifting.Nests mark f h M ρ @Λ @Λ') : {ps : List Parameter} →
-    {ts : Args k Γ ps} → (∀ n ∈ ts.nest mark Nesting.plain, n = .plain) → ts.AvoidsLifted ρ →
+    {ts : Args k Γ ps} → (∀ n ∈ ts.nest mark Nesting.plain, n = .plain) → ts.Unlifted ρ →
     ∀ n ∈ ts.nest mark @Λ, n = .plain
   | [], .nil, _, _, _, hn => nomatch hn
   | _ :: _, .cons _ _, hA, ha, _, hn => by
     rcases List.mem_cons.1 hn with rfl | hn
-    · exact Term.nest_of_avoidsLifted H (hA _ (.head _)) fun x hx => (ha x hx).cons_inv.1
-    · exact Args.nest_of_avoidsLifted H (fun n hn => hA n (.tail _ hn))
-        (fun x hx => (ha x hx).cons_inv.2) _ hn
+    · exact Term.nest_of_unlifted H (hA _ (.head _)) (ha _ (.head _))
+    · exact Args.nest_of_unlifted H (fun n hn => hA n (.tail _ hn))
+        (fun n hn => ha n (.tail _ hn)) _ hn
 
 theorem Nest.eq_replicate {α : Type} {ns : List (Nest α)} (h : ∀ n ∈ ns, n = .plain) :
     ns = List.replicate ns.length .plain := List.eq_replicate_iff.2 ⟨rfl, h⟩
@@ -497,7 +497,7 @@ theorem Term.Lifts.nest_lifted {sig : Signature} {v : Lifting.Variables} {f : Na
         exact Nest.map_eq_plain.1 this
     rw [List.all_append, List.all_reverse, Bool.and_eq_true] at h₂
     obtain ⟨ih₁, ih₂⟩ := InstanceArgs.Lifts.nest_lifted hM has hsplit.2 H h₂.2
-    have hvΛ := Args.nest_of_avoidsLifted H hsplit.1 hv
+    have hvΛ := Args.nest_of_unlifted H hsplit.1 hv
     have hvM : ∀ n ∈ ((as.varying decl.varying).rename ρ.ren).nest M @Λ', n = .plain := by
       rw [Args.nest_rename_ren H.ren]
       exact Nest.all_isPlain_iff.1 h₂.1
@@ -556,7 +556,7 @@ theorem InstanceArgs.Lifts.nest_lifted {sig : Signature} {v : Lifting.Variables}
     obtain ⟨hh, ht⟩ := hns.cons
     obtain ⟨ih₁, ih⟩ := InstanceArgs.Lifts.nest_lifted hM has ht H h₂.2
     have hBp := Nest.map_eq_plain.1 (hh.symm.trans hn)
-    have hBΛ := Term.nest_of_avoidsLifted (H.liftN a.params.length) hBp hB
+    have hBΛ := Term.nest_of_unlifted (H.liftN a.params.length) hBp hB
     refine ⟨fun hS hp => ?_, ?_⟩
     · unfold InstanceArgs.nest at hp
       rw [List.all_cons, Bool.and_eq_true] at hp
@@ -734,7 +734,7 @@ theorem InstanceArgs.Lifts.nests {sig : Signature} {v : Lifting.Variables} {f : 
         ⟨fun h => (List.mem_append.1 h).elim id fun h' =>
           absurd (List.mem_singleton.1 h') (Nat.ne_of_lt hi), List.mem_append_left _⟩)
     have hn : ns.headD .plain ≠ .plain := fun hn =>
-      hB.not_avoidsLifted hn (Term.avoidsLifted_of_none hρ _ _)
+      hB.not_unlifted hn (Term.unlifted_of_none hρ _ _)
     cases ns with
     | nil => exact absurd rfl hn
     | cons n ns =>

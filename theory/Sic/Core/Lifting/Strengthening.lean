@@ -120,13 +120,13 @@ theorem isSome_motive (h : Lifting.Renames α ρ ρ') {a : Scope.Entry} (x : Var
     (ρ'.motive x).isSome = (ρ.motive x).isSome := by
   rw [h.motive x, Option.isSome_map]
 
-theorem avoidsLifted (h : Lifting.Renames α ρ ρ') {t : Term k Γ} (ht : t.AvoidsLifted ρ') :
-    t.AvoidsLifted ρ :=
-  fun x hx => ht x (by rw [h.isSome_motive x]; exact hx)
+theorem unlifted (h : Lifting.Renames α ρ ρ') {t : Term k Γ} (ht : t.Unlifted ρ') :
+    t.Unlifted ρ :=
+  ht.mono fun x hx => by rw [h.isSome_motive x]; exact hx
 
-theorem argsAvoidsLifted (h : Lifting.Renames α ρ ρ') {ps : List Parameter} {ts : Args k Γ ps}
-    (ht : ts.AvoidsLifted ρ') : ts.AvoidsLifted ρ :=
-  fun x hx => ht x (by rw [h.isSome_motive x]; exact hx)
+theorem argsUnlifted (h : Lifting.Renames α ρ ρ') {ps : List Parameter} {ts : Args k Γ ps}
+    (ht : ts.Unlifted ρ') : ts.Unlifted ρ :=
+  ht.mono fun x hx => by rw [h.isSome_motive x]; exact hx
 
 end Lifting.Renames
 
@@ -173,7 +173,7 @@ theorem Term.Lifts.of_rename :
     rw [hα.motive] at hx
     obtain ⟨⟨y, m⟩, hx₀, hy⟩ := Option.map_eq_some_iff.1 hx
     cases hy
-    refine ⟨.var y ((ts.rename ρ.ren).snoc e), ?_, .var hx₀ (hα.argsAvoidsLifted hts)⟩
+    refine ⟨.var y ((ts.rename ρ.ren).snoc e), ?_, .var hx₀ (hα.argsUnlifted hts)⟩
     rw [he, Term.rename, Args.rename_snoc, Args.rename_rename_of hα.ren]
   | _, _, _, α, ρ, _, hα, _, e, _, _, _, _, he, .block (as := as) hD => by
     rw [hα.block] at hD
@@ -185,7 +185,7 @@ theorem Term.Lifts.of_rename :
   | _, _, _, α, ρ, _, hα, _, e, _, _, _, _, he,
       .inst (as := as) h hD hn hI hνs hasu has hv hvn hS hq hL hπ => by
     obtain ⟨as₀, rfl, has₀⟩ := InstanceArgs.Lifts.of_rename hα has
-    refine ⟨_, ?_, .inst h hD hn hI hνs hasu has₀ (hα.argsAvoidsLifted hv) hvn hS hq hL
+    refine ⟨_, ?_, .inst h hD hn hI hνs hasu has₀ (hα.argsUnlifted hv) hvn hS hq hL
       (hπ.inst_congr ρ.withoutBlocks _ _ fun _ => rfl)⟩
     rw [he, Term.rename, InstanceArgs.withVarying_rename, Args.snocVarying_rename,
       Args.rename_rename_of hα.ren]
@@ -210,7 +210,7 @@ theorem InstanceArgs.Lifts.of_rename :
       Term.rename_rename_of (Ren.liftN_comp_of _ hα.ren)]
   | _, _, _, α, ρ, _, hα, _, _, _, _, _, _, _, .absent (a := a) (B := B) has hB hn => by
     obtain ⟨as₀, rfl, has₀⟩ := InstanceArgs.Lifts.of_rename hα has
-    refine ⟨_, ?_, .absent has₀ ((hα.liftN a.params.length).avoidsLifted hB) hn⟩
+    refine ⟨_, ?_, .absent has₀ ((hα.liftN a.params.length).unlifted hB) hn⟩
     rw [InstanceArgs.rename, Term.rename_rename_of (Ren.liftN_comp_of _ hα.ren)]
 
 end
@@ -237,7 +237,7 @@ theorem Destructors.Lifts.of_rename {Γ₀ : Scope} {κ : Universe k} {names : L
       Term.rename_cast_extend]
   | _, _, _, _, _, hα, _, _, _, _, _, _, .absent (ps := ps) hB hn hds => by
     obtain ⟨ds₀, rfl, hds₀⟩ := Destructors.Lifts.of_rename hα hds
-    exact ⟨ds₀, rfl, .absent ((hα.liftN ps.length).avoidsLifted hB) hn hds₀⟩
+    exact ⟨ds₀, rfl, .absent ((hα.liftN ps.length).unlifted hB) hn hds₀⟩
 
 /-! ## Destructors Renamed
 

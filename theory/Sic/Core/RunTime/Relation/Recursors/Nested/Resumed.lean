@@ -278,7 +278,7 @@ theorem NestedResumesAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hord.liftingsHaveShapes (md := .oneOne) (ax := Grade.run) hd sig [] rfl)
     (ν := Nesting.plain) (fun x => nomatch x) hb
   have hmsI := (InstanceArgs.shapes_split (ν := Nesting.plain) decl.varying (as.withVarying bs) ns
-    hvn₁ (fun x hx => absurd rfl hx)).trans hms'
+    hvn₁ (Args.nest_eq_plain_of_avoids fun x hx => absurd rfl hx)).trans hms'
   have hne : S.zip ms' ≠ [] := fun h0 => by
     simp only [Term.shape, Nest.args, hmsI, h0] at hsh
     exact nomatch hsh

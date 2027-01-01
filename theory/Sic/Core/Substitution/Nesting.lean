@@ -142,6 +142,15 @@ theorem InstanceArgs.nest_substLevels {k' : Nat} (mark : Name → Option α)
 
 end
 
+theorem Args.nest_substLevels {k' : Nat} (mark : Name → Option α) (ls' : Fin k → Level k')
+    {Γ : Scope} {ν : Nesting α Γ} :
+    {ps : List Parameter} → (ts : Args k Γ ps) →
+      (ts.substLevels ls').nest mark @ν = ts.nest mark @ν
+  | [], .nil => rfl
+  | _ :: _, .cons t ts => by
+    rw [Args.substLevels, Args.nest, Args.nest, Term.nest_substLevels mark ls' t,
+      Args.nest_substLevels mark ls' ts]
+
 theorem Term.blockNest_substLevels {k' : Nat} (names : List Name) (ls' : Fin k → Level k')
     {Γ : Scope} (A : Term k Γ) : (A.substLevels ls').blockNest names = A.blockNest names :=
   Term.nest_substLevels _ ls' A

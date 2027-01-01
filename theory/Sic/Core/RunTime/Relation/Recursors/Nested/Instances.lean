@@ -160,7 +160,7 @@ theorem NestedRunsAt.inst_coind (he : LiftingPremises sig ι)
     (hord.liftingsHaveShapes (md := .oneOne) (ax := Grade.run) hd sig [] rfl)
     (ν := Nesting.plain) (fun x => nomatch x) hb
   have hmsI := (InstanceArgs.shapes_split (ν := Nesting.plain) decl.varying (as.withVarying bs) ns
-    hvn₁ (fun x hx => absurd rfl hx)).trans hms'
+    hvn₁ (Args.nest_eq_plain_of_avoids fun x hx => absurd rfl hx)).trans hms'
   rw [InstanceArgs.uniform_withVarying] at hms'
   have hne : S.zip ms' ≠ [] := fun h0 => by
     simp only [Term.shape, Nest.args, hmsI, h0] at hsh

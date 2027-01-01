@@ -618,7 +618,8 @@ def ResultLeaf (sig : Signature) (ι : Interpretation) (v : Lifting.Variables)
 nothing. -/
 theorem ResultSoundAt.plain {ρ₁ ρ₂ : Lifting 0 [] []} {φ₁ φ₂ : BlockResults 0 []}
     {A₁ A₂ t₁ t₂ : Term 0 []} : ResultSoundAt sig ι v ρ₁ ρ₂ φ₁ φ₂ .plain A₁ A₂ t₁ t₂ :=
-  fun _ _ _ _ _ _ hL _ => (hL.not_avoidsLifted rfl fun x _ => nomatch x).elim
+  fun _ _ _ _ _ _ hL _ => (hL.not_unlifted rfl
+    (Term.unlifted_of_motive_eq_none (by intro _ x; exact nomatch x) _)).elim
 
 /-- An instance of a data type, whose nesting is that of an instance, has no recursive result. -/
 theorem ResultSoundAt.data (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}

@@ -340,7 +340,7 @@ theorem Term.Lifts.instantiateAbstraction {Γ' Γ : Scope} {ρ : Lifting k Γ' �
 /-! ## Liftings Instantiated
 
 A lifting instantiated gives each variable lifted an abstraction lifted, while a variable that is
-not lifted has no position, so that an argument in which no variable lifted occurs has none.
+not lifted has no position, so that an argument has none when no variable lifted has one in it.
 It stays a lifting instantiated under new entries of both scopes. -/
 
 /-- The lifting `ρ'` is the lifting `ρ` instantiated by `θ` in the scope that it lifts and by `θ'`
@@ -658,14 +658,14 @@ theorem Term.Lifts.instantiate {mark mark' : Name → Option Name} :
     simp only [Term.subst, Term.nest, hm', InstanceArgs.withVarying_subst, Args.snocVarying_subst,
       e₁]
     refine Term.Lifts.inst h hD (fun E => Nest.ofArgs_ne_direct _ E) hInst rfl rfl
-      (InstanceArgs.Lifts.ofArgs_drop ?_) (fun x hx => absurd hx (by simp [hI.motive' x]))
+      (InstanceArgs.Lifts.ofArgs_drop ?_) (Args.unlifted_of_motive_eq_none hI.motive' _)
       ?_ hS hq hL (hπ.inst_congr _ _ _ fun _ => rfl)
     · rw [InstanceArgs.uniform_subst, hasu]
       exact has.instantiate hns hI hB
     · refine Nest.ofArgs_take_plain ?_
       rw [Args.nest_of_unmarked hB.unmarked _ _ (Nest.varying_plain_of_ofArgs
         (by rwa [hn₀, Term.nest, hm] at hvn))]
-      refine Args.nest_eq_plain_of_avoids fun x hx => hv x ?_
+      refine hv.nest_eq_plain fun x hx => ?_
       cases hm : ρ.motive x with
       | none => exact absurd (hI.plain x hm) hx
       | some _ => rfl
@@ -697,9 +697,9 @@ theorem InstanceArgs.Lifts.instantiate {mark mark' : Name → Option Name} :
     have hN := hI.liftN a.params.length
     rw [InstanceArgs.subst, InstanceArgs.subst, hI.subst_rename a.params.length B]
     refine InstanceArgs.Lifts.absent (has.instantiate hs hI hBl)
-      (fun y hy => nomatch (hN.motive' y).symm.trans (Option.eq_some_of_isSome hy))
+      (Term.unlifted_of_motive_eq_none hN.motive' _)
       ((Term.nest_of_unmarked hBl.unmarked (fun _ _ => rfl) _ B (hz.symm.trans hn)).trans
-        (Term.nest_eq_plain_of_avoids fun z hz => hB z ?_))
+        (hB.nest_eq_plain fun z hz => ?_))
     cases hm : (Lifting.liftN a.params.length _).motive z with
     | none => exact absurd (hN.plain z hm) hz
     | some _ => rfl

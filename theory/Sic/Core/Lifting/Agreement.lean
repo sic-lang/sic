@@ -66,11 +66,11 @@ theorem weaken {e : Scope.Entry} (h : Lifting.AgreesOn P ρ ρ') :
   motive := fun x => congrArg (Option.map _) (h.motive x)
   block := fun E hE => congrArg (Option.map _) (h.block E hE)
 
-theorem avoidsLifted {A : Term k Γ} (h : Lifting.AgreesOn P ρ ρ') (hA : A.AvoidsLifted ρ) :
-    A.AvoidsLifted ρ' := fun x hx => hA x (h.motive x ▸ hx)
+theorem unlifted {A : Term k Γ} (h : Lifting.AgreesOn P ρ ρ') (hA : A.Unlifted ρ) :
+    A.Unlifted ρ' := hA.mono fun x hx => h.motive x ▸ hx
 
-theorem args_avoidsLifted {ps : List Parameter} {as : Args k Γ ps} (h : Lifting.AgreesOn P ρ ρ')
-    (has : as.AvoidsLifted ρ) : as.AvoidsLifted ρ' := fun x hx => has x (h.motive x ▸ hx)
+theorem args_unlifted {ps : List Parameter} {as : Args k Γ ps} (h : Lifting.AgreesOn P ρ ρ')
+    (has : as.Unlifted ρ) : as.Unlifted ρ' := has.mono fun x hx => h.motive x ▸ hx
 
 theorem args_rename {ps : List Parameter} (h : Lifting.AgreesOn P ρ ρ') (as : Args k Γ ps) :
     as.rename ρ'.ren = as.rename ρ.ren :=
@@ -106,14 +106,14 @@ theorem Term.Lifts.agree {P : Name → Prop} :
         Term.Lifts sig v ρ' n e A A' m
   | _, _, _, _, _, _, _, _, .var hx hts, _, _, h => by
     rw [← h.args_rename]
-    exact .var ((h.motive _).trans hx) (h.args_avoidsLifted hts)
+    exact .var ((h.motive _).trans hx) (h.args_unlifted hts)
   | _, _, _, _, _, _, _, _, .block hE, hP, _, h => by
     rw [← h.args_rename]
     exact .block ((h.block _ (hP _ .direct)).trans hE)
   | _, _, _, _, _, _, _, _, .inst hdecl hD hn hI hνs hasu has hv hvn hS hq hL hπ, hP, _, h => by
     have has' := has.agree (fun μ hμ E hE => hP E (.of_args (hνs ▸ hμ) hE)) h
     rw [← h.args_rename]
-    exact .inst hdecl hD hn hI hνs hasu has' (h.args_avoidsLifted hv) hvn hS hq hL
+    exact .inst hdecl hD hn hI hνs hasu has' (h.args_unlifted hv) hvn hS hq hL
       (hπ.inst_congr _ _ _ fun _ => rfl)
 termination_by structural _ _ _ _ _ _ _ _ h => h
 
@@ -131,7 +131,7 @@ theorem InstanceArgs.Lifts.agree {P : Name → Prop} :
   | _, _, _, _, _, _, _, _, _, _, .absent (a := a) (B := B) has hB hn, hP, _, h => by
     rw [← h.rename_liftN]
     exact .absent (has.agree (fun μ hμ => hP μ (List.mem_of_mem_tail hμ)) h)
-      ((h.liftN _).avoidsLifted hB) hn
+      ((h.liftN _).unlifted hB) hn
 termination_by structural _ _ _ _ _ _ _ _ _ _ h => h
 
 end

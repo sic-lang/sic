@@ -146,8 +146,8 @@ theorem InstanceArgs.Lifts.shapes
   | _, _, ρ, _, _, _, _, _, _, _, .absent (a := a) has hB hn, ν, hν, hb => by
     obtain ⟨ms', hms', hms⟩ := has.shapes hsub hM hν hb
     refine ⟨ms', ?_, hms⟩
-    rw [InstanceArgs.shapes, hms', hn, Term.shape_eq_none_of_avoids (fun x hx =>
-      hB x (Lifting.Shapes.isSome (Lifting.Shapes.liftN a.params.length hν) x hx))]
+    rw [InstanceArgs.shapes, hms', hn, Term.shape_eq_none_of_nest _
+      (hB.nest_eq_plain (Lifting.Shapes.isSome (Lifting.Shapes.liftN a.params.length hν)))]
     rfl
 
 end
@@ -226,8 +226,8 @@ theorem InstanceArgs.Lifts.shapes_append {sig₀ pre : Signature} (hsig : (pre +
         (Lifting.blockShapes_liftN_weaken a.params.length hb)]
   | _, _, _, _, _, _, _, _, _, _, .absent (a := a) has hB hn, _, hν, hb => by
     have hA : ∀ {lookup : Shape.Lookup}, _ := fun {lookup} =>
-      Term.shape_eq_none_of_avoids (v := v) (lookup := lookup) (block := block) fun x hx =>
-        hB x (Lifting.Shapes.isSome (Lifting.Shapes.liftN a.params.length hν) x hx)
+      Term.shape_eq_none_of_nest (v := v) (lookup := lookup) (block := block) _
+        (hB.nest_eq_plain (Lifting.Shapes.isSome (Lifting.Shapes.liftN a.params.length hν)))
     rw [InstanceArgs.shapes, InstanceArgs.shapes,
       InstanceArgs.Lifts.shapes_append hsig hsub hM has hν hb, hn, hA, hA]
 
@@ -237,19 +237,6 @@ end
 
 The shape of a lifting gives its destructors the factor and the elements that the lifting gives
 them. -/
-
-theorem Term.Factor.cast_liftN {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {n₁ n₂ : Nat} (h : n₁ = n₂)
-    {B : Term k (Γ'.extend n₁)} {π : Grade} (hB : Term.Factor sig (ρ.liftN n₁) B π) :
-    Term.Factor sig (ρ.liftN n₂) (h ▸ B) π := by
-  subst h
-  exact hB
-
-theorem Term.blockNest_inst_mem {Γ Δ : Scope} {names : List Name} {D : Name} (hD : D ∈ names)
-    (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) :
-    (Term.inst D qs ls ps as).blockNest names = .direct D := by
-  unfold Term.blockNest
-  rw [Term.nest]
-  simp only [Nest.marks, id, hD, ite_true]
 
 /-- The type `D` is the only type that a lifting whose blocks have the shapes of the lifting of `D`
 lifts. -/
@@ -318,8 +305,8 @@ theorem Destructors.Lifts.shape_factor {sigC : Signature}
     have hn : B.shape v (Signature.shapes v md ax sig₁) (Shape.selfBlock D)
         (Nesting.liftN ps.length @ν) (B.blockNest names) = none := by
       rw [hnB, ← Term.shape_subst_of (hθ.liftN ps.length)]
-      exact Term.shape_eq_none_of_avoids fun x hx =>
-        hB x (Lifting.Shapes.isSome (Lifting.Shapes.liftN ps.length hρ) x hx)
+      exact Term.shape_eq_none_of_nest _
+        (hB.nest_eq_plain (Lifting.Shapes.isSome (Lifting.Shapes.liftN ps.length hρ)))
     obtain ⟨Ξ', D', qs, ls, ps', as, t, d', bs, he⟩ := ho d ps
     have hθ' : Subst.Nests (θ.snoc (e := .secondOrder ps ψ) (o d ps)) (Nesting.lift @ν) @ν₀ := by
       rw [he]
@@ -408,8 +395,8 @@ theorem Destructors.Lifts.shape_get {sigC : Signature}
     have hn : B₀.shape v (Signature.shapes v md ax sig₁) (Shape.selfBlock D)
         (Nesting.liftN ps₀.length @ν) (B₀.blockNest names) = none := by
       rw [hnB, ← Term.shape_subst_of (hθ.liftN ps₀.length)]
-      exact Term.shape_eq_none_of_avoids fun x hx =>
-        hB x (Lifting.Shapes.isSome (Lifting.Shapes.liftN ps₀.length hρ) x hx)
+      exact Term.shape_eq_none_of_nest _
+        (hB.nest_eq_plain (Lifting.Shapes.isSome (Lifting.Shapes.liftN ps₀.length hρ)))
     cases hd with
     | here => exact absurd ((Destructors.Lifts.sublist hds).subset hd'.mem) hnd'.1
     | there hd₀ =>
@@ -519,17 +506,6 @@ theorem TypeDeclaration.liftingScope_shapes {decl : TypeDeclaration} {D : Name} 
         simpa [List.getElem?_map, h₂, hj] using this
       obtain ⟨h₃, h₄⟩ := Prod.mk.inj hmj
       exact ⟨h₃.trans hf.symm, h₄.trans ho.symm⟩) decl.uniformScope)
-
-/-- The lifting of a type of a declaration lifts this type only, to an instance of its lifting. -/
-theorem TypeDeclaration.liftingScope_selfBlocks (decl : TypeDeclaration) (D : Name) (S : List Nat)
-    (I : Instance (decl.sorts + 1) (decl.liftingGrades S)) : (decl.liftingScope D S I).SelfBlocks :=
-  fun E b h => by
-    simp only [TypeDeclaration.liftingScope] at h
-    split at h
-    · subst E
-      cases h
-      exact ⟨_, _, _, _, _, _, rfl⟩
-    · cases h
 
 /-- The lifting of a type of a declaration lifts this type only, of the shape `self`. -/
 theorem TypeDeclaration.liftingScope_blockShapes (decl : TypeDeclaration) (D : Name)

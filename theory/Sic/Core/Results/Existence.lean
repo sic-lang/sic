@@ -331,7 +331,7 @@ theorem Term.Lifts.hasResult_instantiate
       ν, hI, _, _, ho => by
     obtain ⟨B', -, hL⟩ := hI.lifted x y m hx
     have hν : ν x ≠ .plain := fun h =>
-      hL.not_avoidsLifted h (Term.avoidsLifted_of_none hI.motive' _ (θ x))
+      hL.not_unlifted h (Term.unlifted_of_none hI.motive' _ (θ x))
     rw [Term.subst]
     exact (ho _ x hν).instantiate hI.motive' (ts.subst θ)
   | _, _, _, _, _, _, _, _, .block (E := E) (D := D) (b := b) hE, hn, _, _, θ, θ', _, _, _, hB, _,
@@ -358,7 +358,7 @@ theorem Term.Lifts.hasResult_instantiate
       has' (Nest.ofArgs_take_plain ?_) hS ho' hN ℱ hℱ t
     rw [Args.nest_of_unmarked hB.unmarked _ _ (Nest.varying_plain_of_ofArgs
       (by rwa [hn₀, Term.nest, hm] at hvn))]
-    refine Args.nest_eq_plain_of_avoids fun x hx => hvl x ?_
+    refine hvl.nest_eq_plain fun x hx => ?_
     cases hm : ρ.motive x with
     | none => exact absurd (hI.plain x hm) hx
     | some _ => rfl
@@ -398,7 +398,7 @@ theorem InstanceArgs.Lifts.hasResults_instantiate
     | zero =>
       intro hx
       refine absurd ((Term.nest_of_unmarked hBl.unmarked (fun _ _ => rfl) _ B
-        (hz.symm.trans hn)).trans (Term.nest_eq_plain_of_avoids fun z hz => hB z ?_)) hx
+        (hz.symm.trans hn)).trans (hB.nest_eq_plain fun z hz => ?_)) hx
       cases hm : (Lifting.liftN a.params.length _).motive z with
       | none => exact absurd ((hI.liftN a.params.length).plain z hm) hz
       | some _ => rfl
