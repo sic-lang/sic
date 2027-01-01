@@ -6,11 +6,14 @@ public import Sic.Core.Substitution
 /-!
 # Outlines of Types
 
-This module defines the outline of a type, the part of it that its lifting reads: the variables and
-the declared types that it goes through down to the parameters that are lifted and to the types of
-the block.
+This module defines the outline of a type, what its lifting reads of it: a variable or an instance
+of a declared type, at the outlines of its arguments, and nothing of any other type or term.
 Two instances of a type that differ in their qualities, their levels and their grades alone have the
 same outline, so that the hypotheses of the existence of the liftings are stated on the outlines.
+
+The RFC names the variables and the parameters.
+With de Bruijn indices, the outline of a variable has its level, and that of an instance the scope
+of the parameters of its type.
 
 ADE have no declared types, and no liftings.
 -/
@@ -23,8 +26,8 @@ variable {k : Nat} {α : Type}
 
 /-! ## Outlines -/
 
-/-- What the lifting of a type reads of it: the variable, by its level, or the instance of a
-declared type that the type is, with the outlines of its arguments, or neither.
+/-- What the lifting of a type reads of it: a variable, by its level, or an instance of a declared
+type, with the outlines of its arguments, or neither.
 The qualities, the levels and the grades of an instance are given by their numbers alone, which
 leaves the shape of the type. -/
 inductive Outline where
@@ -33,7 +36,7 @@ inductive Outline where
   /-- An instance of the type `D` over the scope `Δ`, at arguments of the outlines `as`, the last
   one first. -/
   | inst (D : Name) (sorts levels grades : Nat) (Δ : Scope) (as : List Outline)
-  /-- A type that is neither, which no lifting goes through. -/
+  /-- Any other type or term. -/
   | other
 
 mutual

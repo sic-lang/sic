@@ -853,10 +853,11 @@ end
 
 /-! ## Liftings of Destructors
 
-The lifting has the destructors of the codata type in whose results a parameter lifted has a
-position, each at the arguments of its own, their uses scaled by the grade of the recursor times the
-factor of the result lifted, which bounds the uses of the observation by the recursor that computes
-its result, and its result is the result lifted at the observation of `y`. -/
+The lifting has the destructors of the codata type in whose results a parameter lifted or the type
+itself has a position, each at the arguments of its own, their uses scaled by the grade of the
+recursor times the factor of the result lifted, which bounds the uses of the observation by the
+recursor that computes its result, and its result is the result lifted at the observation of `y`.
+-/
 
 /-- The parameter `p` of an argument of a destructor, in the lifting, used `r` times more, `r` being
 the grade of the recursor times the factor of the result lifted. -/

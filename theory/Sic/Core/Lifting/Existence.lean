@@ -159,9 +159,9 @@ type: the result at an instance of a declared type is the instance of its liftin
 lifted, whose level is that of the instance joined to those of the results at its arguments. -/
 
 /-- The outline of a type that has a lifting at its positions: a parameter lifted, at arguments
-without position, an instance of the type `F` of the block, or an instance of a codata type without
-nested destructor, whose lifting the signature declares at the parameters whose arguments have a
-position, all uniform, when these arguments have a lifting. -/
+without position, an instance of the type `F` of the block, or an instance of a codata type that
+holds its block directly, whose lifting the signature declares at the parameters whose arguments
+have a position, all uniform, when these arguments have a lifting. -/
 inductive Outline.Liftable (sig : Signature) (names : List Name) (F : Name) (Δ₀ : Scope)
     (p : Nat → Bool) : Outline → Prop
   /-- A parameter lifted. -/
