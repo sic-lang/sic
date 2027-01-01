@@ -707,35 +707,6 @@ A closed term run at the weight `1` reads each cell that it allocates as the mul
 cell allows, once the demand of its value is counted: a cell of the multiplicity `1` is read once,
 or not read and still demanded once by the value. -/
 
-mutual
-
-theorem Heap.IsData.demand {H : Heap} {ℓ : Nat} (hd : H.IsData ℓ) {D : Demand} :
-    H.ValueDemand ℓ D → D = 𝟘ᵛ
-  | .erased _ => rfl
-  | .ctor h hs => by
-    cases hd with
-    | erased h' => exact nomatch h'.symm.trans h
-    | ctor h' hd =>
-      cases h'.symm.trans h
-      exact Heap.PositionsDemand.eq_zero hd hs
-  | .corec h _ _ _ | .resumed h _ _ _ => by
-    cases hd with
-    | erased h' | ctor h' _ => exact nomatch h'.symm.trans h
-
-/-- Positions whose values, at a multiplicity other than `0`, hold no closure at a position that run
-time uses read no cell. -/
-theorem Heap.PositionsDemand.eq_zero {H : Heap} {πs : List Multiplicity} {as : List Nat}
-    (hd : ∀ (j a : Nat) (π : Multiplicity), πs[j]? = some π → as[j]? = some a → π ≠ .zero →
-      H.IsData a) {D : Demand} : H.PositionsDemand πs as D → D = 𝟘ᵛ
-  | .nil => rfl
-  | .cons (π := π) h hs => by
-    rw [Heap.PositionsDemand.eq_zero (fun j => hd (j + 1)) hs, Demand.add_zero]
-    by_cases hπ : π = .zero
-    · rw [hπ, Demand.zero_smul]
-    · rw [Heap.IsData.demand (hd 0 _ π rfl rfl hπ) h, Demand.smul_zero]
-
-end
-
 /-- `cons`: a closed run reads each cell of its heap as the multiplicity of the cell allows, once
 the reads that its value can still do are counted.
 Its counterpart in ADE is for the usage along the reduction of a whole run.
