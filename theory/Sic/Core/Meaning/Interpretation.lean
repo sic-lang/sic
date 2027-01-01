@@ -148,11 +148,6 @@ RFC: `\mathsf{inst}_\eta` -/
 def Term.atLevels {k : Nat} {Γ : Scope} (η : Fin k → Nat) (t : Term k Γ) : Term 0 Γ :=
   t.substLevels fun i => .ofNat (η i)
 
-/-- A term without level variables is itself at every value of them. -/
-theorem Term.atLevels_closed {Γ : Scope} (t : Term 0 Γ) (ρ : Fin 0 → Nat) : t.atLevels ρ = t := by
-  rw [Term.atLevels, show (fun i => Level.ofNat (ρ i)) = Level.var from funext fun i => i.elim0,
-    Term.substLevels_var]
-
 theorem Term.atLevels_rename_subst_append {k n : Nat} {Γ Γ' : Scope} (B : Term k (Γ.extend n))
     (ρ : Fin k → Nat) (β : Ren Γ' Γ) (θ : Subst 0 [] Γ') (τ : Subst 0 [] (Scope.extend [] n)) :
     ((B.rename (Ren.liftN n β)).atLevels ρ).subst (Subst.append θ τ) =

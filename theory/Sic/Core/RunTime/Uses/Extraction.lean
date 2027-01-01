@@ -16,8 +16,9 @@ erasure by `S^{11ᵐ}` of a closed term used in the mode `11ᵐ`, run under the 
 signature whose names are distinct and that declares its liftings in order, reads each cell of its
 heap as the multiplicity of the cell allows, once the reads that its value can still do are counted,
 `(cons_⌊⌋)`.
-When its value holds no closure at a position that run time uses, each cell of the multiplicity
-`1` is read exactly once, and no cell of the multiplicity `0`, `(cons_⌊⌋.data)`.
+A cell of the multiplicity `1` is then read once, or not read and still demanded once by the value:
+it is read exactly once when the value does not demand it with the multiplicity `1`, and a cell of
+the multiplicity `0` is never read, `(cons_⌊⌋.data)`.
 The erasure keeps no level, so that the run is the same at every value of the level variables of the
 term, and the typing is not needed: the usage alone bounds the reads.
 
@@ -46,19 +47,19 @@ theorem extraction_conservation {sig : Signature} {k : Nat} {t : Term k []}
   rw [GradeVector.run_nil] at hM
   exact Eval.conservation (hu.compile_usage hd hord) hM h
 
-/-- The extraction to a value that holds no closure at a position that run time uses reads each cell
-of the multiplicity `1` exactly once.
+/-- The run of the extraction reads a cell of the multiplicity `1` exactly once when its value does
+not demand this cell with the multiplicity `1`, and never reads a cell of the multiplicity `0`.
 RFC: `\mathsf{cons}_{\lfloor\rfloor}.\mathsf{data}` -/
-theorem extraction_conservation_data {sig : Signature} {k : Nat} {t : Term k []}
+theorem extraction_conservation_count {sig : Signature} {k : Nat} {t : Term k []}
     {γ : GradeVector ([] : Scope).length} (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hu : UsageSig sig) (hut : Usage sig γ .oneOne t) {a : Nat} {H : Heap} {R : List Nat}
     (h : Eval (sig.compile Mode.oneOne.erased) .one [] []
       (t.erase sig Mode.oneOne.erased Scope.FirstOrder.nil) a H R)
-    (hdata : H.IsData a) (c ℓ : Nat) :
-    (H[c]? = some (.cell .one ℓ) → R.count c = 1) ∧
+    (c ℓ : Nat) :
+    (H[c]? = some (.cell .one ℓ) → (∀ D, H.ValueDemand a D → D c ≠ .one) → R.count c = 1) ∧
       (H[c]? = some (.cell .zero ℓ) → R.count c = 0) := by
   have hM := Usage.erase_usage hd hord Scope.FirstOrder.nil rfl hut
   rw [GradeVector.run_nil] at hM
-  exact Eval.conservation_data (hu.compile_usage hd hord) hM h hdata c ℓ
+  exact Eval.conservation_count (hu.compile_usage hd hord) hM h c ℓ
 
 end Sic.Core

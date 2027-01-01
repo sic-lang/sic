@@ -20,10 +20,9 @@ The invariant, `𝒫; ϖ; H; E ⊢ M ⇓ ℓ; H'; 𝒯` with `ν ⊢ M ▶` and 
 the environment, at the weight `ϖ`, plus the multiplicities of the cells that the run allocates, by
 the reads of the run plus the demand of its value, at the weight:
 `ϖ · μ_E + new_H(H, H') ≤ #𝒯 + ϖ · μ`.
-A closed term, run at the weight `1`, then reads each cell of the multiplicity `1` that it allocates
-once, or leaves the read to its value, and never reads a cell of the multiplicity `0`; a value that
-holds no closure at a position that run time uses leaves no read, so that each such cell is read
-exactly once.
+A closed term, run at the weight `1`, then never reads a cell of the multiplicity `0`, and each cell
+of the multiplicity `1` that it allocates is read once, or not read and still demanded once by the
+value: it is read exactly once when the value does not demand it with the multiplicity `1`.
 
 The modules of `Sic/Core/Evaluation/Conservation/` hold the lemmas that the proof of the invariant
 reads, which the RFC does not state.
@@ -705,37 +704,8 @@ end
 /-! ## Conservation
 
 A closed term run at the weight `1` reads each cell that it allocates as the multiplicity of the
-cell allows, once the demand of its value is counted, and a value that is data has the demand `0`,
-so that each cell of the multiplicity `1` is then read exactly once. -/
-
-mutual
-
-theorem Heap.IsData.demand {H : Heap} {ℓ : Nat} (hd : H.IsData ℓ) {D : Demand} :
-    H.ValueDemand ℓ D → D = 𝟘ᵛ
-  | .erased _ => rfl
-  | .ctor h hs => by
-    cases hd with
-    | erased h' => exact nomatch h'.symm.trans h
-    | ctor h' hd =>
-      cases h'.symm.trans h
-      exact Heap.PositionsDemand.eq_zero hd hs
-  | .corec h _ _ _ | .resumed h _ _ _ => by
-    cases hd with
-    | erased h' | ctor h' _ => exact nomatch h'.symm.trans h
-
-/-- Positions whose values, at a multiplicity other than `0`, hold no closure at a position that run
-time uses read no cell. -/
-theorem Heap.PositionsDemand.eq_zero {H : Heap} {πs : List Multiplicity} {as : List Nat}
-    (hd : ∀ (j a : Nat) (π : Multiplicity), πs[j]? = some π → as[j]? = some a → π ≠ .zero →
-      H.IsData a) {D : Demand} : H.PositionsDemand πs as D → D = 𝟘ᵛ
-  | .nil => rfl
-  | .cons (π := π) h hs => by
-    rw [Heap.PositionsDemand.eq_zero (fun j => hd (j + 1)) hs, Demand.add_zero]
-    by_cases hπ : π = .zero
-    · rw [hπ, Demand.zero_smul]
-    · rw [Heap.IsData.demand (hd 0 _ π rfl rfl hπ) h, Demand.smul_zero]
-
-end
+cell allows, once the demand of its value is counted: a cell of the multiplicity `1` is read once,
+or not read and still demanded once by the value. -/
 
 /-- `cons`: a closed run reads each cell of its heap as the multiplicity of the cell allows, once
 the reads that its value can still do are counted.
@@ -755,18 +725,18 @@ theorem Eval.conservation {P : Program} (hP : P.Usage) {M : Target 0}
   exact (by decide : ∀ π u d : Multiplicity, .one * .zero + π ≤ u + .one * d → π ≤ u + d) _ _ _
     hc'
 
-/-- `cons_data`: a closed run to a value that holds no closure at a position that run time uses
-reads each cell of the multiplicity `1` once and each cell of the multiplicity `0` never.
+/-- `cons_data`: a closed run reads a cell of the multiplicity `1` exactly once when its value does
+not demand this cell with the multiplicity `1`, and never reads a cell of the multiplicity `0`.
 RFC: `\mathsf{cons}_{\mathsf{data}}` -/
-theorem Eval.conservation_data {P : Program} (hP : P.Usage) {M : Target 0}
+theorem Eval.conservation_count {P : Program} (hP : P.Usage) {M : Target 0}
     (hM : Target.Usage 𝟘ᵛ M) {a : Nat} {H : Heap} {R : List Nat} (h : Eval P .one [] [] M a H R)
-    (hd : H.IsData a) (c ℓ : Nat) :
-    (H[c]? = some (.cell .one ℓ) → R.count c = 1) ∧
+    (c ℓ : Nat) :
+    (H[c]? = some (.cell .one ℓ) → (∀ D, H.ValueDemand a D → D c ≠ .one) → R.count c = 1) ∧
       (H[c]? = some (.cell .zero ℓ) → R.count c = 0) := by
   obtain ⟨D, hv, hD⟩ := Eval.conservation hP hM h
-  rw [hd.demand hv] at hD
-  refine ⟨fun hc => Demand.uses_eq_one.1 ?_, fun hc => Demand.uses_eq_zero.1 ?_⟩
-  · exact (by decide : ∀ u : Multiplicity, .one ≤ u + .zero → u = .one) _ (hD c .one ℓ hc)
-  · exact (by decide : ∀ u : Multiplicity, .zero ≤ u + .zero → u = .zero) _ (hD c .zero ℓ hc)
+  refine ⟨fun hc hd => Demand.uses_eq_one.1 ?_, fun hc => Demand.uses_eq_zero.1 ?_⟩
+  · exact (by decide : ∀ u d : Multiplicity, .one ≤ u + d → d ≠ .one → u = .one) _ _
+      (hD c .one ℓ hc) (hd D hv)
+  · exact (by decide : ∀ u d : Multiplicity, .zero ≤ u + d → u = .zero) _ _ (hD c .zero ℓ hc)
 
 end Sic.Core

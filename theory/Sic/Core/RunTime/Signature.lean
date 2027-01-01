@@ -56,12 +56,6 @@ structure ValidProgram (ι : Interpretation) (𝒫 : Program) (sig : Signature) 
       RunValid sig ι 𝒫 Scope.FirstOrder.nil .empty 𝟘ᶜ (.const c.name qs ls ps)
         (Signature.instanceType c.type hqp.inst (ls.getFin hl))
 
-/-- The erasure of a signature without constant declaration realizes it. -/
-theorem ValidProgram.of_no_constantDeclaration {ι : Interpretation} {sig : Signature}
-    (hsig : ∀ c, .constantDeclaration c ∉ sig) :
-    ValidProgram ι (sig.compile Mode.oneOne.erased) sig :=
-  ⟨fun _ _ _ _ h => h, fun c hc => (hsig c hc).elim⟩
-
 theorem Signature.Distinct.findSome?_compile {S : Set Grade} [DecidablePred (· ∈ S)]
     {sigE : Signature} {qs : List Quality} {ps : List Grade} {sig : Signature} (hd : sig.Distinct)
     {d : ConstantDefinition} (h : .constantDefinition d ∈ sig) (hm : d.mode = .oneOne)
