@@ -47,7 +47,12 @@ modules = ["Sic.Core.Coinduction", "Sic.Core.Typing"]
 
 [[group]]
 name = "Usage"
-modules = ["Sic.Core.Usage"]
+modules = [
+  "Sic.Core.Absence",
+  "Sic.Core.Once",
+  "Sic.Core.SingleUse",
+  "Sic.Core.Usage",
+]
 
 [[group]]
 name = "Ownership"
@@ -68,6 +73,10 @@ modules = ["Sic.Core.Resumption"]
 [[group]]
 name = "Reduction"
 modules = ["Sic.Core.Reduction"]
+
+[[group]]
+name = "Closure-Free Types"
+modules = ["Sic.Core.ClosureFree"]
 
 [[group]]
 name = "Step Equality"
@@ -254,13 +263,29 @@ allowed = [
 ]
 
 [[rule]]
-reason = "the usage is a judgment of its own, with no premise of the typing or of the ownership"
-modules = ["Sic.Core.Usage"]
+reason = """\
+  the usage is a judgment of its own, with no premise of the typing or of the ownership, and the \
+  absence and the single use, which follow from it, need neither"""
+modules = ["Sic.Core.Absence", "Sic.Core.SingleUse", "Sic.Core.Usage"]
 forbidden = ["Sic.Core.Ownership", "Sic.Core.Typing"]
 
 [[rule]]
-reason = "the usage does not depend on the order of evaluation, so it reads no calling convention"
-modules = ["Sic.Core.Usage"]
+reason = """\
+  the single use is defined on the terms and on their erasure, and reads no judgment, so that it \
+  is a property that the usage proves"""
+modules = ["Sic.Core.Once"]
+forbidden = ["Sic.Core.Ownership", "Sic.Core.Typing", "Sic.Core.Usage"]
+
+[[rule]]
+reason = """\
+  the usage, the absence and the single use do not depend on the order of evaluation, so they \
+  read no calling convention"""
+modules = [
+  "Sic.Core.Absence",
+  "Sic.Core.Once",
+  "Sic.Core.SingleUse",
+  "Sic.Core.Usage",
+]
 forbidden = ["Sic.Core.Evaluation"]
 
 [[rule]]
@@ -284,7 +309,7 @@ modules = [
   "Sic.Core.Ownership.Renaming",
   "Sic.Core.Ownership.Signature",
 ]
-forbidden = ["Sic.Core.Usage"]
+forbidden = ["Sic.Core.Once", "Sic.Core.Usage"]
 
 [[rule]]
 reason = """\
@@ -304,6 +329,7 @@ reason = """\
 modules = ["Sic.Core.Evaluation"]
 forbidden = [
   "Sic.Core.Meaning",
+  "Sic.Core.Once",
   "Sic.Core.Ownership",
   "Sic.Core.Reduction",
   "Sic.Core.RunTime",
@@ -315,6 +341,7 @@ forbidden = [
 reason = "the reduction is defined on the terms alone, and reads no judgment"
 modules = ["Sic.Core.Reduction"]
 forbidden = [
+  "Sic.Core.Once",
   "Sic.Core.Ownership",
   "Sic.Core.RunTime",
   "Sic.Core.Typing",
@@ -329,10 +356,26 @@ forbidden = ["Sic.Core.Evaluation"]
 
 [[rule]]
 reason = """\
+  the closure-free types are read from the reduction of the types and from the grades of the \
+  fields, and from no judgment, no meaning and no run"""
+modules = ["Sic.Core.ClosureFree"]
+forbidden = [
+  "Sic.Core.Evaluation",
+  "Sic.Core.Meaning",
+  "Sic.Core.Once",
+  "Sic.Core.Ownership",
+  "Sic.Core.RunTime",
+  "Sic.Core.Typing",
+  "Sic.Core.Usage",
+]
+
+[[rule]]
+reason = """\
   the meaning is defined on the terms alone, so that it explains the judgments without reading \
   them"""
 modules = ["Sic.Core.Meaning"]
 forbidden = [
+  "Sic.Core.Once",
   "Sic.Core.Ownership",
   "Sic.Core.RunTime",
   "Sic.Core.Typing",
@@ -344,7 +387,7 @@ reason = """\
   the typing is a judgment of its own, with no premise of the usage or of the ownership, the \
   signature included"""
 modules = ["Sic.Core.Typing"]
-forbidden = ["Sic.Core.Ownership", "Sic.Core.Usage"]
+forbidden = ["Sic.Core.Once", "Sic.Core.Ownership", "Sic.Core.Usage"]
 
 [[rule]]
 reason = "the typing does not depend on the order of evaluation, so it reads no calling convention"
@@ -356,19 +399,29 @@ reason = """\
   the equality of the steps relates the reduction and the typing by their rules, and reads neither \
   the meaning, the usage nor the ownership"""
 modules = ["Sic.Core.StepEquality"]
-forbidden = ["Sic.Core.Meaning", "Sic.Core.Ownership", "Sic.Core.Usage"]
+forbidden = [
+  "Sic.Core.Meaning",
+  "Sic.Core.Once",
+  "Sic.Core.Ownership",
+  "Sic.Core.Usage",
+]
 
 [[rule]]
 reason = "the soundness of the typing reads the typing and the meaning only"
 modules = ["Sic.Core.Soundness"]
-forbidden = ["Sic.Core.Ownership", "Sic.Core.Usage"]
+forbidden = ["Sic.Core.Once", "Sic.Core.Ownership", "Sic.Core.Usage"]
 
 [[rule]]
 reason = """\
   the canonicity and the consistency follow from the soundness of the typing, and read neither the \
   usage, the ownership nor the relation of run time"""
 modules = ["Sic.Core.Canonicity"]
-forbidden = ["Sic.Core.Ownership", "Sic.Core.RunTime", "Sic.Core.Usage"]
+forbidden = [
+  "Sic.Core.Once",
+  "Sic.Core.Ownership",
+  "Sic.Core.RunTime",
+  "Sic.Core.Usage",
+]
 
 [[rule]]
 reason = """\
@@ -390,7 +443,12 @@ modules = [
   "Sic.Core.Soundness.Substitution",
   "Sic.Core.Soundness.Transport",
 ]
-forbidden = ["Sic.Core.Ownership", "Sic.Core.Typing", "Sic.Core.Usage"]
+forbidden = [
+  "Sic.Core.Once",
+  "Sic.Core.Ownership",
+  "Sic.Core.Typing",
+  "Sic.Core.Usage",
+]
 
 [[rule]]
 reason = """\
@@ -401,7 +459,12 @@ modules = [
   "Sic.Core.RunTime.Relation",
   "Sic.Core.RunTime.Subsumption",
 ]
-forbidden = ["Sic.Core.Ownership", "Sic.Core.Typing", "Sic.Core.Usage"]
+forbidden = [
+  "Sic.Core.Once",
+  "Sic.Core.Ownership",
+  "Sic.Core.Typing",
+  "Sic.Core.Usage",
+]
 
 [[rule]]
 reason = """\
@@ -436,7 +499,7 @@ reason = """\
   for a field that has a shape and is used at run time, and reads neither the typing nor the \
   usage"""
 modules = ["Sic.Core.RunTime.Ownership.Nested"]
-forbidden = ["Sic.Core.Typing", "Sic.Core.Usage"]
+forbidden = ["Sic.Core.Once", "Sic.Core.Typing", "Sic.Core.Usage"]
 
 [[rule]]
 reason = """\

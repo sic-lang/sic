@@ -321,6 +321,97 @@ theorem _root_.Sic.Grading.GradeVector.extendResults_resultGrades {Γ : Scope} :
   | _, [], _, _ | _, .plain :: _, [], _ | _, .direct _ :: _, [], _
   | _, .inst _ :: _, [], _ => rfl
 
+theorem _root_.Sic.Grading.GradeVector.extendResults_addNat {Γ : Scope} (γ : GradeVector Γ.length)
+    (e : Nat → Grade) : (ns : List (Nest Name)) → (ps : List Parameter) → (x : Fin Γ.length) →
+      γ.extendResults e ns ps ((x.addNat (Telescope.nestResultParams ns ps).length).cast
+        (Scope.length_extend Γ _).symm) = γ x
+  | .direct _ :: ns, _ :: ps, x | .inst _ :: ns, _ :: ps, x => extendResults_addNat_cons
+    (extendResults_addNat (Γ := .var :: Γ) (γ ∙ e 0) (fun l => e (l + 1)) ns ps ·.succ) x
+  | .plain :: ns, _ :: ps, x => extendResults_addNat γ (fun l => e (l + 1)) ns ps x
+  | [], _, _ | .direct _ :: _, [], _ | .inst _ :: _, [], _ | .plain :: _, [], _ => rfl
+where
+  extendResults_addNat_cons {Γ : Scope} {n : Nat} {δ : GradeVector (Γ.extend (n + 1)).length}
+      {γ : GradeVector Γ.length}
+      (h : ∀ x : Fin Γ.length, δ ((x.succ.addNat n).cast (Scope.length_extend (.var :: Γ) _).symm) =
+        γ x) (x : Fin Γ.length) :
+      δ ((x.addNat (n + 1)).cast (Scope.length_extend Γ _).symm) = γ x := by
+    have he : ((x.addNat (n + 1)).cast (Scope.length_extend Γ _).symm :
+          Fin (Γ.extend (n + 1)).length) =
+        (x.succ.addNat n).cast (Scope.length_extend (.var :: Γ) _).symm :=
+      Fin.ext (show x.val + (n + 1) = (x.val + 1) + n by omega)
+    rw [he]
+    exact h x
+
+theorem _root_.Sic.Grading.GradeVector.extendGrades_extendResults_addNat {Γ : Scope}
+    (γ : GradeVector Γ.length) (g e : Nat → Grade) (ns : List (Nest Name)) (ps : List Parameter)
+    (x : Fin Γ.length) :
+    (γ.extendGrades g ps).extendResults e ns ps
+        ((x.addNat (ps.length + (Telescope.nestResultParams ns ps).length)).cast
+          (Scope.length_extend_extend Γ _ _).symm) = γ x := by
+  have he : ((x.addNat (ps.length + (Telescope.nestResultParams ns ps).length)).cast
+      (Scope.length_extend_extend Γ _ _).symm :
+        Fin ((Γ.extend ps.length).extend (Telescope.nestResultParams ns ps).length).length) =
+      ((((x.addNat ps.length).cast (Scope.length_extend Γ ps.length).symm).addNat
+        (Telescope.nestResultParams ns ps).length).cast (Scope.length_extend _ _).symm) :=
+    Fin.ext (show x.val + (ps.length + (Telescope.nestResultParams ns ps).length) =
+      (x.val + ps.length) + (Telescope.nestResultParams ns ps).length by omega)
+  rw [he, GradeVector.extendResults_addNat, GradeVector.extendGrades_addNat]
+
+theorem _root_.Sic.Grading.GradeVector.extendParams_extendGrades_extendResults_addNat {Γ : Scope}
+    (γ : GradeVector Γ.length) (r : Grade) (vs : List Parameter) (g e : Nat → Grade)
+    (ns : List (Nest Name)) (ps : List Parameter) (x : Fin Γ.length) :
+    ((γ.extendParams r vs).extendGrades g ps).extendResults e ns ps
+        ((x.addNat (vs.length + ps.length + (Telescope.nestResultParams ns ps).length)).cast
+          (Scope.length_extend_extend_extend Γ _ _ _).symm) = γ x := by
+  have he : ((x.addNat (vs.length + ps.length + (Telescope.nestResultParams ns ps).length)).cast
+      (Scope.length_extend_extend_extend Γ _ _ _).symm :
+        Fin (((Γ.extend vs.length).extend ps.length).extend
+          (Telescope.nestResultParams ns ps).length).length) =
+      ((((x.addNat vs.length).cast (Scope.length_extend Γ _).symm).addNat
+        (ps.length + (Telescope.nestResultParams ns ps).length)).cast
+          (Scope.length_extend_extend _ _ _).symm) :=
+    Fin.ext (by simp only [Fin.val_cast, Fin.val_addNat]; omega)
+  rw [he, GradeVector.extendGrades_extendResults_addNat, GradeVector.extendParams_addNat]
+
+theorem _root_.Sic.Grading.GradeVector.extendResults_outer {Γ : Scope} (γ : GradeVector Γ.length)
+    (r : Grade) (vs : List Parameter) (g e : Nat → Grade) (ns : List (Nest Name))
+    (ps : List Parameter) {x : Fin Γ.length}
+    {y : Fin (((Γ.extend vs.length).extend ps.length).extend
+      (Telescope.nestResultParams ns ps).length).length}
+    (hy : (y : Nat) =
+      x + (vs.length + ps.length + (Telescope.nestResultParams ns ps).length)) :
+    ((γ.extendParams r vs).extendGrades g ps).extendResults e ns ps y = γ x := by
+  rw [← GradeVector.extendParams_extendGrades_extendResults_addNat γ r vs g e ns ps x]
+  exact congrArg _ (Fin.ext hy)
+
+/-- The variable of the field at the position `l`, the first one at `0`, has the grade `g l`. -/
+theorem _root_.Sic.Grading.GradeVector.extendResults_field {Γ : Scope} (γ : GradeVector Γ.length)
+    (g e : Nat → Grade) (ns : List (Nest Name)) (ps : List Parameter) {l : Nat} (hl : l < ps.length)
+    {y : Fin ((Γ.extend ps.length).extend (Telescope.nestResultParams ns ps).length).length}
+    (hy : (y : Nat) + (l + 1) = ps.length + (Telescope.nestResultParams ns ps).length) :
+    (γ.extendGrades g ps).extendResults e ns ps y = g l := by
+  have hlen := Scope.length_extend Γ ps.length
+  have he : y = ((⟨ps.length - 1 - l, by omega⟩ : Fin (Γ.extend ps.length).length).addNat
+      (Telescope.nestResultParams ns ps).length).cast (Scope.length_extend _ _).symm :=
+    Fin.ext (by simp only [Fin.val_cast, Fin.val_addNat]; omega)
+  rw [he, GradeVector.extendResults_addNat, GradeVector.extendGrades_lt _ _ _ _ (by
+    dsimp only
+    omega)]
+  congr 1
+  dsimp only
+  omega
+
+/-- The variable of the recursive result at the position `j`, the first one at `0`, has the grade of
+`es` at this position. -/
+theorem _root_.Sic.Grading.GradeVector.extendResults_result {Γ : Scope} (γ : GradeVector Γ.length)
+    (ns : List (Nest Name)) (ps : List Parameter) (es : List Grade) {j : Nat}
+    {y : Fin (Γ.extend (Telescope.nestResultParams ns ps).length).length}
+    (hy : (y : Nat) + (j + 1) = (Telescope.nestResultParams ns ps).length) :
+    γ.extendResults (Telescope.resultGrades ns es) ns ps y = es.getD j Grade.zero := by
+  rw [GradeVector.extendResults_resultGrades, GradeVector.extendGrades_lt _ _ _ _ (by omega)]
+  congr 1
+  omega
+
 /-- `e_{b₁} + … + e_{bₙ}`: the sum of the grades `e b` of the recursive results of the fields whose
 nestings `λ̄` have a position, at their positions `b`, the first field at `0`. -/
 def Telescope.resultSum (e : Nat → Grade) : List (Nest Name) → Grade

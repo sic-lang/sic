@@ -28,12 +28,12 @@ relates at each data type of its block only the constructors of that data type.
 The equality of the terms of a sort relates only types and propositions, which are sorts, instances
 and equalities.
 
-The consistency is that a type or a proposition without constructor has no closed term: under an
-interpretation that interprets its signature, the type of a term typed in the empty context
-computes, at no assignment of its level variables, to an instance of a data type without
-constructor.
+The consistency, of annex 21 too, is that a type or a proposition without constructor has no closed
+term: under an interpretation that interprets its signature, the type of a term typed in the empty
+context computes, at no assignment of its level variables, to an instance of a data type without
+constructor, `(consistent_ι)`.
 Every interpretation interprets a signature without constant declaration, in which the instances of
-such a data type then have no closed term.
+such a data type then have no closed term, `(consistent_Σ)`.
 
 The consistency follows from the soundness too, for the types of the universes and the propositions
 alike: the equality of the terms of the type relates two terms, which gives a constructor of the
@@ -174,10 +174,11 @@ theorem ValidTerm₀.exists_related {ι : Interpretation} {sig : Signature} {t A
     obtain ⟨v, R, hA, hR, htt⟩ := hprop ⟨_, hA, n, b, hp⟩
     exact ⟨v, R, hA, hR, t, t, htt⟩
 
-/-- The consistency under an interpretation: the type of a closed term computes, at every assignment
-of its level variables, to no instance of a data type without constructor, whether this instance is
-a type of a universe or a proposition.
+/-- `(consistent_ι)`: under an interpretation that interprets the signature, the type of a closed
+term computes, at every assignment of its level variables, to no instance of a data type without
+constructor, whether this instance is a type of a universe or a proposition.
 The other types of the block of this data type may have constructors.
+RFC: `\mathsf{consistent}_\iota`
 
 ADE: [`¬Empty`][ADE], in `Definition/Typed/Consequences/Canonicity.agda`. -/
 theorem HasType.not_computes_inst {ι : Interpretation} {sig : Signature} {k : Nat} {t A : Term k []}
@@ -214,8 +215,9 @@ theorem HasType.not_computes_inst {ι : Interpretation} {sig : Signature} {k : N
       cases eq_of_heq (hd.hasDataType_unique hD ⟨hD.1, hT', hn⟩).2
       exact List.not_mem_nil (hT ▸ hc)
 
-/-- The consistency of a signature without constant declaration: an instance of a data type without
-constructor, a type of a universe or a proposition, has no closed term.
+/-- `(consistent_Σ)`: in a signature without constant declaration, an instance of a data type
+without constructor, a type of a universe or a proposition, has no closed term.
+RFC: `\mathsf{consistent}_\Sigma`
 
 ADE: [`¬Empty`][ADE], in `Definition/Typed/Consequences/Canonicity.agda`. -/
 theorem not_hasType_inst {sig : Signature} {k : Nat} {t : Term k []} {decl : TypeDeclaration}

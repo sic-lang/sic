@@ -55,6 +55,12 @@ theorem Parameter.grades_of_getElem? {ps : List Parameter} {l : Nat} {p : Parame
     (h : ps[l]? = some p) : Parameter.grades ps l = p.usage := by
   simp [Parameter.grades, List.getD_eq_getElem?_getD, h]
 
+theorem Parameter.map_one_mul (ps : List Parameter) :
+    (ps.map fun p => (⟨Grade.one * p.usage, p.requirement⟩ : Parameter)) = ps := by
+  have h : (fun p : Parameter => (⟨Grade.one * p.usage, p.requirement⟩ : Parameter)) = id :=
+    funext fun p => by rw [Grade.modality.semiring.one_mul]; rfl
+  rw [h, List.map_id]
+
 /-- `γ • q₀ • … • qₙ₋₁`: the vector `γ` extended by the grade `q b` of the variable of the entry at
 each position `b` of a telescope whose parameters are `ps`, the first one at `0`.
 
@@ -74,6 +80,21 @@ theorem _root_.Sic.Grading.GradeVector.extendParams_eq_extendGrades {Γ : Scope}
       extendParams_eq_extendGrades (Γ := .var :: Γ)]
     rfl
 
+theorem _root_.Sic.Grading.GradeVector.extendParams_addNat {Γ : Scope} (γ : GradeVector Γ.length)
+    (r : Grade) :
+    (ps : List Parameter) → (x : Fin Γ.length) →
+      γ.extendParams r ps ((x.addNat ps.length).cast (Scope.length_extend Γ ps.length).symm) =
+        γ x
+  | [], _ => rfl
+  | p :: ps, x => by
+    have h := extendParams_addNat (Γ := .var :: Γ) (γ ∙ (r * p.usage)) r ps x.succ
+    have he : ((x.addNat (p :: ps).length).cast (Scope.length_extend Γ (p :: ps).length).symm :
+        Fin (Γ.extend (p :: ps).length).length) =
+        (x.succ.addNat ps.length).cast (Scope.length_extend (.var :: Γ) ps.length).symm :=
+      Fin.ext (by simp only [Fin.val_cast, Fin.val_addNat, Fin.val_succ, List.length_cons]; omega)
+    rw [he]
+    exact h
+
 theorem _root_.Sic.Grading.GradeVector.extendGrades_addNat {Γ : Scope} (γ : GradeVector Γ.length)
     (g : Nat → Grade) :
     (ps : List Parameter) → (x : Fin Γ.length) →
@@ -89,6 +110,30 @@ theorem _root_.Sic.Grading.GradeVector.extendGrades_addNat {Γ : Scope} (γ : Gr
       Fin.ext (by simp only [Fin.val_cast, Fin.val_addNat, Fin.val_succ, List.length_cons]; omega)
     rw [he]
     exact h
+
+theorem _root_.Sic.Grading.GradeVector.extendParams_extendParams_extendParams_addNat {Γ : Scope}
+    (γ : GradeVector Γ.length) (r₀ r₁ r₂ : Grade) (ps₀ ps₁ ps₂ : List Parameter)
+    (x : Fin Γ.length) :
+    ((γ.extendParams r₀ ps₀).extendParams r₁ ps₁).extendParams r₂ ps₂
+        ((x.addNat (ps₀.length + ps₁.length + ps₂.length)).cast
+          (Scope.length_extend_extend_extend Γ _ _ _).symm) = γ x := by
+  have he : ((x.addNat (ps₀.length + ps₁.length + ps₂.length)).cast
+      (Scope.length_extend_extend_extend Γ _ _ _).symm :
+        Fin (((Γ.extend ps₀.length).extend ps₁.length).extend ps₂.length).length) =
+      ((((((x.addNat ps₀.length).cast (Scope.length_extend Γ _).symm).addNat
+        ps₁.length).cast (Scope.length_extend _ _).symm).addNat ps₂.length).cast
+          (Scope.length_extend _ _).symm) :=
+    Fin.ext (by simp only [Fin.val_cast, Fin.val_addNat]; omega)
+  rw [he, GradeVector.extendParams_addNat, GradeVector.extendParams_addNat,
+    GradeVector.extendParams_addNat]
+
+theorem _root_.Sic.Grading.GradeVector.extendParams₃_outer {Γ : Scope} (γ : GradeVector Γ.length)
+    (r₀ r₁ r₂ : Grade) (ps₀ ps₁ ps₂ : List Parameter) {x : Fin Γ.length}
+    {y : Fin (((Γ.extend ps₀.length).extend ps₁.length).extend ps₂.length).length}
+    (hy : (y : Nat) = x + (ps₀.length + ps₁.length + ps₂.length)) :
+    ((γ.extendParams r₀ ps₀).extendParams r₁ ps₁).extendParams r₂ ps₂ y = γ x := by
+  rw [← GradeVector.extendParams_extendParams_extendParams_addNat γ r₀ r₁ r₂ ps₀ ps₁ ps₂ x]
+  exact congrArg _ (Fin.ext hy)
 
 theorem _root_.Sic.Grading.GradeVector.extendGrades_lt {Γ : Scope} (γ : GradeVector Γ.length)
     (g : Nat → Grade) : (ps : List Parameter) → (i : Fin (Γ.extend ps.length).length) →
