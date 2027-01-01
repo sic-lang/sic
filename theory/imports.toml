@@ -75,10 +75,6 @@ name = "Reduction"
 modules = ["Sic.Core.Reduction"]
 
 [[group]]
-name = "Closure-Free Types"
-modules = ["Sic.Core.ClosureFree"]
-
-[[group]]
 name = "Step Equality"
 modules = ["Sic.Core.StepEquality"]
 
@@ -353,21 +349,6 @@ reason = """\
   the reduction does not depend on the order of evaluation, so it reads no calling convention"""
 modules = ["Sic.Core.Reduction"]
 forbidden = ["Sic.Core.Evaluation"]
-
-[[rule]]
-reason = """\
-  the closure-free types are read from the reduction of the types and from the grades of the \
-  fields, and from no judgment, no meaning and no run"""
-modules = ["Sic.Core.ClosureFree"]
-forbidden = [
-  "Sic.Core.Evaluation",
-  "Sic.Core.Meaning",
-  "Sic.Core.Once",
-  "Sic.Core.Ownership",
-  "Sic.Core.RunTime",
-  "Sic.Core.Typing",
-  "Sic.Core.Usage",
-]
 
 [[rule]]
 reason = """\
