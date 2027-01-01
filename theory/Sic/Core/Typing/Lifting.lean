@@ -300,7 +300,8 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
 positions `S`, as the types of the nested fields read it, has one at all of them, when the levels of
 the declared types that its destructors go through are at most that of its block, the results of its
 destructors have the same outlines at every instance, and the signature declares the liftings of
-these declared types. -/
+these declared types.
+RFC: `\mathsf{exists}_{\uparrow}` -/
 theorem TypeDeclaration.exists_lifts {sig : Signature} (hsig : WfSig sig) {decl : TypeDeclaration}
     {F : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (hT : sig.HasCodataType F decl T) {S : List Nat} (hF : decl.LiftableCodata sig F)

@@ -168,7 +168,8 @@ It excludes a type whose destructors hold a parameter below a declared type of a
 the cumulativity of the universes types.
 The lifting of this declared type is in a sort of at least its level, while the destructors of the
 lifting of `F` are of the sort of this lifting, whose level is that of the block joined to those of
-the motives alone. -/
+the motives alone.
+RFC: `\mathsf{bounded}_D` -/
 def TypeDeclaration.LiftingLevels (sig : Signature) (decl : TypeDeclaration) (F : Name)
     (S : List Nat) : Prop :=
   ∀ T ∈ decl.codataTypes, T.name = F → ∀ I,
@@ -177,7 +178,8 @@ def TypeDeclaration.LiftingLevels (sig : Signature) (decl : TypeDeclaration) (F 
 /-- The results of the destructors of `F` have the same outlines at every instance.
 It excludes a type whose destructors hold a parameter at some instances only, since the lifting has
 the same destructors, those whose results have a position, at every instance.
-The instances that the constraint excludes count, since the lifting is defined at them too. -/
+The instances that the constraint excludes count, since the lifting is defined at them too.
+RFC: `\mathsf{outlined}_D` -/
 def TypeDeclaration.UniformResults (decl : TypeDeclaration) (F : Name) : Prop :=
   ∀ T ∈ decl.codataTypes, T.name = F → ∀ I J, (T.body I).outline = (T.body J).outline
 
@@ -185,7 +187,8 @@ def TypeDeclaration.UniformResults (decl : TypeDeclaration) (F : Name) : Prop :=
 `F` go through down to a parameter lifted, at each admissible instance.
 It excludes a signature that declares `F` and no lifting of a type that its destructors nest the
 parameter in, since the lifting of a result is an instance of this lifting, which only the signature
-gives. -/
+gives.
+RFC: `\mathsf{declared}_D` -/
 def TypeDeclaration.LiftingsDeclared (sig : Signature) (decl : TypeDeclaration) (F : Name)
     (S : List Nat) : Prop :=
   ∀ T ∈ decl.codataTypes, T.name = F → ∀ I, decl.constraint I →
