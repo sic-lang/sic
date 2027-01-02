@@ -19,9 +19,9 @@ this instance, of a type of the block or of a parameter lifted.
 Each condition reads the declared types and the positions of their arguments, and supposes no
 lifting of a result.
 
-The RFC bounds the levels of one type of a block at a set of parameters, which the formation takes to
-be those that this type marks as strictly positive, and quantifies over the instances that a result
-goes through.
+The RFC bounds the levels of one type of a block at a set of parameters, which the formation takes
+to be those that this type marks as strictly positive, and quantifies over the instances that a
+result goes through.
 The condition here bounds the levels of every type of the block at its marks, and follows each
 result down to its positions.
 
