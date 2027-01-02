@@ -346,7 +346,7 @@ theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
     refine fun hb hadm hΔ hΘ hp hc fresh _ hΔ_ih hΘ_ih => ?_
     obtain ⟨_, hadm⟩ := hadm; exact hΔ_ih _ hadm
   case wfTypeDeclaration_codata =>
-    refine fun hb hadm hΔ hd hp hc fresh _ hΔ_ih hd_ih => ?_
+    refine fun hb hadm hΔ hd hp hc fresh _ _ _ hΔ_ih hd_ih => ?_
     obtain ⟨_, hadm⟩ := hadm; exact hΔ_ih _ hadm
 
 /-- The judgments hold in well-formed signatures.
@@ -394,7 +394,7 @@ theorem contextPresuppositions : ContextPresuppositions := jointPresuppositions.
 theorem WfTypeDeclaration.fresh {sig : Signature} {decl : TypeDeclaration} :
     WfTypeDeclaration sig decl → ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names
   | .data _ _ _ _ _ _ h _ => h
-  | .codata _ _ _ _ _ _ h _ => h
+  | .codata _ _ _ _ _ _ h _ _ _ => h
 
 /-- The parameters in which a type of a well-formed declaration is strictly positive are uniform. -/
 theorem WfTypeDeclaration.positive_uniform {sig : Signature} {decl : TypeDeclaration}
@@ -408,7 +408,7 @@ theorem WfTypeDeclaration.positive_uniform {sig : Signature} {decl : TypeDeclara
     rcases hp with ⟨T, hT, -, hp⟩ | ⟨T, hT, -⟩
     · exact hu T hT i hi hp
     · simp [TypeDeclaration.codataTypes, hb] at hT
-  | codata hb _ _ _ _ _ _ hu =>
+  | codata hb _ _ _ _ _ _ hu _ _ =>
     rcases hp with ⟨T, hT, -⟩ | ⟨T, hT, -, hp⟩
     · simp [TypeDeclaration.dataTypes, hb] at hT
     · exact hu T hT i hi hp

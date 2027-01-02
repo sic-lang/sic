@@ -57,7 +57,7 @@ theorem WfSig.uniform_of_positive {sig : Signature} (hsig : WfSig sig) {D : Name
   | data hb' =>
     have := hT.2.1
     simp [TypeDeclaration.codataTypes, hb'] at this
-  | codata _ _ _ _ _ _ _ hu => exact hu T hT.2.1 i hi hp
+  | codata _ _ _ _ _ _ _ hu _ _ => exact hu T hT.2.1 i hi hp
 
 /-- An instance of a codata type has a lifting when each of its arguments with a position has one,
 at a parameter at which the type is plain at every depth. -/
