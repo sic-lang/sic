@@ -11,8 +11,7 @@ import Sic.Core.Syntax.Signature
 /-!
 # Correspondence of the Two Erasures
 
-This module proves that the two erasures of a term that the usage types correspond, and that the
-programs of a signature define the same constants, by terms that correspond.
+This module proves that the two erasures of a term that the usage types correspond.
 The usage gives the recursors whose term is erased what the proof of the comparison asks of them:
 their branches use none of their fields, since the usage counts no use of a field at run time.
 -/
