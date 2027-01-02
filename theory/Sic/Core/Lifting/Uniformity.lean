@@ -134,18 +134,6 @@ def Lifting.OwnBlock (decl : TypeDeclaration) (F : Name) (S : List Nat)
 variable {decl : TypeDeclaration} {F : Name} {S : List Nat}
   {I J : Instance (decl.sorts + 1) (decl.liftingGrades S)}
 
-theorem Ren.Relabels.weaken_shift {Γ Δ : Scope} {e : Scope.Entry} {β : Ren Γ Δ}
-    (h : Ren.Relabels β (Outline.shift Δ.length Γ.length some)) :
-    Ren.Relabels (fun {_} x => Var.succ (e' := e) (β x))
-      (Outline.shift Δ.length (e :: Γ).length some) := by
-  have := h.weaken (e₀ := e)
-  have he : Outline.shift Δ.length (Γ.length + 1) (Outline.shift Δ.length Γ.length some) =
-      Outline.shift Δ.length (e :: Γ).length some := by
-    funext l
-    unfold Outline.shift
-    split <;> rfl
-  rwa [he] at this
-
 theorem Lifting.OwnBlock.weaken {Γ' Γ : Scope} {e : Scope.Entry}
     {ρ : Lifting (decl.levels + S.length) Γ' Γ} (h : ρ.OwnBlock decl F S I) :
     (ρ.weaken (e := e)).OwnBlock decl F S I := fun E b hb => by
@@ -168,11 +156,6 @@ theorem Lifting.OwnBlock.liftN : (n : Nat) → {Γ' Γ : Scope} →
   | 0, _, _, _, h => h
   | n + 1, _, _, _, h => Lifting.OwnBlock.liftN n h.lift
 
-theorem Args.outline_snoc {Γ : Scope} {p : Parameter} : {ps : List Parameter} →
-    (ts : Args k Γ ps) → (t : Term k Γ) → (ts.snoc (p := p) t).outline = ts.outline ++ [t.outline]
-  | [], .nil, _ => rfl
-  | _ :: _, .cons _ ts, t => congrArg (_ :: ·) (Args.outline_snoc ts t)
-
 /-- The motive of the type lifted at arguments is an instance of the lifting of this type. -/
 theorem Lifting.OwnBlock.outline_motiveAt {Γ' Γ : Scope}
     {ρ : Lifting (decl.levels + S.length) Γ' Γ} (h : ρ.OwnBlock decl F S I) {E : Name}
@@ -193,14 +176,6 @@ theorem Lifting.OwnBlock.outline_motiveAt {Γ' Γ : Scope}
   rw [Term.outline, InstanceArgs.outline_withVarying, Args.outline_snocVarying,
     InstanceArgs.uniform_rename, InstanceArgs.outline_rename hβ, List.length_ofFn,
     List.length_ofFn, List.length_ofFn]
-
-theorem Outline.shift_self (n : Nat) : Outline.shift n n some = some := by
-  funext l
-  unfold Outline.shift
-  split
-  · rfl
-  · congr 1
-    omega
 
 theorem TypeDeclaration.liftingScope_ownBlock (decl : TypeDeclaration) (F : Name) (S : List Nat)
     (I : Instance (decl.sorts + 1) (decl.liftingGrades S)) :
@@ -548,17 +523,6 @@ theorem Destructors.Lifts.outline_eq (hd : sig.Distinct) {Γ₀ : Scope} {names 
         (hθ₁.snocObs (e := .secondOrder ps ψ) (ho₁ d ps)) hθ₂' (congrArg (· + 1) hΞ) hds₂
         hA.2 hO.2
 termination_by ns.length
-
-theorem Subst.Relabels.identityTop (Δ : Scope) (n : Nat) :
-    Subst.Relabels (k := k) (((InstanceArgs.identity (Δ.extend n)).rename
-      (Ren.weakenTop n)).toSubst)
-      (Outline.shift (Δ.extend n).length (Δ.extend (n + 1)).length some) where
-  var := fun x => .inl ⟨Ren.weakenTop n x, InstanceArgs.identity_rename_toSubst _ _, by
-    rw [Outline.shift, ite_eq_left x.level_lt, Var.level_weakenTop]⟩
-  bound := fun m => by
-    rw [Outline.shift, ite_eq_right (by omega)]
-    congr 1
-    omega
 
 /-- The lifting of a codata type whose destructors are uniform has uniform destructors. -/
 theorem TypeDeclaration.UniformDestructors.lifting {sig : Signature} (hd : sig.Distinct)

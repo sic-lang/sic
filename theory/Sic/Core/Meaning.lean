@@ -461,7 +461,7 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
   The family relates only instances of the types of the block at the sorts and the grades of the two
   instances and at levels of the same values.
   A map resumes the results of any destructor, while at the other uses the destructors hold no other
-  type of the block than `D`, and hold it below plain codata types only, and none of them holds a
+  type of the block than `D`, and hold it below flat codata types only, and none of them holds a
   type of the block at the use `below`.
   The family is a greatest one: the positions of a recursive codata type lie at every depth of its
   observations, which a derivation of an inductive relation does not reach.

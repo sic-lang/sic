@@ -902,10 +902,10 @@ theorem ObsEquiv.at {s : Quality} {Γ : Scope} {d : Name} {ns : List Name} {ps :
   exact .inr ⟨h₁ τ₁, h₂ τ₂⟩
 
 /-- Two types whose positions are related at a use that no map resumes, the first an instance of a
-codata type, are instances of this type at levels of the same values, whose destructors meet the
-condition of the liftings, and are plain at the use `below`, related by a family of the instances of
-its block whose destructors hold related types at their positions, among which those of the block,
-which the family relates. -/
+codata type, are instances of this type at levels of the same values, whose destructors are
+liftable, and are plain at the use `below`, related by a family of the instances of its block whose
+destructors hold related types at their positions, among which those of the block, which the family
+relates. -/
 theorem NestPos.codata_inv (hd : sig.Distinct) {α : Type}
     {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
     {decl : TypeDeclaration} {D : Name}

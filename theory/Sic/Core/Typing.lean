@@ -68,9 +68,8 @@ inductive WfSig : Signature → Prop where
       (h : WfTypeDeclaration sig decl) (hn : decl.names.Nodup)
       (hL : ∀ F S, Lifting.name F S ∉ decl.names) :
       WfSig (.typeDeclaration decl :: sig)
-  /-- The lifting of a codata type of a block of the signature, without recursive destructor to
-  another type of its block and whose nested destructors hold it below plain codata types only, with
-  the destructors of this type lifted.
+  /-- The lifting of a liftable codata type of a block of the signature, with the destructors of
+  this type lifted.
   RFC: `\mathsf{sig}_{\mathsf{lift}}` -/
   | lifting {sig : Signature} {decl : TypeDeclaration} {F : Name} {S : List Nat} {ns : List Name}
       {body : decl.LiftingBody S ns}
@@ -1329,8 +1328,9 @@ the sort `κ` bounds, in the context `Γ` of the parameters extended by the fiel
 are neither recursive nor nested and have no position, where `ā` are the parameters themselves and
 `Λ` gives the nestings of the variables, those of the parameters `Π` in which the type is strictly
 positive.
-A field has a position when a parameter of `Π` occurs in it, a field whose type is an instance of a
-type of the block is recursive, and a field whose nesting is that of an instance is nested.
+A field has a position when a parameter of `Π` has one in its type, a field whose type is an
+instance of a type of the block is recursive, and a field whose nesting is that of an instance is
+nested.
 The fields after a field with a position do not depend on it, as the destructors after a destructor
 whose result has a position, so that a field with a position may change with its parameter while
 the others stay.
@@ -1397,9 +1397,8 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
   /-- A first field that is nested, a type `A₀` at the abstractions `x̄. D(ā_u, x̄)` of the types
   of the block in place of its type variables `X̄`, one for each type of the block, second-order
   variables over the parameters that vary at the uniform arguments, in each of which `A₀` is
-  strictly positive as the type of a nested field, whose head may be an instance of a codata type
-  that has a lifting, of the sort `κ₁`, and the others, which do not depend on it, in the same
-  context.
+  strictly positive as the type of a nested field, whose head may be an instance of a liftable
+  codata type, of the sort `κ₁`, and the others, which do not depend on it, in the same context.
   RFC: `\mathsf{fields}_\lambda` -/
   | nested {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
@@ -1428,9 +1427,10 @@ that it records, below the level `l`, whatever the quality `s`, in the context `
 parameters extended by the destructors before them that are not recursive and whose results have no
 position, where `ā` are the parameters themselves and `Λ` gives the nestings of the variables, those
 of the parameters `Π` in which the type is strictly positive.
-The result of a destructor has a position when a parameter of `Π` occurs in it, below instances of
-declared types, a destructor whose result is an instance of a type of the block is recursive, and
-one whose result holds types of the block below declared types that have a map is nested.
+The result of a destructor has a position when a parameter of `Π` has one in it, at its head or
+below instances of declared types, a destructor whose result is an instance of a type of the block
+is recursive, and one whose result holds types of the block below declared types that have a map is
+nested.
 The arguments and the results are checked in the signature `Σ`, which the block does not extend, so
 that the types of the block occur only as the results of the recursive destructors, or in those of
 the nested destructors, at the second-order variables that stand for them.

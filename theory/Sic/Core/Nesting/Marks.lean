@@ -5,8 +5,8 @@ public import Sic.Core.Nesting
 /-!
 # Nestings at the Mark of One Type of a Block
 
-The destructors of a codata type that has a lifting hold no other type of their block, so that the
-nesting of the block is that of this type alone, whose mark the lifting changes for its own.
+The destructors of a liftable codata type hold no other type of their block, so that the nesting of
+the block is that of this type alone, whose mark the lifting changes for its own.
 This module states what such a nesting holds.
 
 ADE have no declared types, and no nesting.

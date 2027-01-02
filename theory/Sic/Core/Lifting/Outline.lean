@@ -1,16 +1,18 @@
 module
 
-public import Sic.Core.Nesting
-public import Sic.Core.Substitution
+public import Sic.Core.Lifting
 
 /-!
 # Outlines of Types
 
-This module defines the outline of a type, the part of it that its lifting reads: the variables and
-the declared types that it goes through down to the parameters that are lifted and to the types of
-the block.
+This module defines the outline of a type, what its lifting reads of it: a variable or an instance
+of a declared type, at the outlines of its arguments, and nothing of any other type or term.
 Two instances of a type that differ in their qualities, their levels and their grades alone have the
 same outline, so that the hypotheses of the existence of the liftings are stated on the outlines.
+
+The RFC names the variables and the parameters.
+With de Bruijn indices, the outline of a variable has its level, and that of an instance the scope
+of the parameters of its type.
 
 ADE have no declared types, and no liftings.
 -/
@@ -23,8 +25,8 @@ variable {k : Nat} {α : Type}
 
 /-! ## Outlines -/
 
-/-- What the lifting of a type reads of it: the variable, by its level, or the instance of a
-declared type that the type is, with the outlines of its arguments, or neither.
+/-- What the lifting of a type reads of it: a variable, by its level, or an instance of a declared
+type, with the outlines of its arguments, or neither.
 The qualities, the levels and the grades of an instance are given by their numbers alone, which
 leaves the shape of the type. -/
 inductive Outline where
@@ -33,30 +35,34 @@ inductive Outline where
   /-- An instance of the type `D` over the scope `Δ`, at arguments of the outlines `as`, the last
   one first. -/
   | inst (D : Name) (sorts levels grades : Nat) (Δ : Scope) (as : List Outline)
-  /-- A type that is neither, which no lifting goes through. -/
+  /-- Any other type or term. -/
   | other
 
 mutual
 
-/-- The outline of the type `A`. -/
+/-- The outline of the type `A`.
+RFC: `\mathsf{outline}_A` -/
 def Term.outline {Γ : Scope} : Term k Γ → Outline
   | .var x ts => .var x.level ts.outline
   | .inst (Δ := Δ) D qs ls ps as => .inst D qs.length ls.length ps.length Δ as.outline
   | _ => .other
 
-/-- The outlines of the arguments `t̄` of a variable, in order. -/
+/-- The outlines of the arguments `t̄` of a variable, in order.
+RFC: `\mathsf{outline}_{\bar t}` -/
 def Args.outline {Γ : Scope} {ps : List Parameter} : Args k Γ ps → List Outline
   | .nil => []
   | .cons t ts => t.outline :: ts.outline
 
-/-- The outlines of the arguments `ā` of an instance, the last one first. -/
+/-- The outlines of the arguments `ā` of an instance, the last one first.
+RFC: `\mathsf{outline}_{\bar a}` -/
 def InstanceArgs.outline {Γ Δ : Scope} : InstanceArgs k Γ Δ → List Outline
   | .nil => []
   | .snoc as B => B.outline :: as.outline
 
 end
 
-/-- The outlines of the results of the destructors `d̄`, in order. -/
+/-- The outlines of the results of the destructors `d̄`, in order.
+RFC: `\mathsf{outline}_{\bar d}` -/
 def Destructors.outline : {Γ : Scope} → {ns : List Name} → Destructors k Γ ns → List Outline
   | _, _, .nil => []
   | _, _, .cons _ _ _ _ _ B _ _ ds => B.outline :: ds.outline
@@ -97,6 +103,11 @@ theorem Args.length_outline {Γ : Scope} : {ps : List Parameter} → (ts : Args 
     ts.outline.length = ps.length
   | [], .nil => rfl
   | _ :: _, .cons _ ts => congrArg (· + 1) ts.length_outline
+
+theorem Args.outline_snoc {Γ : Scope} {p : Parameter} : {ps : List Parameter} →
+    (ts : Args k Γ ps) → (t : Term k Γ) → (ts.snoc (p := p) t).outline = ts.outline ++ [t.outline]
+  | [], .nil, _ => rfl
+  | _ :: _, .cons _ ts, t => congrArg (_ :: ·) (Args.outline_snoc ts t)
 
 theorem Args.outline_snocVarying {Γ : Scope} : {n : Nat} →
     (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) → (t : Term k Γ) →
