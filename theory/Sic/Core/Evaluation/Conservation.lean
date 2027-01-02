@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Evaluation.Conservation.Binders
+public import Sic.Core.Evaluation.Conservation.Branches
 public import Sic.Core.Evaluation.Conservation.Demands
 public import Sic.Core.Evaluation.Conservation.Environments
 public import Sic.Core.Evaluation.Conservation.Positions
@@ -428,36 +429,9 @@ theorem EvalRec.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
     ∃ D, H'.ValueDemand v D ∧
       ϖ ·ᶜ (Dχ +ᶜ ρ ·ᶜ Da) +ᶜ Demand.allocated H H' ≤ᶜ Demand.uses R +ᶜ ϖ ·ᶜ D :=
   match h with
-  | .iota (H₂ := H₂) (πs₀ := πs₀) (as := as) (a' := a') (b := b) (πs := πs) (πs' := πs')
-      (ks := ks) (N := N) (rs := rs) (R₁ := R₁) (R₂ := R₂) hca hN hla hπ _ _ hres hv => by
+  | .iota (πs₀ := πs₀) (πs := πs) (πs' := πs') (ks := ks) hca hN hla hπ _ _ hres hv => by
     obtain ⟨Ds, hDs, rfl, hl₀⟩ := (ha.ctor_inv hca).inv
     obtain ⟨δ, hNu, hχ, hk, hσ⟩ := hNs.get _ hN
-    obtain ⟨D', hD', hE'⟩ := hE.le hχ
-    obtain ⟨Dδ, DS, rfl, hEδ, hES⟩ := hE'.split
-    obtain ⟨Dχ₂, rfl, hEχ₂⟩ := hES.unsmul
-    have hlr := hres.length
-    obtain ⟨Drs, hDrs, hDres⟩ := EvalResults.conserve hP hϖ hres hNs hEχ₂ hDs
-      (fun j k π hj hke hπj h0 => by
-        rw [List.getElem?_ofFn] at hj hπj
-        by_cases hjb : j < b
-        · simp only [hjb, ↓reduceDIte, Option.some.injEq] at hj hπj
-          exact hk ⟨j, hjb⟩ (by rw [hj]; exact hke) (hπj.trans h0)
-        · simp only [hjb, ↓reduceDIte] at hj
-          cases hj)
-      (fun j l σ' hj => by
-        rw [List.getElem?_ofFn] at hj
-        by_cases hjb : j < b
-        · simp only [hjb, ↓reduceDIte, Option.some.injEq] at hj
-          exact hσ ⟨j, hjb⟩ l σ' hj
-        · simp only [hjb, ↓reduceDIte] at hj
-          cases hj)
-    have hH₂ : H₂.Extends (H₂.bind ((List.ofFn πs ++ List.ofFn πs').map (ϖ * ·)) (as ++ rs)) :=
-      List.prefix_append _ _
-    obtain ⟨C, hEbr, hal⟩ := Heap.EnvDemand.bindBranch ϖ πs πs'
-      ((hEδ.mono hres.extends).mono hH₂) ((hDs.mono hres.extends).mono hH₂) (hDrs.mono hH₂) hla
-      (by simp at hlr; omega)
-    obtain ⟨Dv, hvv, hDv⟩ := Eval.conserve hP hϖ hv hNu hEbr
-    refine ⟨Dv, hvv, ?_⟩
     have fields_within_uses := Demand.positions_le_add ρ πs₀ (List.ofFn πs)
       ((List.range Ds.length).map (recursionsAt (List.ofFn ks) (List.ofFn πs'))) Ds
       (hl₀.trans hDs.length) (by simp [← hDs.length, hla]) (by simp)
@@ -476,79 +450,17 @@ theorem EvalRec.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
         · cases h₁)
     rw [← Demand.recursions_eq _ _ _ (by simp) (fun j k l h hk => hDs.length ▸ hres.lt j k l h hk)]
       at fields_within_uses
-    rw [Multiplicity.computed_ofFn] at hDres
-    rw [Demand.allocated_trans hres.extends (hH₂.trans hv.extends),
-      Demand.allocated_trans hH₂ hv.extends, hal, Demand.uses_append]
-    rw [Demand.smul_add, Demand.smul_add, Demand.smul_add] at hDv
-    rw [Demand.smul_add] at hDres
-    generalize Demand.allocated H H₂ = A₁ at hDres ⊢
-    generalize Demand.allocated _ H' = A₂ at hDv ⊢
-    generalize Demand.uses R₁ = U₁ at hDres ⊢
-    generalize Demand.uses R₂ = U₂ at hDv ⊢
-    generalize Demand.recursions (List.ofFn ks) (List.ofFn πs') Ds = Rc
-      at fields_within_uses hDres ⊢
-    generalize Demand.positions (List.ofFn πs) Ds = Q₁ at fields_within_uses hDv ⊢
-    generalize Demand.positions (List.ofFn πs') Drs = Q₂ at hDres hDv ⊢
-    generalize Demand.positions πs₀ Ds = P₀ at fields_within_uses ⊢
-    generalize Multiplicity.sum _ = S at hD' hDres ⊢
-    calc ϖ ·ᶜ (Dχ +ᶜ ρ ·ᶜ P₀) +ᶜ (A₁ +ᶜ (ϖ ·ᶜ C +ᶜ A₂))
-        ≤ᶜ ϖ ·ᶜ (Dδ +ᶜ S ·ᶜ Dχ₂ +ᶜ (Q₁ +ᶜ ρ ·ᶜ Rc)) +ᶜ (A₁ +ᶜ (ϖ ·ᶜ C +ᶜ A₂)) :=
-          Demand.add_le_add_right
-            (Demand.smul_le_smul ϖ (Demand.add_le_add hD' fields_within_uses)) _
-      _ = (ϖ ·ᶜ S ·ᶜ Dχ₂ +ᶜ ϖ ·ᶜ ρ ·ᶜ Rc +ᶜ A₁) +ᶜ (ϖ ·ᶜ Dδ +ᶜ ϖ ·ᶜ C +ᶜ ϖ ·ᶜ Q₁ +ᶜ A₂) := by
-          simp only [Demand.smul_add]
-          ac_rfl
-      _ ≤ᶜ (U₁ +ᶜ ϖ ·ᶜ Q₂) +ᶜ (ϖ ·ᶜ Dδ +ᶜ ϖ ·ᶜ C +ᶜ ϖ ·ᶜ Q₁ +ᶜ A₂) :=
-          Demand.add_le_add_right hDres _
-      _ = U₁ +ᶜ (ϖ ·ᶜ Dδ +ᶜ ϖ ·ᶜ C +ᶜ (ϖ ·ᶜ Q₁ +ᶜ ϖ ·ᶜ Q₂) +ᶜ A₂) := by ac_rfl
-      _ ≤ᶜ U₁ +ᶜ (U₂ +ᶜ ϖ ·ᶜ Dv) := Demand.add_le_add_left _ hDv
-      _ = U₁ +ᶜ U₂ +ᶜ ϖ ·ᶜ Dv := by ac_rfl
-  | .iotaErased (H₂ := H₂) (a' := a') (b := b) (πs := πs) (πs' := πs') (ks := ks) (rs := rs)
-      (R₁ := R₁) (R₂ := R₂) hca hN hπ hres hv => by
+    exact Heap.EnvDemand.branch hE hχ hDs hla (by simpa using hres.length.1) fields_within_uses
+      hres.extends hv.extends (fun hE' => EvalResults.conserve hP hϖ hres hNs hE' hDs hk hσ)
+      (fun hE' => Eval.conserve hP hϖ hv hNu hE')
+  | .iotaErased (a' := a') (πs := πs) hca hN hπ hres hv => by
     obtain ⟨δ, hNu, hχ, hk, hσ⟩ := hNs.get _ hN
-    obtain ⟨D', hD', hE'⟩ := hE.le hχ
-    obtain ⟨Dδ, DS, rfl, hEδ, hES⟩ := hE'.split
-    obtain ⟨Dχ₂, rfl, hEχ₂⟩ := hES.unsmul
-    have hDs : H.ValueDemands (List.replicate a' a) (List.replicate a' 𝟘ᵛ) :=
-      List.Pointwise.replicate (.erased hca) _
-    have hlr := hres.length
-    obtain ⟨Drs, hDrs, hDres⟩ := EvalResults.conserve hP hϖ hres hNs hEχ₂ hDs
-      (fun j k π hj hke hπj => by
-        obtain ⟨hjb, rfl⟩ : ∃ h, ks ⟨j, h⟩ = k := by simpa [List.getElem?_ofFn] using hj
-        obtain rfl : πs' ⟨j, hjb⟩ = π := by simpa [List.getElem?_ofFn, hjb] using hπj
-        exact hk ⟨j, hjb⟩ hke)
-      (fun j l σ' hj => by
-        obtain ⟨hjb, hkj⟩ : ∃ h, ks ⟨j, h⟩ = .nested l σ' := by
-          simpa [List.getElem?_ofFn] using hj
-        exact hσ ⟨j, hjb⟩ l σ' hkj)
-    have hH₂ : H₂.Extends (H₂.bind ((List.ofFn πs ++ List.ofFn πs').map (ϖ * ·))
-        (List.replicate a' a ++ rs)) := List.prefix_append _ _
-    obtain ⟨C, hEbr, hal⟩ := Heap.EnvDemand.bindBranch ϖ πs πs'
-      ((hEδ.mono hres.extends).mono hH₂) ((hDs.mono hres.extends).mono hH₂) (hDrs.mono hH₂)
-      (by simp) (by simp at hlr; omega)
-    obtain ⟨Dv, hvv, hDv⟩ := Eval.conserve hP hϖ hv hNu hEbr
-    refine ⟨Dv, hvv, ?_⟩
-    rw [Multiplicity.computed_ofFn, Demand.zero_smul, Demand.add_zero] at hDres
-    rw [Demand.allocated_trans hres.extends (hH₂.trans hv.extends),
-      Demand.allocated_trans hH₂ hv.extends, hal, Demand.uses_append, Demand.zero_smul,
-      Demand.add_zero]
-    rw [Demand.positions_ofFn_zero hπ, Demand.zero_add, Demand.smul_add, Demand.smul_add] at hDv
-    generalize Demand.allocated H H₂ = A₁ at hDres ⊢
-    generalize Demand.allocated _ H' = A₂ at hDv ⊢
-    generalize Demand.uses R₁ = U₁ at hDres ⊢
-    generalize Demand.uses R₂ = U₂ at hDv ⊢
-    generalize Demand.positions (List.ofFn πs') Drs = Q at hDres hDv ⊢
-    generalize Multiplicity.sum _ = S at hD' hDres ⊢
-    calc ϖ ·ᶜ Dχ +ᶜ (A₁ +ᶜ (ϖ ·ᶜ C +ᶜ A₂))
-        ≤ᶜ ϖ ·ᶜ (Dδ +ᶜ S ·ᶜ Dχ₂) +ᶜ (A₁ +ᶜ (ϖ ·ᶜ C +ᶜ A₂)) :=
-          Demand.add_le_add_right (Demand.smul_le_smul ϖ hD') _
-      _ = (ϖ ·ᶜ S ·ᶜ Dχ₂ +ᶜ A₁) +ᶜ (ϖ ·ᶜ Dδ +ᶜ ϖ ·ᶜ C +ᶜ A₂) := by
-          rw [Demand.smul_add]
-          ac_rfl
-      _ ≤ᶜ (U₁ +ᶜ ϖ ·ᶜ Q) +ᶜ (ϖ ·ᶜ Dδ +ᶜ ϖ ·ᶜ C +ᶜ A₂) := Demand.add_le_add_right hDres _
-      _ = U₁ +ᶜ (ϖ ·ᶜ Dδ +ᶜ ϖ ·ᶜ C +ᶜ ϖ ·ᶜ Q +ᶜ A₂) := by ac_rfl
-      _ ≤ᶜ U₁ +ᶜ (U₂ +ᶜ ϖ ·ᶜ Dv) := Demand.add_le_add_left _ hDv
-      _ = U₁ +ᶜ U₂ +ᶜ ϖ ·ᶜ Dv := by ac_rfl
+    have hDs := List.Pointwise.replicate (Heap.ValueDemand.erased hca) a'
+    refine Heap.EnvDemand.branch hE hχ hDs (by simp) (by simpa using hres.length.1) ?_ hres.extends
+      hv.extends (fun hE' => EvalResults.conserve hP hϖ hres hNs hE' hDs hk hσ)
+      (fun hE' => Eval.conserve hP hϖ hv hNu hE')
+    rw [Demand.positions_ofFn_zero hπ, Demand.zero_smul, Demand.zero_smul, Demand.zero_add]
+    exact Demand.le_refl _
 termination_by structural h
 
 theorem EvalResults.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ : ϖ ≠ .zero)

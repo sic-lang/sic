@@ -120,12 +120,15 @@ theorem TargetBranches.Ownership.get {Ω : Name → Multiplicity} {n : Nat}
       Ns.get i = some ⟨a, b, πs, κs, πs', ks, N⟩ →
       Target.Ownership Ω
         (φ.extendBinders (fun l => o * κs l) (fun j => (ks j).ownership o' * πs' j)) o' N ∧
-      ∀ (j : Fin b) (l : Fin a) (σ : Shape), ks j = .nested l σ →
-        σ.Uniform ς χ ∧ (ρ * σ.factor ≠ .zero → σ.Requires o ς ∧ o ≤ ς * (o * κs l))
+      ∀ (j l : Nat) (σ : Shape), (List.ofFn ks)[j]? = some (.nested l σ) → l < a →
+        ∃ κ, (List.ofFn κs)[l]? = some κ ∧ σ.Uniform ς χ ∧
+          (ρ * σ.factor ≠ .zero → σ.Requires o ς ∧ o ≤ ς * (o * κ))
   | _, .nil, _, _, _, _, _, _, _, _, h => nomatch h
-  | _, .cons hN _ hks _, 0, _, _, _, _, _, _, _, h => by
+  | _, .cons (ks := ks) (κs := κs) hN _ hks _, 0, _, _, _, _, _, _, _, h => by
     cases h
-    exact ⟨hN, hks⟩
+    refine ⟨hN, fun j l σ hj hl => ?_⟩
+    obtain ⟨hjb, hkj⟩ : ∃ h, ks ⟨j, h⟩ = .nested l σ := by simpa [List.getElem?_ofFn] using hj
+    exact ⟨κs ⟨l, hl⟩, by simp [hl], hks ⟨j, hjb⟩ ⟨l, hl⟩ σ hkj⟩
   | _, .cons _ _ _ hNs, i + 1, _, _, _, _, _, _, _, h => TargetBranches.Ownership.get hNs i h
 
 theorem TargetCorecBranches.Ownership.get {Ω : Name → Multiplicity} {n : Nat}
