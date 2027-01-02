@@ -107,8 +107,8 @@ theorem InstanceArgs.liftable_of_args {sig : Signature} (hsig : WfSig sig) {name
     exact (hargs y ho').2
 
 /-- An instance of a type out of the block, strictly positive in the parameters lifted and in the
-types of the block, has an argument with a position only at a parameter at which its type is plain
-at every depth. -/
+types of the block, has an argument with a position only at a parameter at which its type is
+flat. -/
 theorem InstanceArgs.plainAt_of_position {sig : Signature} {decl : TypeDeclaration} {E : Name}
     {p : Nat → Bool} : {Γ Δ : Scope} → {Λ : Nesting Unit Γ} → (as : InstanceArgs k Γ Δ) →
       Nesting.At @Λ p →
@@ -266,8 +266,8 @@ theorem Destructors.outline_liftable {sig sig₀ : Signature} (hsig : WfSig sig)
 
 /-! ## Parameters Lifted
 
-A codata type that may head a nested field at the positions `S` is strictly positive in each of its
-parameters at these positions, those that its lifting lifts. -/
+A codata type that may be at the head of the type of a nested field at the positions `S` is strictly
+positive in each of its parameters at these positions, those that its lifting lifts. -/
 
 /-- The nestings of the parameters lifted have a position at their levels. -/
 theorem TypeDeclaration.liftedAt_nesting (decl : TypeDeclaration) (S : List Nat) :
@@ -296,8 +296,8 @@ theorem Signature.RecursiveAt.positive_liftedAt {sig : Signature} (hd : sig.Dist
 /-! ## Liftings Added to a Signature
 
 The declared types that a result goes through down to a position are types declared before the
-block, each plain at the parameters whose arguments have a position, so that each of them may head a
-nested field there.
+block, each flat at the parameters whose arguments have a position, so that each of them may be at
+the head of the type of a nested field there.
 When an extension of every signature that has the entries of the whole one declares the lifting of
 such a type, one extension declares the liftings of all of them, added one after the other. -/
 
