@@ -4,6 +4,7 @@ public import Sic.Core.Lifting.Existence
 public import Sic.Core.Lifting.Extension
 public import Sic.Core.Lifting.Positivity
 public import Sic.Core.Typing.Lifting.Context
+import Sic.Core.Lifting.Levels
 import Sic.Core.Lifting.MotivePositions
 import Sic.Core.Lifting.Strengthening
 import Sic.Core.Positivity.Substitution
@@ -30,8 +31,10 @@ The lifting is strictly positive in the motives of the parameters in which the t
 of its block, and its destructors, which are among those of the type, have distinct names.
 
 A liftable codata type of a well-formed signature has a lifting at the parameters at each of which
-it may be at the head of the type of a nested field, under the three conditions of the liftings that
+it may be at the head of the type of a nested field, when the signature declares the liftings of the
+results of its destructors: its formation gives the two other conditions of the liftings that
 `Sic.Core.Lifting.Conditions` defines.
+The lifting satisfies these two conditions too, so that it may be lifted in turn.
 With its uniqueness, in `Sic.Core.Lifting.Functionality`, and its typing, this lifting is a
 well-formed declaration that the type determines.
 
@@ -180,15 +183,16 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
       (∀ ι, decl.constraint ι → (T.body ι).BlockPositive (sig.MapsIn decl) decl.names) ∧
       (∀ ι, decl.constraint ι → ∀ {e : Scope.Entry} (x : Var decl.scope e), T.positive x.level →
         (T.body ι).Positive (sig.MapsIn decl) x) ∧
-      ∀ i < decl.scope.length, T.positive i → i + decl.varying < decl.scope.length := by
+      (∀ T ∈ decl.codataTypes, ∀ i < decl.scope.length, T.positive i →
+        i + decl.varying < decl.scope.length) ∧ decl.UniformDestructors := by
     have hs := Signature.subset_of_cons_suffix hs
     cases hdecl with
     | data hb' => simp [TypeDeclaration.codataTypes, hb'] at hT
-    | codata _ hadm _ hds hp hc fresh hu =>
+    | codata _ hadm _ hds hp hc fresh hu _ hsame =>
       exact ⟨hadm, hc T hT, fun ι hι => ((hds ι hι T hT).blockPositive fresh).mono fun _ _ =>
         Signature.MapsIn.mono hs, fun ι hι _ x hx => (hp ι hι T hT x hx).mono fun _ _ =>
-        Signature.MapsIn.mono hs, hu T hT⟩
-  obtain ⟨⟨ι, hι⟩, hc, hblock, hpos, hu⟩ := hdecl'
+        Signature.MapsIn.mono hs, hu, hsame⟩
+  obtain ⟨⟨ι, hι⟩, hc, hblock, hpos, hu, hsame⟩ := hdecl'
   have hlen := Scope.length_extend decl.uniformScope decl.varying
   have hlenL := (Scope.length_extend (decl.uniformScope.lifted S) (decl.varying + 1)).trans
     (congrArg (· + (decl.varying + 1)) (Scope.length_lifted S decl.uniformScope))
@@ -199,7 +203,7 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
     refine Decidable.byContradiction fun hi => ?_
     have := Lifting.motivesBefore_mono S (Nat.not_lt.1 hi)
     have hj : i + Lifting.motivesBefore S i + 1 = j := hj
-    have := hu i (show i < (decl.uniformScope.extend decl.varying).length by omega) hp
+    have := hu T hT i (show i < (decl.uniformScope.extend decl.varying).length by omega) hp
     have : i + decl.varying < (decl.uniformScope.extend decl.varying).length := this
     omega
   have hTT : ∀ T' ∈ decl.codataTypes, T'.name = F → T' = T := fun T' h h' =>
@@ -208,6 +212,8 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
     (fun I hI => (TypeDeclaration.lifting_typed hsig hT' S body I hI.1 (hS _ hI.1)).ren.wfCtx)
     (fun I hI T' hT'' => ?_) (fun I hI T' hT'' _ y hy => ?_)
     (fun T' hT'' => ?_) fresh (fun T' hT'' j _ hj => ?_)
+    (TypeDeclaration.Lifts.levelsBelow hsig.distinct ⟨T, hT, hn, hb⟩ hu fun T' hT'' hn' J => ?_)
+    (hsame.lifting hsig.distinct ⟨T, hT, hn, hb⟩)
   · have hqp : Instance.AsMany decl.sorts decl.grades (List.ofFn ι.sorts) (List.ofFn ι.grades) :=
       ⟨List.length_ofFn, List.length_ofFn⟩
     have hqp' : Instance.AsMany (decl.sorts + 1) (decl.liftingGrades S)
@@ -292,34 +298,48 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
     have := Lifting.motivePosition_lt hi (huniform i j hj' ‹_› hp)
     show j + (decl.varying + 1) < ((decl.uniformScope.lifted S).extend (decl.varying + 1)).length
     omega
+  · rw [(hsame T' hT'' J ι).2]
+    exact (hFN ι hι T' hT'' hn').outline
 
 /-! ## Existence of the Lifting of a Codata Type -/
 
 /-- A liftable codata type of a well-formed signature has destructors of its lifting at the
 parameters at the positions `S`, at each of which it may be at the head of the type of a nested
-field, when its levels are bounded, the results of its destructors have one outline, and the
-signature declares the liftings of these results.
+field, when the signature declares the liftings of the results of its destructors.
 RFC: `\mathsf{exists}_{\uparrow}` -/
 theorem TypeDeclaration.exists_lifts {sig : Signature} (hsig : WfSig sig) {decl : TypeDeclaration}
     {F : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (hT : sig.HasCodataType F decl T) {S : List Nat} (hF : decl.LiftableCodata sig F)
-    (hS : ∀ i ∈ S, sig.RecursiveAt F i) (hl : decl.LiftingLevels sig F S)
-    (hu : decl.UniformResults F) (hd : decl.LiftingsDeclared sig F S) :
+    (hS : ∀ i ∈ S, sig.RecursiveAt F i) (hd : decl.LiftingsDeclared sig F S) :
     ∃ (ns : List Name) (body : decl.LiftingBody S ns), decl.Lifts sig F S body := by
   have hF' : F ∈ decl.names := hT.hasDeclaredType.mem_names
-  have hO : ∃ I₀, ∀ o ∈ (T.body I₀).outline, o.isPlain decl.names (decl.liftedAt S) = false →
+  have hO : (∀ I, (T.body I).LevelsBelow sig decl.names (decl.liftedAt S) (decl.sort I).level) ∧
+      (∀ I J, (T.body I).outline = (T.body J).outline) ∧
+      ∃ I₀, ∀ o ∈ (T.body I₀).outline, o.isPlain decl.names (decl.liftedAt S) = false →
       Outline.Liftable sig decl.names F decl.scope (decl.liftedAt S) o := by
     obtain ⟨sig₀, hs, hdecl⟩ := hsig.wfTypeDeclaration hT.1
     have hT' := hT.2.1
     cases hdecl with
     | data hb' => simp [TypeDeclaration.codataTypes, hb'] at hT'
-    | codata _ hadm _ hds _ _ fresh _ =>
+    | codata _ hadm _ hds _ _ fresh _ hl huniform =>
       obtain ⟨I, hI⟩ := hadm
-      refine ⟨I, Destructors.outline_liftable hsig (Signature.subset_of_cons_suffix hs) (T.body I)
+      have hin := (hds I hI T hT').inBlock fresh
+      refine ⟨fun J => Destructors.LevelsBelow.transfer (Signature.subset_of_cons_suffix hs)
+        hsig.distinct (fun l hl => ?_) (T.body J) (T.body I) hin (huniform T hT' J I).2
+        (hl T hT' J), fun I J => (huniform T hT' I J).2, I,
+        Destructors.outline_liftable hsig (Signature.subset_of_cons_suffix hs) (T.body I)
         (Λ := Nesting.map (fun _ => ()) (Nesting.ofPositive (decl.liftedAt S)))
         (.ofPositive fun l hl => ?_)
-        ((hds I hI T hT').inBlock fresh) (fun x hx => ?_) (hF T hT' hT.2.2 I).blockPositive
+        hin (fun x hx => ?_) (hF T hT' hT.2.2 I).blockPositive
         (hF T hT' hT.2.2 I).holdsOnly (hd T hT' hT.2.2 I hI)⟩
+      · obtain ⟨h₁, h₂⟩ := TypeDeclaration.liftedAt_iff.1 hl
+        obtain ⟨d, T₁, hT₁, hp, -⟩ := hS l h₁
+        obtain ⟨rfl, hTT⟩ := hsig.distinct.hasCodataType_unique hT hT₁
+        cases hTT
+        rw [Bool.and_eq_true, decide_eq_true_eq]
+        refine ⟨hp, ?_⟩
+        rw [show decl.scope = _ from rfl, Scope.length_extend]
+        exact Nat.lt_add_right _ h₂
       · rw [show decl.scope = _ from rfl, Scope.length_extend]
         exact Nat.lt_add_right _ (TypeDeclaration.liftedAt_iff.1 hl).2
       · have hx : decl.liftedAt S x.level = true := by
@@ -328,7 +348,7 @@ theorem TypeDeclaration.exists_lifts {sig : Signature} (hsig : WfSig sig) {decl 
           · assumption
           · exact absurd rfl hx
         exact ((hS _ (TypeDeclaration.liftedAt_iff.1 hx).1).inv hsig.distinct hT).2 I hI x rfl
-  obtain ⟨I₀, hO⟩ := hO
+  obtain ⟨hl, hu, I₀, hO⟩ := hO
   obtain ⟨body, hbody⟩ := Instance.finiteChoice (decl.sorts + 1) (decl.liftingGrades S)
     (β := Destructors (decl.levels + S.length)
       ((decl.uniformScope.lifted S).extend (decl.varying + 1))
@@ -339,11 +359,11 @@ theorem TypeDeclaration.exists_lifts {sig : Signature} (hsig : WfSig sig) {decl 
         ((T.body I.lifted).substLevels (Level.lifted S.length)) ds') fun I => by
     have he : ((T.body I.lifted).substLevels (Level.lifted S.length)).outline =
         (T.body I₀).outline :=
-      (Destructors.outline_substLevels _ _).trans (hu T hT.2.1 hT.2.2 _ _)
+      (Destructors.outline_substLevels _ _).trans (hu _ _)
     rw [← he] at hO ⊢
     exact Destructors.exists_lifts hF' hsig.hasFactors rfl
       (decl.liftedObservation_eq F S.length I.lifted) _ hO
-      (((hl T hT.2.1 hT.2.2 I.lifted).substLevels _).mono
+      (((hl I.lifted).substLevels _).mono
         (Level.le_joins _ _ fun _ => Nat.le_refl _))
       (decl.liftingScope_reads F S I)
   exact ⟨_, body, T, hT.2.1, hT.2.2, hbody⟩

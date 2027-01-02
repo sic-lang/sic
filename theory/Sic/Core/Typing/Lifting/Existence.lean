@@ -15,6 +15,7 @@ when the result is strictly positive in the parameters lifted, at every depth, a
 declares the liftings of the types that it goes through.
 The well-formedness of the declaration gives the declared type of each instance in the results of
 the destructors, and the uniformity of the parameters of the flat codata types that they go through.
+It also bounds the levels of these types in the whole signature.
 
 ADE have no declared types, and no liftings.
 -/
@@ -56,7 +57,7 @@ theorem WfSig.uniform_of_positive {sig : Signature} (hsig : WfSig sig) {D : Name
   | data hb' =>
     have := hT.2.1
     simp [TypeDeclaration.codataTypes, hb'] at this
-  | codata _ _ _ _ _ _ _ hu => exact hu T hT.2.1 i hi hp
+  | codata _ _ _ _ _ _ _ hu _ _ => exact hu T hT.2.1 i hi hp
 
 /-- An instance of a codata type has a lifting when each of its arguments with a position has one,
 at a parameter at which the type is flat. -/
@@ -243,5 +244,81 @@ theorem Destructors.outline_liftable {sig sig₀ : Signature} (hsig : WfSig sig)
       cases z with
       | zero => exact absurd rfl hz
       | succ x => exact (hp x hz).cons_inv.2.2
+
+/-! ## Levels in the Whole Signature
+
+The formation of a block bounds the levels of the declared types of the signature before it, while
+the existence of its liftings reads the whole signature, where an instance that the constraint
+excludes may hold a type declared later.
+The results have the same outlines at an admissible instance, which holds declared types of the
+signature before the block only, so that the formation bounds every type that they go through. -/
+
+section
+
+variable {k' : Nat} {sig₀ sig : Signature} {decl : TypeDeclaration} {marks : Name → Nat → Prop}
+  {p q : Nat → Bool}
+
+mutual
+
+/-- A type of the outline of a type of the block satisfies `Term.LevelsBelow` in the whole signature
+when it does in the signature before the block. -/
+theorem Term.LevelsBelow.transfer (hs : sig₀ ⊆ sig) (hd : sig.Distinct)
+    (hpq : ∀ l, p l = true → q l = true) {l : Level k} :
+    {Γ₁ Γ₂ : Scope} → (A : Term k Γ₁) → (B : Term k' Γ₂) →
+      {as₀ : InstanceArgs k' Γ₂ decl.scope} → B.InBlock sig₀ decl marks as₀ →
+      A.outline = B.outline → A.LevelsBelow sig₀ decl.names q l → A.LevelsBelow sig decl.names p l
+  | _, _, .inst D qs ls ps as, B, as₀, hB, hO, hA => by
+    cases B with
+    | inst D' qs' ls' ps' as' =>
+      simp only [Term.outline, Outline.inst.injEq] at hO
+      obtain ⟨rfl, -, -, -, rfl, has⟩ := hO
+      simp only [Term.LevelsBelow, Term.InBlock] at hA hB ⊢
+      intro hD
+      rcases hB with ⟨hD', -⟩ | ⟨-, ⟨decl', -, -, hT, -⟩, hB⟩
+      · exact absurd hD' hD
+      refine ⟨fun ho d hd' hn hI => ?_, InstanceArgs.LevelsBelow.transfer hs hd hpq as as' hB has
+        (hA hD).2⟩
+      cases hd.entry_unique (hs hT.1) hd' hT.mem_names hn
+      refine (hA hD).1 ?_ _ hT.1 hn hI
+      cases h : Outline.allPlain decl.names q as.outline with
+      | false => rfl
+      | true => exact nomatch (Outline.allPlain_mono hpq _ h).symm.trans ho
+    | _ => simp [Term.outline] at hO
+  | _, _, .var .., _, _, _, _, _ | _, _, .sort _, _, _, _, _, _ | _, _, .const .., _, _, _, _, _
+  | _, _, .ctor .., _, _, _, _, _ | _, _, .recursor .., _, _, _, _, _
+  | _, _, .obs .., _, _, _, _, _ | _, _, .corec .., _, _, _, _, _
+  | _, _, .equality .., _, _, _, _, _ | _, _, .refl .., _, _, _, _, _
+  | _, _, .transp .., _, _, _, _, _
+  | _, _, .propExt .., _, _, _, _, _ | _, _, .proj .., _, _, _, _, _
+  | _, _, .coind .., _, _, _, _, _ => by simp only [Term.LevelsBelow]
+
+theorem InstanceArgs.LevelsBelow.transfer (hs : sig₀ ⊆ sig) (hd : sig.Distinct)
+    (hpq : ∀ l, p l = true → q l = true) {l : Level k} {E : Name} :
+    {Γ₁ Γ₂ Δ : Scope} → (as : InstanceArgs k Γ₁ Δ) → (bs : InstanceArgs k' Γ₂ Δ) →
+      {as₀ : InstanceArgs k' Γ₂ decl.scope} → InstanceArgs.InBlock sig₀ decl marks E bs as₀ →
+      as.outline = bs.outline → as.LevelsBelow sig₀ decl.names q l →
+        as.LevelsBelow sig decl.names p l
+  | _, _, _, .nil, _, _, _, _, _ => by simp only [InstanceArgs.LevelsBelow]
+  | _, _, _, .snoc as A, .snoc bs B, _, hB, hO, hA => by
+    simp only [InstanceArgs.LevelsBelow, InstanceArgs.InBlock, InstanceArgs.outline,
+      List.cons.injEq] at hA hB hO ⊢
+    exact ⟨Term.LevelsBelow.transfer hs hd hpq A B hB.2.1 hO.1 hA.1,
+      InstanceArgs.LevelsBelow.transfer hs hd hpq as bs hB.2.2 hO.2 hA.2⟩
+
+end
+
+theorem Destructors.LevelsBelow.transfer (hs : sig₀ ⊆ sig) (hd : sig.Distinct)
+    (hpq : ∀ l, p l = true → q l = true) {l : Level k} :
+    {Γ₁ Γ₂ : Scope} → {ns : List Name} → (ds : Destructors k Γ₁ ns) → (es : Destructors k' Γ₂ ns) →
+      {as₀ : InstanceArgs k' Γ₂ decl.scope} → es.InBlock sig₀ decl marks as₀ →
+      ds.outline = es.outline → ds.LevelsBelow sig₀ decl.names q l →
+        ds.LevelsBelow sig decl.names p l
+  | _, _, _, .nil, _, _, _, _, _ => trivial
+  | _, _, _, .cons _ _ _ _ _ A _ _ ds, .cons _ _ _ _ _ B _ _ es, _, hB, hO, hA => by
+    simp only [Destructors.outline, List.cons.injEq] at hO
+    exact ⟨Term.LevelsBelow.transfer hs hd hpq A B hB.1 hO.1 hA.1,
+      Destructors.LevelsBelow.transfer hs hd hpq ds es hB.2 hO.2 hA.2⟩
+
+end
 
 end Sic.Core

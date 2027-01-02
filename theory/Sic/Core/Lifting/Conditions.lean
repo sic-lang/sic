@@ -1,6 +1,5 @@
 module
 
-public import Sic.Core.Lifting
 public import Sic.Core.Lifting.Outline
 import Sic.Core.Substitution.Levels
 
@@ -10,6 +9,9 @@ import Sic.Core.Substitution.Levels
 This module defines the three conditions of annex 15 of RFC 36 under which a liftable codata type
 has a lifting: its levels are bounded, the results of its destructors have one outline, and the
 signature declares the liftings of these results.
+The first two are premises of the formation of a block of codata types, in `Sic.Core.Typing`, where
+the second also counts the arguments of the destructors, and the third is a hypothesis of the
+existence of the lifting.
 A type goes through an instance of a declared type out of the block when it has a position below
 this instance, of a type of the block or of a parameter lifted.
 Each condition reads the declared types and the positions of their arguments, and supposes no
@@ -131,6 +133,66 @@ theorem Destructors.LevelsBelow.substLevels {k' : Nat} {sig : Signature} {names 
   | _, _, .nil, _ => trivial
   | _, _, .cons .., h => ⟨h.1.substLevels L, Destructors.LevelsBelow.substLevels L h.2⟩
 
+mutual
+
+/-- A type whose outline has no position satisfies `Term.LevelsBelow`. -/
+theorem Term.LevelsBelow.of_plain {sig : Signature} {names : List Name} {p : Nat → Bool}
+    {l : Level k} : {Γ : Scope} → (A : Term k Γ) → A.outline.isPlain names p = true →
+      A.LevelsBelow sig names p l
+  | _, .inst D _ _ _ as, h => by
+    simp only [Term.outline, Outline.isPlain, Bool.and_eq_true] at h
+    simp only [Term.LevelsBelow]
+    exact fun _ => ⟨fun h' => (nomatch h.2.symm.trans h'),
+      InstanceArgs.LevelsBelow.of_plain as h.2⟩
+  | _, .var .., _ | _, .sort _, _ | _, .const .., _ | _, .ctor .., _ | _, .recursor .., _
+  | _, .obs .., _ | _, .corec .., _ | _, .equality .., _ | _, .refl .., _ | _, .transp .., _
+  | _, .propExt .., _ | _, .proj .., _ | _, .coind .., _ => by simp only [Term.LevelsBelow]
+
+theorem InstanceArgs.LevelsBelow.of_plain {sig : Signature} {names : List Name} {p : Nat → Bool}
+    {l : Level k} : {Γ Δ : Scope} → (as : InstanceArgs k Γ Δ) →
+      Outline.allPlain names p as.outline = true → as.LevelsBelow sig names p l
+  | _, _, .nil, _ => by simp only [InstanceArgs.LevelsBelow]
+  | _, _, .snoc as B, h => by
+    simp only [InstanceArgs.outline, Outline.allPlain, Bool.and_eq_true] at h
+    simp only [InstanceArgs.LevelsBelow]
+    exact ⟨Term.LevelsBelow.of_plain B h.1, InstanceArgs.LevelsBelow.of_plain as h.2⟩
+
+end
+
+/-- An instance of a type of the block satisfies `Term.LevelsBelow`. -/
+theorem Term.LevelsBelow.of_mem {sig : Signature} {names : List Name} {p : Nat → Bool}
+    {l : Level k} {Γ : Scope} {A : Term k Γ} {D : Name} {a b c : Nat} {Δ : Scope}
+    {os : List Outline} (h : A.outline = .inst D a b c Δ os) (hD : D ∈ names) :
+    A.LevelsBelow sig names p l := by
+  cases A <;> simp only [Term.outline, Outline.inst.injEq, reduceCtorEq] at h
+  simp only [Term.LevelsBelow]
+  exact fun h' => absurd (h.1 ▸ hD) h'
+
+theorem InstanceArgs.LevelsBelow.withVarying {sig : Signature} {names : List Name} {p : Nat → Bool}
+    {l : Level k} {Γ : Scope} : {n : Nat} → {Δ : Scope} → {as : InstanceArgs k Γ Δ} →
+    {bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)} → as.LevelsBelow sig names p l →
+    Outline.allPlain names p bs.outline = true → (as.withVarying bs).LevelsBelow sig names p l
+  | 0, _, _, .nil, h, _ => h
+  | n + 1, Δ, as, .cons B bs, h, hb => by
+    simp only [Args.outline, Outline.allPlain, Bool.and_eq_true] at hb
+    exact InstanceArgs.LevelsBelow.withVarying (n := n) (Δ := .var :: Δ)
+      (as := .snoc (e := .var) as B) (by
+        simp only [InstanceArgs.LevelsBelow]
+        exact ⟨Term.LevelsBelow.of_plain B hb.1, h⟩) hb.2
+
+theorem Term.LevelsBelow.cast {sig : Signature} {names : List Name} {p : Nat → Bool} {l : Level k}
+    {Γ₁ Γ₂ : Scope} (h : Γ₁ = Γ₂) {B : Term k Γ₁} (hB : B.LevelsBelow sig names p l) :
+    (h ▸ B : Term k Γ₂).LevelsBelow sig names p l := by
+  subst h
+  exact hB
+
+theorem Term.LevelsBelow.cast_extend {sig : Signature} {names : List Name} {p : Nat → Bool}
+    {l : Level k} {Γ : Scope} {n m : Nat} (h : n = m) {B : Term k (Γ.extend n)}
+    (hB : B.LevelsBelow sig names p l) :
+    (h ▸ B : Term k (Γ.extend m)).LevelsBelow sig names p l := by
+  subst h
+  exact hB
+
 /-! ## Liftings Declared -/
 
 mutual
@@ -156,6 +218,37 @@ end
 
 /-! ## Conditions of a Type Declaration -/
 
+/-- The levels of the types of the block are bounded: at every instance, each instance of a
+declared type that a result of a destructor of one of them goes through, where the parameters that
+this type marks as strictly positive have a position, has a sort of a level at most that of the
+block.
+It excludes a type whose destructors hold such a parameter, or a type of the block, below a declared
+type of a higher level, which the cumulativity of the universes types.
+The lifting of this declared type is in a sort of at least its level, while the destructors of the
+lifting of the type are of the sort of this lifting, whose level is that of the block joined to
+those of the motives alone.
+The instances that the constraint excludes count, since the lifting is defined at them too.
+The marks count at the positions of the parameters alone, since the variables that a destructor
+binds have the positions after them.
+RFC: `\mathsf{bounded}_D` -/
+def TypeDeclaration.LevelsBelow (sig : Signature) (decl : TypeDeclaration) : Prop :=
+  ∀ T ∈ decl.codataTypes, ∀ I, (T.body I).LevelsBelow sig decl.names
+    (fun l => T.positive l && decide (l < decl.scope.length)) (decl.sort I).level
+
+/-- The results of the destructors of each type of the block have one outline each, the same at
+every instance, and these destructors the same numbers of arguments.
+It excludes a type whose destructors hold a parameter at some instances only, or under arguments at
+some instances only, since the lifting has the same destructors, those whose results have a
+position, at every instance, and is a type like any other, which may be lifted in turn.
+The instances that the constraint excludes count, since the lifting is defined at them too.
+The representation of the declarations needs it, since it gives the destructors apart at each
+instance: a declaration of RFC 36 is one expression over its variables, which has the same
+arguments and the same outlines at all of them, so that no rule of the RFC asks it.
+RFC: `\mathsf{outlined}_D` -/
+def TypeDeclaration.UniformDestructors (decl : TypeDeclaration) : Prop :=
+  ∀ T ∈ decl.codataTypes, ∀ I J, (T.body I).arities = (T.body J).arities ∧
+    (T.body I).outline = (T.body J).outline
+
 /-- Whether the parameter at the position `l` of `decl` is among those lifted: a uniform parameter
 whose position is in `S`.
 The variables that a destructor binds have the positions after those of the parameters, which `S`
@@ -166,27 +259,6 @@ def TypeDeclaration.liftedAt (decl : TypeDeclaration) (S : List Nat) (l : Nat) :
 theorem TypeDeclaration.liftedAt_iff {decl : TypeDeclaration} {S : List Nat} {l : Nat} :
     decl.liftedAt S l = true ↔ l ∈ S ∧ l < decl.uniformScope.length := by
   simp [TypeDeclaration.liftedAt]
-
-/-- The levels of `F` are bounded: at every instance, each instance of a declared type that a result
-of a destructor of `F` goes through has a sort of a level at most that of the block.
-It excludes a type whose destructors hold a parameter lifted, or the type itself, below a declared
-type of a higher level, which the cumulativity of the universes types.
-The lifting of this declared type is in a sort of at least its level, while the destructors of the
-lifting of `F` are of the sort of this lifting, whose level is that of the block joined to those of
-the motives alone.
-RFC: `\mathsf{bounded}_D` -/
-def TypeDeclaration.LiftingLevels (sig : Signature) (decl : TypeDeclaration) (F : Name)
-    (S : List Nat) : Prop :=
-  ∀ T ∈ decl.codataTypes, T.name = F → ∀ I,
-    (T.body I).LevelsBelow sig decl.names (decl.liftedAt S) (decl.sort I).level
-
-/-- The results of the destructors of `F` have one outline each, the same at every instance.
-It excludes a type whose destructors hold a parameter at some instances only, since the lifting has
-the same destructors, those whose results have a position, at every instance.
-The instances that the constraint excludes count, since the lifting is defined at them too.
-RFC: `\mathsf{outlined}_D` -/
-def TypeDeclaration.UniformResults (decl : TypeDeclaration) (F : Name) : Prop :=
-  ∀ T ∈ decl.codataTypes, T.name = F → ∀ I J, (T.body I).outline = (T.body J).outline
 
 /-- The signature declares the liftings of the results of the destructors of `F`: at each admissible
 instance, the lifting of each declared type that one of them goes through.
