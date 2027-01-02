@@ -335,7 +335,8 @@ The strict positivity does not give it: a parameter that occurs in no destructor
 positive whatever its type is, and a parameter may be a type at the arguments that a destructor
 gives it and not at the variables of its telescope.
 The condition excludes both, at the cost of a parameter whose type is equal to a sort and not
-written as one, such as a constant defined as a sort, since it reads the syntax alone. -/
+written as one, such as a constant defined as a sort, since it reads the syntax alone.
+RFC: `\mathsf{sort}_X` -/
 def Context.SortAt (i : Nat) : {Δ : Scope} → Context k Δ → Prop
   | _, .empty => True
   | _, .var (Γ := Δ) ctx A => ctx.SortAt i ∧ (Δ.length = i → ∃ κ, A = .sort κ)

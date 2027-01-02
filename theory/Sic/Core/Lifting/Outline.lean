@@ -40,29 +40,25 @@ inductive Outline where
 
 mutual
 
-/-- The outline of the type `A`.
-RFC: `\mathsf{outline}_A` -/
+/-- The outline of the type `A`. -/
 def Term.outline {Γ : Scope} : Term k Γ → Outline
   | .var x ts => .var x.level ts.outline
   | .inst (Δ := Δ) D qs ls ps as => .inst D qs.length ls.length ps.length Δ as.outline
   | _ => .other
 
-/-- The outlines of the arguments `t̄` of a variable, in order.
-RFC: `\mathsf{outline}_{\bar t}` -/
+/-- The outlines of the arguments `t̄` of a variable, in order. -/
 def Args.outline {Γ : Scope} {ps : List Parameter} : Args k Γ ps → List Outline
   | .nil => []
   | .cons t ts => t.outline :: ts.outline
 
-/-- The outlines of the arguments `ā` of an instance, the last one first.
-RFC: `\mathsf{outline}_{\bar a}` -/
+/-- The outlines of the arguments `ā` of an instance, the last one first. -/
 def InstanceArgs.outline {Γ Δ : Scope} : InstanceArgs k Γ Δ → List Outline
   | .nil => []
   | .snoc as B => B.outline :: as.outline
 
 end
 
-/-- The outlines of the results of the destructors `d̄`, in order.
-RFC: `\mathsf{outline}_{\bar d}` -/
+/-- The outlines of the results of the destructors `d̄`, in order. -/
 def Destructors.outline : {Γ : Scope} → {ns : List Name} → Destructors k Γ ns → List Outline
   | _, _, .nil => []
   | _, _, .cons _ _ _ _ _ B _ _ ds => B.outline :: ds.outline

@@ -266,8 +266,7 @@ position, at every instance, and is a type like any other, which may be lifted i
 The instances that the constraint excludes count, since the lifting is defined at them too.
 The representation of the declarations needs it, since it gives the destructors apart at each
 instance: a declaration of RFC 36 is one expression over its variables, which has the same
-arguments and the same outlines at all of them, so that no rule of the RFC asks it.
-RFC: `\mathsf{outlined}_D` -/
+arguments and the same outlines at all of them, so that no rule of the RFC asks it. -/
 def TypeDeclaration.UniformDestructors (decl : TypeDeclaration) : Prop :=
   ∀ T ∈ decl.codataTypes, ∀ I J, (T.body I).arities = (T.body J).arities ∧
     (T.body I).outline = (T.body J).outline
@@ -289,8 +288,7 @@ It excludes a signature that declares `F` and not the lifting of a type below wh
 hold a parameter lifted or the type itself, since the lifting of a result is an instance of this
 lifting, which only the signature gives.
 No rule makes a signature declare a lifting, and `Sic.Core.WfSig.exists_liftingExtension` extends it
-by those that it lacks.
-RFC: `\mathsf{declared}_D` -/
+by those that it lacks. -/
 def TypeDeclaration.LiftingsDeclared (sig : Signature) (decl : TypeDeclaration) (F : Name)
     (S : List Nat) : Prop :=
   ∀ T ∈ decl.codataTypes, T.name = F → ∀ I, decl.constraint I →
