@@ -10,7 +10,11 @@ of a declared type, at the outlines of its arguments, and nothing of any other t
 Two instances of a type that differ in their qualities, their levels and their grades alone have the
 same outline, so that the hypotheses of the existence of the liftings are stated on the outlines.
 
-The RFC names the variables and the parameters.
+A declaration of RFC 36 is one expression over its sort and grade variables, whose instances have
+the same variables and the same declared types at the same places.
+The representation of the declarations gives the types of a declaration apart at each instance, so
+that the equality of the outlines of a type at two instances states that this type has the same
+variables and the same declared types at the same places at both.
 With de Bruijn indices, the outline of a variable has its level, and that of an instance the scope
 of the parameters of its type.
 
@@ -40,29 +44,25 @@ inductive Outline where
 
 mutual
 
-/-- The outline of the type `A`.
-RFC: `\mathsf{outline}_A` -/
+/-- The outline of the type `A`. -/
 def Term.outline {Γ : Scope} : Term k Γ → Outline
   | .var x ts => .var x.level ts.outline
   | .inst (Δ := Δ) D qs ls ps as => .inst D qs.length ls.length ps.length Δ as.outline
   | _ => .other
 
-/-- The outlines of the arguments `t̄` of a variable, in order.
-RFC: `\mathsf{outline}_{\bar t}` -/
+/-- The outlines of the arguments `t̄` of a variable, in order. -/
 def Args.outline {Γ : Scope} {ps : List Parameter} : Args k Γ ps → List Outline
   | .nil => []
   | .cons t ts => t.outline :: ts.outline
 
-/-- The outlines of the arguments `ā` of an instance, the last one first.
-RFC: `\mathsf{outline}_{\bar a}` -/
+/-- The outlines of the arguments `ā` of an instance, the last one first. -/
 def InstanceArgs.outline {Γ Δ : Scope} : InstanceArgs k Γ Δ → List Outline
   | .nil => []
   | .snoc as B => B.outline :: as.outline
 
 end
 
-/-- The outlines of the results of the destructors `d̄`, in order.
-RFC: `\mathsf{outline}_{\bar d}` -/
+/-- The outlines of the results of the destructors `d̄`, in order. -/
 def Destructors.outline : {Γ : Scope} → {ns : List Name} → Destructors k Γ ns → List Outline
   | _, _, .nil => []
   | _, _, .cons _ _ _ _ _ B _ _ ds => B.outline :: ds.outline

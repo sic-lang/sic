@@ -327,8 +327,7 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
 
 /-- A liftable codata type of a well-formed signature has destructors of its lifting at the
 parameters at the positions `S`, at each of which it may be at the head of the type of a nested
-field, when the signature declares the liftings of the results of its destructors.
-RFC: `\mathsf{exists}_{\uparrow}` -/
+field, when the signature declares the liftings of the results of its destructors. -/
 theorem TypeDeclaration.exists_lifts {sig : Signature} (hsig : WfSig sig) {decl : TypeDeclaration}
     {F : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (hT : sig.HasCodataType F decl T) {S : List Nat} (hF : decl.LiftableCodata sig F)
@@ -439,7 +438,8 @@ lifting of its type `F` at the positions `S`, which are not empty and at each of
 the head of the type of a nested field.
 It is an extension since nothing makes a signature declare a lifting: a signature that declares `F`
 alone is well formed, and its types may nest fields below `F`, while the recursive result of such a
-field is an instance of the lifting of `F`, which only the signature gives. -/
+field is an instance of the lifting of `F`, which only the signature gives.
+RFC: `\mathsf{exists}_{\uparrow}` -/
 theorem WfSig.exists_liftingExtension {sig : Signature} (h : WfSig sig) {F : Name} {S : List Nat}
     (hne : S ≠ []) (hS : ∀ i ∈ S, sig.HeadAt F i) :
     ∃ sig', WfSig sig' ∧ sig.LiftingExtension sig' ∧ sig'.HasLifting F S := by

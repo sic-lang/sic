@@ -6,11 +6,12 @@ import Sic.Core.Substitution.Levels
 /-!
 # Conditions of the Liftings
 
-This module defines the three conditions of annex 15 of RFC 36 under which a liftable codata type
-has a lifting: its levels are bounded, the results of its destructors have one outline, and the
-signature declares the liftings of these results.
-The first two are premises of the formation of a block of codata types, in `Sic.Core.Typing`, where
-the second also counts the arguments of the destructors.
+This module defines three conditions under which a liftable codata type has a lifting: its levels
+are bounded, as annex 15 of RFC 36 states it, its destructors are uniform over the instances of its
+declaration, and the signature declares the liftings of their results.
+The first two are premises of the formation of a block of codata types, in `Sic.Core.Typing`.
+The RFC has the first one as a premise too, while the representation of the declarations alone needs
+the second.
 The third is a hypothesis of the existence of the lifting in this signature, and holds in an
 extension of it by liftings alone, as `Sic.Core.WfSig.exists_liftingExtension` shows.
 A type goes through an instance of a declared type out of the block when it has a position below
@@ -18,8 +19,11 @@ this instance, of a type of the block or of a parameter lifted.
 Each condition reads the declared types and the positions of their arguments, and supposes no
 lifting of a result.
 
-The RFC quantifies over the instances that a type goes through, while the conditions here follow the
-type, or its outline, down to its positions.
+The RFC bounds the levels of one type of a block at a set of parameters, which the formation takes
+to be those that this type marks as strictly positive, and quantifies over the instances that a
+result goes through.
+The condition here bounds the levels of every type of the block, each at the parameters that this
+type marks, and follows each result down to the positions of this result.
 
 ADE have no declared types, and no liftings.
 -/
@@ -266,8 +270,7 @@ position, at every instance, and is a type like any other, which may be lifted i
 The instances that the constraint excludes count, since the lifting is defined at them too.
 The representation of the declarations needs it, since it gives the destructors apart at each
 instance: a declaration of RFC 36 is one expression over its variables, which has the same
-arguments and the same outlines at all of them, so that no rule of the RFC asks it.
-RFC: `\mathsf{outlined}_D` -/
+arguments and the same outlines at all of them, so that no rule of the RFC asks it. -/
 def TypeDeclaration.UniformDestructors (decl : TypeDeclaration) : Prop :=
   ∀ T ∈ decl.codataTypes, ∀ I J, (T.body I).arities = (T.body J).arities ∧
     (T.body I).outline = (T.body J).outline
@@ -289,8 +292,7 @@ It excludes a signature that declares `F` and not the lifting of a type below wh
 hold a parameter lifted or the type itself, since the lifting of a result is an instance of this
 lifting, which only the signature gives.
 No rule makes a signature declare a lifting, and `Sic.Core.WfSig.exists_liftingExtension` extends it
-by those that it lacks.
-RFC: `\mathsf{declared}_D` -/
+by those that it lacks. -/
 def TypeDeclaration.LiftingsDeclared (sig : Signature) (decl : TypeDeclaration) (F : Name)
     (S : List Nat) : Prop :=
   ∀ T ∈ decl.codataTypes, T.name = F → ∀ I, decl.constraint I →
