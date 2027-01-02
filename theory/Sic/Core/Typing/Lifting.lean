@@ -88,6 +88,26 @@ theorem WfSig.lifts {sig : Signature} (h : WfSig sig) {decl : TypeDeclaration}
   obtain rfl := TypeDeclaration.lifting_body he
   exact ⟨T, hT, hn, hb⟩
 
+/-- An entry of a well-formed signature that introduces the name of a lifting declares this
+lifting. -/
+theorem WfSig.hasLifting_of_mem_names {e : Entry} {F : Name} {S : List Nat} :
+    {sig : Signature} → WfSig sig → e ∈ sig → Lifting.name F S ∈ e.names → sig.HasLifting F S
+  | [], _, he, _ => nomatch he
+  | _ :: sig, h, he, hn => by
+    rcases List.mem_cons.1 he with he | he
+    · subst he
+      cases h with
+      | constantDefinition _ _ hL | constantDeclaration _ _ hL =>
+        exact absurd (List.mem_singleton.1 hn) (hL F S)
+      | typeDeclaration _ _ hL => exact absurd hn (hL F S)
+      | lifting _ hd _ hl =>
+        obtain ⟨rfl, rfl⟩ := Lifting.name_inj (List.mem_singleton.1 hn)
+        exact ⟨_, _, _, List.mem_cons_of_mem _ hd, hl.extend (List.subset_cons_self _ _), .head _⟩
+    · obtain ⟨decl, ns, body, hd, hl, hL⟩ :=
+        WfSig.hasLifting_of_mem_names (Presuppositions.tail presuppositions h) he hn
+      exact ⟨decl, ns, body, List.mem_cons_of_mem _ hd, hl.extend (List.subset_cons_self _ _),
+        List.mem_cons_of_mem _ hL⟩
+
 /-- A well-formed signature declares liftings of its types only, which have factors. -/
 theorem WfSig.hasFactors {sig : Signature} (h : WfSig sig) : sig.HasFactors :=
   fun hd hD hL I => (h.lifts hd hD hL).exists_factor hD I

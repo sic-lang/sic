@@ -1520,11 +1520,11 @@ theorem WfSig.validEntries {ι : Interpretation} {sigM : Signature}
     rcases List.mem_cons.1 he' with rfl | he'
     · refine ⟨hmem, ?_⟩
       cases h with
-      | constantDefinition hdef _ =>
+      | constantDefinition hdef _ _ =>
         have ⟨hA, _⟩ := hdef
         exact ⟨soundnessIn.wfConstantDefinition hwf hrest hdef,
           fun inst ρ => (soundnessIn.hasType hwf hrest (hA inst) ρ).empty⟩
-      | constantDeclaration hdecl _ =>
+      | constantDeclaration hdecl _ _ =>
         have ⟨hA⟩ := hdecl
         exact ⟨hι _ hmem, fun inst ρ => (soundnessIn.hasType hwf hrest (hA inst) ρ).empty⟩
       | typeDeclaration hdecl _ _ =>

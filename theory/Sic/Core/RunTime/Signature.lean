@@ -103,12 +103,12 @@ theorem WfSig.realizes {ι : Interpretation} {P : Program} {sigM : Signature}
     | constantDefinition hc =>
       rcases List.mem_cons.1 hc with rfl | hc'
       · cases h with
-        | constantDefinition hdef _ =>
+        | constantDefinition hdef _ _ =>
         cases hdef with
         | intro hA ht =>
         cases hu with
         | constantDefinition _ hus =>
-        rename_i d _ _
+        rename_i d _ _ _
         have hent := WfSig.validEntries hι hwM sig hw
           ((List.suffix_cons _ sig).trans hs)
         have hf := (fundamentalIn.hasType (hΓ := Scope.FirstOrder.nil) hwM
