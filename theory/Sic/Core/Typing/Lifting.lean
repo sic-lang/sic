@@ -338,7 +338,7 @@ theorem TypeDeclaration.exists_lifts {sig : Signature} (hsig : WfSig sig) {decl 
   have hO : (∀ I, (T.body I).LevelsBounded sig decl.names (decl.liftedAt S) (decl.sort I).level) ∧
       (∀ I J, (T.body I).outline = (T.body J).outline) ∧
       ∃ I₀, ∀ o ∈ (T.body I₀).outline, o.isPlain decl.names (decl.liftedAt S) = false →
-      Outline.Liftable sig decl.names F decl.scope (decl.liftedAt S) o := by
+      Outline.AdmitsLifting sig decl.names F decl.scope (decl.liftedAt S) o := by
     obtain ⟨sig₀, hs, hdecl⟩ := hsig.wfTypeDeclaration hT.1
     have hT' := hT.2.1
     cases hdecl with
@@ -349,7 +349,7 @@ theorem TypeDeclaration.exists_lifts {sig : Signature} (hsig : WfSig sig) {decl 
       refine ⟨fun J => Destructors.LevelsBounded.transfer (Signature.subset_of_cons_suffix hs)
         hsig.distinct (fun l hl => ?_) (T.body J) (T.body I) hin (huniform T hT' J I).2
         (hl T hT' J), fun I J => (huniform T hT' I J).2, I,
-        Destructors.outline_liftable hsig (Signature.subset_of_cons_suffix hs) (T.body I)
+        Destructors.outline_admitsLifting hsig (Signature.subset_of_cons_suffix hs) (T.body I)
         (decl.liftedAt_nesting S) hin
         (Signature.HeadAt.positive_liftedAt hsig.distinct hT hS hI)
         (hF T hT' hT.2.2 I).blockPositive
