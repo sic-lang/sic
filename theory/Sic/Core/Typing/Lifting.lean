@@ -234,7 +234,7 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
     (fun I hI => (TypeDeclaration.lifting_typed hsig hT' S body I hI.1 (hS _ hI.1)).ren.wfCtx)
     (fun I hI T' hT'' => ?_) (fun I hI T' hT'' _ y hy => ?_)
     (fun T' hT'' => ?_) fresh (fun T' hT'' j _ hj => ?_)
-    (TypeDeclaration.Lifts.levelsBelow hsig.distinct ⟨T, hT, hn, hb⟩ hu fun T' hT'' hn' J => ?_)
+    (TypeDeclaration.Lifts.levelsBounded hsig.distinct ⟨T, hT, hn, hb⟩ hu fun T' hT'' hn' J => ?_)
     (hsame.lifting hsig.distinct ⟨T, hT, hn, hb⟩)
   · have hqp : Instance.AsMany decl.sorts decl.grades (List.ofFn ι.sorts) (List.ofFn ι.grades) :=
       ⟨List.length_ofFn, List.length_ofFn⟩
@@ -332,13 +332,13 @@ RFC: `\mathsf{exists}_{\uparrow}` -/
 theorem TypeDeclaration.exists_lifts {sig : Signature} (hsig : WfSig sig) {decl : TypeDeclaration}
     {F : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (hT : sig.HasCodataType F decl T) {S : List Nat} (hF : decl.LiftableCodata sig F)
-    (hS : ∀ i ∈ S, sig.RecursiveAt F i) (hd : decl.LiftingsDeclared sig F S) :
+    (hS : ∀ i ∈ S, sig.HeadAt F i) (hd : decl.LiftingsDeclared sig F S) :
     ∃ (ns : List Name) (body : decl.LiftingBody S ns), decl.Lifts sig F S body := by
   have hF' : F ∈ decl.names := hT.hasDeclaredType.mem_names
-  have hO : (∀ I, (T.body I).LevelsBelow sig decl.names (decl.liftedAt S) (decl.sort I).level) ∧
+  have hO : (∀ I, (T.body I).LevelsBounded sig decl.names (decl.liftedAt S) (decl.sort I).level) ∧
       (∀ I J, (T.body I).outline = (T.body J).outline) ∧
       ∃ I₀, ∀ o ∈ (T.body I₀).outline, o.isPlain decl.names (decl.liftedAt S) = false →
-      Outline.Liftable sig decl.names F decl.scope (decl.liftedAt S) o := by
+      Outline.AdmitsLifting sig decl.names F decl.scope (decl.liftedAt S) o := by
     obtain ⟨sig₀, hs, hdecl⟩ := hsig.wfTypeDeclaration hT.1
     have hT' := hT.2.1
     cases hdecl with
@@ -346,12 +346,12 @@ theorem TypeDeclaration.exists_lifts {sig : Signature} (hsig : WfSig sig) {decl 
     | codata _ hadm _ hds _ _ fresh _ hl huniform =>
       obtain ⟨I, hI⟩ := hadm
       have hin := (hds I hI T hT').inBlock fresh
-      refine ⟨fun J => Destructors.LevelsBelow.transfer (Signature.subset_of_cons_suffix hs)
+      refine ⟨fun J => Destructors.LevelsBounded.transfer (Signature.subset_of_cons_suffix hs)
         hsig.distinct (fun l hl => ?_) (T.body J) (T.body I) hin (huniform T hT' J I).2
         (hl T hT' J), fun I J => (huniform T hT' I J).2, I,
-        Destructors.outline_liftable hsig (Signature.subset_of_cons_suffix hs) (T.body I)
+        Destructors.outline_admitsLifting hsig (Signature.subset_of_cons_suffix hs) (T.body I)
         (decl.liftedAt_nesting S) hin
-        (Signature.RecursiveAt.positive_liftedAt hsig.distinct hT hS hI)
+        (Signature.HeadAt.positive_liftedAt hsig.distinct hT hS hI)
         (hF T hT' hT.2.2 I).blockPositive
         (hF T hT' hT.2.2 I).holdsOnly (hd T hT' hT.2.2 I hI)⟩
       · obtain ⟨h₁, h₂⟩ := TypeDeclaration.liftedAt_iff.1 hl
@@ -394,7 +394,7 @@ entries of `sig`, declare, at positions at each of which the type may be at the 
 a nested field. -/
 theorem WfSig.exists_liftingExtension_of_suffix {sig : Signature} (h : WfSig sig) :
     {sig₀ : Signature} → sig₀ <:+ sig → {F : Name} → {E : TypeDeclaration} → {S : List Nat} →
-      sig₀.HasDeclaredType F E → S ≠ [] → (∀ i ∈ S, sig.RecursiveAt F i) →
+      sig₀.HasDeclaredType F E → S ≠ [] → (∀ i ∈ S, sig.HeadAt F i) →
         sig.ExtendsTo fun s => s.HasLifting F S
   | [], _, _, _, _, hE, _, _ => nomatch hE.1
   | e :: sig₀, hs, F, E, S, hE, hne, hS => fun sig₁ h₁ hs₁ => by
@@ -413,7 +413,7 @@ theorem WfSig.exists_liftingExtension_of_suffix {sig : Signature} (h : WfSig sig
       obtain ⟨I, hI⟩ := hadm
       obtain ⟨sig₂, h₂, hs₂, hd⟩ := Destructors.extendsTo_declared h.distinct H (T.body I)
         (E.liftedAt_nesting S) ((hds I hI T hT').inBlock fresh)
-        (Signature.RecursiveAt.positive_liftedAt h.distinct hT hS hI)
+        (Signature.HeadAt.positive_liftedAt h.distinct hT hS hI)
         (hF T hT' hT.2.2 I).blockPositive sig₁ h₁ hs₁
       by_cases hex : ∃ e ∈ sig₂, Lifting.name F S ∈ e.names
       · obtain ⟨e, he, hn⟩ := hex
@@ -441,7 +441,7 @@ It is an extension since nothing makes a signature declare a lifting: a signatur
 alone is well formed, and its types may nest fields below `F`, while the recursive result of such a
 field is an instance of the lifting of `F`, which only the signature gives. -/
 theorem WfSig.exists_liftingExtension {sig : Signature} (h : WfSig sig) {F : Name} {S : List Nat}
-    (hne : S ≠ []) (hS : ∀ i ∈ S, sig.RecursiveAt F i) :
+    (hne : S ≠ []) (hS : ∀ i ∈ S, sig.HeadAt F i) :
     ∃ sig', WfSig sig' ∧ sig.LiftingExtension sig' ∧ sig'.HasLifting F S := by
   obtain ⟨i, hi⟩ := List.exists_mem_of_ne_nil _ hne
   obtain ⟨_, _, hT, -⟩ := hS i hi

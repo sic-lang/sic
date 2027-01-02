@@ -10,9 +10,9 @@ import Sic.Core.Typing.Signature
 # Liftings of Strictly Positive Results
 
 This module proves what the existence of the lifting of a codata type of annex 13 of RFC 36 reads of
-its strict positivity: the outline of each result of a destructor that has a position has a lifting,
-when the result is strictly positive in the parameters lifted, at every depth, and the signature
-declares the liftings of the types that it goes through.
+its strict positivity: the outline of each result of a destructor that has a position admits a
+lifting, when the result is strictly positive in the parameters lifted, at every depth, and the
+signature declares the liftings of the types that it goes through.
 The well-formedness of the declaration gives the declared type of each instance in the results of
 the destructors, and the uniformity of the parameters of the flat codata types that they go through.
 It also bounds the levels of these types in the whole signature.
@@ -35,8 +35,8 @@ variable {k : Nat}
 A result of a destructor that is strictly positive in the parameters lifted and in the types of the
 block goes through flat codata types only, at uniform parameters. -/
 
-theorem Signature.PlainAt.directCodata {sig : Signature} (hd : sig.Distinct) {D : Name} {i : Nat}
-    (h : sig.PlainAt D i) {decl : TypeDeclaration} (he : .typeDeclaration decl ∈ sig)
+theorem Signature.FlatAt.directCodata {sig : Signature} (hd : sig.Distinct) {D : Name} {i : Nat}
+    (h : sig.FlatAt D i) {decl : TypeDeclaration} (he : .typeDeclaration decl ∈ sig)
     (hD : D ∈ decl.names) :
     decl.DirectCodata D ∧ ∃ T, sig.HasCodataType D decl T ∧ T.positive i := by
   cases h with
@@ -61,9 +61,9 @@ theorem WfSig.uniform_of_positive {sig : Signature} (hsig : WfSig sig) {D : Name
     simp [TypeDeclaration.codataTypes, hb'] at this
   | codata _ _ _ _ _ _ _ hu _ _ => exact hu T hT.2.1 i hi hp
 
-/-- An instance of a codata type has a lifting when each of its arguments with a position has one,
-at a parameter at which the type is flat. -/
-theorem InstanceArgs.liftable_of_args {sig : Signature} (hsig : WfSig sig) {names : List Name}
+/-- The outline of an instance of a codata type admits a lifting when that of each of its arguments
+with a position does, at a parameter at which the type is flat. -/
+theorem InstanceArgs.admitsLifting_of_args {sig : Signature} (hsig : WfSig sig) {names : List Name}
     {F : Name} {Δ₀ : Scope} {p : Nat → Bool} {a b c : Nat} {Γ : Scope} {decl' : TypeDeclaration}
     {D : Name} {as' : InstanceArgs k Γ decl'.scope} {ns : List Name}
     {body : decl'.LiftingBody (Outline.positions names p as'.outline) ns}
@@ -71,11 +71,11 @@ theorem InstanceArgs.liftable_of_args {sig : Signature} (hsig : WfSig sig) {name
     (h₂ : .typeDeclaration decl' ∈ sig) (hD₂ : D ∈ decl'.names) (hD : D ∉ names)
     (hargs : ∀ {e : Scope.Entry} (y : Var decl'.scope e),
       (as'.toSubst y).outline.isPlain names p = false →
-        sig.PlainAt D y.level ∧ Outline.Liftable sig names F Δ₀ p (as'.toSubst y).outline)
+        sig.FlatAt D y.level ∧ Outline.AdmitsLifting sig names F Δ₀ p (as'.toSubst y).outline)
     (hA : Outline.allPlain names p as'.outline = false)
     (hL : .typeDeclaration (decl'.lifting D (Outline.positions names p as'.outline) ns body)
       ∈ sig) :
-    Outline.Liftable sig names F Δ₀ p (.inst D a b c decl'.scope as'.outline) := by
+    Outline.AdmitsLifting sig names F Δ₀ p (.inst D a b c decl'.scope as'.outline) := by
   have hex : ∃ o ∈ as'.outline, o.isPlain names p = false := by
     refine Decidable.byContradiction fun h => ?_
     rw [Outline.allPlain_iff.2 fun o ho => ?_] at hA
@@ -109,17 +109,17 @@ theorem InstanceArgs.liftable_of_args {sig : Signature} (hsig : WfSig sig) {name
 /-- An instance of a type out of the block, strictly positive in the parameters lifted and in the
 types of the block, has an argument with a position only at a parameter at which its type is
 flat. -/
-theorem InstanceArgs.plainAt_of_position {sig : Signature} {decl : TypeDeclaration} {E : Name}
+theorem InstanceArgs.flatAt_of_position {sig : Signature} {decl : TypeDeclaration} {E : Name}
     {p : Nat → Bool} : {Γ Δ : Scope} → {Λ : Nesting Unit Γ} → (as : InstanceArgs k Γ Δ) →
       Nesting.At @Λ p →
       (∀ {e : Scope.Entry} (x : Var Γ e), Λ x ≠ .plain →
         InstanceArgs.Positive (sig.PositiveIn decl) (sig.PositiveIn decl E) x as) →
-      as.BlockPositive sig.PlainAt decl.names (sig.PlainAt E) → E ∉ decl.names →
+      as.BlockPositive sig.FlatAt decl.names (sig.FlatAt E) → E ∉ decl.names →
         ∀ {e : Scope.Entry} (y : Var Δ e), (as.toSubst y).outline.isPlain decl.names p = false →
-          sig.PlainAt E y.level
+          sig.FlatAt E y.level
   | _, _, Λ, .snoc (Δ := Δ) (e := e) as B, hΛ, hp, hB, hE, _, .zero, hA => by
     have hA : B.outline.isPlain decl.names p = false := hA
-    show sig.PlainAt E Δ.length
+    show sig.FlatAt E Δ.length
     rcases Outline.isPlain_eq_and hA with h | h
     · refine hB.snoc_inv.1 fun h' => ?_
       rw [← Term.isPlain_blockNest, h'] at h
@@ -133,24 +133,24 @@ theorem InstanceArgs.plainAt_of_position {sig : Signature} {decl : TypeDeclarati
       | positive hm _ _ => exact hm.resolve_left fun h => hE h.mem_names
       | absent _ hB => exact absurd hB hf
   | _, _, _, .snoc as _, hΛ, hp, hB, hE, _, .succ y, hA =>
-    InstanceArgs.plainAt_of_position as hΛ (fun x hx => by
+    InstanceArgs.flatAt_of_position as hΛ (fun x hx => by
       cases hp x hx with
       | positive _ h _ => exact h
       | absent h _ => exact h) hB.snoc_inv.2.2 hE y hA
 
 mutual
 
-/-- The outline of a result of a destructor that has a position has a lifting, when the result is
+/-- The outline of a result of a destructor that has a position admits a lifting, when the result is
 strictly positive in the parameters lifted and in the type `F` of the block, the only one that it
 holds, and the signature declares the liftings of the types that it goes through. -/
-theorem Term.outline_liftable {sig sig₀ : Signature} (hsig : WfSig sig) (hs : sig₀ ⊆ sig)
+theorem Term.outline_admitsLifting {sig sig₀ : Signature} (hsig : WfSig sig) (hs : sig₀ ⊆ sig)
     {decl : TypeDeclaration} {marks : Name → Nat → Prop} {F : Name} {p : Nat → Bool} :
     {Γ : Scope} → {Λ : Nesting Unit Γ} → {as : InstanceArgs k Γ decl.scope} → (A : Term k Γ) →
       Nesting.At @Λ p → A.InBlock sig₀ decl marks as →
       (∀ {e : Scope.Entry} (x : Var Γ e), Λ x ≠ .plain → A.Positive (sig.PositiveIn decl) x) →
-      A.BlockPositive sig.PlainAt decl.names → (A.blockNest decl.names).HoldsOnly F →
+      A.BlockPositive sig.FlatAt decl.names → (A.blockNest decl.names).HoldsOnly F →
       A.outline.Declared sig decl.names p → A.outline.isPlain decl.names p = false →
-        Outline.Liftable sig decl.names F decl.scope p A.outline
+        Outline.AdmitsLifting sig decl.names F decl.scope p A.outline
   | _, Λ, _, .var x ts, hΛ, _, hp, _, _, _, hA => by
     rw [Term.outline, Outline.isPlain] at hA
     rw [Term.outline]
@@ -158,7 +158,7 @@ theorem Term.outline_liftable {sig sig₀ : Signature} (hsig : WfSig sig) (hs : 
     rw [← Args.all_isPlain_nest (mark := fun _ => none) (by simp) hΛ ts]
     exact Nest.all_isPlain_iff.2 (Args.nest_eq_plain_of_avoids fun y hy => (hp y hy).var_args)
   | _, Λ, as, .inst (Δ := Δ) D qs ls ps as', hΛ, hb, hp, hB, hF, hd, hA => by
-    have hrec := fun hb hp hB hD hF hd => @InstanceArgs.outline_liftable sig sig₀ hsig hs decl
+    have hrec := fun hb hp hB hD hF hd => @InstanceArgs.outline_admitsLifting sig sig₀ hsig hs decl
       marks F D p _ _ Λ as as' hΛ hb hp hB hD hF hd
     simp only [Term.InBlock] at hb
     rw [Term.outline] at hd hA ⊢
@@ -178,7 +178,7 @@ theorem Term.outline_liftable {sig sig₀ : Signature} (hsig : WfSig sig) (hs : 
       cases hsig.distinct.entry_unique (hs hT.1) h₂ hD' hD₂
       have hargs : ∀ {e : Scope.Entry} (y : Var decl'.scope e),
           (as'.toSubst y).outline.isPlain decl.names p = false →
-            sig.PlainAt D y.level ∧ Outline.Liftable sig decl.names F decl.scope p
+            sig.FlatAt D y.level ∧ Outline.AdmitsLifting sig decl.names F decl.scope p
               (as'.toSubst y).outline := hrec hb
         (fun x hx => (hp x hx).inst_args) (hB.inst_args hD) hD (by
           rw [Term.blockNest, Term.nest, show Nest.marks decl.names id D = none from
@@ -188,7 +188,7 @@ theorem Term.outline_liftable {sig sig₀ : Signature} (hsig : WfSig sig) (hs : 
           split at hF
           · next h => rw [Nest.all_isPlain_iff.1 h ν hν]; trivial
           · exact Nest.AllHoldOnly.mem hF hν) hdas
-      exact InstanceArgs.liftable_of_args hsig hI.toAsMany.sorts hI.levels hI.toAsMany.grades
+      exact InstanceArgs.admitsLifting_of_args hsig hI.toAsMany.sorts hI.levels hI.toAsMany.grades
         h₂ hD₂ hD hargs hA hL
   | _, _, _, .sort _, _, _, _, _, _, _, h | _, _, _, .const .., _, _, _, _, _, _, h
   | _, _, _, .ctor .., _, _, _, _, _, _, h | _, _, _, .recursor .., _, _, _, _, _, _, h
@@ -200,28 +200,29 @@ theorem Term.outline_liftable {sig sig₀ : Signature} (hsig : WfSig sig) (hs : 
     exact nomatch h
 termination_by structural _ _ _ A => A
 
-/-- The outline of each argument with a position of an instance has a lifting, at a parameter at
+/-- The outline of each argument with a position of an instance admits a lifting, at a parameter at
 which the type of the instance is flat. -/
-theorem InstanceArgs.outline_liftable {sig sig₀ : Signature} (hsig : WfSig sig) (hs : sig₀ ⊆ sig)
-    {decl : TypeDeclaration} {marks : Name → Nat → Prop} {F E : Name} {p : Nat → Bool} :
+theorem InstanceArgs.outline_admitsLifting {sig sig₀ : Signature} (hsig : WfSig sig)
+    (hs : sig₀ ⊆ sig) {decl : TypeDeclaration} {marks : Name → Nat → Prop} {F E : Name}
+    {p : Nat → Bool} :
     {Γ Δ : Scope} → {Λ : Nesting Unit Γ} → {as : InstanceArgs k Γ decl.scope} →
       (as' : InstanceArgs k Γ Δ) → Nesting.At @Λ p →
       InstanceArgs.InBlock sig₀ decl marks E as' as →
       (∀ {e : Scope.Entry} (x : Var Γ e), Λ x ≠ .plain →
         InstanceArgs.Positive (sig.PositiveIn decl) (sig.PositiveIn decl E) x as') →
-      as'.BlockPositive sig.PlainAt decl.names (sig.PlainAt E) → E ∉ decl.names →
+      as'.BlockPositive sig.FlatAt decl.names (sig.FlatAt E) → E ∉ decl.names →
       (∀ ν ∈ as'.nest (Nest.marks decl.names id) Nesting.plain, ν.HoldsOnly F) →
       Outline.AllDeclared sig decl.names p as'.outline →
         ∀ {e : Scope.Entry} (y : Var Δ e), (as'.toSubst y).outline.isPlain decl.names p = false →
-          sig.PlainAt E y.level ∧
-            Outline.Liftable sig decl.names F decl.scope p (as'.toSubst y).outline
+          sig.FlatAt E y.level ∧
+            Outline.AdmitsLifting sig decl.names F decl.scope p (as'.toSubst y).outline
   | Γ, _, Λ, as, .snoc (Δ := Δ) (e := e) as' B, hΛ, hb, hp, hB, hE, hF, hd, _, .zero, hA => by
     simp only [InstanceArgs.InBlock] at hb
     simp only [InstanceArgs.outline, Outline.AllDeclared] at hd
     rw [InstanceArgs.nest, Nesting.liftN_plain_eq] at hF
     have hA : B.outline.isPlain decl.names p = false := hA
-    refine ⟨InstanceArgs.plainAt_of_position (.snoc as' B) hΛ hp hB hE .zero hA,
-      Term.outline_liftable hsig hs B (hΛ.liftN _) hb.2.1 (fun z hz => ?_)
+    refine ⟨InstanceArgs.flatAt_of_position (.snoc as' B) hΛ hp hB hE .zero hA,
+      Term.outline_admitsLifting hsig hs B (hΛ.liftN _) hb.2.1 (fun z hz => ?_)
       hB.snoc_inv.2.1 (hF _ (.head _)) hd.1 hA⟩
     obtain ⟨x, rfl, hx⟩ := Nesting.exists_of_liftN _ z hz
     cases hp x hx with
@@ -231,7 +232,7 @@ theorem InstanceArgs.outline_liftable {sig sig₀ : Signature} (hsig : WfSig sig
     simp only [InstanceArgs.InBlock] at hb
     simp only [InstanceArgs.outline, Outline.AllDeclared] at hd
     rw [InstanceArgs.nest] at hF
-    exact InstanceArgs.outline_liftable hsig hs as' hΛ hb.2.2 (fun x hx => by
+    exact InstanceArgs.outline_admitsLifting hsig hs as' hΛ hb.2.2 (fun x hx => by
         cases hp x hx with
         | positive _ h _ => exact h
         | absent h _ => exact h) hB.snoc_inv.2.2 hE (fun ν hν => hF ν (.tail _ hν)) hd.2 y hA
@@ -239,26 +240,27 @@ termination_by structural _ _ _ _ as' => as'
 
 end
 
-/-- The outlines of the results of the destructors of a codata type that have a position have a
+/-- The outlines of the results of the destructors of a codata type that have a position admit a
 lifting. -/
-theorem Destructors.outline_liftable {sig sig₀ : Signature} (hsig : WfSig sig) (hs : sig₀ ⊆ sig)
-    {decl : TypeDeclaration} {marks : Name → Nat → Prop} {F : Name} {p : Nat → Bool} :
+theorem Destructors.outline_admitsLifting {sig sig₀ : Signature} (hsig : WfSig sig)
+    (hs : sig₀ ⊆ sig) {decl : TypeDeclaration} {marks : Name → Nat → Prop} {F : Name}
+    {p : Nat → Bool} :
     {Γ : Scope} → {ns : List Name} → {Λ : Nesting Unit Γ} → {as : InstanceArgs k Γ decl.scope} →
       (ds : Destructors k Γ ns) → Nesting.At @Λ p → ds.InBlock sig₀ decl marks as →
       (∀ {e : Scope.Entry} (x : Var Γ e), Λ x ≠ .plain → ds.Positive (sig.PositiveIn decl) x) →
-      ds.BlockPositive sig.PlainAt decl.names → ds.HoldsOnly decl.names F →
+      ds.BlockPositive sig.FlatAt decl.names → ds.HoldsOnly decl.names F →
       Outline.AllDeclared sig decl.names p ds.outline →
         ∀ o ∈ ds.outline, o.isPlain decl.names p = false →
-          Outline.Liftable sig decl.names F decl.scope p o
+          Outline.AdmitsLifting sig decl.names F decl.scope p o
   | _, _, _, _, .nil, _, _, _, _, _, _, _, ho, _ => nomatch ho
   | _, _, Λ, _, .cons _ _ _ _ _ B _ _ ds, hΛ, hb, hp, hB, hF, hd, o, ho, hA => by
     simp only [Destructors.outline, Outline.AllDeclared] at hd
     rcases List.mem_cons.1 ho with rfl | ho
-    · refine Term.outline_liftable hsig hs B (hΛ.liftN _) hb.1 (fun z hz => ?_) hB.1
+    · refine Term.outline_admitsLifting hsig hs B (hΛ.liftN _) hb.1 (fun z hz => ?_) hB.1
         (hF _ (.head _)) hd.1 hA
       obtain ⟨x, rfl, hx⟩ := Nesting.exists_of_liftN _ z hz
       exact (hp x hx).cons_inv.2.1
-    · refine Destructors.outline_liftable hsig hs ds hΛ.lift hb.2 (fun z hz => ?_) hB.2
+    · refine Destructors.outline_admitsLifting hsig hs ds hΛ.lift hb.2 (fun z hz => ?_) hB.2
         (fun ν hν => hF ν (.tail _ hν)) hd.2 o ho hA
       cases z with
       | zero => exact absurd rfl hz
@@ -278,10 +280,10 @@ theorem TypeDeclaration.liftedAt_nesting (decl : TypeDeclaration) (S : List Nat)
     exact Nat.lt_add_right _ (TypeDeclaration.liftedAt_iff.1 hl).2
 
 /-- The destructors are strictly positive in the parameters lifted, at each admissible instance. -/
-theorem Signature.RecursiveAt.positive_liftedAt {sig : Signature} (hd : sig.Distinct)
+theorem Signature.HeadAt.positive_liftedAt {sig : Signature} (hd : sig.Distinct)
     {decl : TypeDeclaration} {F : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
-    (hT : sig.HasCodataType F decl T) {S : List Nat} (hS : ∀ i ∈ S, sig.RecursiveAt F i)
+    (hT : sig.HasCodataType F decl T) {S : List Nat} (hS : ∀ i ∈ S, sig.HeadAt F i)
     {I : Instance decl.sorts decl.grades} (hI : decl.constraint I) {e : Scope.Entry}
     (x : Var decl.scope e)
     (hx : Nesting.map (fun _ => ()) (Nesting.ofPositive (decl.liftedAt S)) x ≠ .plain) :
@@ -334,11 +336,11 @@ mutual
 when one declares each lifting of each type of the signature `sig₀` before the block. -/
 theorem Term.extendsTo_declared (hd : sig.Distinct)
     (H : ∀ {D : Name} {E : TypeDeclaration} {S : List Nat}, sig₀.HasDeclaredType D E → S ≠ [] →
-      (∀ i ∈ S, sig.RecursiveAt D i) → sig.ExtendsTo fun s => s.HasLifting D S) :
+      (∀ i ∈ S, sig.HeadAt D i) → sig.ExtendsTo fun s => s.HasLifting D S) :
     {Γ : Scope} → {Λ : Nesting Unit Γ} → {as : InstanceArgs k Γ decl.scope} → (A : Term k Γ) →
       Nesting.At @Λ p → A.InBlock sig₀ decl marks as →
       (∀ {e : Scope.Entry} (x : Var Γ e), Λ x ≠ .plain → A.Positive (sig.PositiveIn decl) x) →
-      A.BlockPositive sig.PlainAt decl.names →
+      A.BlockPositive sig.FlatAt decl.names →
         sig.ExtendsTo fun s => A.outline.Declared s decl.names p
   | _, Λ, as, .inst D _ _ _ as', hΛ, hb, hp, hB => by
     have hrec := fun hb hp hB hD =>
@@ -357,8 +359,8 @@ theorem Term.extendsTo_declared (hd : sig.Distinct)
           fun ⟨h, decl₂, ns, body, h₂, ⟨T, hT₂, hn, _⟩, hL⟩ _ =>
             ⟨fun _ => ⟨decl₂, ns, body, h₂, hn ▸ TypeDeclaration.codata_name_mem_names hT₂, hL⟩, h⟩
         obtain ⟨e, y, rfl, hy⟩ := as'.exists_of_mem_positions hi
-        exact Signature.PositiveIn.recursiveAt hd hD
-          (.inr (InstanceArgs.plainAt_of_position as' hΛ hp' hB' hD y hy))
+        exact Signature.PositiveIn.headAt hd hD
+          (.inr (InstanceArgs.flatAt_of_position as' hΛ hp' hB' hD y hy))
   | _, _, _, .var .., _, _, _, _ | _, _, _, .sort _, _, _, _, _ | _, _, _, .const .., _, _, _, _
   | _, _, _, .ctor .., _, _, _, _ | _, _, _, .recursor .., _, _, _, _
   | _, _, _, .obs .., _, _, _, _ | _, _, _, .corec .., _, _, _, _
@@ -371,13 +373,13 @@ termination_by structural _ _ _ A => A
 
 theorem InstanceArgs.extendsTo_declared {E : Name} (hd : sig.Distinct)
     (H : ∀ {D : Name} {E : TypeDeclaration} {S : List Nat}, sig₀.HasDeclaredType D E → S ≠ [] →
-      (∀ i ∈ S, sig.RecursiveAt D i) → sig.ExtendsTo fun s => s.HasLifting D S) :
+      (∀ i ∈ S, sig.HeadAt D i) → sig.ExtendsTo fun s => s.HasLifting D S) :
     {Γ Δ : Scope} → {Λ : Nesting Unit Γ} → {as : InstanceArgs k Γ decl.scope} →
       (as' : InstanceArgs k Γ Δ) → Nesting.At @Λ p →
       InstanceArgs.InBlock sig₀ decl marks E as' as →
       (∀ {e : Scope.Entry} (x : Var Γ e), Λ x ≠ .plain →
         InstanceArgs.Positive (sig.PositiveIn decl) (sig.PositiveIn decl E) x as') →
-      as'.BlockPositive sig.PlainAt decl.names (sig.PlainAt E) → E ∉ decl.names →
+      as'.BlockPositive sig.FlatAt decl.names (sig.FlatAt E) → E ∉ decl.names →
         sig.ExtendsTo fun s => Outline.AllDeclared s decl.names p as'.outline
   | _, _, _, _, .nil, _, _, _, _, _ => by
     simp only [InstanceArgs.outline, Outline.AllDeclared]
@@ -401,11 +403,11 @@ end
 
 theorem Destructors.extendsTo_declared (hd : sig.Distinct)
     (H : ∀ {D : Name} {E : TypeDeclaration} {S : List Nat}, sig₀.HasDeclaredType D E → S ≠ [] →
-      (∀ i ∈ S, sig.RecursiveAt D i) → sig.ExtendsTo fun s => s.HasLifting D S) :
+      (∀ i ∈ S, sig.HeadAt D i) → sig.ExtendsTo fun s => s.HasLifting D S) :
     {Γ : Scope} → {ns : List Name} → {Λ : Nesting Unit Γ} → {as : InstanceArgs k Γ decl.scope} →
       (ds : Destructors k Γ ns) → Nesting.At @Λ p → ds.InBlock sig₀ decl marks as →
       (∀ {e : Scope.Entry} (x : Var Γ e), Λ x ≠ .plain → ds.Positive (sig.PositiveIn decl) x) →
-      ds.BlockPositive sig.PlainAt decl.names →
+      ds.BlockPositive sig.FlatAt decl.names →
         sig.ExtendsTo fun s => Outline.AllDeclared s decl.names p ds.outline
   | _, _, _, _, .nil, _, _, _, _ => by
     simp only [Destructors.outline, Outline.AllDeclared]
@@ -438,23 +440,24 @@ variable {k' : Nat} {sig₀ sig : Signature} {decl : TypeDeclaration} {marks : N
 
 mutual
 
-/-- A type of the outline of a type of the block satisfies `Term.LevelsBelow` in the whole signature
-when it does in the signature before the block. -/
-theorem Term.LevelsBelow.transfer (hs : sig₀ ⊆ sig) (hd : sig.Distinct)
+/-- A type of the outline of a type of the block satisfies `Term.LevelsBounded` in the whole
+signature when it does in the signature before the block. -/
+theorem Term.LevelsBounded.transfer (hs : sig₀ ⊆ sig) (hd : sig.Distinct)
     (hpq : ∀ l, p l = true → q l = true) {l : Level k} :
     {Γ₁ Γ₂ : Scope} → (A : Term k Γ₁) → (B : Term k' Γ₂) →
       {as₀ : InstanceArgs k' Γ₂ decl.scope} → B.InBlock sig₀ decl marks as₀ →
-      A.outline = B.outline → A.LevelsBelow sig₀ decl.names q l → A.LevelsBelow sig decl.names p l
+      A.outline = B.outline → A.LevelsBounded sig₀ decl.names q l →
+        A.LevelsBounded sig decl.names p l
   | _, _, .inst D qs ls ps as, B, as₀, hB, hO, hA => by
     cases B with
     | inst D' qs' ls' ps' as' =>
       simp only [Term.outline, Outline.inst.injEq] at hO
       obtain ⟨rfl, -, -, -, rfl, has⟩ := hO
-      simp only [Term.LevelsBelow, Term.InBlock] at hA hB ⊢
+      simp only [Term.LevelsBounded, Term.InBlock] at hA hB ⊢
       intro hD
       rcases hB with ⟨hD', -⟩ | ⟨-, ⟨decl', -, -, hT, -⟩, hB⟩
       · exact absurd hD' hD
-      refine ⟨fun ho d hd' hn hI => ?_, InstanceArgs.LevelsBelow.transfer hs hd hpq as as' hB has
+      refine ⟨fun ho d hd' hn hI => ?_, InstanceArgs.LevelsBounded.transfer hs hd hpq as as' hB has
         (hA hD).2⟩
       cases hd.entry_unique (hs hT.1) hd' hT.mem_names hn
       refine (hA hD).1 ?_ _ hT.1 hn hI
@@ -468,34 +471,34 @@ theorem Term.LevelsBelow.transfer (hs : sig₀ ⊆ sig) (hd : sig.Distinct)
   | _, _, .equality .., _, _, _, _, _ | _, _, .refl .., _, _, _, _, _
   | _, _, .transp .., _, _, _, _, _
   | _, _, .propExt .., _, _, _, _, _ | _, _, .proj .., _, _, _, _, _
-  | _, _, .coind .., _, _, _, _, _ => by simp only [Term.LevelsBelow]
+  | _, _, .coind .., _, _, _, _, _ => by simp only [Term.LevelsBounded]
 
-theorem InstanceArgs.LevelsBelow.transfer (hs : sig₀ ⊆ sig) (hd : sig.Distinct)
+theorem InstanceArgs.LevelsBounded.transfer (hs : sig₀ ⊆ sig) (hd : sig.Distinct)
     (hpq : ∀ l, p l = true → q l = true) {l : Level k} {E : Name} :
     {Γ₁ Γ₂ Δ : Scope} → (as : InstanceArgs k Γ₁ Δ) → (bs : InstanceArgs k' Γ₂ Δ) →
       {as₀ : InstanceArgs k' Γ₂ decl.scope} → InstanceArgs.InBlock sig₀ decl marks E bs as₀ →
-      as.outline = bs.outline → as.LevelsBelow sig₀ decl.names q l →
-        as.LevelsBelow sig decl.names p l
-  | _, _, _, .nil, _, _, _, _, _ => by simp only [InstanceArgs.LevelsBelow]
+      as.outline = bs.outline → as.LevelsBounded sig₀ decl.names q l →
+        as.LevelsBounded sig decl.names p l
+  | _, _, _, .nil, _, _, _, _, _ => by simp only [InstanceArgs.LevelsBounded]
   | _, _, _, .snoc as A, .snoc bs B, _, hB, hO, hA => by
-    simp only [InstanceArgs.LevelsBelow, InstanceArgs.InBlock, InstanceArgs.outline,
+    simp only [InstanceArgs.LevelsBounded, InstanceArgs.InBlock, InstanceArgs.outline,
       List.cons.injEq] at hA hB hO ⊢
-    exact ⟨Term.LevelsBelow.transfer hs hd hpq A B hB.2.1 hO.1 hA.1,
-      InstanceArgs.LevelsBelow.transfer hs hd hpq as bs hB.2.2 hO.2 hA.2⟩
+    exact ⟨Term.LevelsBounded.transfer hs hd hpq A B hB.2.1 hO.1 hA.1,
+      InstanceArgs.LevelsBounded.transfer hs hd hpq as bs hB.2.2 hO.2 hA.2⟩
 
 end
 
-theorem Destructors.LevelsBelow.transfer (hs : sig₀ ⊆ sig) (hd : sig.Distinct)
+theorem Destructors.LevelsBounded.transfer (hs : sig₀ ⊆ sig) (hd : sig.Distinct)
     (hpq : ∀ l, p l = true → q l = true) {l : Level k} :
     {Γ₁ Γ₂ : Scope} → {ns : List Name} → (ds : Destructors k Γ₁ ns) → (es : Destructors k' Γ₂ ns) →
       {as₀ : InstanceArgs k' Γ₂ decl.scope} → es.InBlock sig₀ decl marks as₀ →
-      ds.outline = es.outline → ds.LevelsBelow sig₀ decl.names q l →
-        ds.LevelsBelow sig decl.names p l
+      ds.outline = es.outline → ds.LevelsBounded sig₀ decl.names q l →
+        ds.LevelsBounded sig decl.names p l
   | _, _, _, .nil, _, _, _, _, _ => trivial
   | _, _, _, .cons _ _ _ _ _ A _ _ ds, .cons _ _ _ _ _ B _ _ es, _, hB, hO, hA => by
     simp only [Destructors.outline, List.cons.injEq] at hO
-    exact ⟨Term.LevelsBelow.transfer hs hd hpq A B hB.1 hO.1 hA.1,
-      Destructors.LevelsBelow.transfer hs hd hpq ds es hB.2 hO.2 hA.2⟩
+    exact ⟨Term.LevelsBounded.transfer hs hd hpq A B hB.1 hO.1 hA.1,
+      Destructors.LevelsBounded.transfer hs hd hpq ds es hB.2 hO.2 hA.2⟩
 
 end
 

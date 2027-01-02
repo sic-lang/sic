@@ -110,7 +110,7 @@ theorem Function.wfTypeDeclaration (h : WfSig sig)
       exact nomatch hi)
     (fun T hT _ => by
       obtain rfl := List.mem_singleton.1 hT
-      exact ⟨by simp only [Term.LevelsBelow], trivial⟩)
+      exact ⟨by simp only [Term.LevelsBounded], trivial⟩)
     fun T hT _ _ => by
       obtain rfl := List.mem_singleton.1 hT
       exact ⟨rfl, rfl⟩

@@ -338,12 +338,12 @@ theorem Reading.readsFieldType_head {α J : Type} (R : Reading sig ι α J) (hS 
       (.inst D qs ls ps as₀) (.sort κ₁))
     (hpos : ∀ {e : Scope.Entry}
       (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length) e),
-      InstanceArgs.Positive (sigT.PositiveIn decl) (sigT.RecursiveAt D) (Ren.liftBy _ _ Ren.empty z)
+      InstanceArgs.Positive (sigT.PositiveIn decl) (sigT.HeadAt D) (Ren.liftBy _ _ Ren.empty z)
         as₀)
     (ρ : Fin decl.levels → Nat) : R.ReadsFieldType .field I as ctx κ (.inst D qs ls ps as₀) ρ := by
   intro ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν hE hNS hn s hr
   have hposA : ∀ (e : Scope.Entry) (x : Var _ e), (ν₁ x).isPlain = false →
-      InstanceArgs.Positive (sigT.PositiveIn decl) (sigT.RecursiveAt D) x
+      InstanceArgs.Positive (sigT.PositiveIn decl) (sigT.HeadAt D) x
         (as₀.rename fun x => x) := fun e x hx => by
     rw [InstanceArgs.rename_id_of (fun _ => rfl)]
     rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
@@ -355,7 +355,7 @@ theorem Reading.readsFieldType_head {α J : Type} (R : Reading sig ι α J) (hS 
     decl fresh ρ (fun x => x) hposA hE (fun x => hNS.isPlain x)
     (fun has => InstanceArgs.nestSubst hS hent
       (R.readsInstances hS hd hpre' .field sigT hent) decl fresh ρ
-      (fun x => x) (sigT.RecursiveAt D) as₀ has hposA hE hNS)
+      (fun x => x) (sigT.HeadAt D) as₀ has hposA hE hNS)
     (by rw [Term.rename_id]; exact hn) s (by rw [Term.rename_id]; exact hr)
   rwa [Term.rename_id] at h
 

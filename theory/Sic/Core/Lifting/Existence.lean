@@ -154,22 +154,22 @@ theorem Lifting.Reads.snocObs {F : Name} {Δ₀ : Scope} {p : Nat → Bool} {L :
 
 /-! ## Liftings of a Type
 
-A type whose outline has a lifting has one at any lifting of its variables, by recursion on the
+A type whose outline admits a lifting has one at any lifting of its variables, by recursion on the
 type: the result at an instance of a declared type is the instance of its lifting at the arguments
 lifted, whose level is that of the instance joined to those of the results at its arguments. -/
 
-/-- The outline of a type that has a lifting at its positions: a parameter lifted, at arguments
-without position, an instance of the type `F` of the block, or an instance of a codata type that
-holds its block directly, whose lifting the signature declares at the parameters whose arguments
-have a position, all uniform, when these arguments have a lifting. -/
-inductive Outline.Liftable (sig : Signature) (names : List Name) (F : Name) (Δ₀ : Scope)
+/-- The outline of a type admits a lifting at its positions: it is a parameter lifted, at
+arguments without position, an instance of the type `F` of the block, or an instance of a codata
+type that holds its block directly, whose lifting the signature declares at the parameters whose
+arguments have a position, all uniform, when these arguments admit a lifting. -/
+inductive Outline.AdmitsLifting (sig : Signature) (names : List Name) (F : Name) (Δ₀ : Scope)
     (p : Nat → Bool) : Outline → Prop
   /-- A parameter lifted. -/
   | var {l : Nat} {ts : List Outline} (hl : p l = true) (hts : Outline.allPlain [] p ts = true) :
-      Outline.Liftable sig names F Δ₀ p (.var l ts)
+      Outline.AdmitsLifting sig names F Δ₀ p (.var l ts)
   /-- An instance of the type of the block. -/
   | block {a b c : Nat} {as : List Outline} :
-      Outline.Liftable sig names F Δ₀ p (.inst F a b c Δ₀ as)
+      Outline.AdmitsLifting sig names F Δ₀ p (.inst F a b c Δ₀ as)
   /-- An instance of a declared type out of the block. -/
   | inst {decl : TypeDeclaration} {D : Name} {a b c : Nat} {Δ : Scope} {as : List Outline}
       {ns : List Name} {body : decl.LiftingBody (Outline.positions names p as) ns}
@@ -178,8 +178,8 @@ inductive Outline.Liftable (sig : Signature) (names : List Name) (F : Name) (Δ�
       (hv : Outline.allPlain names p (as.take decl.varying) = true)
       (hS : Outline.allPlain names p as = false) (hq : decl.DirectCodata D)
       (hL : .typeDeclaration (decl.lifting D (Outline.positions names p as) ns body) ∈ sig)
-      (has : ∀ o ∈ as, o.isPlain names p = false → Outline.Liftable sig names F Δ₀ p o) :
-      Outline.Liftable sig names F Δ₀ p (.inst D a b c Δ as)
+      (has : ∀ o ∈ as, o.isPlain names p = false → Outline.AdmitsLifting sig names F Δ₀ p o) :
+      Outline.AdmitsLifting sig names F Δ₀ p (.inst D a b c Δ as)
 
 /-- Each lifting that the signature declares has a factor, whose existence the lifting of an
 instance reads. -/
@@ -222,13 +222,13 @@ theorem InstanceArgs.exists_lifts {sig : Signature} {v : Lifting.Variables} {nam
 
 mutual
 
-/-- A type whose outline has a lifting has one, of a level at most the bound of the levels of the
+/-- A type whose outline admits a lifting has one, of a level at most the bound of the levels of the
 motives and of the declared types that it goes through. -/
 theorem Term.exists_lifts {sig : Signature} {v : Lifting.Variables} {names : List Name}
     {F : Name} {Δ₀ : Scope} {p : Nat → Bool} {L : Level k} (hF : F ∈ names)
     (hsig : sig.HasFactors) :
-    {Ξ : Scope} → (A : Term k Ξ) → Outline.Liftable sig names F Δ₀ p A.outline →
-      A.LevelsBelow sig names p L →
+    {Ξ : Scope} → (A : Term k Ξ) → Outline.AdmitsLifting sig names F Δ₀ p A.outline →
+      A.LevelsBounded sig names p L →
       ∀ {Γ' Γ : Scope} {θ : Subst k Γ Ξ} {ρ : Lifting k Γ' Γ}, Lifting.Reads F Δ₀ p L θ ρ →
         ∀ u : Term k Γ', ∃ A' m, Term.Lifts sig v ρ (A.blockNest names) u (A.subst θ) A' m ∧
           m.level ≤ L
@@ -258,7 +258,7 @@ theorem Term.exists_lifts {sig : Signature} {v : Lifting.Variables} {names : Lis
       rename_i decl ns body
       subst hΔ ho
       have hI : decl.AsMany qs ls ps := ⟨⟨ha.trans ha', hc.trans hc'⟩, hb.trans hb'⟩
-      simp only [Term.LevelsBelow] at hl
+      simp only [Term.LevelsBounded] at hl
       have hl := hl hn
       have hm : Nest.marks names (id : Name → Name) D = none := (Nest.marks_eq_none_iff D).2 hn
       have hx {e : Scope.Entry} (x : Var decl.scope e) := hrec has hl.2 x
@@ -311,8 +311,8 @@ theorem InstanceArgs.exists_lifts_args {sig : Signature} {v : Lifting.Variables}
     {names : List Name} {F : Name} {Δ₀ : Scope} {p : Nat → Bool} {L : Level k} (hF : F ∈ names)
     (hsig : sig.HasFactors) :
     {Ξ Δ : Scope} → (as : InstanceArgs k Ξ Δ) →
-      (∀ o ∈ as.outline, o.isPlain names p = false → Outline.Liftable sig names F Δ₀ p o) →
-      as.LevelsBelow sig names p L →
+      (∀ o ∈ as.outline, o.isPlain names p = false → Outline.AdmitsLifting sig names F Δ₀ p o) →
+      as.LevelsBounded sig names p L →
       ∀ {Γ' Γ : Scope} {θ : Subst k Γ Ξ} {ρ : Lifting k Γ' Γ}, Lifting.Reads F Δ₀ p L θ ρ →
         ∀ {e : Scope.Entry} (x : Var Δ e), (as.toSubst x).outline.isPlain names p = false →
           ∃ B' m, Term.Lifts sig v (ρ.liftN e.params.length).weaken
@@ -335,7 +335,8 @@ def Outline.lifted (names : List Name) (p : Nat → Bool) : List Name → List O
     if o.isPlain names p then Outline.lifted names p ns os else d :: Outline.lifted names p ns os
   | _, _ => []
 
-/-- The destructors of a codata type have a lifting when each result with a position has one. -/
+/-- The destructors of a codata type have a lifting when the outline of each result with a position
+admits one. -/
 theorem Destructors.exists_lifts {sig : Signature} {v : Lifting.Variables} {names : List Name}
     {F : Name} {Δ₀ : Scope} {p : Nat → Bool} {κ : Universe k} (hF : F ∈ names)
     (hsig : sig.HasFactors) (hκ : κ.quality = v.quality) {Γ₀ : Scope}
@@ -345,8 +346,8 @@ theorem Destructors.exists_lifts {sig : Signature} {v : Lifting.Variables} {name
       (t : Term k (Γ₀.extend ps'.length)) (d' : Name) (bs : Terms k (Γ₀.extend ps'.length)),
       o d ps' = .obs D qs ls ps as t d' bs) :
     {Ξ : Scope} → {ns : List Name} → (ds : Destructors k Ξ ns) →
-      (∀ o ∈ ds.outline, o.isPlain names p = false → Outline.Liftable sig names F Δ₀ p o) →
-      ds.LevelsBelow sig names p κ.level →
+      (∀ o ∈ ds.outline, o.isPlain names p = false → Outline.AdmitsLifting sig names F Δ₀ p o) →
+      ds.LevelsBounded sig names p κ.level →
       ∀ {Γ' : Scope} {ρ : Lifting k Γ' Γ₀} {θ : Subst k Γ₀ Ξ},
         Lifting.Reads F Δ₀ p κ.level θ ρ →
           ∃ ds' : Destructors k Γ' (Outline.lifted names p ns ds.outline),

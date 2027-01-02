@@ -348,17 +348,17 @@ The type of this parameter is written as a sort, over its telescope, at any admi
 `Context.SortAt` states with what it excludes, so that `D` may be lifted at the parameter, and these
 declared types at theirs.
 RFC: `\mathsf{flat}_D` -/
-inductive Signature.PlainAt (sig : Signature) : Name → Nat → Prop where
+inductive Signature.FlatAt (sig : Signature) : Name → Nat → Prop where
   /-- The marks `marks`, at which the destructors are strictly positive in the parameter at each
   admissible instance, are those of such types. -/
   | intro {D : Name} {i : Nat} {decl : TypeDeclaration}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {marks : Name → Nat → Prop}
       (hT : sig.HasCodataType D decl T) (hi : T.positive i)
-      (hplain : ∀ I, (T.body I).Plain decl.names) (hmarks : ∀ E j, marks E j → sig.PlainAt E j)
+      (hplain : ∀ I, (T.body I).Plain decl.names) (hmarks : ∀ E j, marks E j → sig.FlatAt E j)
       (hpos : ∀ I, decl.constraint I → ∀ {e : Scope.Entry} (x : Var decl.scope e), x.level = i →
         (T.body I).Positive marks x)
       (hsort : ∀ I, decl.constraint I → (decl.params I).SortAt i) :
-      sig.PlainAt D i
+      sig.FlatAt D i
 
 /-- `D ⊕ X ∈ Σ; 𝒟`: the strict positivity of the types of the nested fields of a block `𝒟` in the
 types of the block reads in the signature `Σ` that the type `D` is strictly positive in its
@@ -366,7 +366,7 @@ parameter at the position `i`: a type of the block declares it, or a codata type
 flat at it.
 RFC: `\in_{\oplus\mathcal{D}}` -/
 def Signature.PositiveIn (sig : Signature) (decl : TypeDeclaration) (D : Name) (i : Nat) : Prop :=
-  decl.Positive D i ∨ sig.PlainAt D i
+  decl.Positive D i ∨ sig.FlatAt D i
 
 /-- The destructors `d̄` of a codata type `D` of a block of types named `names` are liftable: they
 hold no other type of the block than `D`, and hold it below flat codata types of the signature only,
@@ -382,7 +382,7 @@ structure Destructors.Liftable (sig : Signature) (names : List Name) (D : Name) 
   /-- The destructors hold no other type of the block. -/
   holdsOnly : ds.HoldsOnly names D
   /-- The declared types that hold the type are flat codata types. -/
-  blockPositive : ds.BlockPositive sig.PlainAt names
+  blockPositive : ds.BlockPositive sig.FlatAt names
 
 /-- The codata type `D` of the block is liftable: at any instance, its destructors are, so that its
 lifting is a block of one type that the evaluation computes.
@@ -416,7 +416,7 @@ destructors hold the parameter, at any admissible instance, below itself and fla
 and the type of the parameter is written as a sort, over its telescope, at any such instance, as
 `Context.SortAt` states with what it excludes.
 RFC: `\mathsf{heads}_D` -/
-def Signature.RecursiveAt (sig : Signature) (D : Name) (i : Nat) : Prop :=
+def Signature.HeadAt (sig : Signature) (D : Name) (i : Nat) : Prop :=
   ∃ (decl' : TypeDeclaration) (T : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope),
     sig.HasCodataType D decl' T ∧ T.positive i ∧ decl'.LiftableCodata sig D ∧
       (∀ I, decl'.constraint I → ∀ {e : Scope.Entry} (x : Var decl'.scope e), x.level = i →
@@ -456,9 +456,9 @@ inductive Term.NestedPositive (sig : Signature) (decl : TypeDeclaration) {Γ : S
       Term.NestedPositive sig decl x A
   /-- An instance of a codata type that may be at the head of the type of a nested field.
   RFC: `\oplus_{\lambda D}` -/
-  | recursive {Δ : Scope} {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+  | head {Δ : Scope} {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
       {as : InstanceArgs k Γ Δ}
-      (h : InstanceArgs.Positive (sig.PositiveIn decl) (sig.RecursiveAt D) x as) :
+      (h : InstanceArgs.Positive (sig.PositiveIn decl) (sig.HeadAt D) x as) :
       Term.NestedPositive sig decl x (.inst D qs ls ps as)
 
 /-! ## Monotonicity
@@ -502,20 +502,20 @@ theorem Telescope.Positive.mono {marks marks' : Name → Nat → Prop}
   | .nil => .nil
   | .cons hA hΘ => .cons (hA.mono hm) (Telescope.Positive.mono hm hΘ)
 
-theorem Signature.PlainAt.mono {sig sig' : Signature} (hs : sig ⊆ sig') {D : Name} {i : Nat}
-    (h : sig.PlainAt D i) : sig'.PlainAt D i := by
+theorem Signature.FlatAt.mono {sig sig' : Signature} (hs : sig ⊆ sig') {D : Name} {i : Nat}
+    (h : sig.FlatAt D i) : sig'.FlatAt D i := by
   induction h with
   | intro hT hi hplain _ hpos hsort ih => exact .intro ⟨hs hT.1, hT.2⟩ hi hplain ih hpos hsort
 
 theorem Signature.PositiveIn.mono {sig sig' : Signature} (hs : sig ⊆ sig')
     {decl : TypeDeclaration} {D : Name} {i : Nat} (h : sig.PositiveIn decl D i) :
     sig'.PositiveIn decl D i :=
-  h.imp_right (Signature.PlainAt.mono hs)
+  h.imp_right (Signature.FlatAt.mono hs)
 
 theorem Destructors.Liftable.mono {sig sig' : Signature} (hs : sig ⊆ sig') {names : List Name}
     {D : Name} {Γ : Scope} {ns : List Name} {ds : Destructors k Γ ns}
     (h : ds.Liftable sig names D) : ds.Liftable sig' names D :=
-  ⟨h.holdsOnly, h.blockPositive.mono fun _ _ => Signature.PlainAt.mono hs⟩
+  ⟨h.holdsOnly, h.blockPositive.mono fun _ _ => Signature.FlatAt.mono hs⟩
 
 /-- A codata type liftable in a signature is so in a signature with more entries. -/
 theorem TypeDeclaration.LiftableCodata.mono {sig sig' : Signature} (hs : sig ⊆ sig')
@@ -523,8 +523,8 @@ theorem TypeDeclaration.LiftableCodata.mono {sig sig' : Signature} (hs : sig ⊆
     decl.LiftableCodata sig' D :=
   fun T hT hn I => (h T hT hn I).mono hs
 
-theorem Signature.RecursiveAt.mono {sig sig' : Signature} (hs : sig ⊆ sig') {D : Name} {i : Nat}
-    (h : sig.RecursiveAt D i) : sig'.RecursiveAt D i :=
+theorem Signature.HeadAt.mono {sig sig' : Signature} (hs : sig ⊆ sig') {D : Name} {i : Nat}
+    (h : sig.HeadAt D i) : sig'.HeadAt D i :=
   let ⟨decl', T, hT, hp, hl, hpos, hsort⟩ := h
   ⟨decl', T, ⟨hs hT.1, hT.2⟩, hp, hl.mono hs, fun I hI _ x hx =>
     (hpos I hI x hx).mono fun _ _ => Signature.PositiveIn.mono hs, hsort⟩
@@ -533,17 +533,17 @@ theorem Term.NestedPositive.mono {sig sig' : Signature} (hs : sig ⊆ sig') {dec
     {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} {A : Term k Γ} :
     Term.NestedPositive sig decl x A → Term.NestedPositive sig' decl x A
   | .positive h => .positive (h.mono fun _ _ => Signature.PositiveIn.mono hs)
-  | .recursive h => .recursive (h.mono (fun _ _ => Signature.PositiveIn.mono hs)
-      fun _ => Signature.RecursiveAt.mono hs)
+  | .head h => .head (h.mono (fun _ _ => Signature.PositiveIn.mono hs)
+      fun _ => Signature.HeadAt.mono hs)
 
 /-- The type of a nested field is strictly positive in a variable at the marks of the block or at
 the codata types that may be at its head. -/
 theorem Term.NestedPositive.toPositive {sig : Signature} {decl : TypeDeclaration} {Γ : Scope}
     {e : Scope.Entry} {x : Var Γ e} {A : Term k Γ} :
     Term.NestedPositive sig decl x A →
-      Term.Positive (fun D i => sig.PositiveIn decl D i ∨ sig.RecursiveAt D i) x A
+      Term.Positive (fun D i => sig.PositiveIn decl D i ∨ sig.HeadAt D i) x A
   | .positive h => h.mono fun _ _ => .inl
-  | .recursive h => .inst (h.mono (fun _ _ => .inl) fun _ => .inr)
+  | .head h => .inst (h.mono (fun _ _ => .inl) fun _ => .inr)
 
 /-- The type of a nested field that is not an instance is strictly positive at the marks of the
 block in each variable in which it is so as the type of a nested field. -/
@@ -565,9 +565,9 @@ theorem TypeDeclaration.Positive.mem_names {decl : TypeDeclaration} {D : Name} {
 
 /-- A codata type of a signature with distinct names, out of a block, that the strict positivity of
 the block reads at a parameter, may be at the head of the type of a nested field. -/
-theorem Signature.PositiveIn.recursiveAt {sig : Signature} (hd : sig.Distinct)
+theorem Signature.PositiveIn.headAt {sig : Signature} (hd : sig.Distinct)
     {decl : TypeDeclaration} {D : Name} (hD : D ∉ decl.names) {i : Nat}
-    (h : sig.PositiveIn decl D i) : sig.RecursiveAt D i :=
+    (h : sig.PositiveIn decl D i) : sig.HeadAt D i :=
   match h.resolve_left fun h => hD h.mem_names with
   | .intro (decl := decl') (T := T) hT hi hplain hmarks hpos hsort =>
     ⟨decl', T, hT, hi, fun T' hT' hn I => by
@@ -578,8 +578,8 @@ theorem Signature.PositiveIn.recursiveAt {sig : Signature} (hd : sig.Distinct)
 
 /-- The declaration of a codata type that may be at the head of the type of a nested field gives its
 condition. -/
-theorem Signature.RecursiveAt.inv {sig : Signature} (hd : sig.Distinct)
-    {D : Name} {i : Nat} (h : sig.RecursiveAt D i) {decl : TypeDeclaration}
+theorem Signature.HeadAt.inv {sig : Signature} (hd : sig.Distinct)
+    {D : Name} {i : Nat} (h : sig.HeadAt D i) {decl : TypeDeclaration}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (hT : sig.HasCodataType D decl T) :
     decl.LiftableCodata sig D ∧
@@ -592,8 +592,8 @@ theorem Signature.RecursiveAt.inv {sig : Signature} (hd : sig.Distinct)
 
 /-- The codata type that may be at the head of the type of a nested field declares that it is
 strictly positive in the parameter. -/
-theorem Signature.RecursiveAt.positive {sig : Signature} (hd : sig.Distinct)
-    {D : Name} {i : Nat} (h : sig.RecursiveAt D i) {decl : TypeDeclaration}
+theorem Signature.HeadAt.positive {sig : Signature} (hd : sig.Distinct)
+    {D : Name} {i : Nat} (h : sig.HeadAt D i) {decl : TypeDeclaration}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (hT : sig.HasCodataType D decl T) : T.positive i := by
   obtain ⟨decl', T', hT', hp, -⟩ := h
@@ -603,8 +603,8 @@ theorem Signature.RecursiveAt.positive {sig : Signature} (hd : sig.Distinct)
 
 /-- The codata type that may be at the head of the type of a nested field has a sort as the type of
 the parameter, over its telescope, at each admissible instance. -/
-theorem Signature.RecursiveAt.sortAt {sig : Signature} (hd : sig.Distinct)
-    {D : Name} {i : Nat} (h : sig.RecursiveAt D i) {decl : TypeDeclaration}
+theorem Signature.HeadAt.sortAt {sig : Signature} (hd : sig.Distinct)
+    {D : Name} {i : Nat} (h : sig.HeadAt D i) {decl : TypeDeclaration}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (hT : sig.HasCodataType D decl T) :
     ∀ I, decl.constraint I → (decl.params I).SortAt i := by
@@ -658,15 +658,15 @@ theorem Signature.HasMapAt.hasDeclaredType {sig : Signature} {D : Name} {i : Nat
 
 /-- A codata type that may be at the head of the type of a nested field at a parameter declares
 it. -/
-theorem Signature.RecursiveAt.declares {sig : Signature} {D : Name} {i : Nat}
-    (h : sig.RecursiveAt D i) : sig.Declares D i :=
+theorem Signature.HeadAt.declares {sig : Signature} {D : Name} {i : Nat}
+    (h : sig.HeadAt D i) : sig.Declares D i :=
   let ⟨decl, T, hT, hp, _⟩ := h
   ⟨decl, hT.1, .inr ⟨T, hT.2.1, hT.2.2, hp⟩⟩
 
 /-- A codata type of the signature declares that it is strictly positive in each parameter at which
 it is flat. -/
-theorem Signature.PlainAt.declares {sig : Signature} {D : Name} {i : Nat}
-    (h : sig.PlainAt D i) : sig.Declares D i := by
+theorem Signature.FlatAt.declares {sig : Signature} {D : Name} {i : Nat}
+    (h : sig.FlatAt D i) : sig.Declares D i := by
   cases h with
   | intro hT hi _ _ _ _ => exact ⟨_, hT.1, .inr ⟨_, hT.2.1, hT.2.2, hi⟩⟩
 
@@ -695,7 +695,7 @@ nested fields, declares it. -/
 theorem Signature.PositiveIn.positive {sig : Signature} {decl : TypeDeclaration}
     (fresh : ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names) {D : Name} (hD : D ∈ decl.names) {i : Nat}
     (h : sig.PositiveIn decl D i) : decl.Positive D i :=
-  Signature.Declares.positive fresh hD (h.imp_right Signature.PlainAt.declares)
+  Signature.Declares.positive fresh hD (h.imp_right Signature.FlatAt.declares)
 
 theorem Signature.MapsIn.mono {sig sig' : Signature} (hs : sig ⊆ sig') {decl : TypeDeclaration}
     {D : Name} {i : Nat} (h : sig.MapsIn decl D i) : sig'.MapsIn decl D i :=

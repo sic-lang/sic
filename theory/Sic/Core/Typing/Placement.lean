@@ -69,7 +69,7 @@ theorem WfFields.inBlock (fresh : ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.n
   | _, _, _, _, _, _, _, _, .nested _ hA₀ _ _ hpos _ hΘ _ =>
     ⟨(HasType.instanced hA₀).blockFamilies_inBlock fresh _ _ fun z =>
         (hpos z).toPositive.mono fun _ _ h =>
-          h.elim (Or.imp_right Signature.PlainAt.declares) fun h => .inr h.declares,
+          h.elim (Or.imp_right Signature.FlatAt.declares) fun h => .inr h.declares,
       (WfFields.inBlock fresh hΘ).rename _⟩
 
 /-! ## Uniform Parameters -/

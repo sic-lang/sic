@@ -85,7 +85,7 @@ theorem Stream.wfTypeDeclaration (h : WfSig sig)
       exact nomatch hi)
     (fun T hT _ => by
       obtain rfl := List.mem_singleton.1 hT
-      exact ⟨by simp only [Term.LevelsBelow], .of_mem (D := "Stream") rfl (.head _), trivial⟩)
+      exact ⟨by simp only [Term.LevelsBounded], .of_mem (D := "Stream") rfl (.head _), trivial⟩)
     fun T hT _ _ => by
       obtain rfl := List.mem_singleton.1 hT
       exact ⟨rfl, rfl⟩

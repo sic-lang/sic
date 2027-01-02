@@ -97,25 +97,25 @@ mutual
 
 /-- Each declared type that the lifting of a type goes through down to a motive has a sort of a
 level at most that of the result of this lifting. -/
-theorem Term.Lifts.levelsBelow (hd : sig.Distinct) :
+theorem Term.Lifts.levelsBounded (hd : sig.Distinct) :
     {Γ' Γ : Scope} → {ρ : Lifting (decl.levels + S.length) Γ' Γ} → ρ.OwnBlock decl F S I → ρ.Off q →
       {n : Nest Name} → {u : Term (decl.levels + S.length) Γ'} →
       {A : Term (decl.levels + S.length) Γ} → {A' : Term (decl.levels + S.length) Γ'} →
       {m : Lifting.Result (decl.levels + S.length)} → Term.Lifts sig v ρ n u A A' m →
       A.outline.isPlain [Lifting.name F S] (fun _ => false) = true →
       u.outline.isPlain [Lifting.name F S] q = true → m.level ≤ L →
-        A'.LevelsBelow sig [Lifting.name F S] q L
-  | _, _, _, _, _, _, _, _, _, _, .var _ _, _, _, _ => by simp only [Term.LevelsBelow]
+        A'.LevelsBounded sig [Lifting.name F S] q L
+  | _, _, _, _, _, _, _, _, _, _, .var _ _, _, _, _ => by simp only [Term.LevelsBounded]
   | _, _, _, ho, _, _, _, _, _, _, .block hb, _, _, _ =>
     .of_mem (ho.outline_motiveAt hb _ _).2 (.head _)
   | _, _, _, ho, hq, _, _, _, _, _,
       .inst h₁ hD₁ hn hI hνs hasu has hv hvn hS hqu hL hπ, hA, hu, hm => by
-    have hrec := fun h₁ h₂ => InstanceArgs.Lifts.levelsBelow hd ho hq has h₁ h₂
+    have hrec := fun h₁ h₂ => InstanceArgs.Lifts.levelsBounded hd ho hq has h₁ h₂
     have hlen := has.length_eq
     simp only [Term.outline, Outline.isPlain, Bool.and_eq_true] at hA
     have hA := hA.2
     rw [InstanceArgs.outline_uniform _ _, Outline.allPlain_append, Bool.and_eq_true] at hA
-    simp only [Term.LevelsBelow]
+    simp only [Term.LevelsBounded]
     refine fun _ => ⟨fun _ d' hd' hn' hI' => ?_, .withVarying (hrec (hasu ▸ hA.2) ?_) ?_⟩
     · rw [TypeDeclaration.lifting_level hd hL hI hlen v hd' hn' hI']
       exact hm
@@ -126,33 +126,33 @@ theorem Term.Lifts.levelsBelow (hd : sig.Distinct) :
       exact (Outline.allPlain_reverse ..).symm.trans hA.1
 termination_by structural _ _ _ _ _ _ _ _ _ _ h => h
 
-theorem InstanceArgs.Lifts.levelsBelow (hd : sig.Distinct) :
+theorem InstanceArgs.Lifts.levelsBounded (hd : sig.Distinct) :
     {Γ' Γ : Scope} → {ρ : Lifting (decl.levels + S.length) Γ' Γ} → ρ.OwnBlock decl F S I → ρ.Off q →
       {νs : List (Nest Name)} → {Δ : Scope} → {as : InstanceArgs (decl.levels + S.length) Γ Δ} →
       {S' : List Nat} → {ms : List (Lifting.Result (decl.levels + S.length))} → {Δ' : Scope} →
       {as' : InstanceArgs (decl.levels + S.length) Γ' Δ'} →
       InstanceArgs.Lifts sig v ρ νs as S' ms as' →
       Outline.allPlain [Lifting.name F S] (fun _ => false) as.outline = true →
-      (∀ m ∈ ms, m.level ≤ L) → as'.LevelsBelow sig [Lifting.name F S] q L
-  | _, _, _, _, _, _, _, _, _, _, _, _, .nil, _, _ => by simp only [InstanceArgs.LevelsBelow]
+      (∀ m ∈ ms, m.level ≤ L) → as'.LevelsBounded sig [Lifting.name F S] q L
+  | _, _, _, _, _, _, _, _, _, _, _, _, .nil, _, _ => by simp only [InstanceArgs.LevelsBounded]
   | _, _, _, ho, hq, _, _, _, _, _, _, _, .lifted (a := a) has hB, hA, hm => by
     simp only [InstanceArgs.outline, Outline.allPlain, Bool.and_eq_true] at hA
     have hqn := hq.liftN a.params.length
-    have h₁ := InstanceArgs.Lifts.levelsBelow hd ho hq has hA.2 fun m h =>
+    have h₁ := InstanceArgs.Lifts.levelsBounded hd ho hq has hA.2 fun m h =>
       hm m (List.mem_append_left _ h)
-    have h₂ := Term.Lifts.levelsBelow hd (ho.liftN a.params.length).weaken hqn.weaken hB hA.1 (by
+    have h₂ := Term.Lifts.levelsBounded hd (ho.liftN a.params.length).weaken hqn.weaken hB hA.1 (by
       simp only [Term.outline, Outline.isPlain]
       exact congrArg (!·) (hqn.bound _ (Nat.le_refl _))) (hm _ (List.mem_append_right _ (.head _)))
     have hr := hqn.rename hA.1
     rw [Lifting.liftN_ren] at hr
-    simp only [InstanceArgs.LevelsBelow]
+    simp only [InstanceArgs.LevelsBounded]
     exact ⟨.cast _ h₂, .of_plain _ hr, h₁⟩
   | _, _, _, ho, hq, _, _, _, _, _, _, _, .absent (a := a) has hB _, hA, hm => by
     simp only [InstanceArgs.outline, Outline.allPlain, Bool.and_eq_true] at hA
-    have h₁ := InstanceArgs.Lifts.levelsBelow hd ho hq has hA.2 hm
+    have h₁ := InstanceArgs.Lifts.levelsBounded hd ho hq has hA.2 hm
     have hr := (hq.liftN a.params.length).rename hA.1
     rw [Lifting.liftN_ren] at hr
-    simp only [InstanceArgs.LevelsBelow]
+    simp only [InstanceArgs.LevelsBounded]
     exact ⟨.of_plain _ hr, h₁⟩
 termination_by structural _ _ _ _ _ _ _ _ _ _ _ _ h => h
 
@@ -160,7 +160,7 @@ end
 
 /-! ## Levels of the Lifting of a Declared Type -/
 
-theorem Destructors.Lifts.levelsBelow (hd : sig.Distinct) {Γ₀ : Scope} {names : List Name}
+theorem Destructors.Lifts.levelsBounded (hd : sig.Distinct) {Γ₀ : Scope} {names : List Name}
     {κ : Universe (decl.levels + S.length)} (hκL : κ.level ≤ L)
     {o : Name → (ps : List Parameter) → Term (decl.levels + S.length) (Γ₀.extend ps.length)}
     (ho : ∀ d ps, (o d ps).IsObservation)
@@ -171,14 +171,14 @@ theorem Destructors.Lifts.levelsBelow (hd : sig.Distinct) {Γ₀ : Scope} {names
     (hρ : ρ.OwnBlock decl F S I) (hq : ρ.Off q) (hθ : θ.Relabels g)
     (h : Destructors.Lifts sig v κ names o ρ θ ds ds')
     (hds : Outline.allPlain [Lifting.name F S] (fun _ => false) ds.outline = true) :
-    ds'.LevelsBelow sig [Lifting.name F S] q L := by
+    ds'.LevelsBounded sig [Lifting.name F S] q L := by
   cases h with
   | nil => trivial
   | lifted hB hκ hds' =>
     rename_i d ns ns' ps p q' ς κs κ_B ψ m B' ds' Θ B ds
     simp only [Destructors.outline, Outline.allPlain, Bool.and_eq_true] at hds
-    refine ⟨.cast_extend _ (Term.Lifts.levelsBelow hd (hρ.liftN _) (hq.liftN _) hB ?_ ?_ ?_),
-      Destructors.Lifts.levelsBelow hd hκL ho hρ.weaken hq.weaken
+    refine ⟨.cast_extend _ (Term.Lifts.levelsBounded hd (hρ.liftN _) (hq.liftN _) hB ?_ ?_ ?_),
+      Destructors.Lifts.levelsBounded hd hκL ho hρ.weaken hq.weaken
         (hθ.snocObs (e := .secondOrder ps ψ) (ho d ps)) hds' hds.2⟩
     · rw [Term.outline_subst (hθ.liftN _)]
       exact Outline.isPlain_relabel (fun _ _ _ => rfl) _ hds.1
@@ -188,7 +188,7 @@ theorem Destructors.Lifts.levelsBelow (hd : sig.Distinct) {Γ₀ : Scope} {names
   | absent hB hn hds' =>
     rename_i d ns ps p q' ς κs κ_B ψ Θ B ds
     simp only [Destructors.outline, Outline.allPlain, Bool.and_eq_true] at hds
-    exact Destructors.Lifts.levelsBelow hd hκL ho hρ hq
+    exact Destructors.Lifts.levelsBounded hd hκL ho hρ hq
       (hθ.snocObs (e := .secondOrder ps ψ) (ho d ps)) hds' hds.2
 termination_by ns.length
 
@@ -228,20 +228,20 @@ theorem TypeDeclaration.liftingScope_off {body : decl.LiftingBody S ns}
         omega
   bound := fun l hl => Bool.and_eq_false_iff.2 (.inr (decide_eq_false (Nat.not_lt.2 hl)))
 
-/-- The lifting of a codata type satisfies `TypeDeclaration.LevelsBelow`, when the results of the
+/-- The lifting of a codata type satisfies `TypeDeclaration.LevelsBounded`, when the results of the
 destructors of the type hold no instance of this lifting and the type is strictly positive in
 uniform parameters only. -/
-theorem TypeDeclaration.Lifts.levelsBelow (hd : sig.Distinct) {body : decl.LiftingBody S ns}
+theorem TypeDeclaration.Lifts.levelsBounded (hd : sig.Distinct) {body : decl.LiftingBody S ns}
     (hl : decl.Lifts sig F S body)
     (hp : ∀ T ∈ decl.codataTypes, ∀ i < decl.scope.length, T.positive i →
       i + decl.varying < decl.scope.length)
     (hN : ∀ T ∈ decl.codataTypes, T.name = F → ∀ I,
       Outline.allPlain [Lifting.name F S] (fun _ => false) (T.body I).outline = true) :
-    (decl.lifting F S ns body).LevelsBelow sig := by
+    (decl.lifting F S ns body).LevelsBounded sig := by
   obtain ⟨T, hT, hn, hl⟩ := hl
   intro T' hT' I
   cases List.mem_singleton.1 hT'
-  refine Destructors.Lifts.levelsBelow hd (fun _ => Nat.le_refl _)
+  refine Destructors.Lifts.levelsBounded hd (fun _ => Nat.le_refl _)
     (decl.isObservation_liftedObservation F _ _) (decl.liftingScope_ownBlock F S I)
     (TypeDeclaration.liftingScope_off fun i hi ⟨T', hT', _, hp'⟩ => hp T' hT' i hi hp')
     (Subst.Relabels.identityTop _ _) (hl I) ?_

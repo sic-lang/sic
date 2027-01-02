@@ -39,70 +39,70 @@ mutual
 /-- Each instance of a declared type that the type `A` goes through has a sort of a level at most
 `l`, where the types of the block are named `names` and the variables with a position are those
 whose level satisfies `p`. -/
-def Term.LevelsBelow (sig : Signature) (names : List Name) (p : Nat → Bool) (l : Level k) :
+def Term.LevelsBounded (sig : Signature) (names : List Name) (p : Nat → Bool) (l : Level k) :
     {Γ : Scope} → Term k Γ → Prop
   | _, .inst D qs ls ps as => D ∉ names →
       (Outline.allPlain names p as.outline = false →
         ∀ decl, .typeDeclaration decl ∈ sig → D ∈ decl.names → ∀ hI : decl.AsMany qs ls ps,
-          hI.sort.level ≤ l) ∧ as.LevelsBelow sig names p l
+          hI.sort.level ≤ l) ∧ as.LevelsBounded sig names p l
   | _, _ => True
 
-/-- Each of the arguments `ā` satisfies `Term.LevelsBelow`. -/
-def InstanceArgs.LevelsBelow (sig : Signature) (names : List Name) (p : Nat → Bool) (l : Level k) :
-    {Γ Δ : Scope} → InstanceArgs k Γ Δ → Prop
+/-- Each of the arguments `ā` satisfies `Term.LevelsBounded`. -/
+def InstanceArgs.LevelsBounded (sig : Signature) (names : List Name) (p : Nat → Bool)
+    (l : Level k) : {Γ Δ : Scope} → InstanceArgs k Γ Δ → Prop
   | _, _, .nil => True
-  | _, _, .snoc as B => B.LevelsBelow sig names p l ∧ as.LevelsBelow sig names p l
+  | _, _, .snoc as B => B.LevelsBounded sig names p l ∧ as.LevelsBounded sig names p l
 
 end
 
-/-- The result of each destructor of `d̄` satisfies `Term.LevelsBelow`. -/
-def Destructors.LevelsBelow (sig : Signature) (names : List Name) (p : Nat → Bool) (l : Level k) :
+/-- The result of each destructor of `d̄` satisfies `Term.LevelsBounded`. -/
+def Destructors.LevelsBounded (sig : Signature) (names : List Name) (p : Nat → Bool) (l : Level k) :
     {Γ : Scope} → {ns : List Name} → Destructors k Γ ns → Prop
   | _, _, .nil => True
   | _, _, .cons _ _ _ _ _ B _ _ ds =>
-    B.LevelsBelow sig names p l ∧ ds.LevelsBelow sig names p l
+    B.LevelsBounded sig names p l ∧ ds.LevelsBounded sig names p l
 
 mutual
 
-theorem Term.LevelsBelow.mono {sig : Signature} {names : List Name}
+theorem Term.LevelsBounded.mono {sig : Signature} {names : List Name}
     {p : Nat → Bool} {l l' : Level k} (hl : l ≤ l') :
-    {Γ : Scope} → {A : Term k Γ} → A.LevelsBelow sig names p l → A.LevelsBelow sig names p l'
+    {Γ : Scope} → {A : Term k Γ} → A.LevelsBounded sig names p l → A.LevelsBounded sig names p l'
   | _, .inst D qs ls ps as, h => by
-    simp only [Term.LevelsBelow] at h ⊢
+    simp only [Term.LevelsBounded] at h ⊢
     exact fun hD => ⟨fun ho decl hd hn hI ρ =>
       Nat.le_trans ((h hD).1 ho decl hd hn hI ρ) (hl ρ),
       (h hD).2.mono hl⟩
   | _, .var .., _ | _, .sort _, _ | _, .const .., _ | _, .ctor .., _ | _, .recursor .., _
   | _, .obs .., _ | _, .corec .., _ | _, .equality .., _ | _, .refl .., _ | _, .transp .., _
   | _, .propExt .., _ | _, .proj .., _ | _, .coind .., _ => by
-    simp only [Term.LevelsBelow]
+    simp only [Term.LevelsBounded]
 
-theorem InstanceArgs.LevelsBelow.mono {sig : Signature} {names : List Name}
+theorem InstanceArgs.LevelsBounded.mono {sig : Signature} {names : List Name}
     {p : Nat → Bool} {l l' : Level k} (hl : l ≤ l') :
-    {Γ Δ : Scope} → {as : InstanceArgs k Γ Δ} → as.LevelsBelow sig names p l →
-      as.LevelsBelow sig names p l'
-  | _, _, .nil, _ => by simp only [InstanceArgs.LevelsBelow]
+    {Γ Δ : Scope} → {as : InstanceArgs k Γ Δ} → as.LevelsBounded sig names p l →
+      as.LevelsBounded sig names p l'
+  | _, _, .nil, _ => by simp only [InstanceArgs.LevelsBounded]
   | _, _, .snoc _ _, h => by
-    simp only [InstanceArgs.LevelsBelow] at h ⊢
+    simp only [InstanceArgs.LevelsBounded] at h ⊢
     exact ⟨h.1.mono hl, h.2.mono hl⟩
 
 end
 
-theorem Destructors.LevelsBelow.mono {sig : Signature} {names : List Name}
+theorem Destructors.LevelsBounded.mono {sig : Signature} {names : List Name}
     {p : Nat → Bool} {l l' : Level k} (hl : l ≤ l') :
-    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → ds.LevelsBelow sig names p l →
-      ds.LevelsBelow sig names p l'
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → ds.LevelsBounded sig names p l →
+      ds.LevelsBounded sig names p l'
   | _, _, .nil, _ => trivial
-  | _, _, .cons .., h => ⟨h.1.mono hl, Destructors.LevelsBelow.mono hl h.2⟩
+  | _, _, .cons .., h => ⟨h.1.mono hl, Destructors.LevelsBounded.mono hl h.2⟩
 
 mutual
 
-theorem Term.LevelsBelow.substLevels {k' : Nat} {sig : Signature} {names : List Name}
+theorem Term.LevelsBounded.substLevels {k' : Nat} {sig : Signature} {names : List Name}
     {p : Nat → Bool} {l : Level k} (L : Fin k → Level k') :
-    {Γ : Scope} → {A : Term k Γ} → A.LevelsBelow sig names p l →
-      (A.substLevels L).LevelsBelow sig names p (l.subst L)
+    {Γ : Scope} → {A : Term k Γ} → A.LevelsBounded sig names p l →
+      (A.substLevels L).LevelsBounded sig names p (l.subst L)
   | _, .inst D qs ls ps as, h => by
-    simp only [Term.substLevels, Term.LevelsBelow] at h ⊢
+    simp only [Term.substLevels, Term.LevelsBounded] at h ⊢
     refine fun hD => ⟨fun ho decl hd hn hI => ?_, (h hD).2.substLevels L⟩
     rw [InstanceArgs.outline_substLevels] at ho
     have hI₀ : decl.AsMany qs ls ps := ⟨hI.toAsMany, (List.length_map _).symm.trans hI.levels⟩
@@ -114,83 +114,84 @@ theorem Term.LevelsBelow.substLevels {k' : Nat} {sig : Signature} {names : List 
   | _, .var .., _ | _, .sort _, _ | _, .const .., _ | _, .ctor .., _ | _, .recursor .., _
   | _, .obs .., _ | _, .corec .., _ | _, .equality .., _ | _, .refl .., _ | _, .transp .., _
   | _, .propExt .., _ | _, .proj .., _ | _, .coind .., _ => by
-    simp only [Term.substLevels, Term.LevelsBelow]
+    simp only [Term.substLevels, Term.LevelsBounded]
 
-theorem InstanceArgs.LevelsBelow.substLevels {k' : Nat} {sig : Signature} {names : List Name}
+theorem InstanceArgs.LevelsBounded.substLevels {k' : Nat} {sig : Signature} {names : List Name}
     {p : Nat → Bool} {l : Level k} (L : Fin k → Level k') :
-    {Γ Δ : Scope} → {as : InstanceArgs k Γ Δ} → as.LevelsBelow sig names p l →
-      (as.substLevels L).LevelsBelow sig names p (l.subst L)
+    {Γ Δ : Scope} → {as : InstanceArgs k Γ Δ} → as.LevelsBounded sig names p l →
+      (as.substLevels L).LevelsBounded sig names p (l.subst L)
   | _, _, .nil, _ => trivial
   | _, _, .snoc _ _, h => by
-    simp only [InstanceArgs.substLevels, InstanceArgs.LevelsBelow] at h ⊢
+    simp only [InstanceArgs.substLevels, InstanceArgs.LevelsBounded] at h ⊢
     exact ⟨h.1.substLevels L, h.2.substLevels L⟩
 
 end
 
-theorem Destructors.LevelsBelow.substLevels {k' : Nat} {sig : Signature} {names : List Name}
+theorem Destructors.LevelsBounded.substLevels {k' : Nat} {sig : Signature} {names : List Name}
     {p : Nat → Bool} {l : Level k} (L : Fin k → Level k') :
-    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → ds.LevelsBelow sig names p l →
-      (ds.substLevels L).LevelsBelow sig names p (l.subst L)
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → ds.LevelsBounded sig names p l →
+      (ds.substLevels L).LevelsBounded sig names p (l.subst L)
   | _, _, .nil, _ => trivial
-  | _, _, .cons .., h => ⟨h.1.substLevels L, Destructors.LevelsBelow.substLevels L h.2⟩
+  | _, _, .cons .., h => ⟨h.1.substLevels L, Destructors.LevelsBounded.substLevels L h.2⟩
 
 mutual
 
-/-- A type whose outline has no position satisfies `Term.LevelsBelow`. -/
-theorem Term.LevelsBelow.of_plain {sig : Signature} {names : List Name} {p : Nat → Bool}
+/-- A type whose outline has no position satisfies `Term.LevelsBounded`. -/
+theorem Term.LevelsBounded.of_plain {sig : Signature} {names : List Name} {p : Nat → Bool}
     {l : Level k} : {Γ : Scope} → (A : Term k Γ) → A.outline.isPlain names p = true →
-      A.LevelsBelow sig names p l
+      A.LevelsBounded sig names p l
   | _, .inst D _ _ _ as, h => by
     simp only [Term.outline, Outline.isPlain, Bool.and_eq_true] at h
-    simp only [Term.LevelsBelow]
+    simp only [Term.LevelsBounded]
     exact fun _ => ⟨fun h' => (nomatch h.2.symm.trans h'),
-      InstanceArgs.LevelsBelow.of_plain as h.2⟩
+      InstanceArgs.LevelsBounded.of_plain as h.2⟩
   | _, .var .., _ | _, .sort _, _ | _, .const .., _ | _, .ctor .., _ | _, .recursor .., _
   | _, .obs .., _ | _, .corec .., _ | _, .equality .., _ | _, .refl .., _ | _, .transp .., _
-  | _, .propExt .., _ | _, .proj .., _ | _, .coind .., _ => by simp only [Term.LevelsBelow]
+  | _, .propExt .., _ | _, .proj .., _ | _, .coind .., _ => by simp only [Term.LevelsBounded]
 
-theorem InstanceArgs.LevelsBelow.of_plain {sig : Signature} {names : List Name} {p : Nat → Bool}
+theorem InstanceArgs.LevelsBounded.of_plain {sig : Signature} {names : List Name} {p : Nat → Bool}
     {l : Level k} : {Γ Δ : Scope} → (as : InstanceArgs k Γ Δ) →
-      Outline.allPlain names p as.outline = true → as.LevelsBelow sig names p l
-  | _, _, .nil, _ => by simp only [InstanceArgs.LevelsBelow]
+      Outline.allPlain names p as.outline = true → as.LevelsBounded sig names p l
+  | _, _, .nil, _ => by simp only [InstanceArgs.LevelsBounded]
   | _, _, .snoc as B, h => by
     simp only [InstanceArgs.outline, Outline.allPlain, Bool.and_eq_true] at h
-    simp only [InstanceArgs.LevelsBelow]
-    exact ⟨Term.LevelsBelow.of_plain B h.1, InstanceArgs.LevelsBelow.of_plain as h.2⟩
+    simp only [InstanceArgs.LevelsBounded]
+    exact ⟨Term.LevelsBounded.of_plain B h.1, InstanceArgs.LevelsBounded.of_plain as h.2⟩
 
 end
 
-/-- An instance of a type of the block satisfies `Term.LevelsBelow`. -/
-theorem Term.LevelsBelow.of_mem {sig : Signature} {names : List Name} {p : Nat → Bool}
+/-- An instance of a type of the block satisfies `Term.LevelsBounded`. -/
+theorem Term.LevelsBounded.of_mem {sig : Signature} {names : List Name} {p : Nat → Bool}
     {l : Level k} {Γ : Scope} {A : Term k Γ} {D : Name} {a b c : Nat} {Δ : Scope}
     {os : List Outline} (h : A.outline = .inst D a b c Δ os) (hD : D ∈ names) :
-    A.LevelsBelow sig names p l := by
+    A.LevelsBounded sig names p l := by
   cases A <;> simp only [Term.outline, Outline.inst.injEq, reduceCtorEq] at h
-  simp only [Term.LevelsBelow]
+  simp only [Term.LevelsBounded]
   exact fun h' => absurd (h.1 ▸ hD) h'
 
-theorem InstanceArgs.LevelsBelow.withVarying {sig : Signature} {names : List Name} {p : Nat → Bool}
-    {l : Level k} {Γ : Scope} : {n : Nat} → {Δ : Scope} → {as : InstanceArgs k Γ Δ} →
-    {bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)} → as.LevelsBelow sig names p l →
-    Outline.allPlain names p bs.outline = true → (as.withVarying bs).LevelsBelow sig names p l
+theorem InstanceArgs.LevelsBounded.withVarying {sig : Signature} {names : List Name}
+    {p : Nat → Bool} {l : Level k} {Γ : Scope} : {n : Nat} → {Δ : Scope} →
+    {as : InstanceArgs k Γ Δ} → {bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)} →
+    as.LevelsBounded sig names p l → Outline.allPlain names p bs.outline = true →
+      (as.withVarying bs).LevelsBounded sig names p l
   | 0, _, _, .nil, h, _ => h
   | n + 1, Δ, as, .cons B bs, h, hb => by
     simp only [Args.outline, Outline.allPlain, Bool.and_eq_true] at hb
-    exact InstanceArgs.LevelsBelow.withVarying (n := n) (Δ := .var :: Δ)
+    exact InstanceArgs.LevelsBounded.withVarying (n := n) (Δ := .var :: Δ)
       (as := .snoc (e := .var) as B) (by
-        simp only [InstanceArgs.LevelsBelow]
-        exact ⟨Term.LevelsBelow.of_plain B hb.1, h⟩) hb.2
+        simp only [InstanceArgs.LevelsBounded]
+        exact ⟨Term.LevelsBounded.of_plain B hb.1, h⟩) hb.2
 
-theorem Term.LevelsBelow.cast {sig : Signature} {names : List Name} {p : Nat → Bool} {l : Level k}
-    {Γ₁ Γ₂ : Scope} (h : Γ₁ = Γ₂) {B : Term k Γ₁} (hB : B.LevelsBelow sig names p l) :
-    (h ▸ B : Term k Γ₂).LevelsBelow sig names p l := by
+theorem Term.LevelsBounded.cast {sig : Signature} {names : List Name} {p : Nat → Bool} {l : Level k}
+    {Γ₁ Γ₂ : Scope} (h : Γ₁ = Γ₂) {B : Term k Γ₁} (hB : B.LevelsBounded sig names p l) :
+    (h ▸ B : Term k Γ₂).LevelsBounded sig names p l := by
   subst h
   exact hB
 
-theorem Term.LevelsBelow.cast_extend {sig : Signature} {names : List Name} {p : Nat → Bool}
+theorem Term.LevelsBounded.cast_extend {sig : Signature} {names : List Name} {p : Nat → Bool}
     {l : Level k} {Γ : Scope} {n m : Nat} (h : n = m) {B : Term k (Γ.extend n)}
-    (hB : B.LevelsBelow sig names p l) :
-    (h ▸ B : Term k (Γ.extend m)).LevelsBelow sig names p l := by
+    (hB : B.LevelsBounded sig names p l) :
+    (h ▸ B : Term k (Γ.extend m)).LevelsBounded sig names p l := by
   subst h
   exact hB
 
@@ -253,8 +254,8 @@ The instances that the constraint excludes count, since the lifting is defined a
 The marks count at the positions of the parameters alone, since the variables that a destructor
 binds have the positions after them.
 RFC: `\mathsf{bounded}_D` -/
-def TypeDeclaration.LevelsBelow (sig : Signature) (decl : TypeDeclaration) : Prop :=
-  ∀ T ∈ decl.codataTypes, ∀ I, (T.body I).LevelsBelow sig decl.names
+def TypeDeclaration.LevelsBounded (sig : Signature) (decl : TypeDeclaration) : Prop :=
+  ∀ T ∈ decl.codataTypes, ∀ I, (T.body I).LevelsBounded sig decl.names
     (fun l => T.positive l && decide (l < decl.scope.length)) (decl.sort I).level
 
 /-- The results of the destructors of each type of the block have one outline each, the same at
