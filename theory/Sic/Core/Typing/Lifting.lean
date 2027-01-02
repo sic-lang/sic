@@ -234,7 +234,7 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
     (fun I hI => (TypeDeclaration.lifting_typed hsig hT' S body I hI.1 (hS _ hI.1)).ren.wfCtx)
     (fun I hI T' hT'' => ?_) (fun I hI T' hT'' _ y hy => ?_)
     (fun T' hT'' => ?_) fresh (fun T' hT'' j _ hj => ?_)
-    (TypeDeclaration.Lifts.levelsBelow hsig.distinct ⟨T, hT, hn, hb⟩ hu fun T' hT'' hn' J => ?_)
+    (TypeDeclaration.Lifts.levelsBounded hsig.distinct ⟨T, hT, hn, hb⟩ hu fun T' hT'' hn' J => ?_)
     (hsame.lifting hsig.distinct ⟨T, hT, hn, hb⟩)
   · have hqp : Instance.AsMany decl.sorts decl.grades (List.ofFn ι.sorts) (List.ofFn ι.grades) :=
       ⟨List.length_ofFn, List.length_ofFn⟩
@@ -335,7 +335,7 @@ theorem TypeDeclaration.exists_lifts {sig : Signature} (hsig : WfSig sig) {decl 
     (hS : ∀ i ∈ S, sig.RecursiveAt F i) (hd : decl.LiftingsDeclared sig F S) :
     ∃ (ns : List Name) (body : decl.LiftingBody S ns), decl.Lifts sig F S body := by
   have hF' : F ∈ decl.names := hT.hasDeclaredType.mem_names
-  have hO : (∀ I, (T.body I).LevelsBelow sig decl.names (decl.liftedAt S) (decl.sort I).level) ∧
+  have hO : (∀ I, (T.body I).LevelsBounded sig decl.names (decl.liftedAt S) (decl.sort I).level) ∧
       (∀ I J, (T.body I).outline = (T.body J).outline) ∧
       ∃ I₀, ∀ o ∈ (T.body I₀).outline, o.isPlain decl.names (decl.liftedAt S) = false →
       Outline.Liftable sig decl.names F decl.scope (decl.liftedAt S) o := by
@@ -346,7 +346,7 @@ theorem TypeDeclaration.exists_lifts {sig : Signature} (hsig : WfSig sig) {decl 
     | codata _ hadm _ hds _ _ fresh _ hl huniform =>
       obtain ⟨I, hI⟩ := hadm
       have hin := (hds I hI T hT').inBlock fresh
-      refine ⟨fun J => Destructors.LevelsBelow.transfer (Signature.subset_of_cons_suffix hs)
+      refine ⟨fun J => Destructors.LevelsBounded.transfer (Signature.subset_of_cons_suffix hs)
         hsig.distinct (fun l hl => ?_) (T.body J) (T.body I) hin (huniform T hT' J I).2
         (hl T hT' J), fun I J => (huniform T hT' I J).2, I,
         Destructors.outline_liftable hsig (Signature.subset_of_cons_suffix hs) (T.body I)

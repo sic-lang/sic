@@ -228,7 +228,7 @@ theorem Term.exists_lifts {sig : Signature} {v : Lifting.Variables} {names : Lis
     {F : Name} {Δ₀ : Scope} {p : Nat → Bool} {L : Level k} (hF : F ∈ names)
     (hsig : sig.HasFactors) :
     {Ξ : Scope} → (A : Term k Ξ) → Outline.Liftable sig names F Δ₀ p A.outline →
-      A.LevelsBelow sig names p L →
+      A.LevelsBounded sig names p L →
       ∀ {Γ' Γ : Scope} {θ : Subst k Γ Ξ} {ρ : Lifting k Γ' Γ}, Lifting.Reads F Δ₀ p L θ ρ →
         ∀ u : Term k Γ', ∃ A' m, Term.Lifts sig v ρ (A.blockNest names) u (A.subst θ) A' m ∧
           m.level ≤ L
@@ -258,7 +258,7 @@ theorem Term.exists_lifts {sig : Signature} {v : Lifting.Variables} {names : Lis
       rename_i decl ns body
       subst hΔ ho
       have hI : decl.AsMany qs ls ps := ⟨⟨ha.trans ha', hc.trans hc'⟩, hb.trans hb'⟩
-      simp only [Term.LevelsBelow] at hl
+      simp only [Term.LevelsBounded] at hl
       have hl := hl hn
       have hm : Nest.marks names (id : Name → Name) D = none := (Nest.marks_eq_none_iff D).2 hn
       have hx {e : Scope.Entry} (x : Var decl.scope e) := hrec has hl.2 x
@@ -312,7 +312,7 @@ theorem InstanceArgs.exists_lifts_args {sig : Signature} {v : Lifting.Variables}
     (hsig : sig.HasFactors) :
     {Ξ Δ : Scope} → (as : InstanceArgs k Ξ Δ) →
       (∀ o ∈ as.outline, o.isPlain names p = false → Outline.Liftable sig names F Δ₀ p o) →
-      as.LevelsBelow sig names p L →
+      as.LevelsBounded sig names p L →
       ∀ {Γ' Γ : Scope} {θ : Subst k Γ Ξ} {ρ : Lifting k Γ' Γ}, Lifting.Reads F Δ₀ p L θ ρ →
         ∀ {e : Scope.Entry} (x : Var Δ e), (as.toSubst x).outline.isPlain names p = false →
           ∃ B' m, Term.Lifts sig v (ρ.liftN e.params.length).weaken
@@ -346,7 +346,7 @@ theorem Destructors.exists_lifts {sig : Signature} {v : Lifting.Variables} {name
       o d ps' = .obs D qs ls ps as t d' bs) :
     {Ξ : Scope} → {ns : List Name} → (ds : Destructors k Ξ ns) →
       (∀ o ∈ ds.outline, o.isPlain names p = false → Outline.Liftable sig names F Δ₀ p o) →
-      ds.LevelsBelow sig names p κ.level →
+      ds.LevelsBounded sig names p κ.level →
       ∀ {Γ' : Scope} {ρ : Lifting k Γ' Γ₀} {θ : Subst k Γ₀ Ξ},
         Lifting.Reads F Δ₀ p κ.level θ ρ →
           ∃ ds' : Destructors k Γ' (Outline.lifted names p ns ds.outline),

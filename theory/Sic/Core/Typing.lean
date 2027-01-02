@@ -1579,7 +1579,7 @@ inductive WfTypeDeclaration : Signature → TypeDeclaration → Prop where
       (fresh : ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names)
       (hu : ∀ T ∈ decl.codataTypes, ∀ i < decl.scope.length, T.positive i →
         i + decl.varying < decl.scope.length)
-      (hl : decl.LevelsBelow sig) (huniform : decl.UniformDestructors) :
+      (hl : decl.LevelsBounded sig) (huniform : decl.UniformDestructors) :
       WfTypeDeclaration sig decl
 
 end
