@@ -126,6 +126,41 @@ theorem Destructors.LevelsBelow.substLevels {k' : Nat} {sig : Signature} {names 
   | _, _, .nil, _ => trivial
   | _, _, .cons .., h => ⟨h.1.substLevels L, Destructors.LevelsBelow.substLevels L h.2⟩
 
+mutual
+
+/-- A type whose outline has no position satisfies `Term.LevelsBelow`. -/
+theorem Term.LevelsBelow.of_plain {sig : Signature} {names : List Name} {p : Nat → Bool}
+    {l : Level k} : {Γ : Scope} → (A : Term k Γ) → A.outline.isPlain names p = true →
+      A.LevelsBelow sig names p l
+  | _, .inst D _ _ _ as, h => by
+    simp only [Term.outline, Outline.isPlain, Bool.and_eq_true] at h
+    simp only [Term.LevelsBelow]
+    exact fun _ => ⟨fun h' => (nomatch h.2.symm.trans h'),
+      InstanceArgs.LevelsBelow.of_plain as h.2⟩
+  | _, .var .., _ | _, .sort _, _ | _, .const .., _ | _, .ctor .., _ | _, .recursor .., _
+  | _, .obs .., _ | _, .corec .., _ | _, .equality .., _ | _, .refl .., _ | _, .transp .., _
+  | _, .propExt .., _ | _, .proj .., _ | _, .coind .., _ => by simp only [Term.LevelsBelow]
+
+theorem InstanceArgs.LevelsBelow.of_plain {sig : Signature} {names : List Name} {p : Nat → Bool}
+    {l : Level k} : {Γ Δ : Scope} → (as : InstanceArgs k Γ Δ) →
+      Outline.allPlain names p as.outline = true → as.LevelsBelow sig names p l
+  | _, _, .nil, _ => by simp only [InstanceArgs.LevelsBelow]
+  | _, _, .snoc as B, h => by
+    simp only [InstanceArgs.outline, Outline.allPlain, Bool.and_eq_true] at h
+    simp only [InstanceArgs.LevelsBelow]
+    exact ⟨Term.LevelsBelow.of_plain B h.1, InstanceArgs.LevelsBelow.of_plain as h.2⟩
+
+end
+
+/-- An instance of a type of the block satisfies `Term.LevelsBelow`. -/
+theorem Term.LevelsBelow.of_mem {sig : Signature} {names : List Name} {p : Nat → Bool}
+    {l : Level k} {Γ : Scope} {A : Term k Γ} {D : Name} {a b c : Nat} {Δ : Scope}
+    {os : List Outline} (h : A.outline = .inst D a b c Δ os) (hD : D ∈ names) :
+    A.LevelsBelow sig names p l := by
+  cases A <;> simp only [Term.outline, Outline.inst.injEq, reduceCtorEq] at h
+  simp only [Term.LevelsBelow]
+  exact fun h' => absurd (h.1 ▸ hD) h'
+
 /-! ## Liftings Declared -/
 
 mutual
@@ -150,6 +185,21 @@ def Outline.AllDeclared (sig : Signature) (names : List Name) (p : Nat → Bool)
 end
 
 /-! ## Conditions of a Type Declaration -/
+
+/-- At every instance, each declared type out of the block that a result of a destructor of a type
+of the block goes through, down to a type of the block or to a parameter that the type marks as
+strictly positive, has there a sort of a level at most that of the block.
+It excludes a type whose destructors hold such a parameter below a declared type of a higher level,
+which the cumulativity of the universes types.
+The lifting of this declared type is in a sort of at least its level, while the destructors of the
+lifting of the type are of the sort of this lifting, whose level is that of the block joined to
+those of the motives alone.
+The instances that the constraint excludes count, since the lifting is defined at them too.
+The marks count at the positions of the parameters alone, since the variables that a destructor
+binds have the positions after them. -/
+def TypeDeclaration.LevelsBelow (sig : Signature) (decl : TypeDeclaration) : Prop :=
+  ∀ T ∈ decl.codataTypes, ∀ I, (T.body I).LevelsBelow sig decl.names
+    (fun l => T.positive l && decide (l < decl.scope.length)) (decl.sort I).level
 
 /-- The destructors of each type of the block have the same numbers of arguments at every instance,
 and results of the same outlines.
