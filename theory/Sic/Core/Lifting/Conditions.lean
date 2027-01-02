@@ -8,8 +8,12 @@ import Sic.Core.Substitution.Levels
 # Conditions of the Existence of the Liftings
 
 This module defines what the existence of the lifting of a codata type asks beside its strict
-positivity: the levels of the declared types that its destructors go through, the uniformity of
-their results over the instances of the declaration, and the liftings that the signature declares.
+positivity.
+Two conditions are premises of the formation of a block of codata types, in `Sic.Core.Typing`: the
+levels of the declared types that the destructors go through, and the uniformity of the destructors
+over the instances of the declaration.
+The third, that the signature declares the liftings of these declared types, is a hypothesis of the
+existence of the lifting.
 Each condition reads the declared types and the positions of their arguments, and supposes no
 lifting of a result.
 
@@ -208,7 +212,7 @@ some instances only, since the lifting has the same destructors, those whose res
 position, at every instance, and is a type like any other, which may be lifted in turn.
 The instances that the constraint excludes count, since the lifting is defined at them too.
 The representation of the declarations needs it, since it gives the destructors apart at each
-instance: a declaration of RFC 0036 is one expression over its variables, which has the same
+instance: a declaration of RFC 36 is one expression over its variables, which has the same
 arguments and the same outlines at all of them, so that the RFC does not state this premise. -/
 def TypeDeclaration.UniformDestructors (decl : TypeDeclaration) : Prop :=
   ∀ T ∈ decl.codataTypes, ∀ I J, (T.body I).arities = (T.body J).arities ∧
@@ -224,25 +228,6 @@ def TypeDeclaration.liftedAt (decl : TypeDeclaration) (S : List Nat) (l : Nat) :
 theorem TypeDeclaration.liftedAt_iff {decl : TypeDeclaration} {S : List Nat} {l : Nat} :
     decl.liftedAt S l = true ↔ l ∈ S ∧ l < decl.uniformScope.length := by
   simp [TypeDeclaration.liftedAt]
-
-/-- At every instance, each declared type that a result of a destructor of `F` goes through, down to
-a parameter lifted or to a type of the block, has a sort of a level at most that of the block.
-It excludes a type whose destructors hold a parameter below a declared type of a higher level, which
-the cumulativity of the universes types.
-The lifting of this declared type is in a sort of at least its level, while the destructors of the
-lifting of `F` are of the sort of this lifting, whose level is that of the block joined to those of
-the motives alone. -/
-def TypeDeclaration.LiftingLevels (sig : Signature) (decl : TypeDeclaration) (F : Name)
-    (S : List Nat) : Prop :=
-  ∀ T ∈ decl.codataTypes, T.name = F → ∀ I,
-    (T.body I).LevelsBelow sig decl.names (decl.liftedAt S) (decl.sort I).level
-
-/-- The results of the destructors of `F` have the same outlines at every instance.
-It excludes a type whose destructors hold a parameter at some instances only, since the lifting has
-the same destructors, those whose results have a position, at every instance.
-The instances that the constraint excludes count, since the lifting is defined at them too. -/
-def TypeDeclaration.UniformResults (decl : TypeDeclaration) (F : Name) : Prop :=
-  ∀ T ∈ decl.codataTypes, T.name = F → ∀ I J, (T.body I).outline = (T.body J).outline
 
 /-- The signature declares the liftings of the declared types that the results of the destructors of
 `F` go through down to a parameter lifted, at each admissible instance.
