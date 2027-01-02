@@ -104,7 +104,7 @@ modules = ["Sic.Core.RunTime"]
 
 [[group]]
 name = "Comparison"
-modules = ["Sic.Core.SameRun", "Sic.Core.Skeletal"]
+modules = ["Sic.Core.Comparison", "Sic.Core.SameRun", "Sic.Core.Skeletal"]
 
 [[rule]]
 reason = "the mathematics are generic, and know nothing of Sic"
@@ -473,7 +473,7 @@ forbidden = ["Sic.Core.Once", "Sic.Core.Typing", "Sic.Core.Usage"]
 reason = """\
   the runs with the skeletons and with the only cases are compared by the usage alone: no typing, no \
   ownership and no meaning of the constants is assumed"""
-modules = ["Sic.Core.SameRun", "Sic.Core.Skeletal"]
+modules = ["Sic.Core.Comparison", "Sic.Core.SameRun", "Sic.Core.Skeletal"]
 forbidden = [
   "Sic.Core.Canonicity",
   "Sic.Core.Meaning",
