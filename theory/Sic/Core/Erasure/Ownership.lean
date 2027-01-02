@@ -40,7 +40,7 @@ new value, and `o'` for the others, results of the recursor.
 RFC: `\mathsf{own}_w` -/
 def RecursiveResult.ownership (o' : Multiplicity) : RecursiveResult → Multiplicity
   | .nested .. => .one
-  | .erased | .field _ => o'
+  | .erased | .field _ _ => o'
 
 mutual
 
@@ -70,10 +70,10 @@ inductive Target.Ownership (Ω : Name → Multiplicity) :
   level of the recursion has, times the coefficient of each variable of a field, and `o'` times the
   multiplicity of each variable of a recursive result.
   RFC: `\mathsf{own}_M.\mathsf{rec}` -/
-  | recursor {n : Nat} {φ : MultiplicityVector n} {ρ ϱ o o' ς χ : Multiplicity} {M : Target n}
-      {Ns : TargetBranches n} (hM : Target.Ownership Ω φ o M)
+  | recursor {n : Nat} {φ : MultiplicityVector n} {ı : Option Nat} {ρ ϱ o o' ς χ : Multiplicity}
+      {M : Target n} {Ns : TargetBranches n} (hM : Target.Ownership Ω φ o M)
       (hNs : TargetBranches.Ownership Ω φ ρ (o * ϱ) o' ς χ Ns) :
-      Target.Ownership Ω φ o' (.recursor ρ ϱ M Ns)
+      Target.Ownership Ω φ o' (.recursor ı ρ ϱ M Ns)
   /-- An observation has the value `o'` of the ownership `ψ` of the result of its destructor, given
   the ownerships `os` of its arguments, which satisfy the requirements of their positions, whatever
   the ownership `o` of its term is, once `o` satisfies the requirement `ς` of the destructor on the
@@ -190,26 +190,5 @@ theorem ResultOwnership.value_const (χ : Multiplicity) : {n : Nat} → (os : Li
       ((⟨some χ, fun _ => none⟩ : ResultOwnership Multiplicity n).value os) = _
     rw [ResultOwnership.value_const χ (n := n) os]
     rfl
-
-/-! ## Skeletons
-
-The terms of the skeletons, data that the program builds, have the ownership `1` of a new value. -/
-
-mutual
-
-theorem Skeleton.ownership {Ω : Name → Multiplicity} {n : Nat} {φ : MultiplicityVector n} :
-    (k : Skeleton) → Target.Ownership Ω φ .one k.target
-  | .empty => .erased _
-  | .ctor _ ks => .ctor (Skeleton.ownership_targets ks)
-
-theorem Skeleton.ownership_targets {Ω : Name → Multiplicity} {n : Nat}
-    {φ : MultiplicityVector n} :
-    (ks : List Skeleton) →
-      Targets.Ownership Ω φ (ks.map fun _ => .one) (Skeleton.targets ks)
-  | [] => .nil
-  | k :: ks => .cons k.ownership (show Multiplicity.omega ≤ .one by decide)
-      (Skeleton.ownership_targets ks)
-
-end
 
 end Sic.Core
