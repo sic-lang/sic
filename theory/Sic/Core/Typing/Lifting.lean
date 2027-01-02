@@ -348,9 +348,9 @@ theorem TypeDeclaration.exists_lifts {sig : Signature} (hsig : WfSig sig) {decl 
         hsig.distinct (fun l hl => ?_) (T.body J) (T.body I) hin (huniform T hT' J I).2
         (hl T hT' J), fun I J => (huniform T hT' I J).2, I,
         Destructors.outline_liftable hsig (Signature.subset_of_cons_suffix hs) (T.body I)
-        (Λ := Nesting.map (fun _ => ()) (Nesting.ofPositive (decl.liftedAt S)))
-        (.ofPositive fun l hl => ?_)
-        hin (fun x hx => ?_) (hF T hT' hT.2.2 I).blockPositive
+        (decl.liftedAt_nesting S) hin
+        (Signature.RecursiveAt.positive_liftedAt hsig.distinct hT hS hI)
+        (hF T hT' hT.2.2 I).blockPositive
         (hF T hT' hT.2.2 I).holdsOnly (hd T hT' hT.2.2 I hI)⟩
       · obtain ⟨h₁, h₂⟩ := TypeDeclaration.liftedAt_iff.1 hl
         obtain ⟨d, T₁, hT₁, hp, -⟩ := hS l h₁
@@ -360,14 +360,6 @@ theorem TypeDeclaration.exists_lifts {sig : Signature} (hsig : WfSig sig) {decl 
         refine ⟨hp, ?_⟩
         rw [show decl.scope = _ from rfl, Scope.length_extend]
         exact Nat.lt_add_right _ h₂
-      · rw [show decl.scope = _ from rfl, Scope.length_extend]
-        exact Nat.lt_add_right _ (TypeDeclaration.liftedAt_iff.1 hl).2
-      · have hx : decl.liftedAt S x.level = true := by
-          rw [Nesting.map_ofPositive] at hx
-          split at hx
-          · assumption
-          · exact absurd rfl hx
-        exact ((hS _ (TypeDeclaration.liftedAt_iff.1 hx).1).inv hsig.distinct hT).2 I hI x rfl
   obtain ⟨hl, hu, I₀, hO⟩ := hO
   obtain ⟨body, hbody⟩ := Instance.finiteChoice (decl.sorts + 1) (decl.liftingGrades S)
     (β := Destructors (decl.levels + S.length)

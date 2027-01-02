@@ -105,6 +105,38 @@ theorem InstanceArgs.liftable_of_args {sig : Signature} (hsig : WfSig sig) {name
     obtain ⟨e, y, rfl⟩ := hall o ho
     exact (hargs y ho').2
 
+/-- An instance of a type out of the block, strictly positive in the parameters lifted and in the
+types of the block, has an argument with a position only at a parameter at which its type is plain at
+every depth. -/
+theorem InstanceArgs.plainAt_of_position {sig : Signature} {decl : TypeDeclaration} {E : Name}
+    {p : Nat → Bool} : {Γ Δ : Scope} → {Λ : Nesting Unit Γ} → (as : InstanceArgs k Γ Δ) →
+      Nesting.At @Λ p →
+      (∀ {e : Scope.Entry} (x : Var Γ e), Λ x ≠ .plain →
+        InstanceArgs.Positive (sig.PositiveIn decl) (sig.PositiveIn decl E) x as) →
+      as.BlockPositive sig.PlainAt decl.names (sig.PlainAt E) → E ∉ decl.names →
+        ∀ {e : Scope.Entry} (y : Var Δ e), (as.toSubst y).outline.isPlain decl.names p = false →
+          sig.PlainAt E y.level
+  | _, _, Λ, .snoc (Δ := Δ) (e := e) as B, hΛ, hp, hB, hE, _, .zero, hA => by
+    have hA : B.outline.isPlain decl.names p = false := hA
+    show sig.PlainAt E Δ.length
+    rcases Outline.isPlain_eq_and hA with h | h
+    · refine hB.snoc_inv.1 fun h' => ?_
+      rw [← Term.isPlain_blockNest, h'] at h
+      exact nomatch h
+    · obtain ⟨e', z, hz, hf⟩ := Term.exists_of_nest (ν := Nesting.liftN e.params.length @Λ) B
+        fun h' => by
+          rw [← Term.isPlain_nest (mark := fun _ => none) (by simp) (hΛ.liftN _) B, h'] at h
+          exact nomatch h
+      obtain ⟨x, rfl, hx⟩ := Nesting.exists_of_liftN _ z hz
+      cases hp x hx with
+      | positive hm _ _ => exact hm.resolve_left fun h => hE h.mem_names
+      | absent _ hB => exact absurd hB hf
+  | _, _, _, .snoc as _, hΛ, hp, hB, hE, _, .succ y, hA =>
+    InstanceArgs.plainAt_of_position as hΛ (fun x hx => by
+      cases hp x hx with
+      | positive _ h _ => exact h
+      | absent h _ => exact h) hB.snoc_inv.2.2 hE y hA
+
 mutual
 
 /-- The outline of a result of a destructor that has a position has a lifting, when the result is
@@ -187,28 +219,13 @@ theorem InstanceArgs.outline_liftable {sig sig₀ : Signature} (hsig : WfSig sig
     simp only [InstanceArgs.outline, Outline.AllDeclared] at hd
     rw [InstanceArgs.nest, Nesting.liftN_plain_eq] at hF
     have hA : B.outline.isPlain decl.names p = false := hA
-    have hpB : ∀ {e' : Scope.Entry} (x : Var Γ e'), Λ x ≠ .plain →
-        Term.Positive (sig.PositiveIn decl) (x.weakenN e.params.length) B ∧
-          (sig.PositiveIn decl E Δ.length ∨ B.Avoids (x.weakenN e.params.length)) :=
-      fun x hx => by
-        cases hp x hx with
-        | positive hm _ hB => exact ⟨hB, .inl hm⟩
-        | absent _ hB => exact ⟨.absent hB, .inr hB⟩
-    refine ⟨?_, Term.outline_liftable hsig hs B (hΛ.liftN _) hb.2.1 (fun z hz => ?_)
+    refine ⟨InstanceArgs.plainAt_of_position (.snoc as' B) hΛ hp hB hE .zero hA,
+      Term.outline_liftable hsig hs B (hΛ.liftN _) hb.2.1 (fun z hz => ?_)
       hB.snoc_inv.2.1 (hF _ (.head _)) hd.1 hA⟩
-    · show sig.PlainAt E Δ.length
-      rcases Outline.isPlain_eq_and hA with h | h
-      · refine hB.snoc_inv.1 fun h' => ?_
-        rw [← Term.isPlain_blockNest, h'] at h
-        exact nomatch h
-      · obtain ⟨e', z, hz, hf⟩ := Term.exists_of_nest (ν := Nesting.liftN e.params.length @Λ) B
-          fun h' => by
-            rw [← Term.isPlain_nest (mark := fun _ => none) (by simp) (hΛ.liftN _) B, h'] at h
-            exact nomatch h
-        obtain ⟨x, rfl, hx⟩ := Nesting.exists_of_liftN _ z hz
-        exact ((hpB x hx).2.resolve_right hf).resolve_left fun h => hE h.mem_names
-    · obtain ⟨x, rfl, hx⟩ := Nesting.exists_of_liftN _ z hz
-      exact (hpB x hx).1
+    obtain ⟨x, rfl, hx⟩ := Nesting.exists_of_liftN _ z hz
+    cases hp x hx with
+    | positive _ _ h => exact h
+    | absent _ h => exact .absent h
   | _, _, Λ, as, .snoc (Δ := Δ) as' B, hΛ, hb, hp, hB, hE, hF, hd, _, .succ y, hA => by
     simp only [InstanceArgs.InBlock] at hb
     simp only [InstanceArgs.outline, Outline.AllDeclared] at hd
@@ -245,6 +262,35 @@ theorem Destructors.outline_liftable {sig sig₀ : Signature} (hsig : WfSig sig)
       cases z with
       | zero => exact absurd rfl hz
       | succ x => exact (hp x hz).cons_inv.2.2
+
+/-! ## Parameters Lifted
+
+A codata type that may head a nested field at the positions `S` is strictly positive in each of its
+parameters at these positions, those that its lifting lifts. -/
+
+/-- The nestings of the parameters lifted have a position at their levels. -/
+theorem TypeDeclaration.liftedAt_nesting (decl : TypeDeclaration) (S : List Nat) :
+    Nesting.At (Γ := decl.scope)
+      (Nesting.map (fun _ => ()) (Nesting.ofPositive (decl.liftedAt S))) (decl.liftedAt S) :=
+  .ofPositive fun l hl => by
+    rw [show decl.scope = _ from rfl, Scope.length_extend]
+    exact Nat.lt_add_right _ (TypeDeclaration.liftedAt_iff.1 hl).2
+
+/-- The destructors are strictly positive in the parameters lifted, at each admissible instance. -/
+theorem Signature.RecursiveAt.positive_liftedAt {sig : Signature} (hd : sig.Distinct)
+    {decl : TypeDeclaration} {F : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (hT : sig.HasCodataType F decl T) {S : List Nat} (hS : ∀ i ∈ S, sig.RecursiveAt F i)
+    {I : Instance decl.sorts decl.grades} (hI : decl.constraint I) {e : Scope.Entry}
+    (x : Var decl.scope e)
+    (hx : Nesting.map (fun _ => ()) (Nesting.ofPositive (decl.liftedAt S)) x ≠ .plain) :
+    (T.body I).Positive (sig.PositiveIn decl) x := by
+  have hl : decl.liftedAt S x.level = true := by
+    rw [Nesting.map_ofPositive] at hx
+    split at hx
+    · assumption
+    · exact absurd rfl hx
+  exact ((hS _ (TypeDeclaration.liftedAt_iff.1 hl).1).inv hd hT).2 I hI x rfl
 
 /-! ## Levels in the Whole Signature
 
