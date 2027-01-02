@@ -142,6 +142,7 @@ theorem EvalResumeFields.of_skeletal {sig : Signature} {E : ErasedRecursors}
 termination_by structural h
 
 end
+
 /-! ## From the Run with the Only Cases -/
 
 /-- The entries of a state that the second run unpacks are related to those that the first one
