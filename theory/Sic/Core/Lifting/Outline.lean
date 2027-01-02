@@ -1,7 +1,6 @@
 module
 
-public import Sic.Core.Nesting
-public import Sic.Core.Substitution
+public import Sic.Core.Lifting
 
 /-!
 # Outlines of Types
@@ -97,6 +96,11 @@ theorem Args.length_outline {Γ : Scope} : {ps : List Parameter} → (ts : Args 
     ts.outline.length = ps.length
   | [], .nil => rfl
   | _ :: _, .cons _ ts => congrArg (· + 1) ts.length_outline
+
+theorem Args.outline_snoc {Γ : Scope} {p : Parameter} : {ps : List Parameter} →
+    (ts : Args k Γ ps) → (t : Term k Γ) → (ts.snoc (p := p) t).outline = ts.outline ++ [t.outline]
+  | [], .nil, _ => rfl
+  | _ :: _, .cons _ ts, t => congrArg (_ :: ·) (Args.outline_snoc ts t)
 
 theorem Args.outline_snocVarying {Γ : Scope} : {n : Nat} →
     (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) → (t : Term k Γ) →

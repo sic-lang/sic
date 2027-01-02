@@ -3,6 +3,7 @@ module
 public import Sic.Core.Lifting.Outline
 public import Sic.Core.Substitution.Composition
 import Sic.Core.Positivity.Substitution
+import Sic.Core.Substitution.Closed
 
 /-!
 # Relabeling of the Outlines
@@ -198,6 +199,25 @@ theorem Ren.Relabels.liftN {g : Nat → Option Nat} : (n : Nat) → {Γ Δ : Sco
 def Outline.shift (n m : Nat) (g : Nat → Option Nat) (l : Nat) : Option Nat :=
   if l < n then g l else some (l - n + m)
 
+theorem Outline.shift_self (n : Nat) : Outline.shift n n some = some := by
+  funext l
+  unfold Outline.shift
+  split
+  · rfl
+  · congr 1
+    omega
+
+theorem Subst.Relabels.identityTop (Δ : Scope) (n : Nat) :
+    Subst.Relabels (k := k) (((InstanceArgs.identity (Δ.extend n)).rename
+      (Ren.weakenTop n)).toSubst)
+      (Outline.shift (Δ.extend n).length (Δ.extend (n + 1)).length some) where
+  var := fun x => .inl ⟨Ren.weakenTop n x, InstanceArgs.identity_rename_toSubst _ _, by
+    rw [Outline.shift, ite_eq_left x.level_lt, Var.level_weakenTop]⟩
+  bound := fun m => by
+    rw [Outline.shift, ite_eq_right (by omega)]
+    congr 1
+    omega
+
 theorem Ren.Relabels.weaken {Γ Δ : Scope} {e₀ : Scope.Entry} {α : Ren Γ Δ} {g : Nat → Option Nat}
     (h : Ren.Relabels α g) : Ren.Relabels (fun {_} x => Var.succ (e' := e₀) (α x))
       (Outline.shift Δ.length (Γ.length + 1) g) where
@@ -206,6 +226,18 @@ theorem Ren.Relabels.weaken {Γ Δ : Scope} {e₀ : Scope.Entry} {α : Ren Γ Δ
     rw [Outline.shift, ite_eq_right (by omega), List.length_cons]
     congr 1
     omega
+
+theorem Ren.Relabels.weaken_shift {Γ Δ : Scope} {e : Scope.Entry} {β : Ren Γ Δ}
+    (h : Ren.Relabels β (Outline.shift Δ.length Γ.length some)) :
+    Ren.Relabels (fun {_} x => Var.succ (e' := e) (β x))
+      (Outline.shift Δ.length (e :: Γ).length some) := by
+  have := h.weaken (e₀ := e)
+  have he : Outline.shift Δ.length (Γ.length + 1) (Outline.shift Δ.length Γ.length some) =
+      Outline.shift Δ.length (e :: Γ).length some := by
+    funext l
+    unfold Outline.shift
+    split <;> rfl
+  rwa [he] at this
 
 theorem Term.outline_rename {Γ Δ : Scope} {α : Ren Γ Δ} {g : Nat → Option Nat}
     (h : Ren.Relabels α g) (A : Term k Δ) : (A.rename α).outline = A.outline.relabel g := by

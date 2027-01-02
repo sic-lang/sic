@@ -77,30 +77,6 @@ theorem Lifting.Off.renameArgs {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {q : Nat
 
 /-! ## Levels of the Declared Types Lifted -/
 
-theorem InstanceArgs.LevelsBelow.withVarying {names : List Name} {p : Nat → Bool}
-    {l : Level k} {Γ : Scope} : {n : Nat} → {Δ : Scope} → {as : InstanceArgs k Γ Δ} →
-    {bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)} → as.LevelsBelow sig names p l →
-    Outline.allPlain names p bs.outline = true → (as.withVarying bs).LevelsBelow sig names p l
-  | 0, _, _, .nil, h, _ => h
-  | n + 1, Δ, as, .cons B bs, h, hb => by
-    simp only [Args.outline, Outline.allPlain, Bool.and_eq_true] at hb
-    exact InstanceArgs.LevelsBelow.withVarying (n := n) (Δ := .var :: Δ)
-      (as := .snoc (e := .var) as B) (by
-        simp only [InstanceArgs.LevelsBelow]
-        exact ⟨Term.LevelsBelow.of_plain B hb.1, h⟩) hb.2
-
-theorem Term.LevelsBelow.cast {names : List Name} {p : Nat → Bool} {l : Level k} {Γ₁ Γ₂ : Scope}
-    (h : Γ₁ = Γ₂) {B : Term k Γ₁} (hB : B.LevelsBelow sig names p l) :
-    (h ▸ B : Term k Γ₂).LevelsBelow sig names p l := by
-  subst h
-  exact hB
-
-theorem Term.LevelsBelow.cast_extend {names : List Name} {p : Nat → Bool} {l : Level k} {Γ : Scope}
-    {n m : Nat} (h : n = m) {B : Term k (Γ.extend n)} (hB : B.LevelsBelow sig names p l) :
-    (h ▸ B : Term k (Γ.extend m)).LevelsBelow sig names p l := by
-  subst h
-  exact hB
-
 /-- The level of the sort of an instance of a lifting is that of the result of the type lifted. -/
 theorem TypeDeclaration.lifting_level (hd : sig.Distinct) {d : TypeDeclaration} {D : Name}
     {S' : List Nat} {ns' : List Name} {body : d.LiftingBody S' ns'}
