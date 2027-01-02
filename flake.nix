@@ -308,14 +308,14 @@
               : >-
               : >-x
               # The declarations of the types Bool and Flag, which cases put at their head.
-              bool=$'Bool : type 0 :=\n  | false : Bool\n  | true : Bool\n'
-              flag=$'Flag : type 0 :=\n  | off : Flag\n  | on : Flag\n'
+              bool=$'Bool : type 0 := data\n  | false : Bool\n  | true : Bool\n'
+              flag=$'Flag : type 0 := data\n  | off : Flag\n  | on : Flag\n'
               printf '%sb : Bool := true\nc : Bool := b\n' "$bool" >bool
-              printf 'Empty : type 0 :=\n' >empty-type
+              printf 'Empty : type 0 := data\n' >empty-type
               printf '%s%sf : Flag := on\nb : Bool := false\n' "$bool" "$flag" >two-types
-              printf '%sb : Bool := true\nFlag : type 0 :=\n  | on : Flag\n' "$bool" \
+              printf '%sb : Bool := true\nFlag : type 0 := data\n  | on : Flag\n' "$bool" \
                 >declaration-after-definition
-              printf '%sdata : Bool := true\nwhere : Bool := data\n' "$bool" >other-languages
+              printf '%smatch : Bool := true\nwhere : Bool := match\n' "$bool" >other-languages
               printf a >letter
               printf '\0' >nul
               printf '\377' >invalid-utf-8
@@ -328,38 +328,38 @@
               printf 'b : Bool = true\n' >equal-sign
               printf 'b : 1 := true\n' >digit-as-type
               printf 'b : Bool := true\nc: Bool := b\n' >second-line
-              printf 'Bool : type 0 :=\n | true : Bool\n' >one-space
-              printf 'Bool : type 0 :=\n  true : Bool\n' >no-bar
-              printf 'Bool : type 0 :=\n  |true : Bool\n' >no-space-after-bar
-              printf 'Bool : type 0 :=\n   | true : Bool\n' >three-spaces
-              printf 'Bool : type 0 :=\n\n  | true : Bool\n' >blank-line
+              printf 'Bool : type 0 := data\n | true : Bool\n' >one-space
+              printf 'Bool : type 0 := data\n  true : Bool\n' >no-bar
+              printf 'Bool : type 0 := data\n  |true : Bool\n' >no-space-after-bar
+              printf 'Bool : type 0 := data\n   | true : Bool\n' >three-spaces
+              printf 'Bool : type 0 := data\n\n  | true : Bool\n' >blank-line
               printf '%sb : Bool := true\n  | c : Bool\n' "$bool" >constructor-after-definition
               printf 'b : Bool :=\ntrue\n' >body-on-next-line
               printf 'Bool : type 0 := \n' >space-after-colon-equals
               printf 'b : Bool :=true\n' >no-space-after-colon-equals
-              printf 'Bool : type 1 :=\n' >level-other-than-0
-              printf 'Bool : type 0 =\n' >equal-sign-after-level
+              printf 'Bool : type 1 := data\n' >level-other-than-0
+              printf 'Bool : type 0 = data\n' >equal-sign-after-level
               printf 'b : Bool := true 1\n' >level-other-than-0-in-body
               printf 'b : Bool := true 00\n' >after-level
               printf 'b : Bool := true\n' >undeclared
-              printf 'Bool : Type 0 :=\n' >keyword-case
-              printf 'type : type 0 :=\n' >prelude-name-as-type
-              printf 'Bool : type 0 :=\n  | type : Bool\n' >prelude-name-as-constructor
+              printf 'Bool : Type 0 := data\n' >keyword-case
+              printf 'type : type 0 := data\n' >prelude-name-as-type
+              printf 'Bool : type 0 := data\n  | type : Bool\n' >prelude-name-as-constructor
               printf '%stype : Bool := true\n' "$bool" >prelude-name-as-constant
-              printf 'Bool : type :=\n' >type-without-level
+              printf 'Bool : type := data\n' >type-without-level
               printf '%sb : Bool 0 := true\n' "$bool" >level-on-type
               printf '%sb : Bool := true 0\n' "$bool" >level-on-constructor
-              printf '%sFlag : Bool :=\n' "$bool" >not-a-sort
-              printf 'Bool : type 0 :=\n  | true : Flag\n' >constructor-type
-              printf 'Bool : type 0 :=\n  | true : type 0\n' >sort-as-constructor-type
-              printf 'Bool : type 0 :=\n  | true : Bool 0\n' >level-on-constructor-type
-              printf 'Bool : type 0 :=\n  | true : Bool\n  | true : Bool\n' >same-constructor
-              printf 'Bool : type 0 :=\n  | Bool : Bool\n' >constructor-as-its-type
+              printf '%sFlag : Bool := data\n' "$bool" >not-a-sort
+              printf 'Bool : type 0 := data\n  | true : Flag\n' >constructor-type
+              printf 'Bool : type 0 := data\n  | true : type 0\n' >sort-as-constructor-type
+              printf 'Bool : type 0 := data\n  | true : Bool 0\n' >level-on-constructor-type
+              printf 'Bool : type 0 := data\n  | true : Bool\n  | true : Bool\n' >same-constructor
+              printf 'Bool : type 0 := data\n  | Bool : Bool\n' >constructor-as-its-type
               printf '%strue : Bool := false\n' "$bool" >constant-as-constructor
               printf '%s%s' "$bool" "$bool" >redeclaration
               printf 'B : type 0 := Bool\n' >sort-as-type
               printf '%sb : Bool := type 0\n' "$bool" >sort-as-body
-              printf 'Empty : type 0 :=\n%sx : Empty := true\n' "$bool" >term-of-empty-type
+              printf 'Empty : type 0 := data\n%sx : Empty := true\n' "$bool" >term-of-empty-type
               printf '%s%sb : Flag := true\n' "$bool" "$flag" >term-of-another-type
               printf '%sb : Bool := c\n' "$bool" >not-defined
               printf '%sb : Bool := c\nc : Bool := true\n' "$bool" >defined-below
@@ -431,10 +431,12 @@
               refused "no space after the bar" no-space-after-bar 2:4 "expected a space"
               refused "three spaces" three-spaces 2:3 "expected \`|\`"
               refused "blank line" blank-line 2:1 "expected a space, a name or the end of the file"
-              refused "constructor after a definition" constructor-after-definition 5:1 "$start"
-              refused "body on the next line" body-on-next-line 2:5 "expected a space"
+              refused "constructor after a definition" constructor-after-definition 4:13 \
+                "constructors follow \`true\`, which is not \`data\`"
+              refused "body on the next line" body-on-next-line 1:12 "expected a space"
               refused "space after :=" space-after-colon-equals 1:18 "expected a name"
-              refused "no space after :=" no-space-after-colon-equals 1:12 "$end"
+              refused "no space after :=" no-space-after-colon-equals 1:12 \
+                "expected a space"
               refused "level other than 0" level-other-than-0 1:13 "expected \`0\` or \`:=\`"
               refused "equal sign after a level" equal-sign-after-level 1:15 "expected \`:=\`"
               refused "level other than 0 in a body" level-other-than-0-in-body 1:18 \

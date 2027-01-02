@@ -13,9 +13,8 @@ unambiguous.
 The parser reads tokens: a name, the longest that the bytes start with, a space, `:`, `:=`, `|`,
 the level `0`, a line feed, or a single byte of any other kind.
 It decides each choice of the grammar from one byte: after the name of a term, a space and `0`
-start a level; after `:=`, a line feed starts the constructors of a declaration and a space the
-body of a definition; at the start of a line after a declaration or a constructor, a space starts a
-constructor.
+start a level; at the start of a line after another, a space starts a constructor, and a name an
+item.
 A refusal points to the first token that the grammar does not allow where it is, or to the end of
 the file, and its kind says what the grammar allows there.
 Each step of the parser takes the bytes that remain, and fails with the kind of its refusal and the
@@ -70,9 +69,9 @@ def bar : List UInt8 → Except Failure (List UInt8)
   | 124 :: bytes => .ok bytes
   | bytes => .error (.expectedBar, bytes)
 
-/-- The level of the type or the sort of a line, after the space that follows its name, and the
+/-- The level of the type of an item, after the space that follows its name, and the
 bytes after the `:=` that ends the term. -/
-def headLevel : List UInt8 → Except Failure (Option Level × List UInt8)
+def typeLevel : List UInt8 → Except Failure (Option Level × List UInt8)
   | 48 :: bytes => do
     let bytes ← space bytes
     let bytes ← colonEquals bytes
@@ -90,11 +89,11 @@ def lineLevel : List UInt8 → Except Failure (Option Level × List UInt8)
   | 32 :: bytes => .error (.expectedZero, bytes)
   | bytes => .error (.expectedSpaceOrLineFeed, bytes)
 
-/-- The type or the sort that starts `bytes`, and the bytes after the ` :=` that follows it. -/
-def headTerm (bytes : List UInt8) : Except Failure (Term × List UInt8) := do
+/-- The type of an item that starts `bytes`, and the bytes after the ` :=` that follows it. -/
+def typeTerm (bytes : List UInt8) : Except Failure (Term × List UInt8) := do
   let (name, bytes) ← Parsing.name .expectedName bytes
   let bytes ← space bytes
-  let (level, bytes) ← headLevel bytes
+  let (level, bytes) ← typeLevel bytes
   return ({ name, level }, bytes)
 
 /-- The term at the end of a line that starts `bytes`, and the bytes after the line feed that ends
@@ -103,17 +102,6 @@ def lineTerm (bytes : List UInt8) : Except Failure (Term × List UInt8) := do
   let (name, bytes) ← Parsing.name .expectedName bytes
   let (level, bytes) ← lineLevel bytes
   return ({ name, level }, bytes)
-
-/-- The head `x : A :=` that starts `bytes`, whose name is refused with `kind` when none starts
-them, and the bytes after it. -/
-def head (kind : Refusal.Kind) (bytes : List UInt8) : Except Failure ((Name × Term) × List UInt8) :=
-  do
-  let (name, bytes) ← Parsing.name kind bytes
-  let bytes ← space bytes
-  let bytes ← colon bytes
-  let bytes ← space bytes
-  let (type, bytes) ← headTerm bytes
-  return ((name, type), bytes)
 
 /-- The constructor line that starts `bytes` and the bytes after it, or the first failure. -/
 def constructor (bytes : List UInt8) : Except Failure (Constructor × List UInt8) := do
@@ -194,11 +182,11 @@ def levelPrint : Option Level → List UInt8
 theorem Term.print_eq (t : Term) : t.print = t.name.bytes ++ levelPrint t.level := by
   obtain ⟨_, _ | _⟩ := t <;> rfl
 
-/-- A level that `headLevel` reads, then ` :=`, is the start of the bytes after a space. -/
-theorem headLevel_eq_ok {bytes rest : List UInt8} {l : Option Level}
-    (h : headLevel bytes = .ok (l, rest)) :
+/-- A level that `typeLevel` reads, then ` :=`, is the start of the bytes after a space. -/
+theorem typeLevel_eq_ok {bytes rest : List UInt8} {l : Option Level}
+    (h : typeLevel bytes = .ok (l, rest)) :
     levelPrint l ++ 32 :: 58 :: 61 :: rest = 32 :: bytes := by
-  unfold headLevel at h
+  unfold typeLevel at h
   split at h
   · simp only [bind_eq_ok] at h
     obtain ⟨b₁, h₁, b₂, h₂, h⟩ := h
@@ -209,10 +197,10 @@ theorem headLevel_eq_ok {bytes rest : List UInt8} {l : Option Level}
     rfl
   · cases h
 
-/-- `headLevel` reads the level of a head, after its space. -/
-theorem headLevel_print_append (l : Option Level) (rest : List UInt8) :
+/-- `typeLevel` reads the level of a type, after its space. -/
+theorem typeLevel_print_append (l : Option Level) (rest : List UInt8) :
     ∃ bytes, levelPrint l ++ 32 :: 58 :: 61 :: rest = 32 :: bytes ∧
-      headLevel bytes = .ok (l, rest) := by
+      typeLevel bytes = .ok (l, rest) := by
   rcases l with _ | ⟨⟨⟩⟩ <;> exact ⟨_, rfl, rfl⟩
 
 /-- A level that `lineLevel` reads, then a line feed, is the start of the bytes. -/
@@ -235,13 +223,13 @@ theorem lineLevel_print_append (l : Option Level) (rest : List UInt8) :
     lineLevel (levelPrint l ++ 10 :: rest) = .ok (l, rest) := by
   rcases l with _ | ⟨⟨⟩⟩ <;> rfl
 
-/-- A term that `headTerm` reads, then ` :=`, is the start of the bytes. -/
-theorem headTerm_eq_ok {bytes rest : List UInt8} {t : Term}
-    (h : headTerm bytes = .ok (t, rest)) : t.print ++ 32 :: 58 :: 61 :: rest = bytes := by
-  simp only [headTerm, bind_eq_ok] at h
+/-- A term that `typeTerm` reads, then ` :=`, is the start of the bytes. -/
+theorem typeTerm_eq_ok {bytes rest : List UInt8} {t : Term}
+    (h : typeTerm bytes = .ok (t, rest)) : t.print ++ 32 :: 58 :: 61 :: rest = bytes := by
+  simp only [typeTerm, bind_eq_ok] at h
   obtain ⟨⟨name, b₁⟩, h₁, b₂, h₂, ⟨level, b₃⟩, h₃, h⟩ := h
   cases h
-  rw [Term.print_eq, List.append_assoc, headLevel_eq_ok h₃, space_eq_ok h₂, name_eq_ok h₁]
+  rw [Term.print_eq, List.append_assoc, typeLevel_eq_ok h₃, space_eq_ok h₂, name_eq_ok h₁]
 
 /-- `name` reads a name followed by a space. -/
 theorem name_append_space (kind : Refusal.Kind) (n : Name) (bs : List UInt8) :
@@ -253,12 +241,12 @@ theorem name_append_lineFeed (kind : Refusal.Kind) (n : Name) (bs : List UInt8) 
     name kind (n.bytes ++ 10 :: bs) = .ok (n, 10 :: bs) :=
   name_append kind n bs (by decide)
 
-/-- `headTerm` reads a printed term followed by ` :=`. -/
-theorem headTerm_print_append (t : Term) (rest : List UInt8) :
-    headTerm (t.print ++ 32 :: 58 :: 61 :: rest) = .ok (t, rest) := by
-  obtain ⟨bytes, he, hl⟩ := headLevel_print_append t.level rest
+/-- `typeTerm` reads a printed term followed by ` :=`. -/
+theorem typeTerm_print_append (t : Term) (rest : List UInt8) :
+    typeTerm (t.print ++ 32 :: 58 :: 61 :: rest) = .ok (t, rest) := by
+  obtain ⟨bytes, he, hl⟩ := typeLevel_print_append t.level rest
   rw [Term.print_eq, List.append_assoc, he]
-  simp [headTerm, name_append_space, bind, Except.bind, space, hl, pure, Except.pure]
+  simp [typeTerm, name_append_space, bind, Except.bind, space, hl, pure, Except.pure]
 
 /-- A term that `lineTerm` reads, then a line feed, is the start of the bytes. -/
 theorem lineTerm_eq_ok {bytes rest : List UInt8} {t : Term}
@@ -368,104 +356,51 @@ theorem constructors_print_append (cs : List Constructor) {rest : List UInt8}
     simp [ih, Functor.map, Except.map]
 
 /-- The item that starts `bytes`, whose name is refused with `kind` when none starts them, and the
-bytes after it, or the first failure: a declaration when a line feed follows its `:=`, and a
-definition when a space does. -/
+bytes after it, or the first failure. -/
 def item (kind : Refusal.Kind) (bytes : List UInt8) : Except Failure (Item × List UInt8) := do
-  let ((name, type), bytes) ← head kind bytes
-  match bytes with
-  | 10 :: bytes =>
-    let (constructors, bytes) ← Parsing.constructors bytes
-    return (.declaration { name, sort := type, constructors }, bytes)
-  | 32 :: bytes =>
-    let (body, bytes) ← lineTerm bytes
-    return (.definition { name, type, body }, bytes)
-  | bytes => throw (.expectedSpaceOrLineFeed, bytes)
-
-/-- A head that `head` reads is the start of the bytes. -/
-theorem head_eq_ok {kind : Refusal.Kind} {bytes rest : List UInt8} {n : Name} {t : Term}
-    (h : head kind bytes = .ok ((n, t), rest)) :
-    n.bytes ++ 32 :: 58 :: 32 :: t.print ++ 32 :: 58 :: 61 :: rest = bytes := by
-  simp only [head, bind_eq_ok] at h
-  obtain ⟨⟨name, b₁⟩, h₁, b₂, h₂, b₃, h₃, b₄, h₄, ⟨type, b₅⟩, h₅, h⟩ := h
-  cases h
-  dsimp only at *
-  rw [← name_eq_ok h₁, ← space_eq_ok h₂, ← colon_eq_ok h₃, ← space_eq_ok h₄, ← headTerm_eq_ok h₅]
-  simp
-
-/-- `head` reads a printed head. -/
-theorem head_print_append (kind : Refusal.Kind) (n : Name) (t : Term) (rest : List UInt8) :
-    head kind (n.bytes ++ 32 :: 58 :: 32 :: t.print ++ 32 :: 58 :: 61 :: rest) =
-      .ok ((n, t), rest) := by
-  simp [head, name_append_space, bind, Except.bind, space, colon, headTerm_print_append, pure,
-    Except.pure]
+  let (name, bytes) ← Parsing.name kind bytes
+  let bytes ← space bytes
+  let bytes ← colon bytes
+  let bytes ← space bytes
+  let (type, bytes) ← typeTerm bytes
+  let bytes ← space bytes
+  let (body, bytes) ← lineTerm bytes
+  let (constructors, bytes) ← Parsing.constructors bytes
+  return ({ name, type, body, constructors }, bytes)
 
 /-- The bytes of a printed item, its separators written out. -/
 theorem Item.print_eq (item : Item) :
-    item.print = match item with
-      | .declaration d => d.name.bytes ++ 32 :: 58 :: 32 :: d.sort.print ++ 32 :: 58 :: 61 :: 10 ::
-          constructorsPrint d.constructors
-      | .definition d => d.name.bytes ++ 32 :: 58 :: 32 :: d.type.print ++ 32 :: 58 :: 61 :: 32 ::
-          d.body.print ++ [10] := by
+    item.print = item.name.bytes ++ 32 :: 58 :: 32 :: item.type.print ++ 32 :: 58 :: 61 :: 32 ::
+      item.body.print ++ 10 :: constructorsPrint item.constructors := by
   have colon : [' ', ':', ' '].map Char.toUInt8 = [32, 58, 32] := rfl
-  have colonEquals : [' ', ':', '='].map Char.toUInt8 = [32, 58, 61] := rfl
-  have colonEqualsSpace : [' ', ':', '=', ' '].map Char.toUInt8 = [32, 58, 61, 32] := rfl
-  cases item <;>
-    simp [Item.print, Declaration.print, Definition.print, constructorsPrint, colon, colonEquals,
-      colonEqualsSpace]
+  have colonEquals : [' ', ':', '=', ' '].map Char.toUInt8 = [32, 58, 61, 32] := rfl
+  simp [Item.print, constructorsPrint, colon, colonEquals]
 
 /-- An item that `item` reads is the start of the bytes. -/
 theorem item_eq_ok {kind : Refusal.Kind} {bytes rest : List UInt8} {it : Item}
     (h : item kind bytes = .ok (it, rest)) : it.print ++ rest = bytes := by
   simp only [item, bind_eq_ok] at h
-  obtain ⟨⟨⟨name, type⟩, b₁⟩, h₁, h⟩ := h
-  rw [← head_eq_ok h₁]
-  split at h
-  · rename_i heq
-    dsimp only at heq
-    subst heq
-    simp only [bind_eq_ok] at h
-    obtain ⟨⟨cs, b₂⟩, h₂, h⟩ := h
-    cases h
-    rw [Item.print_eq, ← constructors_eq_ok h₂]
-    simp
-  · rename_i heq
-    dsimp only at heq
-    subst heq
-    simp only [bind_eq_ok] at h
-    obtain ⟨⟨body, b₂⟩, h₂, h⟩ := h
-    cases h
-    rw [Item.print_eq, ← lineTerm_eq_ok h₂]
-    simp
-  · simp [throw, throwThe, MonadExceptOf.throw] at h
+  obtain ⟨⟨name, b₁⟩, h₁, b₂, h₂, b₃, h₃, b₄, h₄, ⟨type, b₅⟩, h₅, b₆, h₆, ⟨body, b₇⟩, h₇,
+    ⟨constructors, b₈⟩, h₈, h⟩ := h
+  cases h
+  dsimp only at *
+  rw [← name_eq_ok h₁, ← space_eq_ok h₂, ← colon_eq_ok h₃, ← space_eq_ok h₄, ← typeTerm_eq_ok h₅,
+    ← space_eq_ok h₆, ← lineTerm_eq_ok h₇, ← constructors_eq_ok h₈, Item.print_eq]
+  simp
 
 /-- `item` reads a printed item, followed by bytes that no space starts. -/
 theorem item_print_append (kind : Refusal.Kind) (it : Item) {rest : List UInt8}
     (hr : rest.head? ≠ some 32) : item kind (it.print ++ rest) = .ok (it, rest) := by
-  cases it with
-  | declaration d =>
-    have he : (Item.declaration d).print ++ rest = d.name.bytes ++ 32 :: 58 :: 32 :: d.sort.print ++
-        32 :: 58 :: 61 :: (10 :: (constructorsPrint d.constructors ++ rest)) := by
-      simp [Item.print_eq]
-    rw [he, item, head_print_append]
-    simp [bind, Except.bind, constructors_print_append _ hr, pure, Except.pure]
-  | definition d =>
-    have he : (Item.definition d).print ++ rest = d.name.bytes ++ 32 :: 58 :: 32 :: d.type.print ++
-        32 :: 58 :: 61 :: (32 :: (d.body.print ++ 10 :: rest)) := by
-      simp [Item.print_eq]
-    rw [he, item, head_print_append]
-    simp [bind, Except.bind, lineTerm_print_append, pure, Except.pure]
+  rw [Item.print_eq]
+  simp [item, name_append_space, bind, Except.bind, space, colon, typeTerm_print_append,
+    lineTerm_print_append, constructors_print_append _ hr, pure, Except.pure]
 
 /-- `item` reads at least one byte. -/
 theorem item_length_lt {kind : Refusal.Kind} {bytes rest : List UInt8} {it : Item}
     (h : item kind bytes = .ok (it, rest)) : rest.length < bytes.length := by
   rw [← item_eq_ok h, List.length_append, Item.print_eq]
-  cases it <;> simp only [List.length_append, List.length_cons] <;> omega
-
-/-- The kind of the refusal at the start of the line after an item, which says what may start
-there: after a declaration, a constructor too. -/
-def nextKind : Item → Refusal.Kind
-  | .declaration _ => .expectedSpaceNameOrEnd
-  | .definition _ => .expectedNameOrEnd
+  simp only [List.length_append, List.length_cons]
+  omega
 
 /-- The items that `bytes` hold, from the start of a line to the end of the file, whose first
 name is refused with `kind` when none starts them, or the first failure. -/
@@ -475,7 +410,7 @@ def file (kind : Refusal.Kind) (bytes : List UInt8) : Except Failure File :=
     match h : item kind bytes with
     | .ok (it, rest) =>
       have : rest.length < bytes.length := item_length_lt h
-      (it :: ·) <$> file (nextKind it) rest
+      (it :: ·) <$> file .expectedSpaceNameOrEnd rest
     | .error failure => .error failure
 termination_by bytes.length
 
@@ -487,7 +422,7 @@ theorem file_eq_ok {kind : Refusal.Kind} {bytes : List UInt8} {f : File}
     cases h
     simp_all [File.print]
   | case2 kind bytes _ it rest hd _ ih =>
-    cases hrest : file (nextKind it) rest with
+    cases hrest : file .expectedSpaceNameOrEnd rest with
     | error => simp [hrest, Functor.map, Except.map] at h
     | ok f' =>
       simp only [hrest, Functor.map, Except.map, Except.ok.injEq] at h
@@ -500,12 +435,8 @@ theorem File.head?_print_ne_space (f : File) : f.print.head? ≠ some 32 := by
   cases f with
   | nil => simp [File.print]
   | cons it f =>
-    obtain ⟨n, bs, he⟩ : ∃ (n : Name) (bs : List UInt8), File.print (it :: f) = n.bytes ++ bs := by
-      cases it with
-      | declaration d => exact ⟨d.name, _, by simp [File.print, Item.print_eq]; rfl⟩
-      | definition d => exact ⟨d.name, _, by simp [File.print, Item.print_eq]; rfl⟩
-    obtain ⟨b, bs', hn, hb, -⟩ := n.isName
-    rw [he, hn]
+    obtain ⟨b, bs, hn, hb, -⟩ := it.name.isName
+    rw [show File.print (it :: f) = it.print ++ File.print f from rfl, Item.print_eq, hn]
     rintro ⟨⟩
     exact absurd hb (by decide)
 
@@ -515,7 +446,7 @@ theorem file_print (kind : Refusal.Kind) (f : File) : file kind f.print = .ok f 
   | nil => rw [file]; rfl
   | cons it f ih =>
     have hne : (it.print ++ File.print f).isEmpty = false := by
-      rw [Item.print_eq]; cases it <;> simp
+      simp [Item.print_eq]
     rw [show File.print (it :: f) = it.print ++ File.print f from rfl, file]
     simp only [hne, Bool.false_eq_true, ↓reduceIte]
     split <;> rename_i h <;> rw [item_print_append _ _ (File.head?_print_ne_space f)] at h <;>

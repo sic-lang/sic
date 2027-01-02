@@ -1,6 +1,6 @@
 module
 
-public import SicFront.Syntax
+public import SicFront.Prelude
 
 /-!
 # Refusals of a source file
@@ -19,19 +19,18 @@ namespace SicFront
 
 /-- Why the front refuses a source file. -/
 inductive Refusal.Kind where
-  /-- At the start of the file or of a line after a definition, no name starts and the file does
-  not end. -/
+  /-- At the start of the file, no name starts and the file does not end. -/
   | expectedNameOrEnd
-  /-- At the start of a line after a declaration or a constructor, neither a space nor a name
-  starts and the file does not end. -/
+  /-- At the start of a line after another, neither a space nor a name starts and the file does not
+  end. -/
   | expectedSpaceNameOrEnd
   /-- After a name of a line or a token that a space follows in the layout, no space follows. -/
   | expectedSpace
-  /-- After the space that follows a defined, declared or constructor name, no `:` follows. -/
+  /-- After the space that follows the name of an item or of a constructor, no `:` follows. -/
   | expectedColon
-  /-- After the space that follows the level of the type or the sort of a line, no `:=` follows. -/
+  /-- After the space that follows the level of the type of an item, no `:=` follows. -/
   | expectedColonEquals
-  /-- After the space that follows the name of the type or the sort of a line, neither `0` nor
+  /-- After the space that follows the name of the type of an item, neither `0` nor
   `:=` follows. -/
   | expectedZeroOrColonEquals
   /-- After the space that follows the name of a term at the end of a line, no `0` follows. -/
@@ -40,8 +39,7 @@ inductive Refusal.Kind where
   | expectedBar
   /-- After a space that follows `:`, `:=` or `|`, no name starts. -/
   | expectedName
-  /-- After the name of a term at the end of a line, or after `:=`, neither a space nor a line feed
-  follows. -/
+  /-- After the name of a term at the end of a line, neither a space nor a line feed follows. -/
   | expectedSpaceOrLineFeed
   /-- After the level of a term at the end of a line, no line feed follows. -/
   | expectedLineFeed
@@ -51,15 +49,17 @@ inductive Refusal.Kind where
   | alreadyDefined (name : Name)
   /-- A name that an item introduces is a name of the prelude. -/
   | definedByPrelude (name : Name)
-  /-- A term whose name is a name of the prelude is not applied to a level. -/
+  /-- A term whose name needs a level is not applied to one. -/
   | needsLevel (name : Name)
-  /-- A term whose name is not a name of the prelude is applied to a level. -/
+  /-- A term whose name takes no level is applied to one. -/
   | takesNoLevel (name : Name)
-  /-- The sort of a declaration is not a term of the prelude. -/
+  /-- Constructors follow the line of an item whose body has another name than `data`. -/
+  | constructorsWithoutData (body : Term)
+  /-- The sort of a declaration stands for no universe. -/
   | notASort (sort : Term)
   /-- The type of a constructor is not the name of its declaration. -/
   | notTheDeclaredType (type : Term) (declared : Name)
-  /-- The type of a definition is a term of the prelude. -/
+  /-- The type of a definition stands for a universe. -/
   | notADataType (type : Term)
   /-- The type of a definition is not a declared type. -/
   | notAType (type : Term)
@@ -102,6 +102,8 @@ def Refusal.message (refusal : Refusal) : String :=
   | .definedByPrelude name => s!"{name.quote} is already defined by the prelude"
   | .needsLevel name => s!"{name.quote} needs a level"
   | .takesNoLevel name => s!"{name.quote} takes no level"
+  | .constructorsWithoutData body =>
+    s!"constructors follow {body.quote}, which is not {Prelude.data.quote}"
   | .notASort sort => s!"{sort.quote} is not a sort"
   | .notTheDeclaredType type declared => s!"{type.quote} is not the declared type {declared.quote}"
   | .notADataType type => s!"{type.quote} is not a data type"

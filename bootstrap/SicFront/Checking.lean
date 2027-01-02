@@ -13,10 +13,11 @@ This module defines the checker of a file of declarations and definitions, `File
 that it decides whether the file is well formed and its signature well formed, well used and well
 owned at some ownership of each definition: `File.check_eq_ok_iff`.
 
-The checker takes the items in order, and returns the first refusal: within a declaration, the
-declared name, then the sort, then each constructor, its name before its type; within a definition,
-the defined name, then the type, then the body; within a term, its scope, then its level, then its
-place; each at the offset of the first byte of the name or the term in the printing of the file.
+The checker takes the items in order, and returns the first refusal: within an item, its name, then
+the presence of constructors in a definition, then its type, then its body, then each constructor,
+its name before its type; within a term, its scope, then its level, then its place; each at the
+offset of the first byte of the name or the term in the printing of the file, the body for the
+constructors of a definition.
 Every term of a file is a name, applied to a level or not, so that the typing reduces to the
 denotations of the names: a definition is well typed exactly when it is well formed, its type
 denotes a declared type, and its body a constructor of this type or a constant of it.
@@ -36,8 +37,8 @@ open Sic.Core Sic.Grading
 The checker decides, beside the conditions of the surface, the denotations of the type and the body
 of each definition. -/
 
-/-- The term `t` is a term of the declared type `A` below the items `above`: it is not a term of the
-prelude, and its name denotes a constructor of `A` or a constant of the type `A`. -/
+/-- The term `t` is a term of the declared type `A` below the items `above`: it stands for no
+universe, and its name denotes a constructor of `A` or a constant of the type `A`. -/
 def Term.IsTermOf (above : File) (A : Name) (t : Term) : Prop :=
   Prelude.universe? t = none ∧
     (above.denotation? t.name = some (.ctor A) ∨ above.denotation? t.name = some (.const A))
@@ -48,10 +49,9 @@ instance {above : File} {A : Name} {t : Term} : Decidable (t.IsTermOf above A) :
 
 /-- The denotations of the terms of an item below the items `above`: the type of a definition
 denotes a declared type, and its body is a term of it. -/
-def Item.Typed (above : File) : Item → Prop
-  | .declaration _ => True
-  | .definition d =>
-    above.denotation? d.type.name = some .type ∧ d.body.IsTermOf above d.type.name
+def Item.Typed (above : File) (item : Item) : Prop :=
+  ¬item.IsDeclaration →
+    above.denotation? item.type.name = some .type ∧ item.body.IsTermOf above item.type.name
 
 /-! ## Well-Typed Items
 
@@ -61,7 +61,7 @@ to the signature. -/
 /-- The definition `d` below the items `above`, at the ownership `p`, is well formed, well used and
 well owned in the signature `sig`: its type is a type of its sort and its body a term of its type,
 its name is fresh, and its body uses no variable and has the ownership `p`. -/
-def Definition.WellTyped (sig : Signature) (above : File) (d : Definition) (p : Grade) : Prop :=
+def Item.WellTypedDefinition (sig : Signature) (above : File) (d : Item) (p : Grade) : Prop :=
   WfConstantDefinition sig (d.constantDefinition above p) ∧
     (∀ e ∈ sig, (d.constantDefinition above p).name ∉ e.names) ∧
     (∀ ι, Usage sig 𝟘ᶜ (d.constantDefinition above p).mode
@@ -72,10 +72,10 @@ def Definition.WellTyped (sig : Signature) (above : File) (d : Definition) (p : 
 /-- The item below the items `above`, at the ownership `p`, is well formed, well used and well
 owned in the signature `sig`: the constructors of a declaration have distinct names and its name is
 fresh, and a definition is well typed. -/
-def Item.WellTyped (sig : Signature) (above : File) (p : Grade) : Item → Prop
-  | .declaration d =>
-    (d.constructors.map (·.name.toCore)).Nodup ∧ ∀ e ∈ sig, d.name.toCore ∉ e.names
-  | .definition d => d.WellTyped sig above p
+def Item.WellTyped (sig : Signature) (above : File) (p : Grade) (item : Item) : Prop :=
+  if item.IsDeclaration then
+    (item.constructors.map (·.name.toCore)).Nodup ∧ ∀ e ∈ sig, item.name.toCore ∉ e.names
+  else item.WellTypedDefinition sig above p
 
 /-- The signature with the entry of an item is well formed, well used and well owned exactly when
 the signature is and the item is well typed in it. -/
@@ -83,9 +83,10 @@ theorem Item.wellFormed_cons_iff {sig : Signature} {above : File} {p : Grade} {i
     (WfSig (item.entry above p :: sig) ∧ UsageSig (item.entry above p :: sig) ∧
         OwnershipSig (item.entry above p :: sig)) ↔
       (WfSig sig ∧ UsageSig sig ∧ OwnershipSig sig) ∧ item.WellTyped sig above p := by
-  cases item with
-  | declaration d => exact Declaration.wellFormed_cons_iff
-  | definition d =>
+  by_cases hd : item.IsDeclaration
+  · simp only [Item.entry, Item.WellTyped, ite_eq_left hd]
+    exact Item.wellFormed_typeDeclaration_cons_iff
+  · simp only [Item.entry, Item.WellTyped, ite_eq_right hd]
     constructor
     · rintro ⟨hw, hu, ho⟩
       cases hw with | constantDefinition hw hf _ =>
@@ -177,11 +178,11 @@ theorem bind_eq_ok_iff {x : Except Refusal Unit} {f : Unit → Except Refusal Un
   cases x <;> simp [bind, Except.bind]
 
 /-- Checks the term `t` at `offset` below the items `above`: refuses it unless its name is a name
-of the prelude or introduced above, then unless it is applied to a level exactly when its name is a
-name of the prelude. -/
+of the prelude or introduced above, then unless it is applied to a level exactly when its name
+needs one. -/
 def Term.check (above : File) (offset : Nat) (t : Term) : Except Refusal Unit := do
   require (t.name.bytes ∈ Prelude.names ++ above.names) ⟨.notDefinedAbove t.name, offset⟩
-  if t.name.bytes ∈ Prelude.names then
+  if Prelude.NeedsLevel t.name then
     require t.level.isSome ⟨.needsLevel t.name, offset⟩
   else
     require (t.level.isSome = false) ⟨.takesNoLevel t.name, offset⟩
@@ -190,7 +191,7 @@ def Term.check (above : File) (offset : Nat) (t : Term) : Except Refusal Unit :=
 theorem Term.check_eq_ok_iff {above : File} {offset : Nat} {t : Term} :
     t.check above offset = .ok () ↔ t.WellFormed above := by
   simp only [Term.check, Term.WellFormed, bind_eq_ok_iff, require_eq_ok_iff]
-  by_cases h : t.name.bytes ∈ Prelude.names <;> simp [h, require_eq_ok_iff]
+  by_cases h : Prelude.NeedsLevel t.name <;> simp [h, require_eq_ok_iff]
 
 /-- Refuses the name `n` at `offset` when it is a name of the prelude, introduced by the items
 `above`, or among the names `earlier` of its item. -/
@@ -247,64 +248,65 @@ theorem Constructor.checkAll_eq_ok_iff {above : File} {D : Name} {earlier : List
       exact ⟨⟨⟨hp, he⟩, ht⟩, fun c' hc' => ⟨(hcs c' hc').1, ⟨(hcs c' hc').2.1,
         fun h => hc c' hc' h⟩, (hcs c' hc').2.2⟩, hn⟩
 
-/-- Checks a declaration printed at `offset`, below the items `above`: its declared name, then its
-sort, its scope and level before its place, then its constructors, and returns the first refusal.
-The sort starts 3 bytes after the declared name, after ` : `, and the first constructor 4 bytes
-after the sort, after ` :=` and the line feed, as `Declaration.print` lays them out. -/
-def Declaration.check (above : File) (offset : Nat) (d : Declaration) : Except Refusal Unit := do
-  d.name.checkNew above [] offset
-  let sortOffset := offset + d.name.bytes.length + 3
-  d.sort.check above sortOffset
-  require (Prelude.universe? d.sort).isSome ⟨.notASort d.sort, sortOffset⟩
-  Constructor.checkAll above d.name [d.name.bytes] (sortOffset + d.sort.print.length + 4)
-    d.constructors
+/-- Checks an item printed at `offset`, below the items `above`, and returns the first refusal: its
+name; its constructors, which a definition does not have; its type, its scope and level before its
+place; its body, in the same order; then the constructors of a declaration.
+The type starts 3 bytes after the name, after ` : `, the body 4 bytes after the type, after ` := `,
+and the first constructor 1 byte after the body, after the line feed, as `Item.print` lays them
+out. -/
+def Item.check (above : File) (offset : Nat) (item : Item) : Except Refusal Unit := do
+  let typeOffset := offset + item.name.bytes.length + 3
+  let bodyOffset := typeOffset + item.type.print.length + 4
+  item.name.checkNew above [] offset
+  require (item.IsDeclaration ∨ item.constructors = [])
+    ⟨.constructorsWithoutData item.body, bodyOffset⟩
+  item.type.check above typeOffset
+  if item.IsDeclaration then
+    require (Prelude.universe? item.type).isSome ⟨.notASort item.type, typeOffset⟩
+    item.body.check above bodyOffset
+    Constructor.checkAll above item.name [item.name.bytes] (bodyOffset + item.body.print.length + 1)
+      item.constructors
+  else
+    require (Prelude.universe? item.type = none) ⟨.notADataType item.type, typeOffset⟩
+    require (item.type.name ≠ Prelude.data ∧ above.denotation? item.type.name = some .type)
+      ⟨.notAType item.type, typeOffset⟩
+    item.body.check above bodyOffset
+    require (item.body.IsTermOf above item.type.name)
+      ⟨.notATermOfType item.body item.type, bodyOffset⟩
 
-/-- Checks a definition printed at `offset`, below the items `above`: its defined name, then its
-type, its scope and level before its place, then its body, its scope and level before its place,
-and returns the first refusal.
-The type starts 3 bytes after the defined name, after ` : `, and the body 4 bytes after the type,
-after ` := `, as `Definition.print` lays them out. -/
-def Definition.check (above : File) (offset : Nat) (d : Definition) : Except Refusal Unit := do
-  d.name.checkNew above [] offset
-  let typeOffset := offset + d.name.bytes.length + 3
-  d.type.check above typeOffset
-  require (Prelude.universe? d.type = none) ⟨.notADataType d.type, typeOffset⟩
-  require (above.denotation? d.type.name = some .type) ⟨.notAType d.type, typeOffset⟩
-  let bodyOffset := typeOffset + d.type.print.length + 4
-  d.body.check above bodyOffset
-  require (d.body.IsTermOf above d.type.name) ⟨.notATermOfType d.body d.type, bodyOffset⟩
-
-/-- Checks an item printed at `offset`, below the items `above`. -/
-def Item.check (above : File) (offset : Nat) : Item → Except Refusal Unit
-  | .declaration d => d.check above offset
-  | .definition d => d.check above offset
+/-- The body of a declaration is well formed exactly when it has no level. -/
+theorem Item.IsDeclaration.wellFormed_body_iff {above : File} {item : Item}
+    (hd : item.IsDeclaration) : item.body.WellFormed above ↔ item.body.level = none := by
+  have hl : ¬Prelude.NeedsLevel item.body.name := by rw [hd]; exact Prelude.not_needsLevel_data
+  have hmem := List.mem_append_left above.names (Prelude.mem_names_iff.2 (.inr hd))
+  simp only [Term.WellFormed, hmem, hl, true_and, iff_false, Bool.not_eq_true,
+    Option.isSome_eq_false_iff, Option.isNone_iff_eq_none]
 
 /-- An item passes the checker exactly when it is well formed and typed. -/
 theorem Item.check_eq_ok_iff {above : File} {offset : Nat} {item : Item} :
     item.check above offset = .ok () ↔ item.WellFormed above ∧ item.Typed above := by
-  cases item with
-  | declaration d =>
-    simp only [Item.check, Declaration.check, bind_eq_ok_iff, Name.checkNew_eq_ok_iff,
-      Term.check_eq_ok_iff, require_eq_ok_iff, Constructor.checkAll_eq_ok_iff, Item.WellFormed,
-      Item.Typed, Item.names, List.forall_mem_cons, List.map_cons, List.nodup_cons,
-      List.mem_map, List.not_mem_nil, not_false_eq_true, and_true, List.mem_singleton,
-      forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, List.map_map, Function.comp_def]
+  by_cases hd : item.IsDeclaration
+  · simp only [Item.check, hd, ↓reduceIte, true_or, not_true_eq_false, false_implies,
+      bind_eq_ok_iff, Name.checkNew_eq_ok_iff, Term.check_eq_ok_iff,
+      Item.IsDeclaration.wellFormed_body_iff hd, require_eq_ok_iff, Constructor.checkAll_eq_ok_iff,
+      Item.WellFormed, Item.Typed, Item.names, List.forall_mem_cons, List.map_cons,
+      List.nodup_cons, List.mem_map, List.not_mem_nil, not_false_eq_true, and_true, true_and,
+      List.mem_singleton, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, List.map_map,
+      Function.comp_def]
     constructor
-    · rintro ⟨hn, hs, hu, hcs, hnd⟩
+    · rintro ⟨hn, hs, hu, hb, hcs, hnd⟩
       exact ⟨⟨hn, fun c hc => (hcs c hc).1⟩, ⟨fun ⟨c, hc, he⟩ => (hcs c hc).2.1 he, hnd⟩, hs,
-        hu, fun c hc => (hcs c hc).2.2⟩
-    · rintro ⟨⟨hn, hcs⟩, ⟨hc, hnd⟩, hs, hu, hct⟩
-      exact ⟨hn, hs, hu, fun c h => ⟨hcs c h, fun he => hc ⟨c, h, he⟩, hct c h⟩, hnd⟩
-  | definition d =>
-    simp only [Item.check, Definition.check, bind_eq_ok_iff, Name.checkNew_eq_ok_iff,
-      Term.check_eq_ok_iff, require_eq_ok_iff, Item.WellFormed, Item.Typed, Item.names,
-      List.forall_mem_cons, List.map_cons, List.map_nil, List.nodup_cons, List.not_mem_nil,
-      not_false_eq_true, List.nodup_nil, and_true, true_and]
+        hb, hu, fun c hc => (hcs c hc).2.2⟩
+    · rintro ⟨⟨hn, hcs⟩, ⟨hc, hnd⟩, hs, hb, hu, hct⟩
+      exact ⟨hn, hs, hu, hb, fun c h => ⟨hcs c h, fun he => hc ⟨c, h, he⟩, hct c h⟩, hnd⟩
+  · simp only [Item.check, hd, ↓reduceIte, false_or, not_false_eq_true, true_implies,
+      bind_eq_ok_iff, Name.checkNew_eq_ok_iff, Term.check_eq_ok_iff, require_eq_ok_iff,
+      Item.WellFormed, Item.Typed, Item.names, List.not_mem_nil, and_true]
     constructor
-    · rintro ⟨hn, ht, hu, hty, hb, hbt⟩
-      exact ⟨⟨⟨hn, nofun⟩, ht, hb, hu⟩, hty, hbt⟩
-    · rintro ⟨⟨⟨hn, -⟩, ht, hb, hu⟩, hty, hbt⟩
-      exact ⟨hn, ht, hu, hty, hb, hbt⟩
+    · rintro ⟨hn, hc, ht, hu, ⟨hdt, hty⟩, hb, hbt⟩
+      simpa [hc, ht, hb, hu, hdt, hty, hbt] using hn
+    · rintro ⟨⟨hn, -, ht, hb, hc, hu, hdt⟩, hty, hbt⟩
+      exact ⟨hn _ List.mem_cons_self, hc, ht, hu, ⟨hdt, hty⟩, hb, hbt⟩
 
 /-- Checks the items `file` from `offset` on, below the items `above`, and returns the first
 refusal. -/
@@ -351,27 +353,33 @@ theorem File.check_eq_ok_iff_forall {file : File} :
 
 /-! ## Decision -/
 
-/-- A term that is well formed and not a term of the prelude has a denotation. -/
-theorem Term.isSome_denotation? {above : File} {t : Term} (hw : t.WellFormed above)
-    (hu : Prelude.universe? t = none) : (above.denotation? t.name).isSome := by
-  rw [File.isSome_denotation?_iff]
-  rcases List.mem_append.1 hw.1 with h | h
-  · have := Prelude.isSome_universe?_iff.2 ⟨h, hw.2.2 h⟩
-    simp [hu] at this
-  · exact h
+/-- A term that is well formed, stands for no universe and is not `data` has a denotation below
+items whose definitions are typed. -/
+theorem Term.isSome_denotation? {above : File} (htyped : above.DefinitionsTyped) {t : Term}
+    (hw : t.WellFormed above) (hu : Prelude.universe? t = none) (hd : t.name ≠ Prelude.data) :
+    (above.denotation? t.name).isSome := by
+  refine (File.isSome_denotation?_iff fun item hi hdef => ?_).2 ?_
+  · obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hi
+    exact (htyped j hj hdef).1
+  · rcases List.mem_append.1 hw.1 with h | h
+    · have hl := (Prelude.mem_names_iff.1 h).resolve_right hd
+      have := Prelude.isSome_universe?_iff.2 ⟨hl, hw.2.2 hl⟩
+      simp [hu] at this
+    · exact h
 
 /-- The definitions of the first items of a file are typed when these items are. -/
 theorem File.definitionsTyped_take {file : File} {n : Nat}
     (h : ∀ j (hj : j < file.length), j < n →
       file[j].WellFormed (file.take j) ∧ file[j].Typed (file.take j)) :
     File.DefinitionsTyped (file.take n) := by
-  intro j hj d hd
+  intro j hj hd
   simp only [List.length_take] at hj
-  simp only [List.getElem_take] at hd
+  simp only [List.getElem_take] at hd ⊢
   have ⟨hw, ht⟩ := h j (by omega) (by omega)
-  rw [hd] at hw ht
+  obtain ⟨-, -, -, hw⟩ := hw
+  rw [ite_eq_right hd] at hw
   rw [List.take_take, Nat.min_eq_left (by omega)]
-  exact ⟨hw.2.2.2.2, ht.1⟩
+  exact ⟨hw.2.1, hw.2.2.1, (ht hd).1⟩
 
 /-- An item that is well formed and typed below a file whose definitions are typed, in a
 well-formed signature of this file, is well typed in it at the ownership `ωωᵖ`. -/
@@ -379,36 +387,37 @@ theorem Item.wellTyped_of_check {pre : File} {os : List Grade} {item : Item}
     (hos : os.length = pre.length) (hsig : WfSig (pre.signature os))
     (htyped : pre.DefinitionsTyped) (hw : item.WellFormed pre) (ht : item.Typed pre) :
     item.WellTyped (pre.signature os) pre .unrestrictedUnrestricted := by
-  cases item with
-  | declaration d =>
-    obtain ⟨hn, hnd, -⟩ := hw
-    refine ⟨?_, File.fresh hos fun h => hn d.name List.mem_cons_self (List.mem_append_right _ h)⟩
-    have h₁ : (d.constructors.map (·.name.bytes)).Nodup := by
+  obtain ⟨hn, hnd, -, hw⟩ := hw
+  have hfresh := File.fresh hos fun h => hn item.name List.mem_cons_self (List.mem_append_right _ h)
+  by_cases hd : item.IsDeclaration
+  · rw [Item.WellTyped, ite_eq_left hd]
+    refine ⟨?_, hfresh⟩
+    have h₁ : (item.constructors.map (·.name.bytes)).Nodup := by
       simpa [Item.names, Function.comp_def] using (List.nodup_cons.1 hnd).2
     rw [List.Nodup, List.pairwise_map] at h₁ ⊢
     exact h₁.imp fun hne he => hne (congrArg Name.bytes (Name.toCore_injective he))
-  | definition d =>
-    obtain ⟨hn, -, -, -, hut⟩ := hw
-    obtain ⟨hty, hub, hbody⟩ := ht
+  · rw [Item.WellTyped, ite_eq_right hd]
+    rw [ite_eq_right hd] at hw
+    obtain ⟨-, -, hut, -⟩ := hw
+    obtain ⟨hty, hub, hbody⟩ := ht hd
     obtain ⟨d₂, -, hn₂, he₂, hA⟩ := Term.hasType_toCore_type hos hsig hut hty
     obtain ⟨d₁, -, hn₁, hb⟩ := Term.hasType_toCore_term hos hsig htyped hub hbody
-    refine ⟨.intro (fun _ => hA) (fun _ => ?_), fun e he hne => ?_,
+    refine ⟨.intro (fun _ => hA) (fun _ => ?_), hfresh,
       fun _ => Term.usage_toCore hos hub hbody, fun _ => Term.ownership_toCore hos hub hbody⟩
-    · show HasType _ _ (d.body.toCore pre) (d.type.toCore pre)
-      rw [he₂, hn₂, ← hn₁]
-      exact hb
-    · exact File.fresh hos
-        (fun h => hn d.name (List.mem_singleton_self _) (List.mem_append_right _ h)) e he hne
+    show HasType _ _ (item.body.toCore pre) (item.type.toCore pre)
+    rw [he₂, hn₂, ← hn₁]
+    exact hb
 
-/-- A name that is well formed and not a term of the prelude denotes a declared type when it stands
-for a type, in the signature of a file whose definitions are typed: by the canonicity of the closed
-terms, a term of a declared type is no type. -/
+/-- The name of a well-formed term other than `data` that stands for no universe denotes a declared
+type when the term stands for a type, in the signature of a file whose definitions are typed: by the
+canonicity of the closed terms, a term of a declared type is no type. -/
 theorem Term.denotation?_eq_type {pre : File} {os : List Grade} (hos : os.length = pre.length)
     (hsig : WfSig (pre.signature os)) (htyped : pre.DefinitionsTyped) {t : Term}
-    (hw : t.WellFormed pre) (hu : Prelude.universe? t = none) {κ : Universe 0}
+    (hw : t.WellFormed pre) (hu : Prelude.universe? t = none) (hd : t.name ≠ Prelude.data)
+    {κ : Universe 0}
     (hκ : HasType (pre.signature os) .empty (t.toCore pre) (.sort κ)) :
     pre.denotation? t.name = some .type := by
-  have hsome := Term.isSome_denotation? hw hu
+  have hsome := Term.isSome_denotation? htyped hw hu hd
   cases hden : pre.denotation? t.name with
   | none => simp [hden] at hsome
   | some x =>
@@ -427,41 +436,42 @@ declared type. -/
 theorem Item.typed_of_wellTyped {pre : File} {os : List Grade} {item : Item} {p : Grade}
     (hos : os.length = pre.length) (htyped : pre.DefinitionsTyped) (hw : item.WellFormed pre)
     (hwt : item.WellTyped (pre.signature os) pre p) : item.Typed pre := by
-  cases item with
-  | declaration d => trivial
-  | definition d =>
-    obtain ⟨-, -, hwA, hwb, hut⟩ := hw
-    have hsig := presuppositions.wfConstantDefinition hwt.1
-    obtain ⟨hA, ht⟩ := hwt.1
-    have hA : HasType _ _ (d.type.toCore pre) _ := hA ⟨Fin.elim0, Fin.elim0⟩
-    have ht : HasType _ _ (d.body.toCore pre) (d.type.toCore pre) := ht ⟨Fin.elim0, Fin.elim0⟩
-    have hty := Term.denotation?_eq_type hos hsig htyped hwA hut hA
-    obtain ⟨d₂, hd₂, hn₂, he₂, -⟩ := Term.hasType_toCore_type hos hsig hut hty
-    rw [he₂] at ht
-    refine ⟨hty, ?_⟩
-    cases hub : Prelude.universe? d.body with
-    | some κ =>
-      have hκ : d.body.toCore pre = .sort ⟨.type, .zero⟩ := by
-        simp [Term.toCore, hub, Prelude.universe?_eq_some hub]
-      rw [hκ] at ht
-      exact (File.not_hasType_inst_sort hos hd₂ ht (.univ (.empty hsig))).elim
-    | none =>
-      have hsome := Term.isSome_denotation? hwb hub
-      cases hden : pre.denotation? d.body.name with
-      | none => simp [hden] at hsome
-      | some x =>
-        cases x with
-        | type =>
-          obtain ⟨-, -, -, -, hκ⟩ := Term.hasType_toCore_type hos hsig hub hden
-          exact (File.not_hasType_inst_sort hos hd₂ ht hκ).elim
-        | ctor D =>
-          obtain ⟨d₁, hd₁, rfl, hb⟩ := Term.hasType_toCore_term hos hsig htyped hub (.inl hden)
-          have := File.name_eq_of_hasType hos hsig hd₁ hd₂ hb ht
-          exact ⟨hub, .inl (by rw [hden, this, hn₂])⟩
-        | const D =>
-          obtain ⟨d₁, hd₁, rfl, hb⟩ := Term.hasType_toCore_term hos hsig htyped hub (.inr hden)
-          have := File.name_eq_of_hasType hos hsig hd₁ hd₂ hb ht
-          exact ⟨hub, .inr (by rw [hden, this, hn₂])⟩
+  intro hd
+  obtain ⟨-, -, hwA, hw⟩ := hw
+  rw [ite_eq_right hd] at hw
+  obtain ⟨hwb, -, hut, hdt⟩ := hw
+  rw [Item.WellTyped, ite_eq_right hd] at hwt
+  have hsig := presuppositions.wfConstantDefinition hwt.1
+  obtain ⟨hA, ht⟩ := hwt.1
+  have hA : HasType _ _ (item.type.toCore pre) _ := hA ⟨Fin.elim0, Fin.elim0⟩
+  have ht : HasType _ _ (item.body.toCore pre) (item.type.toCore pre) := ht ⟨Fin.elim0, Fin.elim0⟩
+  have hty := Term.denotation?_eq_type hos hsig htyped hwA hut hdt hA
+  obtain ⟨d₂, hd₂, hn₂, he₂, -⟩ := Term.hasType_toCore_type hos hsig hut hty
+  rw [he₂] at ht
+  refine ⟨hty, ?_⟩
+  cases hub : Prelude.universe? item.body with
+  | some κ =>
+    have hκ : item.body.toCore pre = .sort ⟨.type, .zero⟩ := by
+      simp [Term.toCore, hub, Prelude.universe?_eq_some hub]
+    rw [hκ] at ht
+    exact (File.not_hasType_inst_sort hos hd₂ ht (.univ (.empty hsig))).elim
+  | none =>
+    have hsome := Term.isSome_denotation? htyped hwb hub hd
+    cases hden : pre.denotation? item.body.name with
+    | none => simp [hden] at hsome
+    | some x =>
+      cases x with
+      | type =>
+        obtain ⟨-, -, -, -, hκ⟩ := Term.hasType_toCore_type hos hsig hub hden
+        exact (File.not_hasType_inst_sort hos hd₂ ht hκ).elim
+      | ctor D =>
+        obtain ⟨d₁, hd₁, rfl, hb⟩ := Term.hasType_toCore_term hos hsig htyped hub (.inl hden)
+        have := File.name_eq_of_hasType hos hsig hd₁ hd₂ hb ht
+        exact ⟨hub, .inl (by rw [hden, this, hn₂])⟩
+      | const D =>
+        obtain ⟨d₁, hd₁, rfl, hb⟩ := Term.hasType_toCore_term hos hsig htyped hub (.inr hden)
+        have := File.name_eq_of_hasType hos hsig hd₁ hd₂ hb ht
+        exact ⟨hub, .inr (by rw [hden, this, hn₂])⟩
 
 /-- The checker decides whether a file is well formed and its signature well formed, well used and
 well owned at some ownership of each definition. -/

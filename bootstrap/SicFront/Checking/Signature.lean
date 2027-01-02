@@ -99,18 +99,15 @@ theorem File.not_mem_signature_constantDeclaration {file : File} {os : List Grad
     .constantDeclaration c ∉ file.signature os := by
   rw [File.mem_signature hos]
   rintro ⟨i, hi, h⟩
-  cases hf : file[i] <;> simp [hf, Item.entry] at h
+  unfold Item.entry at h
+  split at h <;> cases h
 
 /-- The names that the entry of an item introduces are names that the item introduces. -/
 theorem Item.mem_entry_names {above : File} {p : Grade} {item : Item} {n : Sic.Core.Name}
     (h : n ∈ (item.entry above p).names) : ∃ m ∈ item.names, n = m.toCore := by
-  cases item with
-  | declaration d =>
-    simp only [Item.entry, Entry.names, TypeDeclaration.names, Declaration.typeDeclaration] at h
-    exact ⟨d.name, List.mem_cons_self, List.mem_singleton.1 h⟩
-  | definition d =>
-    simp only [Item.entry, Entry.names, Definition.constantDefinition, List.mem_singleton] at h
-    exact ⟨d.name, List.mem_singleton_self _, h⟩
+  refine ⟨item.name, List.mem_cons_self, ?_⟩
+  unfold Item.entry at h
+  split at h <;> exact List.mem_singleton.1 h
 
 /-- A name that no item of a file introduces is fresh in its signature. -/
 theorem File.fresh {file : File} {os : List Grade} (hos : os.length = file.length) {n : Name}
