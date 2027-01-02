@@ -332,8 +332,8 @@ theorem Value.Corresponds.mono {sig : Signature} {E F : ErasedRecursors} (hEF : 
 recursors whose term is erased of the same type. -/
 theorem RelatedHeaps.sameRun {sig : Signature} {E : ErasedRecursors}
     (hE : E.Implies fun _ _ _ Z ı ϱ => SameRecursion sig Z ı ϱ) {β : Nat → Nat → Prop}
-    {H : Skeletal.Heap} {H' : Heap} (h : RelatedHeaps sig E β H H') {a a' : Nat} (ha : β a a') {R R' : List Nat}
-    (hR : List.Pointwise β R R') : SameRun sig β a H R a' H' R' where
+    {H : Skeletal.Heap} {H' : Heap} (h : RelatedHeaps sig E β H H') {a a' : Nat} (ha : β a a')
+    {R R' : List Nat} (hR : List.Pointwise β R R') : SameRun sig β a H R a' H' R' where
   right_unique := h.right_unique
   left_unique := h.left_unique
   value := ha
