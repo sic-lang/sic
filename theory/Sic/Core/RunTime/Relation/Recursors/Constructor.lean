@@ -21,7 +21,8 @@ import Sic.Core.Syntax.Signature
 # Constructors at Run Time
 
 This module states that the erasure of a recursor eliminates the address of a constructor of a type
-of a block by the branch of its case, as both cases of the recursors at run time do.
+of a block by the branch of its case, as both cases of the recursors at run time do: the address of
+its value, or that of `↯`, which stands for it when the grade of the recursor is erased.
 
 ADE have no declared types.
 -/
@@ -194,10 +195,38 @@ theorem RunsAs.recursor_of_redStar (hd : sig.Distinct) (hv : ValidTypeDeclaratio
       (hrun.conv hd hmot.sortType.2 (hmot.symm.trans hmot))
   · exact .of_computesToProp ((hprem.motive hv hadm hσ hj hCj bs hb hvt).2 hq)
 
+/-- `RunsCase sig hI T' con i r ϱ H c₀ bs`: a recursor of the grade `r`, of the requirement `ϱ` of
+the recursion of its block, eliminates the value at the address `c₀` of the heap `H` by the branch
+of the case `i`, that of the constructor `con` of the type `T'`, with its fields at the addresses
+`bs`. -/
+inductive RunsCase (sig : Signature) (hI : decl.AsMany qs ls ps)
+    (T' : DataType decl.sorts decl.grades decl.levels decl.scope)
+    (con : Constructor decl.sorts decl.grades decl.levels decl.scope) (i : Nat) (r : Grade)
+    (ϱ : Multiplicity) (H : Heap) (c₀ : Nat) : List Nat → Prop where
+  /-- The address holds the constructor of the case, whose multiplicities and requirements allow
+  what the recursor uses and owns of the fields. -/
+  | ctor {πv ϱv : List Multiplicity} {bs : List Nat} (hr : r.run ≠ .zero)
+      (hc₀ : H[c₀]? = some (.ctor i πv ϱv bs))
+      (hπv : ∀ (l : Nat) (p : Parameter), (con.params hI.inst)[l]? = some p →
+        ∃ π₀, πv[l]? = some π₀ ∧ r.run * π₀ ≤ r.run * p.usage.run)
+      (hκv : ∀ (l : Nat) (p : Parameter), (con.params hI.inst)[l]? = some p →
+        ∃ π₀ ϱ₀, πv[l]? = some π₀ ∧ ϱv[l]? = some ϱ₀ ∧
+          (p.requirement * (r * p.usage)).run ≤ ϱ₀ * (r.run * π₀))
+      (hϱv : ∀ l D', (con.fields hI.inst).recursionAt decl.names l = some D' →
+        ∃ π₀ ϱ₀, πv[l]? = some π₀ ∧ ϱv[l]? = some ϱ₀ ∧
+          (r.run * π₀ ≠ .zero → ϱ ≤ ϱ₀ * (r.run * π₀))) :
+      RunsCase sig hI T' con i r ϱ H c₀ bs
+  /-- The address holds `↯`, the recursor is erased, and the case is the only one of the type: each
+  field is at this address too. -/
+  | erased (hr : r.run = .zero) (hc₀ : H[c₀]? = some .erased)
+      (hı : sig.onlyCase T'.name = some i) :
+      RunsCase sig hI T' con i r ϱ H c₀ (List.replicate (con.params hI.inst).length c₀)
+
 /-- A recursor on a constructor at an instance of the support of the relation between the
-instances, at the uniform arguments of the recursor, whose address holds the constructor of its
-case, evaluates by its branch to an address related to the recursor at its motive, when the fields
-are related to their addresses and the recursive results evaluate to addresses related to them. -/
+instances, at the uniform arguments of the recursor, whose address the recursor eliminates by the
+case of this constructor, evaluates by its branch to an address related to the recursor at its
+motive, when the fields are related to their addresses and the recursive results evaluate to
+addresses related to them. -/
 theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataType D decl T)
     (hv : ValidTypeDeclaration sig ι decl) (hadm : decl.constraint hI.inst)
     (hprem : ValidRecursorPremises sig ι ctx decl qs ls ps hI as Cs us κ)
@@ -220,18 +249,8 @@ theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataT
       (.inst T'.name qs ls ps a) (.inst T'.name qs ls ps a))
     {fs : Terms 0 []} {w : Term 0 []} (hw : w.IsCtor T'.name con.name fs)
     (hwv : ValidTerm₀ sig ι w (.inst T'.name qs ls ps a)) {H' : Heap}
-    (hH' : H.Extends H') (ϖ₀ : Multiplicity) {c₀ : Nat} {πv ϱv : List Multiplicity}
-    {bs : List Nat} (hc₀ : H'[c₀]? = some (.ctor i πv ϱv bs))
-    (hπv : ∀ (l : Nat) (p : Parameter), (con.params hI.inst)[l]? = some p →
-      ∃ π₀, πv[l]? = some π₀ ∧ r.run * π₀ ≤ r.run * p.usage.run)
-    (hκv : ∀ (l : Nat) (p : Parameter), (con.params hI.inst)[l]? = some p →
-      ∃ π₀ ϱ₀, πv[l]? = some π₀ ∧ ϱv[l]? = some ϱ₀ ∧
-        (p.requirement * (r * p.usage)).run ≤ ϱ₀ * (r.run * π₀))
-    {ϱ : Multiplicity}
-    (hϱv : ∀ l D', (con.fields hI.inst).recursionAt decl.names l = some D' →
-      ∃ π₀ ϱ₀, πv[l]? = some π₀ ∧ ϱv[l]? = some ϱ₀ ∧
-        (r.run * π₀ ≠ .zero → ϱ ≤ ϱ₀ * (r.run * π₀)))
-    (hϱ0 : r.run = .zero → ϱ = .omega)
+    (hH' : H.Extends H') (ϖ₀ : Multiplicity) {c₀ : Nat} {bs : List Nat} {ϱ : Multiplicity}
+    (hc₀ : RunsCase sig hI T' con i r ϱ H' c₀ bs)
     (hfr : ∀ ts : Args 0 [] (con.params hI.inst), ts.terms = fs →
       EqSubst sig ι (Context.empty.append (con.fieldsAt hI.inst hI.levelSubst a)) ts.toSubst
         ts.toSubst →
@@ -252,14 +271,14 @@ theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataT
           ∀ ϖ' H'', H'.Extends H'' → ∀ {m' : Nat} (g' : TargetRen m' Γ.length)
           (E'' : List Nat), (∀ x : Fin Γ.length, δ x ∉ Mode.oneOne.erased →
             ∃ y : Fin m', g' x = some y ∧ E''[(y : Nat)]? = E[(x : Nat)]?) →
-          ∃ v H₂ tr, EvalRec P ϖ' H'' E'' r.run ϱ ((us.erase sig Mode.oneOne.erased hΓ r
-            (sig.recursiveResults D qs ps ⟨κ.quality, r, ς⟩ χ')
+          ∃ v H₂ tr, EvalRec P ϖ' H'' E'' (sig.onlyCase D') r.run ϱ ((us.erase sig
+            Mode.oneOne.erased hΓ r (sig.recursiveResults D qs ps ⟨κ.quality, r, ς⟩ χ')
             ((sig.caseFieldParams D qs ps).getD [])).rename g') b v H₂ tr ∧ H''.Extends H₂ ∧
             RunsAs sig ι P H₂ e v A')
         (fun ν A t b => ∀ (σ' : Shape) (top : Bool) (π χ'' : Grade) (e A' : Term 0 [])
           (mr : Lifting.Result 0),
           A.shape ⟨κ.quality, r, ς⟩ (Signature.shapes ⟨κ.quality, r, ς⟩ .oneOne Grade.run sig)
-            (sig.blockShapes decl.names qs ps χ') Nesting.plain ν =
+            (sig.blockShapes decl.names χ') Nesting.plain ν =
               some ⟨.lifting top σ', π, χ''⟩ →
           Term.NestedResult sig ⟨κ.quality, r, ς⟩
             (Lifting.ofMotives decl.names qs ls ps
@@ -285,8 +304,8 @@ theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataT
         ((con.fields hI.inst).nest decl.names)
         ((con.fieldsAt hI.inst hI.levelSubst a).typesAt ts)
         (us.grades i) ts.terms bs) :
-    ∃ v H₃ tr, EvalRec P ϖ₀ H' E' r.run ϱ ((us.erase sig Mode.oneOne.erased hΓ r
-        (sig.recursiveResults D qs ps ⟨κ.quality, r, ς⟩ χ')
+    ∃ v H₃ tr, EvalRec P ϖ₀ H' E' (sig.onlyCase T'.name) r.run ϱ ((us.erase sig
+        Mode.oneOne.erased hΓ r (sig.recursiveResults D qs ps ⟨κ.quality, r, ς⟩ χ')
         ((sig.caseFieldParams D qs ps).getD [])).rename g) c₀ v H₃ tr ∧
       H'.Extends H₃ ∧
       ∀ C' : Term 0 ((Γ.extend decl.varyingParams.length).extend 1),
@@ -322,7 +341,7 @@ theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataT
     (sig.recursiveResults T.name qs ps ⟨κ.quality, r, ς⟩ χ')
     ((sig.caseFieldParams T.name qs ps).getD []) hu'
   have hws : ((sig.recursiveResults T.name qs ps ⟨κ.quality, r, ς⟩ χ').drop i).headD [] =
-      con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ' hI.inst := by
+      con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names χ' hI.inst := by
     rw [hd.recursiveResults ⟨hdecl, hT, rfl⟩ hI.toAsMany, TypeDeclaration.recursiveResults]
     exact List.headD_drop (by rw [List.getElem?_map, hi]; rfl)
   rw [hws] at hget
@@ -330,8 +349,8 @@ theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataT
   have hfac := Constructor.ResultTypes.factors_recursiveResults hd hord hRt
   have hfac' : ∀ (j : Nat) (w : RecursiveResult), ((Telescope.nestPositions
       ((con.fields hI.inst).nest decl.names) 0).map fun l =>
-        RecursiveResult.ofField ((con.fields hI.inst).recursionAt decl.names l)
-          (con.nestedShapes sig ⟨κ.quality, r, ς⟩ .oneOne Grade.run decl.names qs ps χ'
+        RecursiveResult.ofField sig ((con.fields hI.inst).recursionAt decl.names l)
+          (con.nestedShapes sig ⟨κ.quality, r, ς⟩ .oneOne Grade.run decl.names χ'
             hI.inst)[l]?.join l)[j]? = some w →
       ∃ π : Grade, (πs i)[j]? = some π ∧ w.factor = π.run := by
     rw [← Constructor.recursiveResults_eq_map]
@@ -360,10 +379,10 @@ theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataT
   rw [← hAs, ← hxs] at hQ
   obtain ⟨vs, H₂, tr₁, hevs, hH₂, hruns⟩ := Args.evalResults hd (h := hRt)
     (f := (con.fields hI.inst).recursionAt decl.names)
-    (s := fun l => (con.nestedShapes sig ⟨κ.quality, r, ς⟩ .oneOne Grade.run decl.names qs ps χ'
+    (s := fun l => (con.nestedShapes sig ⟨κ.quality, r, ς⟩ .oneOne Grade.run decl.names χ'
       hI.inst)[l]?.join)
     (lookup := Signature.shapes ⟨κ.quality, r, ς⟩ .oneOne Grade.run sig)
-    (block := sig.blockShapes decl.names qs ps χ')
+    (block := sig.blockShapes decl.names χ')
     hρ' 0 bs List.drop_zero
     (RunsAsArgs.length hfa) gs₀.toList
     gs₀.length_toList
@@ -414,7 +433,7 @@ theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataT
   have hbr := husr ⟨i, j, T', con, hi⟩ C' u hC' hu'
   rw [hgs, GradeVector.extendResults_resultGrades,
     GradeVector.extendParams_eq_extendGrades] at hbr
-  let ws := con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ' hI.inst
+  let ws := con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names χ' hI.inst
   let πs₀ : Fin (con.params hI.inst).length → Multiplicity := fun l =>
     r.fieldMultiplicity
       (((((sig.caseFieldParams T.name qs ps).getD []).drop i).headD [])[(l : Nat)]?.map (·.usage))
@@ -501,13 +520,13 @@ theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataT
         else (ws[(j : Nat)]?).getD .erased) =
       List.zipWith (fun e w => if e ∈ Mode.oneOne.erased then RecursiveResult.erased else w)
         gs₀.toList ((Telescope.nestPositions ((con.fields hI.inst).nest
-          decl.names) 0).map fun l => RecursiveResult.ofField
+          decl.names) 0).map fun l => RecursiveResult.ofField sig
             ((con.fields hI.inst).recursionAt decl.names l)
-            (con.nestedShapes sig ⟨κ.quality, r, ς⟩ .oneOne Grade.run decl.names qs ps χ'
+            (con.nestedShapes sig ⟨κ.quality, r, ς⟩ .oneOne Grade.run decl.names χ'
               hI.inst)[l]?.join l) := by
     rw [← Constructor.recursiveResults_eq_map]
     exact List.ofFn_ite_getElem? (· ∈ Mode.oneOne.erased) _ (Option.getD · .erased) gs₀ ws
-      (Constructor.length_recursiveResults _ _ _ _ _ _ _ _)
+      (Constructor.length_recursiveResults _ _ _ _ _ _)
   have hπs' : List.ofFn πs₀' = gs₀.toList.map Grade.run := by
     apply List.ext_getElem <;> simp [πs₀']
   rw [← hπs'] at hevs
@@ -516,89 +535,100 @@ theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataT
     fun l p' hp' => by
       rw [hd.caseFieldParams ⟨hdecl, hT, rfl⟩ hI.toAsMany, Option.getD_some,
         List.headD_drop (by rw [List.getElem?_map, hi]; rfl), hp']
-  have field_uses_allowed : ∀ l : Fin (con.params hI.inst).length,
-      ∃ π₀, πv[(l : Nat)]? = some π₀ ∧ r.run * π₀ ≤ πs₀ l + r.run * recursionsAt
-      (List.ofFn fun j : Fin (con.nestResultParams hI.inst decl.names).length =>
-        if gs₀[j] ∈ Mode.oneOne.erased then RecursiveResult.erased
-        else (ws[(j : Nat)]?).getD .erased)
-      (List.ofFn πs₀') l := by
-    intro l
-    obtain ⟨p', hp'⟩ : ∃ p', (con.params hI.inst)[(l : Nat)]? = some p' :=
-      ⟨_, List.getElem?_eq_getElem l.2⟩
-    obtain ⟨π₀, hπ₀, hle⟩ := hπv l p' hp'
-    refine ⟨π₀, hπ₀, ?_⟩
-    have hgl := hg ⟨i, j, T', con, hi⟩ l p' hp'
-    rw [hgs] at hgl
-    have he := Grade.fieldMultiplicity_results r p'.usage con hI.inst
-      gs₀.toList (πs i) hfac l
-    have hr := Telescope.recursionsAt_results Mode.oneOne.erased
-      (fun e => (Mode.erased_values.1 e).1) _ _
-      ((con.fields hI.inst).nest decl.names) 0 gs₀.toList (πs i) hfac' l
-    rw [Nat.zero_add] at hr
-    rw [hks, hπs', hr]
-    simp only [πs₀, ws, hfs l p' hp', Option.map_some, he]
-    exact Grade.run_mul_le_fieldMultiplicity π₀ r p'.usage _ _ hle hgl
-  have field_coefficients_allowed : ∀ l : Fin (con.params hI.inst).length, ∃ π₀ ϱ₀,
-      πv[(l : Nat)]? = some π₀ ∧ ϱv[(l : Nat)]? = some ϱ₀ ∧
-      r.fieldCoefficient
-          ((((sig.caseFieldParams T.name qs ps).getD []).drop i).headD [])[(l : Nat)]?
-        ≤ ϱ₀ * (r.run * π₀) := by
-    intro l
-    obtain ⟨p', hp'⟩ : ∃ p', (con.params hI.inst)[(l : Nat)]? = some p' :=
-      ⟨_, List.getElem?_eq_getElem l.2⟩
-    obtain ⟨π₀, ϱ₀, hπ₀, hϱ₀, hle⟩ := hκv l p' hp'
-    refine ⟨π₀, ϱ₀, hπ₀, hϱ₀, ?_⟩
-    rw [hfs l p' hp']
-    exact hle
-  have recursion_requirement_allowed :
-      ∀ (j' : Fin (con.nestResultParams hI.inst decl.names).length) (l : Nat),
-      (if gs₀[j'] ∈ Mode.oneOne.erased then RecursiveResult.erased
-        else (ws[(j' : Nat)]?).getD .erased) = .field l →
-        ∃ π₀ ϱ₀, πv[l]? = some π₀ ∧ ϱv[l]? = some ϱ₀ ∧ ϱ ≤ ϱ₀ * (r.run * π₀) := by
-    intro j' l hl
-    have hl₀ := hl
-    split at hl
-    · cases hl
-    · rename_i hg'
-      obtain ⟨w', hw', rfl⟩ : ∃ w', ws[(j' : Nat)]? = some w' ∧ w' = .field l := by
-        cases hw : ws[(j' : Nat)]? with
-        | none => rw [hw] at hl; cases hl
-        | some w' => rw [hw] at hl; exact ⟨w', rfl, hl⟩
-      rw [Constructor.getElem?_recursiveResults] at hw'
-      obtain ⟨l', hl', he'⟩ := Option.map_eq_some_iff.1 hw'
-      obtain ⟨rfl, hrec'⟩ := RecursiveResult.ofField_eq_field.1 he'
-      obtain ⟨D', hD'⟩ := Option.isSome_iff_exists.1 hrec'
-      obtain ⟨π₀, ϱ₀, hπ₀, hϱ₀, hle⟩ := hϱv l D' hD'
-      refine ⟨π₀, ϱ₀, hπ₀, hϱ₀, ?_⟩
-      have hlt : l < (con.params hI.inst).length := by
-        rw [← Telescope.length_recursion decl.names (con.fields hI.inst)]
-        have : ((con.fields hI.inst).recursion decl.names)[l]?.isSome := by
-          unfold Telescope.recursionAt at hD'
-          cases hx : ((con.fields hI.inst).recursion decl.names)[l]? with
-          | none => rw [hx] at hD'; cases hD'
-          | some _ => rfl
-        obtain ⟨_, hx⟩ := Option.isSome_iff_exists.1 this
-        exact (List.getElem?_eq_some_iff.1 hx).1
-      obtain ⟨π₁, hπ₁, hle₁⟩ := field_uses_allowed ⟨l, hlt⟩
-      cases hπ₀.symm.trans hπ₁
-      have hne := recursionsAt_ne_zero (l := l) (k := .field l) (π := πs₀' j') rfl
-        ((by decide : ∀ g : Grade, g ∉ Mode.oneOne.erased → g.run * .one ≠ .zero) _ hg')
-        (ks := List.ofFn
-          fun j : Fin (con.nestResultParams hI.inst decl.names).length =>
-          if gs₀[j] ∈ Mode.oneOne.erased then RecursiveResult.erased
-          else (ws[(j : Nat)]?).getD .erased)
-        (πs := List.ofFn πs₀') (j := j')
-        (by rw [List.getElem?_eq_getElem (by simp), List.getElem_ofFn]; exact congrArg some hl₀)
-        (by rw [List.getElem?_eq_getElem (by simp), List.getElem_ofFn])
-      by_cases hz : r.run * π₀ = .zero
-      · rw [hϱ0 ((by decide : ∀ ρ π₀ π x : Multiplicity, ρ * π₀ ≤ π + ρ * x → x ≠ .zero →
-          ρ * π₀ = .zero → ρ = .zero) _ _ _ _ hle₁ hne hz)]
-        exact (by decide : ∀ x : Multiplicity, .omega ≤ x) _
-      · exact hle hz
-  refine ⟨v, H₃, tr₁ ++ tr₂, .iota hc₀ (by rw [TargetBranches.get_rename, hget]; rfl)
-    hlen₁ field_uses_allowed field_coefficients_allowed
-    recursion_requirement_allowed (hks ▸ hevs) hev', hH₂.trans (hH₂'.trans hH₃),
-    fun C'' hC'' => ?_⟩
+  have hevr : EvalRec P ϖ₀ H' E' (sig.onlyCase T'.name) r.run ϱ ((us.erase sig Mode.oneOne.erased
+      hΓ r (sig.recursiveResults T.name qs ps ⟨κ.quality, r, ς⟩ χ')
+      ((sig.caseFieldParams T.name qs ps).getD [])).rename g) c₀ v H₃ (tr₁ ++ tr₂) := by
+    cases hc₀ with
+    | erased hr hc₀ hı =>
+      rw [hı, hr]
+      rw [hr] at hevs
+      refine .iotaErased hc₀ (by rw [TargetBranches.get_rename, hget]; rfl) (fun l => ?_)
+        (hks ▸ hevs) hev'
+      obtain ⟨p', hp'⟩ : ∃ p', (con.params hI.inst)[(l : Nat)]? = some p' :=
+        ⟨_, List.getElem?_eq_getElem l.2⟩
+      simp only [πs₀, hfs l p' hp']
+      exact Grade.fieldMultiplicity_eq_zero hr _ _
+    | @ctor πv ϱv bs hr hc₀ hπv hκv hϱv =>
+      have field_uses_allowed : ∀ l : Fin (con.params hI.inst).length,
+          ∃ π₀, πv[(l : Nat)]? = some π₀ ∧ r.run * π₀ ≤ πs₀ l + r.run * recursionsAt
+          (List.ofFn fun j : Fin (con.nestResultParams hI.inst decl.names).length =>
+            if gs₀[j] ∈ Mode.oneOne.erased then RecursiveResult.erased
+            else (ws[(j : Nat)]?).getD .erased)
+          (List.ofFn πs₀') l := by
+        intro l
+        obtain ⟨p', hp'⟩ : ∃ p', (con.params hI.inst)[(l : Nat)]? = some p' :=
+          ⟨_, List.getElem?_eq_getElem l.2⟩
+        obtain ⟨π₀, hπ₀, hle⟩ := hπv l p' hp'
+        refine ⟨π₀, hπ₀, ?_⟩
+        have hgl := hg ⟨i, j, T', con, hi⟩ l p' hp'
+        rw [hgs] at hgl
+        have he := Grade.fieldMultiplicity_results r p'.usage con hI.inst
+          gs₀.toList (πs i) hfac l
+        have hr := Telescope.recursionsAt_results Mode.oneOne.erased
+          (fun e => (Mode.erased_values.1 e).1) _ _
+          ((con.fields hI.inst).nest decl.names) 0 gs₀.toList (πs i) hfac' l
+        rw [Nat.zero_add] at hr
+        rw [hks, hπs', hr]
+        simp only [πs₀, ws, hfs l p' hp', Option.map_some, he]
+        exact Grade.run_mul_le_fieldMultiplicity π₀ r p'.usage _ _ hle hgl
+      have field_coefficients_allowed : ∀ l : Fin (con.params hI.inst).length, ∃ π₀ ϱ₀,
+          πv[(l : Nat)]? = some π₀ ∧ ϱv[(l : Nat)]? = some ϱ₀ ∧
+          r.fieldCoefficient
+              ((((sig.caseFieldParams T.name qs ps).getD []).drop i).headD [])[(l : Nat)]?
+            ≤ ϱ₀ * (r.run * π₀) := by
+        intro l
+        obtain ⟨p', hp'⟩ : ∃ p', (con.params hI.inst)[(l : Nat)]? = some p' :=
+          ⟨_, List.getElem?_eq_getElem l.2⟩
+        obtain ⟨π₀, ϱ₀, hπ₀, hϱ₀, hle⟩ := hκv l p' hp'
+        refine ⟨π₀, ϱ₀, hπ₀, hϱ₀, ?_⟩
+        rw [hfs l p' hp']
+        exact hle
+      have recursion_requirement_allowed :
+          ∀ (j' : Fin (con.nestResultParams hI.inst decl.names).length) (l : Nat)
+          (ı : Option Nat), (if gs₀[j'] ∈ Mode.oneOne.erased then RecursiveResult.erased
+            else (ws[(j' : Nat)]?).getD .erased) = .field l ı →
+            ∃ π₀ ϱ₀, πv[l]? = some π₀ ∧ ϱv[l]? = some ϱ₀ ∧ ϱ ≤ ϱ₀ * (r.run * π₀) := by
+        intro j' l ı hl
+        have hl₀ := hl
+        split at hl
+        · cases hl
+        · rename_i hg'
+          obtain ⟨w', hw', rfl⟩ : ∃ w', ws[(j' : Nat)]? = some w' ∧ w' = .field l ı := by
+            cases hw : ws[(j' : Nat)]? with
+            | none => rw [hw] at hl; cases hl
+            | some w' => rw [hw] at hl; exact ⟨w', rfl, hl⟩
+          rw [Constructor.getElem?_recursiveResults] at hw'
+          obtain ⟨l', hl', he'⟩ := Option.map_eq_some_iff.1 hw'
+          obtain ⟨rfl, D', hD', -⟩ := RecursiveResult.ofField_eq_field.1 he'
+          obtain ⟨π₀, ϱ₀, hπ₀, hϱ₀, hle⟩ := hϱv l D' hD'
+          refine ⟨π₀, ϱ₀, hπ₀, hϱ₀, ?_⟩
+          have hlt : l < (con.params hI.inst).length := by
+            rw [← Telescope.length_recursion decl.names (con.fields hI.inst)]
+            have : ((con.fields hI.inst).recursion decl.names)[l]?.isSome := by
+              unfold Telescope.recursionAt at hD'
+              cases hx : ((con.fields hI.inst).recursion decl.names)[l]? with
+              | none => rw [hx] at hD'; cases hD'
+              | some _ => rfl
+            obtain ⟨_, hx⟩ := Option.isSome_iff_exists.1 this
+            exact (List.getElem?_eq_some_iff.1 hx).1
+          obtain ⟨π₁, hπ₁, hle₁⟩ := field_uses_allowed ⟨l, hlt⟩
+          cases hπ₀.symm.trans hπ₁
+          have hne := recursionsAt_ne_zero (l := l) (k := .field l ı) (π := πs₀' j') rfl
+            ((by decide : ∀ g : Grade, g ∉ Mode.oneOne.erased → g.run * .one ≠ .zero) _ hg')
+            (ks := List.ofFn
+              fun j : Fin (con.nestResultParams hI.inst decl.names).length =>
+              if gs₀[j] ∈ Mode.oneOne.erased then RecursiveResult.erased
+              else (ws[(j : Nat)]?).getD .erased)
+            (πs := List.ofFn πs₀') (j := j')
+            (by rw [List.getElem?_eq_getElem (by simp), List.getElem_ofFn]; exact congrArg some hl₀)
+            (by rw [List.getElem?_eq_getElem (by simp), List.getElem_ofFn])
+          by_cases hz : r.run * π₀ = .zero
+          · exact absurd ((by decide : ∀ ρ π₀ π x : Multiplicity, ρ * π₀ ≤ π + ρ * x → x ≠ .zero →
+              ρ * π₀ = .zero → ρ = .zero) _ _ _ _ hle₁ hne hz) hr
+          · exact hle hz
+      exact .iota hc₀ (by rw [TargetBranches.get_rename, hget]; rfl) hlen₁ field_uses_allowed
+        field_coefficients_allowed recursion_requirement_allowed (hks ▸ hevs) hev'
+  refine ⟨v, H₃, tr₁ ++ tr₂, hevr, hH₂.trans (hH₂'.trans hH₃), fun C'' hC'' => ?_⟩
   rw [hC'] at hC''
   cases hC''
   have hsplit : ((as.subst σ).uniform decl.varying).withVarying (a.varying decl.varying) = a := by

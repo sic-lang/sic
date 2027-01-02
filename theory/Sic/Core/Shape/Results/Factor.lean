@@ -256,9 +256,9 @@ theorem Signature.shapes_factor (v : Lifting.Variables) (md : Mode) (sig : Signa
       (Destructors.shape_factor sig' v md names D hl ν hν ds).1) sig
 
 theorem Shape.factor_eq_run {top : Bool} {sig : Signature} {v : Lifting.Variables} {md : Mode}
-    {names : List Name} {qs : List Quality} {ps : List Grade} {χ : Grade} {Γ : Scope}
-    {A : Term k Γ} {n : Nest Name} {σ : Shape} {π χ' : Grade}
-    (h : A.shape v (sig.shapes v md Grade.run) (sig.blockShapes names qs ps χ) Nesting.plain n =
+    {names : List Name} {χ : Grade} {Γ : Scope} {A : Term k Γ} {n : Nest Name} {σ : Shape}
+    {π χ' : Grade}
+    (h : A.shape v (sig.shapes v md Grade.run) (sig.blockShapes names χ) Nesting.plain n =
       some ⟨.lifting top σ, π, χ'⟩) : σ.factor = π.run :=
   Term.shape_of_motives (P := fun m => m.next.factor = m.factor.run)
     (Signature.shapes_factor v md sig)
@@ -311,9 +311,9 @@ theorem Destructors.shape_fits (sig : Signature) (v : Lifting.Variables) {lookup
       exact Multiplicity.mul_fits _ _ _ _
 
 theorem Shape.fits_of_shapes {top : Bool} {sig : Signature} {v : Lifting.Variables}
-    {names : List Name} {qs : List Quality} {ps : List Grade} {χ : Grade} {Γ : Scope} {A : Term k Γ}
-    {n : Nest Name} {σ : Shape} {π χ' : Grade}
-    (h : A.shape v (sig.shapes v .oneOne Grade.run) (sig.blockShapes names qs ps χ) Nesting.plain
+    {names : List Name} {χ : Grade} {Γ : Scope} {A : Term k Γ} {n : Nest Name} {σ : Shape}
+    {π χ' : Grade}
+    (h : A.shape v (sig.shapes v .oneOne Grade.run) (sig.blockShapes names χ) Nesting.plain
       n = some ⟨.lifting top σ, π, χ'⟩) : σ.Fits v.recursion.run :=
   (Term.shape_of_motives (P := fun m => m.next.factor = m.factor.run ∧ m.next.Fits v.recursion.run)
     (Signature.shapes_of_motives (P := fun m => m.next.factor = m.factor.run ∧
@@ -365,9 +365,9 @@ theorem Destructors.shape_uniform (sig : Signature) (v : Lifting.Variables) (md 
       rfl
 
 theorem Shape.uniform_of_shapes {top : Bool} {sig : Signature} {v : Lifting.Variables} {md : Mode}
-    {names : List Name} {qs : List Quality} {ps : List Grade} {χ : Grade} {Γ : Scope}
-    {A : Term k Γ} {n : Nest Name} {σ : Shape} {π χ' : Grade}
-    (h : A.shape v (sig.shapes v md Grade.run) (sig.blockShapes names qs ps χ) Nesting.plain n =
+    {names : List Name} {χ : Grade} {Γ : Scope} {A : Term k Γ} {n : Nest Name} {σ : Shape}
+    {π χ' : Grade}
+    (h : A.shape v (sig.shapes v md Grade.run) (sig.blockShapes names χ) Nesting.plain n =
       some ⟨.lifting top σ, π, χ'⟩) : σ.Uniform v.requirement.run χ.run :=
   (Term.shape_of_motives (P := fun m => m.next.Uniform v.requirement.run χ.run ∧
       m.ownership.run = m.next.ownership χ.run)

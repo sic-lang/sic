@@ -24,9 +24,9 @@ A result of a recursive destructor is a position of the lifting itself, which it
 at the observation of the field; below another lifting, the corecursor of this lifting gives the
 position as it is, and the corecursor of the lifting at the top resumes it through the map of the
 types that hold it.
-When the recursor is of the multiplicity `0`, its term is erased and the field in the term of its
-skeleton is `↯`: the recursor then runs on the term of the skeleton of the motive instead of the
-observation, which is never evaluated.
+When the recursor is of the multiplicity `0`, its term is erased, and the field too: the recursor
+then runs on `↯` instead of the observation, which is never evaluated, by the only case of the type
+of the motive, which the shape gives.
 
 ADE have no nested fields.
 -/
@@ -39,7 +39,7 @@ open Sic.Grading
 
 /-- `(x̄ ▶ π̄ ◀ ϱ̄)`: the variables `xs` as terms, the first one first, each at the multiplicity and
 the requirement of its position, and `↯` at a position of the multiplicity `0`, whose value is never
-read, which holds data. -/
+read. -/
 def Targets.ofVars {n : Nat} : {c : Nat} → (Fin c → Multiplicity) → (Fin c → Multiplicity) →
     (Fin c → Fin n) → Targets n
   | 0, _, _, _ => .nil
@@ -82,8 +82,9 @@ theorem Shape.Next.resumption_of_isOpen : {next : Shape.Next} → next.isOpen = 
 
 mutual
 
-/-- `branches_{ρ,ϱ}(Ξ, M, N̄)`: the branches built from the shape `Ξ` for the recursor
-`rec_ρ · ◀ ϱ with N̄` on the observations of the term `M`, the path from the field.
+/-- `branches_{ρ,ϱ}(Ξ, M, N̄)`: the branches built from the shape `Ξ`, for the recursor of the
+multiplicity `ρ`, of the requirement `ϱ` of its recursion and of the branches `N̄`, on the
+observations of the term `M`, the path from the field.
 At the top, each branch resumes the positions `self` of its result, and below the top, no branch
 does: the corecursor of the lifting at the top resumes them when it is observed.
 The term and the branches are shifted under the arguments, which the RFC names by fresh variables
@@ -102,8 +103,8 @@ def Shape.branches {m : Nat} (top : Bool) (ρ ϱ : Multiplicity) : Shape → Tar
       (rest.branches top ρ ϱ M Ns)
 
 /-- `body_{ρ,ϱ}(Υ, M, N̄)`: the result of the observation `M` of a field.
-When `ρ` is `0`, the recursor runs on the term of the skeleton of the motive, as the erasure of a
-recursor on an erased term.
+When `ρ` is `0`, the recursor runs on `↯`, as the erasure of a recursor on an erased term, with the
+only case that the shape gives it.
 At a position `self`, it is `next(M)`, which the lifting at the top around it resumes into the same
 corecursor at `M`, read as often as the factor `ω` allows, and `↯` when
 `ρ` is `0`, which is never read; the position stores `M` at the multiplicity `ω`, that of the cell
@@ -112,7 +113,7 @@ of the field that the resumption rebinds to it, and requires no ownership of `M`
 RFC: `\mathsf{body}_\Upsilon` -/
 def Shape.Next.body {m : Nat} (ρ ϱ : Multiplicity) : Shape.Next → Target m → TargetBranches m →
     Target m
-  | .recursor K, M, Ns => .recursor ρ ϱ (if ρ = .zero then K.target else M) Ns
+  | .recursor ı, M, Ns => .recursor ı ρ ϱ (if ρ = .zero then .erased else M) Ns
   | .lifting top σ, M, Ns => .corec .nil (σ.branches top ρ ϱ M Ns)
   | .self, M, _ => .ctor 0 (.cons .omega .omega (if ρ = .zero then .erased else M) .nil)
 
@@ -157,7 +158,7 @@ theorem Shape.branches_eq_of_mul_factor {m : Nat} {top : Bool} {ρ : Multiplicit
 theorem Shape.Next.body_eq_of_mul_factor {m : Nat} {ρ : Multiplicity} (ϱ : Multiplicity) :
     (next : Shape.Next) → ρ * next.factor = .zero → (O O' : Target m) → (Ns : TargetBranches m) →
       next.body ρ ϱ O Ns = next.body ρ ϱ O' Ns
-  | .recursor K, h, _, _, _ => by
+  | .recursor _, h, _, _, _ => by
     have hρ : ρ = .zero := (Multiplicity.modality.semiring.mul_one ρ).symm.trans h
     simp only [Shape.Next.body, hρ, ↓reduceIte]
   | .lifting _ σ, h, O, O', Ns => by
@@ -170,9 +171,9 @@ theorem Shape.Next.body_eq_of_mul_factor {m : Nat} {ρ : Multiplicity} (ϱ : Mul
 end
 
 /-- `nested_{ρ,ϱ}(x, Ξ, N̄)`, `b.Ξ` at run time: the corecursor without state of the shape `Ξ` for
-the recursor `rec_ρ · ◀ ϱ with N̄`, over the variables of the scope of the recursor and the field,
-the variable `0`, whose branches observe the field, as `(res_D)` builds the result of a nested
-field.
+the recursor of the multiplicity `ρ`, of the requirement `ϱ` of its recursion and of the branches
+`N̄`, over the variables of the scope of the recursor and the field, the variable `0`, whose
+branches observe the field, as `(res_D)` builds the result of a nested field.
 RFC: `\mathsf{nested}_\Xi` -/
 def Target.nested {n : Nat} (ρ ϱ : Multiplicity) (Ξ : Shape) (Ns : TargetBranches n) :
     Target (n + 1) :=

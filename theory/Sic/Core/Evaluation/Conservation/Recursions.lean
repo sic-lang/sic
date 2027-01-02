@@ -31,7 +31,7 @@ def Multiplicity.computed : List RecursiveResult → List Multiplicity → Multi
 the binder of its result and the factor of the result, which the invariant of the conservation
 multiplies by the multiplicity of the recursor. -/
 def Demand.recursions : List RecursiveResult → List Multiplicity → List Demand → Demand
-  | .field l :: ks, π :: πs, Ds => π ·ᶜ Ds.getD l 𝟘ᵛ +ᶜ Demand.recursions ks πs Ds
+  | .field l _ :: ks, π :: πs, Ds => π ·ᶜ Ds.getD l 𝟘ᵛ +ᶜ Demand.recursions ks πs Ds
   | .nested l σ :: ks, π :: πs, Ds =>
     (π * σ.factor) ·ᶜ Ds.getD l 𝟘ᵛ +ᶜ Demand.recursions ks πs Ds
   | .erased :: ks, _ :: πs, Ds => Demand.recursions ks πs Ds
@@ -132,7 +132,7 @@ theorem Demand.recursions_eq : (ks : List RecursiveResult) → (πs : List Multi
         intro i _ _
         simp [RecursiveResult.fieldPosition],
         Demand.positions_replicate_zero, Demand.zero_add]
-    | field l =>
+    | field l _ =>
       rw [Demand.recursions]
       simp only [RecursiveResult.fieldPosition, RecursiveResult.factor, Option.some.injEq]
       rw [positions_one_field l (hk 0 _ l rfl rfl) (π * .one),

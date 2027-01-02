@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Evaluation.Uniqueness.Annotations
 public import Sic.Core.Evaluation.Uniqueness.Binders
+public import Sic.Core.Evaluation.Uniqueness.Branches
 public import Sic.Core.Evaluation.Uniqueness.Environments
 public import Sic.Core.Evaluation.Uniqueness.Need
 public import Sic.Core.Evaluation.Uniqueness.Ownership
@@ -583,17 +584,9 @@ theorem Eval.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership
         rw [hF b hb, hEχ.toEnvReach.eq_zero b hb]
         rfl) hc₁
     have hEχ₂ := hEχ.toEnvReach.mono hH₁₂ hg₁₂
-    have owned_at_most_one_of_zero : ρ = .zero → ∃ o₀, o₀ ≤ .one ∧ o₀ * ϱ = o₁ * ϱ :=
-      fun hρ0 => ⟨o₁, by
-        cases hz hρ0 with
-        | erased =>
-          cases hev
-          cases hr with
-          | iota hlook => simp at hlook
-        | ctor _ => exact hoM.ctor_le rfl, rfl⟩
     obtain ⟨g₃, U, hg₂₃, hg₃, hU, hA, hB⟩ := EvalRec.reach hΩ hP hr hoNs hχ
       (fun h => (Multiplicity.mul_eq_one _ _ h).2)
-      ((by decide : ∀ o ϱ : Multiplicity, o * ϱ * ϱ = o * ϱ) _ _) owned_at_most_one_of_zero hg₂ hEχ₂
+      ((by decide : ∀ o ϱ : Multiplicity, o * ϱ * ϱ = o * ϱ) _ _) hg₂ hEχ₂
       hUa (F := F)
       (fun b hb => hF b (Nat.le_trans hH₁₂.length_le hb))
       (fun b hb => by
@@ -846,13 +839,13 @@ theorem EvalAll.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
 termination_by structural h
 
 theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership Ω) (hP : P.Usage)
-    {ϖ : Multiplicity} {n : Nat} {H H' : Heap} {E : List Nat} {ρ ϱ : Multiplicity}
-    {Ns : TargetBranches n} {a v : Nat} {R : List Nat} (h : EvalRec P ϖ H E ρ ϱ Ns a v H' R)
+    {ϖ : Multiplicity} {n : Nat} {H H' : Heap} {E : List Nat} {ı : Option Nat}
+    {ρ ϱ : Multiplicity} {Ns : TargetBranches n} {a v : Nat} {R : List Nat}
+    (h : EvalRec P ϖ H E ı ρ ϱ Ns a v H' R)
     {φ χ : MultiplicityVector n} {θ o' : Multiplicity}
     {ς χ' : Multiplicity} (hNs : TargetBranches.Ownership Ω φ ρ θ o' ς χ' Ns)
     (hχ : TargetBranches.Usage ρ χ Ns) (hθ : θ = .one → ϱ = .one) (hθϱ : θ * ϱ = θ)
-    (hθz : ρ = .zero → ∃ o₀, o₀ ≤ .one ∧ o₀ * ϱ = θ) {g : Heap.Annotation} (hg : g.Invariant Ω H)
-    {U_χ U_a : Demand}
+    {g : Heap.Annotation} (hg : g.Invariant Ω H) {U_χ U_a : Demand}
     (hE : Heap.EnvReach H g E χ U_χ) (ha : Heap.ValueReach H g a U_a) {F : Demand}
     (hF : ∀ b, H.length ≤ b → F b = .zero)
     (hc : ∀ b, Heap.EnvClaims H g E φ χ b → F b + (ρ.references * U_a b + U_χ b) ≠ .omega)
@@ -861,20 +854,11 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
       (∀ b, b < H.length → ρ.references * U_a b + U_χ b = .zero → U b = .zero) ∧
       (o' = .one → ∀ b, Heap.Claims H' g' v b → F b + U b ≠ .omega) :=
   match h with
-  | .iota (H₂ := H₂) (i := i) (πs₀ := πs₀) (ϱs₀ := ϱs₀) (as := as) (a' := a') (b := b')
-      (πs := πs) (κs := κs) (πs' := πs') (ks := ks) (N := N) (rs := rs) hlook hN hla hπ hκ hϱ
-      hres hv => by
+  | .iota (πs₀ := πs₀) (ϱs₀ := ϱs₀) (as := as) (a' := a') (b := b') (πs := πs) (κs := κs)
+      (πs' := πs') (ks := ks) hlook hN hla hπ hκ hϱ hres hv => by
     obtain ⟨Us, hUs, rfl, hl₀⟩ := ha.ctor_inv hlook
     obtain ⟨hN_own, hks⟩ := hNs.get _ hN
     obtain ⟨δ, hNu, hχle, hk, hσ⟩ := hχ.get _ hN
-    obtain ⟨U', hU', hE'⟩ := hE.toEnvSum.le hχle
-    obtain ⟨U_δ, Uχs, rfl, hEδ, hEs⟩ := hE'.split
-    obtain ⟨Uχ', rfl, hEχ'⟩ := hEs.unsmul
-    obtain rfl := hE.det hEχ'.toEnvReach
-    have hχpt : ∀ b, U_χ b ≤ U_δ b +
-        Multiplicity.sum (fun j => πs' j * (ks j).factor) * U_χ b := hU'
-    have hcomp := Multiplicity.computed_ofFn ks πs'
-    have hlr := hres.length
     have hlU : as.length = Us.length := hUs.length
     have hlen : (List.ofFn ks).length = (List.ofFn πs').length := by simp
     have hπL : ∀ (l : Nat) (π₀ π : Multiplicity), πs₀[l]? = some π₀ →
@@ -889,13 +873,6 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
         cases h₀'
         exact hle
       · cases h₁
-    have hkL : ∀ (j : Nat) (k : RecursiveResult) (π : Multiplicity), (List.ofFn ks)[j]? = some k →
-        k ≠ .erased → (List.ofFn πs')[j]? = some π → π ≠ .zero := fun j k π h₁ hke h₂ => by
-      by_cases hj : j < b'
-      · simp only [List.getElem?_ofFn, hj, ↓reduceDIte, Option.some.injEq] at h₁ h₂
-        subst h₂
-        exact hk ⟨j, hj⟩ (by rw [h₁]; exact hke)
-      · simp [hj] at h₁
     have hrecL : ∀ (j : Nat) (k : RecursiveResult) (l : Nat), (List.ofFn ks)[j]? = some k →
         k.fieldPosition = some l → l < Us.length :=
       fun j k l h hk => hlU ▸ hres.lt j k l h hk
@@ -924,7 +901,7 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
             simpa using this)⟩
         have hke : k ≠ .erased := fun he => by subst he; exact hf rfl
         have hne := recursionsAt_ne_zero hkl
-          (Multiplicity.mul_ne_zero _ _ (hkL j k π' hj hke hπ') hf) hj hπ'
+          (Multiplicity.mul_ne_zero _ _ (hk j k π' hj hke hπ') hf) hj hπ'
         rw [List.getD_eq_getElem?_getD, hU]
         exact (by decide : ∀ ρ π₀ π x u : Multiplicity, ρ ≠ .zero → x ≠ .zero →
           ρ * π₀ ≤ π + ρ * x → π₀.references * u = .zero → ρ.references * u = .zero)
@@ -952,8 +929,7 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
     have owned_field_used_once : ∀ (b l a_l : Nat), θ = .one → ρ = .one → as[l]? = some a_l →
         πs₀[l]? = some Multiplicity.one → ϱs₀[l]? = some Multiplicity.one →
         Heap.Claims H g a_l b →
-        F b = .zero ∧ U_δ b = .zero ∧ U_χ b = .zero ∧ b < H.length ∧
-        (∃ U_l, Us[l]? = some U_l ∧ U_l b ≠ .zero) ∧
+        F b = .zero ∧ U_χ b = .zero ∧ (∃ U_l, Us[l]? = some U_l ∧ U_l b ≠ .zero) ∧
         Multiplicity.one ≤ Demand.positions (List.ofFn πs) Us b +
           Demand.recursions (List.ofFn ks) (List.ofFn πs') Us b ∧
         Demand.recursions (List.ofFn ks) (List.ofFn πs') Us b ≤
@@ -976,8 +952,6 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
         f + ((u + t) + c) ≠ .omega → t ≠ .zero → c = .zero) _ _ _ _ h hT0
       have hf0 : F b = .zero := (by decide : ∀ f u t c : Multiplicity,
         f + ((u + t) + c) ≠ .omega → t ≠ .zero → f = .zero) _ _ _ _ h hT0
-      have hδ0 : U_δ b = .zero := (by decide : ∀ c d s : Multiplicity, c ≤ d + s * c →
-        c = .zero → d = .zero) _ _ _ (hχpt b) hχ0
       have hQ3 := Demand.positions_le_add ρ πs₀ (List.ofFn πs)
         ((List.range Us.length).map (recursionsAt (List.ofFn ks) (List.ofFn πs'))) Us
         (by omega) (by simp; omega) (by simp)
@@ -992,205 +966,90 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
       have hQ3' : ρ * Demand.positions πs₀ Us b ≤ Demand.positions (List.ofFn πs) Us b +
           ρ * Demand.recursions (List.ofFn ks) (List.ofFn πs') Us b := hQ3
       rw [hL, hρ] at hQ3'
-      exact ⟨hf0, hδ0, hχ0, hUal.lt hul, ⟨U_l, hUl, hul⟩,
+      exact ⟨hf0, hχ0, ⟨U_l, hUl, hul⟩,
         (by decide : ∀ t p r : Multiplicity, t ≠ .zero → t ≠ .omega →
           Multiplicity.one * t ≤ p + Multiplicity.one * r → Multiplicity.one ≤ p + r)
           _ _ _ hT0 hTω hQ3',
-        Demand.recursions_le_need hρ hχ0 hlen hkL⟩
-    have hH₁₂ := hres.extends
-    obtain ⟨g₂, Vs, hg₁₂, hg₂, hVs, hA_R, hB_R⟩ := EvalResults.reach hΩ hP hres hNs hχ hθ hθϱ hθz
-      (κs := List.ofFn κs)
-      (fun j l σ a_l hj hal => by
-        have hjlt : j < b' := by
-          have := (List.getElem?_eq_some_iff.1 hj).1
-          simpa using this
-        have hkj : ks ⟨j, hjlt⟩ = .nested l σ := by simpa [List.getElem?_ofFn, hjlt] using hj
-        have hlt : l < a' := hla ▸ (List.getElem?_eq_some_iff.1 hal).1
-        obtain ⟨huni, hreq⟩ := hks ⟨j, hjlt⟩ ⟨l, hlt⟩ σ hkj
-        exact ⟨κs ⟨l, hlt⟩, by simp [hlt], hσ ⟨j, hjlt⟩ l σ hkj, huni, hreq⟩)
-      hg hE hUs (F := F +ᶜ (U_δ +ᶜ Demand.positions (List.ofFn πs) Us))
-      (fun b hb => by
-        show F b + (U_δ b + Demand.positions (List.ofFn πs) Us b) = _
-        rw [hF b hb, hEδ.toEnvReach.eq_zero b hb,
-          Demand.positions_eq_zero _ _ (Heap.ValueReach.pointwise_eq_zero hUs hb)]
-        rfl)
-      (fun j k hj hf b hb => by
-        have hχb : U_χ b ≠ .zero := hb.reach_ne_zero hE
-        have h : F b + (ρ.references * (Demand.unit a b +
-            Demand.positions (πs₀.map Multiplicity.references) Us b) + U_χ b) ≠ .omega := hc b hb
-        have hra := (by decide : ∀ f x c : Multiplicity, f + (x + c) ≠ .omega → c ≠ .zero →
-          x = .zero) _ _ _ h hχb
-        have hs0 := Demand.computed_ne_zero hlen hj hf hkL
-        have hn := Demand.computed_mul_le_need (ρ := ρ) (Us := Us) (Uχ := U_χ) (b := b) hlen
-          (recursed_field_referred b hra) hkL
-        rw [hcomp] at hs0 hn
-        show (F b + (U_δ b + Demand.positions (List.ofFn πs) Us b)) + _ ≠ _
-        rw [branch_reads_referred_fields b hra]
-        have hfc : F b + U_χ b ≠ .omega := (by decide : ∀ f x c : Multiplicity,
-          f + (x + c) ≠ .omega → x = .zero → f + c ≠ .omega) _ _ _ h hra
-        exact (by decide : ∀ f c d s n : Multiplicity, f + c ≠ .omega → c ≠ .zero →
-          c ≤ d + s * c → s ≠ .zero → s * c ≤ n → (f + (d + .zero)) + n ≠ .omega)
-          _ _ _ _ _ hfc hχb (hχpt b) hs0 hn)
-      (fun hθ' hρ j l a_l hj hal b hb => by
-        have hjlt : j < b' := by
-          have := (List.getElem?_eq_some_iff.1 hj).1
-          simpa using this
-        have hkj : ks ⟨j, hjlt⟩ = .field l := by
-          simpa [List.getElem?_ofFn, hjlt] using hj
-        obtain ⟨π₀, ϱ₀, hπ₀, hϱ₀, hle⟩ := hϱ ⟨j, hjlt⟩ l hkj
-        rw [hθ hθ'] at hle
-        obtain ⟨rfl, hρ1, rfl⟩ := (by decide : ∀ ϱ₀ ρ π₀ : Multiplicity,
-          Multiplicity.one ≤ ϱ₀ * (ρ * π₀) → ϱ₀ = .one ∧ ρ = .one ∧ π₀ = .one) _ _ _ hle
-        obtain ⟨hf0, hδ0, -, -, -, h1, h4⟩ := owned_field_used_once b l a_l hθ' hρ1 hal hπ₀ hϱ₀ hb
-        show (F b + (U_δ b + Demand.positions (List.ofFn πs) Us b)) + _ ≠ _
-        rw [hf0, hδ0]
-        exact (by decide : ∀ p r n : Multiplicity, Multiplicity.one ≤ p + r → r ≤ n →
-          (.zero + (.zero + p)) + n ≠ .omega) _ _ _ h1 h4)
-      (fun j l σ a_l κ hj hκl hθκ hfρ hal b hb => by
-        have hlt : l < a' := hla ▸ (List.getElem?_eq_some_iff.1 hal).1
-        have hκeq : κs ⟨l, hlt⟩ = κ := by simpa [List.getElem?_ofFn, hlt] using hκl
-        obtain ⟨π₀, ϱ₀, hπ₀, hϱ₀, hκle⟩ := hκ ⟨l, hlt⟩
-        rw [hκeq] at hκle
+        Demand.recursions_le_need hρ hχ0 hlen hk⟩
+    exact Heap.EnvReach.branch (θ := θ) (κs := κs) hE hχle hUs hla (hres.length.1.trans (by simp))
+      hk hF hc (fun b h0 => ⟨branch_reads_referred_fields b h0, recursed_field_referred b h0⟩)
+      (fun l hφl hπl => by
+        obtain ⟨π₀, ϱ₀, hπ₀, hϱ₀, hκle⟩ := hκ l
         obtain ⟨hθ', rfl, hρ1, rfl⟩ := (by decide : ∀ θ κ ϱ₀ ρ π₀ : Multiplicity,
           θ * κ = .one → κ ≤ ϱ₀ * (ρ * π₀) → θ = .one ∧ ϱ₀ = .one ∧ ρ = .one ∧ π₀ = .one)
-          _ _ _ _ _ hθκ hκle
-        obtain ⟨hf0, hδ0, -, -, -, h1, h4⟩ := owned_field_used_once b l a_l hθ' hρ1 hal hπ₀ hϱ₀ hb
-        show (F b + (U_δ b + Demand.positions (List.ofFn πs) Us b)) + _ ≠ _
-        rw [hf0, hδ0]
-        exact (by decide : ∀ p r n : Multiplicity, Multiplicity.one ≤ p + r → r ≤ n →
-          (.zero + (.zero + p)) + n ≠ .omega) _ _ _ h1 h4)
-    have hH₂' : H₂.Extends (H₂.bind ((List.ofFn πs ++ List.ofFn πs').map (ϖ * ·)) (as ++ rs)) :=
-      List.prefix_append _ _
-    have hgr := Heap.Annotation.Extends.refl H₂ g₂
-    have hlrs : rs.length = b' := hlr.1.trans (by simp)
-    obtain ⟨C, hEN, -, hC0, hCc⟩ := Heap.EnvSum.bindBranch ϖ πs πs'
-      (hEδ.toEnvReach.mono (hH₁₂.trans hH₂') hg₁₂).toEnvSum
-      (hUs.imp fun _ _ h => h.mono (hH₁₂.trans hH₂') hg₁₂) (hVs.imp fun _ _ h => h.mono hH₂' hgr)
-      hla hlrs
-    have hlen₂ : (as ++ rs).length = a' + b' := by simp [hla, hlrs]
-    have hUs0 : ∀ b, H.length ≤ b → Demand.positions (List.ofFn πs) Us b = .zero := fun b hb =>
-      Demand.positions_eq_zero _ _ (Heap.ValueReach.pointwise_eq_zero hUs hb)
-    have hVs0 : ∀ b, H₂.length ≤ b → Demand.positions (List.ofFn πs') Vs b = .zero := fun b hb =>
-      Demand.positions_eq_zero _ _ (Heap.ValueReach.pointwise_eq_zero hVs hb)
-    have hcell : ∀ (j : Nat) (π : Multiplicity) (a₀ : Nat),
-        (List.ofFn πs ++ List.ofFn πs')[j]? = some π → (as ++ rs)[j]? = some a₀ →
-        (H₂.bind ((List.ofFn πs ++ List.ofFn πs').map (ϖ * ·)) (as ++ rs))[H₂.length + j]? =
-          some (.cell (ϖ * π) a₀) := fun j π a₀ h₁ h₂ =>
-      Heap.bind_getElem? H₂ _ _ j _ _ (by rw [List.getElem?_map, h₁]; rfl) h₂
-    have new_cell_referred_once : ∀ (j : Nat),
-        (List.ofFn πs ++ List.ofFn πs')[j]? = some Multiplicity.one →
-        F (H₂.length + j) + (U_δ (H₂.length + j) + C (H₂.length + j) +
-          (Demand.positions (List.ofFn πs) Us (H₂.length + j) +
-            Demand.positions (List.ofFn πs') Vs (H₂.length + j))) ≠ .omega := fun j hj => by
-      have hle : H.length ≤ H₂.length + j := Nat.le_trans hH₁₂.length_le (Nat.le_add_right _ _)
-      rw [hF _ hle, hEδ.toEnvReach.eq_zero _ hle, hCc j _ hj, hUs0 _ hle,
-        hVs0 _ (Nat.le_add_right _ _)]
-      decide
-    obtain ⟨g₃, U, hg₂₃, hg₃, hU, hA_N, hB_N⟩ := Eval.reach hΩ hP hv hN_own hNu
-      (hg₂.bind _ _) hEN.toEnvReach (F := F)
-      (fun b hb => hF b (Nat.le_trans (hH₁₂.trans hH₂').length_le hb))
-      (fun b hb => by
-        show F b + (U_δ b + C b + (Demand.positions (List.ofFn πs) Us b +
-          Demand.positions (List.ofFn πs') Vs b)) ≠ _
-        rw [hlen₂] at hb
-        rcases Heap.EnvClaims.bind_cases hb with ⟨l, hφl, hπl, hcl⟩ | ⟨j, hφj, hπj, hcl⟩ | hsc
-        · -- The variable of a field that the branch owns alone.
-          obtain ⟨π₀, ϱ₀, hπ₀, hϱ₀, hκle⟩ := hκ l
+          _ _ _ _ _ hφl hκle
+        obtain ⟨π₀', h₀', hπle⟩ := hπ l
+        cases hπ₀.symm.trans h₀'
+        rw [hρ1] at hπle
+        have hπ1 : πs l = .one := (by decide : ∀ π x : Multiplicity,
+          Multiplicity.one * Multiplicity.one ≤ π + Multiplicity.one * x → π ≠ .zero →
+          π = .one) _ _ hπle hπl
+        refine ⟨hπ1, fun a_l b hal hcl => ?_⟩
+        obtain ⟨hf0, hχ0, ⟨U_l, hUl, hul⟩, h1, h4⟩ :=
+          owned_field_used_once b l a_l hθ' hρ1 hal hπ₀ hϱ₀ hcl
+        have hPne : Demand.positions (List.ofFn πs) Us b ≠ .zero :=
+          Demand.positions_ne_zero _ _ (π := .one) (by
+            rw [List.getElem?_ofFn]
+            simp [hπ1]) hUl
+            ((by decide : ∀ u : Multiplicity, u ≠ .zero → Multiplicity.one * u ≠ .zero) _ hul)
+        obtain ⟨hr0, hp1⟩ := (by decide : ∀ p r : Multiplicity, Multiplicity.one ≤ p + r →
+          p ≠ .zero → r = .zero ∧ p = .one) _ _ h1 hPne
+        rw [hr0] at h4
+        exact ⟨hf0, hχ0, hp1,
+          (by decide : ∀ n : Multiplicity, Multiplicity.zero ≤ n → n = .zero) _ h4⟩)
+      hres.extends
+      (fun {U_δ} hδ0 hF' hc' => EvalResults.reach hΩ hP hres hNs hχ hθ hθϱ (κs := List.ofFn κs)
+        (fun j l σ a_l hj hal =>
+          have ⟨κ, hκl, hown⟩ := hks j l σ hj (hla ▸ (List.getElem?_eq_some_iff.1 hal).1)
+          ⟨κ, hκl, hσ j l σ hj, hown⟩)
+        hg hE hUs hF' hc'
+        (fun hθ' hρ j l a_l ı' hj hal b hb => by
+          have hjlt : j < b' := by
+            have := (List.getElem?_eq_some_iff.1 hj).1
+            simpa using this
+          have hkj : ks ⟨j, hjlt⟩ = .field l ı' := by
+            simpa [List.getElem?_ofFn, hjlt] using hj
+          obtain ⟨π₀, ϱ₀, hπ₀, hϱ₀, hle⟩ := hϱ ⟨j, hjlt⟩ l ı' hkj
+          rw [hθ hθ'] at hle
+          obtain ⟨rfl, hρ1, rfl⟩ := (by decide : ∀ ϱ₀ ρ π₀ : Multiplicity,
+            Multiplicity.one ≤ ϱ₀ * (ρ * π₀) → ϱ₀ = .one ∧ ρ = .one ∧ π₀ = .one) _ _ _ hle
+          obtain ⟨hf0, hχ0, -, h1, h4⟩ := owned_field_used_once b l a_l hθ' hρ1 hal hπ₀ hϱ₀ hb
+          show (F b + (U_δ b + Demand.positions (List.ofFn πs) Us b)) + _ ≠ _
+          rw [hf0, hδ0 b hχ0]
+          exact (by decide : ∀ p r n : Multiplicity, Multiplicity.one ≤ p + r → r ≤ n →
+            (.zero + (.zero + p)) + n ≠ .omega) _ _ _ h1 h4)
+        (fun j l σ a_l κ hj hκl hθκ hfρ hal b hb => by
+          have hlt : l < a' := hla ▸ (List.getElem?_eq_some_iff.1 hal).1
+          have hκeq : κs ⟨l, hlt⟩ = κ := by simpa [List.getElem?_ofFn, hlt] using hκl
+          obtain ⟨π₀, ϱ₀, hπ₀, hϱ₀, hκle⟩ := hκ ⟨l, hlt⟩
+          rw [hκeq] at hκle
           obtain ⟨hθ', rfl, hρ1, rfl⟩ := (by decide : ∀ θ κ ϱ₀ ρ π₀ : Multiplicity,
             θ * κ = .one → κ ≤ ϱ₀ * (ρ * π₀) → θ = .one ∧ ϱ₀ = .one ∧ ρ = .one ∧ π₀ = .one)
-            _ _ _ _ _ hφl hκle
-          obtain ⟨π₀', h₀', hπle⟩ := hπ l
-          cases hπ₀.symm.trans h₀'
-          rw [hρ1] at hπle
-          have hπ1 : πs l = .one := (by decide : ∀ π x : Multiplicity,
-            Multiplicity.one * Multiplicity.one ≤ π + Multiplicity.one * x → π ≠ .zero →
-            π = .one) _ _ hπle hπl
-          have hal : as[(l : Nat)]? = some as[(l : Nat)] := List.getElem?_eq_getElem (hla ▸ l.2)
-          have hπsl : (List.ofFn πs ++ List.ofFn πs')[(l : Nat)]? = some Multiplicity.one := by
-            rw [List.getElem?_append_left (by simp), List.getElem?_ofFn]
-            simp [hπ1]
-          rcases hcl.cell_inv (hcell l _ _ hπsl (by
-            rw [List.getElem?_append_left (hla ▸ l.2)]; exact hal)) with rfl | hcl'
-          · exact new_cell_referred_once l hπsl
-          · obtain ⟨U_l, -, hUal⟩ := hUs.getElem? hal
-            obtain ⟨hf0, hδ0, hχ0, hblt, ⟨U_l', hUl', hul⟩, h1, h4⟩ :=
-              owned_field_used_once b l _ hθ' hρ1 hal hπ₀ hϱ₀
-                (hcl'.of_extends (hH₁₂.trans hH₂') hg₁₂ (.inl ⟨_, hUal⟩))
-            have hPne : Demand.positions (List.ofFn πs) Us b ≠ .zero :=
-              Demand.positions_ne_zero _ _ (π := .one) (by
-                rw [List.getElem?_ofFn]
-                simp [hπ1]) hUl'
-                ((by decide : ∀ u : Multiplicity, u ≠ .zero → Multiplicity.one * u ≠ .zero) _ hul)
-            obtain ⟨hr0, hp1⟩ := (by decide : ∀ p r : Multiplicity, Multiplicity.one ≤ p + r →
-              p ≠ .zero → r = .zero ∧ p = .one) _ _ h1 hPne
-            rw [hr0] at h4
-            have hn0 := (by decide : ∀ n : Multiplicity, Multiplicity.zero ≤ n → n = .zero) _ h4
-            rw [hf0, hδ0, hC0 b (Nat.lt_of_lt_of_le hblt hH₁₂.length_le), hp1,
-              Demand.positions_eq_zero _ _ (hA_R b hblt hn0)]
-            decide
-        · -- The variable of a recursive result that the branch owns alone.
-          obtain ⟨hw1, hπ1⟩ := Multiplicity.mul_eq_one _ _ hφj
-          obtain ⟨r_j, hrj⟩ : ∃ r_j, rs[(j : Nat)]? = some r_j :=
-            ⟨_, List.getElem?_eq_getElem (hlrs ▸ j.2)⟩
-          have hπsj : (List.ofFn πs ++ List.ofFn πs')[a' + (j : Nat)]? =
-              some Multiplicity.one := by
-            rw [List.getElem?_append_right (by simp), List.getElem?_ofFn]
-            simp [hπ1]
-          rcases hcl.cell_inv (hcell (a' + j) _ r_j hπsj (by
-            rw [List.getElem?_append_right (by omega), hla, Nat.add_sub_cancel_left]
-            exact hrj)) with rfl | hcl'
-          · exact new_cell_referred_once (a' + j) hπsj
-          · obtain ⟨V_j, -, hVj⟩ := hVs.getElem? hrj
-            have hcl₂ := hcl'.of_extends hH₂' hgr (.inl ⟨_, hVj⟩)
-            have h : (F b + (U_δ b + Demand.positions (List.ofFn πs) Us b)) +
-                Demand.positions (List.ofFn πs') Vs b ≠ .omega :=
-              hB_R b j _ hrj (by rw [List.getElem?_ofFn]; simp [hπ1])
-                (fun k hk _ => by
-                  rw [List.getElem?_ofFn] at hk
-                  simp at hk
-                  rw [← hk]
-                  exact hw1) hcl₂
-            rw [hC0 b (hVj.lt (hcl₂.reach_ne_zero.1 _ hVj))]
-            exact (by decide : ∀ f d p v : Multiplicity, (f + (d + p)) + v ≠ .omega →
-              f + (d + .zero + (p + v)) ≠ .omega) _ _ _ _ h
-        · -- A variable of the scope that the branch owns alone and reads.
-          have hsc₀ := hsc.of_extends (hH₁₂.trans hH₂') hg₁₂ hEδ.toEnvReach
-          have hδb : U_δ b ≠ .zero := hsc₀.reach_ne_zero hEδ.toEnvReach
-          have hχcl : Heap.EnvClaims H g E φ χ b := hsc₀.imp fun x hx =>
-            (by decide : ∀ c d s : Multiplicity, c ≤ d + s * c → d ≠ .zero → c ≠ .zero)
-              _ _ _ (hχle x) hx
-          have hχb : U_χ b ≠ .zero := hχcl.reach_ne_zero hE
-          have h : F b + (ρ.references * (Demand.unit a b +
-              Demand.positions (πs₀.map Multiplicity.references) Us b) + U_χ b) ≠ .omega :=
-            hc b hχcl
-          have hra := (by decide : ∀ f x c : Multiplicity, f + (x + c) ≠ .omega → c ≠ .zero →
-            x = .zero) _ _ _ h hχb
-          have hfc : F b + U_χ b ≠ .omega := (by decide : ∀ f x c : Multiplicity,
-            f + (x + c) ≠ .omega → x = .zero → f + c ≠ .omega) _ _ _ h hra
-          have hs0 := (by decide : ∀ f c d s : Multiplicity, f + c ≠ .omega → c ≠ .zero →
-            d ≠ .zero → c ≤ d + s * c → s = .zero) _ _ _ _ hfc hχb hδb (hχpt b)
-          have hblt := hE.lt hχb
-          have hn0 : Demand.need ρ Us U_χ (List.ofFn ks) b = .zero :=
-            Demand.need_eq_zero_of_computed hlen (hcomp.trans hs0) hkL
-          rw [branch_reads_referred_fields b hra, hC0 b (Nat.lt_of_lt_of_le hblt hH₁₂.length_le),
-            Demand.positions_eq_zero _ _ (hA_R b hblt hn0)]
-          exact (by decide : ∀ f c d s : Multiplicity, f + c ≠ .omega → c ≠ .zero →
-            d ≠ .zero → c ≤ d + s * c → f + (d + .zero + (.zero + .zero)) ≠ .omega)
-            _ _ _ _ hfc hχb hδb (hχpt b))
-    refine ⟨g₃, U, hg₁₂.trans (hH₁₂.trans hH₂') hg₂₃, hg₃, hU, fun b hb h0 => ?_, hB_N⟩
-    have h0' : ρ.references * (Demand.unit a b +
-        Demand.positions (πs₀.map Multiplicity.references) Us b) + U_χ b = .zero := h0
-    have hra := Multiplicity.add_eq_zero_left _ _ h0'
-    have hχ0 := Multiplicity.add_eq_zero_right _ _ h0'
-    have hδ0 : U_δ b = .zero := (by decide : ∀ c d s : Multiplicity, c ≤ d + s * c →
-      c = .zero → d = .zero) _ _ _ (hχpt b) hχ0
-    refine hA_N b (Nat.lt_of_lt_of_le hb (hH₁₂.trans hH₂').length_le) ?_
-    show U_δ b + C b + (Demand.positions (List.ofFn πs) Us b +
-      Demand.positions (List.ofFn πs') Vs b) = _
-    rw [hδ0, hC0 b (Nat.lt_of_lt_of_le hb hH₁₂.length_le), branch_reads_referred_fields b hra,
-      Demand.positions_eq_zero _ _
-        (hA_R b hb (Demand.need_eq_zero (recursed_field_referred b hra) hχ0))]
-    rfl
+            _ _ _ _ _ hθκ hκle
+          obtain ⟨hf0, hχ0, -, h1, h4⟩ := owned_field_used_once b l a_l hθ' hρ1 hal hπ₀ hϱ₀ hb
+          show (F b + (U_δ b + Demand.positions (List.ofFn πs) Us b)) + _ ≠ _
+          rw [hf0, hδ0 b hχ0]
+          exact (by decide : ∀ p r n : Multiplicity, Multiplicity.one ≤ p + r → r ≤ n →
+            (.zero + (.zero + p)) + n ≠ .omega) _ _ _ h1 h4))
+      (fun hg₂ hE' hF' hc' => Eval.reach hΩ hP hv hN_own hNu (hg₂.bind _ _) hE' hF' hc')
+  | .iotaErased (a' := a') (πs := πs) (κs := κs) hlook hN hπ hres hv => by
+    obtain ⟨hN_own, hks⟩ := hNs.get _ hN
+    obtain ⟨δ, hNu, hχle, hk, hσ⟩ := hχ.get _ hN
+    have hUs : List.Pointwise (Heap.ValueReach H g) (List.replicate a' a)
+        (List.replicate a' (Demand.unit a)) := List.Pointwise.replicate (.erased hlook) _
+    exact Heap.EnvReach.branch (θ := θ) (κs := κs) hE hχle hUs (by simp)
+      (hres.length.1.trans (by simp)) hk hF hc
+      (fun b _ => ⟨congrFun (Demand.positions_ofFn_zero hπ _) b, fun _ _ _ _ _ _ =>
+        (by decide : ∀ x : Multiplicity, Multiplicity.zero.references * x = .zero) _⟩)
+      (fun l _ hπl => absurd (hπ l) hπl) hres.extends
+      (fun _ hF' hc' => EvalResults.reach hΩ hP hres hNs hχ hθ hθϱ (κs := List.ofFn κs)
+        (fun j l σ a_l hj hal =>
+          have ⟨κ, hκl, hown⟩ := hks j l σ hj (by
+            simpa using (List.getElem?_eq_some_iff.1 hal).1)
+          ⟨κ, hκl, hσ j l σ hj, hown⟩)
+        hg hE hUs hF' hc' (fun _ hρ => absurd rfl hρ)
+        (fun _ _ σ _ _ _ _ _ hfρ => absurd (Multiplicity.modality.semiring.mul_zero σ.factor) hfρ))
+      (fun hg₂ hE' hF' hc' => Eval.reach hΩ hP hv hN_own hNu (hg₂.bind _ _) hE' hF' hc')
 termination_by structural h
 
 theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership Ω)
@@ -1200,7 +1059,7 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
     (h : EvalResults P ϖ H E ρ ϱ Ns as ks πs' rs H' R) {φ χ : MultiplicityVector n}
     {θ o' ς χ' : Multiplicity} (hNs : TargetBranches.Ownership Ω φ ρ θ o' ς χ' Ns)
     (hχ : TargetBranches.Usage ρ χ Ns) (hθ : θ = .one → ϱ = .one) (hθϱ : θ * ϱ = θ)
-    (hθz : ρ = .zero → ∃ o₀, o₀ ≤ .one ∧ o₀ * ϱ = θ) {κs : List Multiplicity}
+    {κs : List Multiplicity}
     (hks : ∀ (j l : Nat) (σ : Shape) (a : Nat), ks[j]? = some (.nested l σ) → as[l]? = some a →
       ∃ κ, κs[l]? = some κ ∧ σ.Fits ρ ∧ σ.Uniform ς χ' ∧
         (ρ * σ.factor ≠ .zero → σ.Requires θ ς ∧ θ ≤ ς * (θ * κ)))
@@ -1209,8 +1068,8 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
     (hF : ∀ b, H.length ≤ b → F b = .zero)
     (hc : ∀ (j : Nat) (k : RecursiveResult), ks[j]? = some k → k.factor ≠ .zero →
       ∀ b, Heap.EnvClaims H g E φ χ b → F b + Demand.need ρ Us U_χ ks b ≠ .omega)
-    (hca : θ = .one → ρ ≠ .zero → ∀ (j l a : Nat), ks[j]? = some (.field l) → as[l]? = some a →
-      ∀ b, Heap.Claims H g a b → F b + Demand.need ρ Us U_χ ks b ≠ .omega)
+    (hca : θ = .one → ρ ≠ .zero → ∀ (j l a : Nat) (ı : Option Nat), ks[j]? = some (.field l ı) →
+      as[l]? = some a → ∀ b, Heap.Claims H g a b → F b + Demand.need ρ Us U_χ ks b ≠ .omega)
     (hcn : ∀ (j l : Nat) (σ : Shape) (a : Nat) (κ : Multiplicity), ks[j]? = some (.nested l σ) →
       κs[l]? = some κ → θ * κ = .one → σ.factor * ρ ≠ .zero → as[l]? = some a →
       ∀ b, Heap.Claims H g a b → F b + Demand.need ρ Us U_χ ks b ≠ .omega) :
@@ -1228,7 +1087,7 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
     have hgr := Heap.Annotation.Extends.refl H g
     have hu : ∀ b, b < H.length → Demand.unit H.length b = .zero := fun b hb => by
       simp [Demand.unit, Nat.ne_of_lt hb]
-    obtain ⟨g₂, Vs, hg₁₂, hg₂, hVs, hA, hB⟩ := EvalResults.reach hΩ hP hs hNs hχ hθ hθϱ hθz
+    obtain ⟨g₂, Vs, hg₁₂, hg₂, hVs, hA, hB⟩ := EvalResults.reach hΩ hP hs hNs hχ hθ hθϱ
       (fun j => hks (j + 1))
       (hg.concat (fun _ _ _ _ _ _ h => nomatch h) (fun _ _ _ _ _ _ h => nomatch h))
       (hE.mono hH₁ hgr)
@@ -1249,11 +1108,11 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
         rw [hu b (hE.lt (hb₁.reach_ne_zero hE))]
         exact (by decide : ∀ f π n : Multiplicity, f + n ≠ .omega → f + π * .zero + n ≠ .omega)
           _ _ _ h)
-      (fun hθ' hρ j l a hj ha b hb => by
+      (fun hθ' hρ j l a ı hj ha b hb => by
         obtain ⟨U', -, hUa⟩ := has.getElem? ha
         have hb₁ := hb.of_extends hH₁ hgr (.inl ⟨_, hUa⟩)
         have h : F b + Demand.need ρ Us U_χ ks' b ≠ .omega :=
-          hca hθ' hρ (j + 1) l a hj ha b hb₁
+          hca hθ' hρ (j + 1) l a ı hj ha b hb₁
         show (F b + π * Demand.unit H.length b) + _ ≠ _
         rw [hu b (hUa.lt (hb₁.reach_ne_zero.1 _ hUa))]
         exact (by decide : ∀ f π n : Multiplicity, f + n ≠ .omega → f + π * .zero + n ≠ .omega)
@@ -1290,10 +1149,10 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
           hB b j r (by simpa using hr') (by simpa using hπ') (fun k hk hke => ho' k hk hke) hcl
         exact (by decide : ∀ f x y : Multiplicity, f + x + y ≠ .omega → f + (x + y) ≠ .omega)
           _ _ _ h
-  | .recursor (H₂ := H₂) (j := l) (a := a) (r := r) (ks := ks') (π := π) (πs := πs'')
+  | .recursor (H₂ := H₂) (j := l) (a := a) (r := r) (ı := ı) (ks := ks') (π := π) (πs := πs'')
       (rs := rs') hj hrec hs => by
     obtain ⟨U_l, hUl, hUa⟩ := has.getElem? hj
-    have hneed : ∀ b, Demand.need ρ Us U_χ (.field l :: ks') b =
+    have hneed : ∀ b, Demand.need ρ Us U_χ (.field l ı :: ks') b =
         (ρ.references * U_l b + U_χ b) + Demand.need ρ Us U_χ ks' b := fun b => by
       show (ρ.references * Us.getD l 𝟘ᵛ b + U_χ b) + _ = _
       rw [List.getD_eq_getElem?_getD, hUl]
@@ -1302,7 +1161,7 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
       Demand.need_eq_zero (fun j k l _ _ _ => by
         rw [Demand.getD_eq_zero (Heap.ValueReach.pointwise_eq_zero has hb) l]
         cases ρ <;> rfl) (hE.eq_zero b hb)
-    obtain ⟨g₂, V, hg₁₂, hg₂, hV, hA₁, hB₁⟩ := EvalRec.reach hΩ hP hrec hNs hχ hθ hθϱ hθz hg
+    obtain ⟨g₂, V, hg₁₂, hg₂, hV, hA₁, hB₁⟩ := EvalRec.reach hΩ hP hrec hNs hχ hθ hθϱ hg
       hE hUa (F := F +ᶜ Demand.need ρ Us U_χ ks')
       (fun b hb => by
         show F b + Demand.need ρ Us U_χ ks' b = _
@@ -1314,12 +1173,12 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
         exact (by decide : ∀ f x n : Multiplicity, f + (x + n) ≠ .omega → f + n + x ≠ .omega)
           _ _ _ h)
       (fun hθ' hρ b hb => by
-        have h := hca hθ' hρ 0 l a rfl hj b hb
+        have h := hca hθ' hρ 0 l a ı rfl hj b hb
         rw [hneed] at h
         exact (by decide : ∀ f ρ u c n : Multiplicity, ρ ≠ .zero →
           f + ((ρ.references * u + c) + n) ≠ .omega → f + n + (u + c) ≠ .omega) _ _ _ _ _ hρ h)
     have hH₁₂ := hrec.extends
-    obtain ⟨g₃, Vs, hg₂₃, hg₃, hVs, hA₂, hB₂⟩ := EvalResults.reach hΩ hP hs hNs hχ hθ hθϱ hθz
+    obtain ⟨g₃, Vs, hg₂₃, hg₃, hVs, hA₂, hB₂⟩ := EvalResults.reach hΩ hP hs hNs hχ hθ hθϱ
       (fun j => hks (j + 1)) hg₂ (hE.mono hH₁₂ hg₁₂) (has.imp fun _ _ h => h.mono hH₁₂ hg₁₂)
       (F := F +ᶜ π ·ᶜ V)
       (fun b hb => by
@@ -1333,14 +1192,14 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
         rw [hneed] at h
         exact absurd ((by decide : ∀ f x c n : Multiplicity, c ≠ .zero → n ≠ .zero →
           f + ((x + c) + n) = .omega) _ _ _ _ hχb (Demand.need_ne_zero_scope hj' hf hχb)) h)
-      (fun hθ' hρ j l' a' hj' ha' b hb => by
+      (fun hθ' hρ j l' a' ı' hj' ha' b hb => by
         obtain ⟨U', hU', hUa'⟩ := has.getElem? ha'
         have hb₁ := hb.of_extends hH₁₂ hg₁₂ (.inl ⟨_, hUa'⟩)
         have hu' : U' b ≠ .zero := hb₁.reach_ne_zero.1 _ hUa'
         have hnf : Demand.need ρ Us U_χ ks' b ≠ .zero := Demand.need_ne_zero_field hj' (by
           rw [List.getD_eq_getElem?_getD, hU']
           exact Multiplicity.references_mul_ne_zero _ _ hρ hu')
-        have h := hca hθ' hρ (j + 1) l' a' hj' ha' b hb₁
+        have h := hca hθ' hρ (j + 1) l' a' ı' hj' ha' b hb₁
         rw [hneed] at h
         have hx := (by decide : ∀ f x n : Multiplicity, f + (x + n) ≠ .omega → n ≠ .zero →
           x = .zero) _ _ _ h hnf
@@ -1414,7 +1273,7 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
         rw [funext (MultiplicityVector.nested_succ σ.factor ρ χ)]
         exact ((hE.mono hH₁ hgr).toEnvSum.smul σ.factor).toEnvReach)
     rw [MultiplicityVector.nested_zero] at hEn
-    have nested_owns_field := Target.Ownership.nested (Ω := Ω) (ρ := ρ) (ϱ := ϱ) (o' := o') hθϱ hθz
+    have nested_owns_field := Target.Ownership.nested (Ω := Ω) (ρ := ρ) (ϱ := ϱ) (o' := o') hθϱ
       (φ' := (φ.extendBinders (fun _ : Fin 0 => .zero) (fun _ : Fin 1 => θ * κ) :
         MultiplicityVector (n + 1)))
       (fun x => MultiplicityVector.extendBinders_addNat (a := 0) (b := 1) _ _ _ x)
@@ -1488,7 +1347,7 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
         show σ.factor * ρ * (Demand.unit H.length b + U_l b) + σ.factor * U_χ b = _
         rw [hsum b hb]
         exact h0)
-    obtain ⟨g₃, Vs, hg₂₃, hg₃, hVs, hA₂, hB₂⟩ := EvalResults.reach hΩ hP hs hNs hχ hθ hθϱ hθz
+    obtain ⟨g₃, Vs, hg₂₃, hg₃, hVs, hA₂, hB₂⟩ := EvalResults.reach hΩ hP hs hNs hχ hθ hθϱ
       (fun j => hks (j + 1)) hg₂ (hE.mono hH₀ hg₀) (has.imp fun _ _ h => h.mono hH₀ hg₀)
       (F := F +ᶜ π ·ᶜ V)
       (fun b hb => by
@@ -1512,14 +1371,14 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
           exact absurd ((by decide : ∀ f x c n : Multiplicity, c ≠ .zero → n ≠ .zero →
             f + ((x + c) + n) = .omega) _ _ _ _ (Multiplicity.mul_ne_zero _ _ hf hχb)
             (Demand.need_ne_zero_scope hj' hf' hχb)) h)
-      (fun hθ' hρ j l' a' hj' ha' b hb => by
+      (fun hθ' hρ j l' a' ı' hj' ha' b hb => by
         obtain ⟨U', hU', hUa'⟩ := has.getElem? ha'
         have hb₁ := hb.of_extends hH₀ hg₀ (.inl ⟨_, hUa'⟩)
         have hu' : U' b ≠ .zero := hb₁.reach_ne_zero.1 _ hUa'
         have hnf : Demand.need ρ Us U_χ ks' b ≠ .zero := Demand.need_ne_zero_field hj' (by
           rw [List.getD_eq_getElem?_getD, hU']
           exact Multiplicity.references_mul_ne_zero _ _ hρ hu')
-        have h := hca hθ' hρ (j + 1) l' a' hj' ha' b hb₁
+        have h := hca hθ' hρ (j + 1) l' a' ı' hj' ha' b hb₁
         rw [hneed] at h
         have hx := (by decide : ∀ f x n : Multiplicity, f + (x + n) ≠ .omega → n ≠ .zero →
           x = .zero) _ _ _ h hnf

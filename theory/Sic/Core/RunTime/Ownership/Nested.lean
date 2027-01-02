@@ -26,21 +26,20 @@ namespace Sic.Core
 open Sic.Grading
 
 theorem Ownership.nestedField_keeps {sig : Signature} {decl : TypeDeclaration}
-    {v : Lifting.Variables} {χ : Grade} {qs : List Quality} {ps : List Grade}
-    {I : Instance decl.sorts decl.grades} {i j : Nat}
+    {v : Lifting.Variables} {χ : Grade} {I : Instance decl.sorts decl.grades} {i j : Nat}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
     (hi : decl.cases[i]? = some (j, T, con)) {l : Nat} {σ : Shape} {p : Parameter}
-    (hσ : (con.nestedShapes sig v .oneOne Grade.run decl.names qs ps χ I)[l]? = some (some σ))
+    (hσ : (con.nestedShapes sig v .oneOne Grade.run decl.names χ I)[l]? = some (some σ))
     (hp : (con.params I)[l]? = some p)
     (hc : (Mode.oneOne.grade * v.recursion * p.usage).run ≠ .zero) (o : Grade) :
-    (o * decl.recursionRequirement sig v .oneOne χ qs ps I).run ≤
-      v.requirement.run * ((o * decl.recursionRequirement sig v .oneOne χ qs ps I).run *
+    (o * decl.recursionRequirement sig v .oneOne χ I).run ≤
+      v.requirement.run * ((o * decl.recursionRequirement sig v .oneOne χ I).run *
         v.recursion.fieldCoefficient (some p)) := by
   have h1 : ∀ x : Multiplicity, Multiplicity.one * x = x := by decide
   have hR := TypeDeclaration.recursionRequirement_run_le_nested hi hσ hp hc List.mem_cons_self
   have hne := TypeDeclaration.recursionRequirement_run_ne_zero (decl := decl) (sig := sig) (v := v)
-    (m := .oneOne) (χ := χ) (qs := qs) (ps := ps) (I := I)
+    (m := .oneOne) (χ := χ) (I := I)
   show o.run * _ ≤ v.requirement.run * (o.run * _ * (p.requirement.run * (v.recursion.run *
     p.usage.run)))
   change _ ≤ _ * (Multiplicity.one * v.recursion.run * p.usage.run) at hR
@@ -50,17 +49,16 @@ theorem Ownership.nestedField_keeps {sig : Signature} {decl : TypeDeclaration}
   exact key _ _ _ _ _ _ hne (by simpa only [Multiplicity.modality.semiring.mul_assoc] using hR)
 
 theorem Ownership.nestedField_requires {sig : Signature} {decl : TypeDeclaration}
-    {v : Lifting.Variables} {χ : Grade} {qs : List Quality} {ps : List Grade}
-    {I : Instance decl.sorts decl.grades} {i j : Nat}
+    {v : Lifting.Variables} {χ : Grade} {I : Instance decl.sorts decl.grades} {i j : Nat}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
     (hi : decl.cases[i]? = some (j, T, con)) {l : Nat} {σ : Shape} {p : Parameter}
-    (hσ : (con.nestedShapes sig v .oneOne Grade.run decl.names qs ps χ I)[l]? = some (some σ))
+    (hσ : (con.nestedShapes sig v .oneOne Grade.run decl.names χ I)[l]? = some (some σ))
     (hp : (con.params I)[l]? = some p)
     (hc : (Mode.oneOne.grade * v.recursion * p.usage).run ≠ .zero) (o : Grade)
-    (hmeets : σ.Meets (o * decl.recursionRequirement sig v .oneOne χ qs ps I).run
+    (hmeets : σ.Meets (o * decl.recursionRequirement sig v .oneOne χ I).run
       v.requirement.run) :
-    σ.Requires (o * decl.recursionRequirement sig v .oneOne χ qs ps I).run v.requirement.run := by
+    σ.Requires (o * decl.recursionRequirement sig v .oneOne χ I).run v.requirement.run := by
   exact ⟨hmeets, Shape.keeps_of_prefixes (ϱ := p.requirement.run)
     (π := (Mode.oneOne.grade * v.recursion * p.usage).run)
     TypeDeclaration.recursionRequirement_run_ne_zero σ v.requirement.run hmeets

@@ -129,24 +129,23 @@ end
 The shapes of the nested fields of a constructor are the same in a signature with more entries, when
 the fields have recursive results, whose types are the types of the nested fields lifted. -/
 
-theorem Signature.skeleton_append {sig pre : Signature} (hd : (pre ++ sig).Distinct) {e₀ : Entry}
-    (he₀ : e₀ ∈ sig) {D : Name} (hD : D ∈ e₀.names) (qs : List Quality) (ps : List Grade) :
-    (pre ++ sig).skeleton D qs ps = sig.skeleton D qs ps := by
-  have hf : ∀ e ∈ pre ++ sig, (Entry.skeleton D qs ps e).isSome → D ∈ e.names := fun e _ h =>
-    if hn : D ∈ e.names then hn else by rw [Entry.skeleton_of_not_mem hn] at h; exact nomatch h
-  unfold Signature.skeleton
+theorem Signature.onlyCase_append {sig pre : Signature} (hd : (pre ++ sig).Distinct) {e₀ : Entry}
+    (he₀ : e₀ ∈ sig) {D : Name} (hD : D ∈ e₀.names) :
+    (pre ++ sig).onlyCase D = sig.onlyCase D := by
+  have hf : ∀ e ∈ pre ++ sig, (Entry.onlyCase D e).isSome → D ∈ e.names := fun e _ h =>
+    if hn : D ∈ e.names then hn else by rw [Entry.onlyCase_of_not_mem hn] at h; exact nomatch h
+  unfold Signature.onlyCase
   rw [hd.findSome?_eq (List.mem_append_right pre he₀) hD hf,
     (Signature.Distinct.suffix pre hd).findSome?_eq he₀ hD
       fun e he => hf e (List.mem_append_right pre he)]
 
 theorem Signature.blockShapes_append {sig pre : Signature} (hd : (pre ++ sig).Distinct)
-    {decl : TypeDeclaration} (hdecl : .typeDeclaration decl ∈ sig) (qs : List Quality)
-    (ps : List Grade) (χ : Grade) :
-    (pre ++ sig).blockShapes decl.names qs ps χ = sig.blockShapes decl.names qs ps χ := by
+    {decl : TypeDeclaration} (hdecl : .typeDeclaration decl ∈ sig) (χ : Grade) :
+    (pre ++ sig).blockShapes decl.names χ = sig.blockShapes decl.names χ := by
   funext D
   unfold Signature.blockShapes
   split
-  · next hD => rw [Signature.skeleton_append hd hdecl hD]
+  · next hD => rw [Signature.onlyCase_append hd hdecl hD]
   · rfl
 
 theorem Terms.ResultTypes.shape_extends {sig pre : Signature} (hd : (pre ++ sig).Distinct)
@@ -197,8 +196,8 @@ theorem Constructor.ResultTypes.nestedShapes_append {sig pre : Signature}
     {as' : InstanceArgs k Γ (Δ'.extend nv)}
     (h : Constructor.ResultTypes sig v con I decl.names ls as
       (Lifting.ofMotives decl.names qs ls' ps Θ as' lC χ Cs) R πs) :
-    con.nestedShapes (pre ++ sig) v md ax decl.names qs ps χ I =
-      con.nestedShapes sig v md ax decl.names qs ps χ I := by
+    con.nestedShapes (pre ++ sig) v md ax decl.names χ I =
+      con.nestedShapes sig v md ax decl.names χ I := by
   unfold Constructor.nestedShapes
   rw [Signature.blockShapes_append hd hdecl]
   refine List.ext_getElem? fun l => ?_
@@ -215,7 +214,7 @@ theorem Constructor.ResultTypes.nestedShapes_append {sig pre : Signature}
 
 theorem Telescope.nest_of_nestedShapes {lookup : Shape.Lookup}
     {block : Name → Option Shape.Motive}
-    (hb : ∀ D μ, block D = some μ → ∃ K, μ.next = .recursor K) (names : List Name) :
+    (hb : ∀ D μ, block D = some μ → ∃ ı, μ.next = .recursor ı) (names : List Name) :
     {Γ : Scope} → {ps : List Parameter} → (Θ : Telescope k Γ ps) → {l : Nat} → {σ : Shape} →
       (Θ.nestedShapes v lookup block names)[l]? = some (some σ) →
         ∃ ms, (Θ.nest names)[l]? = some (.inst ms)
@@ -262,9 +261,9 @@ theorem Telescope.nest_of_nestedShapes {lookup : Shape.Lookup}
       | coind _ _ _ _ _ _ _ _ _ _ => exact nomatch h
 
 theorem Constructor.nest_of_nestedShapes {j g k' : Nat} {Δ : Scope} {sig : Signature}
-    {names : List Name} {qs : List Quality} {ps : List Grade} {χ : Grade}
-    {con : Constructor j g k' Δ} {I : Instance j g} {l : Nat} {σ : Shape}
-    (h : (con.nestedShapes sig v md ax names qs ps χ I)[l]? = some (some σ)) :
+    {names : List Name} {χ : Grade} {con : Constructor j g k' Δ} {I : Instance j g} {l : Nat}
+    {σ : Shape}
+    (h : (con.nestedShapes sig v md ax names χ I)[l]? = some (some σ)) :
     ∃ ms, ((con.fields I).nest names)[l]? = some (.inst ms) :=
   Telescope.nest_of_nestedShapes (fun D μ hD => by
     unfold Signature.blockShapes at hD
@@ -278,14 +277,13 @@ The requirement of the recursion on a block is the same in a signature with more
 shapes of its nested fields are. -/
 
 theorem TypeDeclaration.recursionRequirement_append {sig pre : Signature} {decl : TypeDeclaration}
-    {m : Mode} {χ : Grade} {qs : List Quality} {ps : List Grade}
-    {I : Instance decl.sorts decl.grades}
+    {m : Mode} {χ : Grade} {I : Instance decl.sorts decl.grades}
     (h : ∀ (c : decl.DataCase) (ax : Grade → Multiplicity),
-      c.con.nestedShapes (pre ++ sig) v m ax decl.names qs ps χ I =
-        c.con.nestedShapes sig v m ax decl.names qs ps χ I) :
-    decl.recursionRequirement (pre ++ sig) v m χ qs ps I =
-      decl.recursionRequirement sig v m χ qs ps I := by
-  have hn : decl.nestedPairs (pre ++ sig) v m χ qs ps I = decl.nestedPairs sig v m χ qs ps I := by
+      c.con.nestedShapes (pre ++ sig) v m ax decl.names χ I =
+        c.con.nestedShapes sig v m ax decl.names χ I) :
+    decl.recursionRequirement (pre ++ sig) v m χ I =
+      decl.recursionRequirement sig v m χ I := by
+  have hn : decl.nestedPairs (pre ++ sig) v m χ I = decl.nestedPairs sig v m χ I := by
     funext ax
     unfold TypeDeclaration.nestedPairs
     congr 1

@@ -1,7 +1,6 @@
 module
 
-public import Sic.Core.Erasure.Usage
-public import Sic.Core.Evaluation
+public import Sic.Core.Evaluation.Conservation.Recursions
 
 /-!
 # Inversions of the Usage
@@ -51,9 +50,10 @@ theorem ctor_inv {i : Nat} {Ms : Targets n} :
   | _, _, .var _, h | _, _, .const .., h | _, _, .erased, h | _, _, .recursor .., h
   | _, _, .obs .., h | _, _, .corec .., h => nomatch h
 
-theorem recursor_inv {ρ ϱ : Multiplicity} {M : Target n} {Ns : TargetBranches n} :
-    {ν : MultiplicityVector n} → {M' : Target n} → Target.Usage ν M' → M' = .recursor ρ ϱ M Ns →
-      ∃ ν₁ χ, ν ≤ᶜ (ρ ·ᶜ ν₁) +ᶜ χ ∧ Target.Usage ν₁ M ∧ (ρ = .zero → M.IsData) ∧
+theorem recursor_inv {ı : Option Nat} {ρ ϱ : Multiplicity} {M : Target n}
+    {Ns : TargetBranches n} :
+    {ν : MultiplicityVector n} → {M' : Target n} → Target.Usage ν M' → M' = .recursor ı ρ ϱ M Ns →
+      ∃ ν₁ χ, ν ≤ᶜ (ρ ·ᶜ ν₁) +ᶜ χ ∧ Target.Usage ν₁ M ∧ (ρ = .zero → M = .erased) ∧
         TargetBranches.Usage ρ χ Ns
   | _, _, .recursor hM hz hNs, h => by
     cases h
@@ -99,13 +99,20 @@ theorem TargetBranches.Usage.get {n : Nat} {ρ : Multiplicity} {χ : Multiplicit
       {ks : Fin b → RecursiveResult} →
       {N : Target (n + (a + b))} → Ns.get i = some ⟨a, b, πs, κs, πs', ks, N⟩ →
       ∃ δ : MultiplicityVector n, Target.Usage (δ.extendBinders πs πs') N ∧
-        χ ≤ᶜ δ +ᶜ (Multiplicity.sum (fun j => πs' j * (ks j).factor) ·ᶜ χ) ∧
-        (∀ j, ks j ≠ .erased → πs' j ≠ .zero) ∧
-        ∀ (j : Fin b) (l : Nat) (σ : Shape), ks j = .nested l σ → σ.Fits ρ
+        χ ≤ᶜ δ +ᶜ (Multiplicity.computed (List.ofFn ks) (List.ofFn πs') ·ᶜ χ) ∧
+        (∀ (j : Nat) (k : RecursiveResult) (π : Multiplicity), (List.ofFn ks)[j]? = some k →
+          k ≠ .erased → (List.ofFn πs')[j]? = some π → π ≠ .zero) ∧
+        ∀ (j l : Nat) (σ : Shape), (List.ofFn ks)[j]? = some (.nested l σ) → σ.Fits ρ
   | _, .nil, _, _, _, _, _, _, _, _, h => nomatch h
-  | _, .cons hN hχ hk hσ _, 0, _, _, _, _, _, _, _, h => by
+  | _, .cons (πs' := πs') (ks := ks) hN hχ hk hσ _, 0, _, _, _, _, _, _, _, h => by
     cases h
-    exact ⟨_, hN, hχ, hk, hσ⟩
+    refine ⟨_, hN, Multiplicity.computed_ofFn ks πs' ▸ hχ, fun j k π hj hke hπ => ?_,
+      fun j l σ hj => ?_⟩
+    · obtain ⟨hjb, rfl⟩ : ∃ h, ks ⟨j, h⟩ = k := by simpa [List.getElem?_ofFn] using hj
+      obtain rfl : πs' ⟨j, hjb⟩ = π := by simpa [List.getElem?_ofFn, hjb] using hπ
+      exact hk ⟨j, hjb⟩ hke
+    · obtain ⟨hjb, hkj⟩ : ∃ h, ks ⟨j, h⟩ = .nested l σ := by simpa [List.getElem?_ofFn] using hj
+      exact hσ ⟨j, hjb⟩ l σ hkj
   | _, .cons _ _ _ _ hNs, i + 1, _, _, _, _, _, _, _, h => TargetBranches.Usage.get hNs i h
 
 theorem TargetCorecBranches.Usage.get {n : Nat} {δ : MultiplicityVector n} :

@@ -24,7 +24,7 @@ def Demand.need (ρ : Multiplicity) (Us : List Demand) (Uχ : Demand) :
     List RecursiveResult → Demand
   | [] => 𝟘ᵛ
   | .erased :: ks => Demand.need ρ Us Uχ ks
-  | .field l :: ks => (ρ.references ·ᶜ Us.getD l 𝟘ᵛ +ᶜ Uχ) +ᶜ Demand.need ρ Us Uχ ks
+  | .field l _ :: ks => (ρ.references ·ᶜ Us.getD l 𝟘ᵛ +ᶜ Uχ) +ᶜ Demand.need ρ Us Uχ ks
   | .nested l σ :: ks =>
     ((σ.factor * ρ) ·ᶜ Us.getD l 𝟘ᵛ +ᶜ σ.factor ·ᶜ Uχ) +ᶜ Demand.need ρ Us Uχ ks
 
@@ -38,7 +38,7 @@ theorem need_eq_zero : {ks : List RecursiveResult} →
       Uχ b = .zero → Demand.need ρ Us Uχ ks b = .zero
   | [], _, _ => rfl
   | .erased :: ks, h, hχ => need_eq_zero (ks := ks) (fun j => h (j + 1)) hχ
-  | .field l :: ks, h, hχ => by
+  | .field l _ :: ks, h, hχ => by
     show (ρ.references * Us.getD l 𝟘ᵛ b + Uχ b) + Demand.need ρ Us Uχ ks b = _
     rw [h 0 _ l rfl rfl (by simp [RecursiveResult.factor]), hχ,
       need_eq_zero (ks := ks) (fun j => h (j + 1)) hχ]
@@ -54,7 +54,7 @@ theorem need_eq_zero : {ks : List RecursiveResult} →
 
 theorem need_ne_zero_scope : {ks : List RecursiveResult} → {j : Nat} → {k : RecursiveResult} →
     ks[j]? = some k → k.factor ≠ .zero → Uχ b ≠ .zero → Demand.need ρ Us Uχ ks b ≠ .zero
-  | .field _ :: ks, 0, _, _, _, hχ =>
+  | .field _ _ :: ks, 0, _, _, _, hχ =>
     Multiplicity.add_ne_zero_left _ _ (Multiplicity.add_ne_zero_right _ _ hχ)
   | .nested _ σ :: ks, 0, _, h, hf, hχ => by
     cases h
@@ -64,22 +64,22 @@ theorem need_ne_zero_scope : {ks : List RecursiveResult} → {j : Nat} → {k : 
     cases h
     exact absurd rfl hf
   | .erased :: ks, j + 1, _, h, hf, hχ => need_ne_zero_scope (ks := ks) (j := j) h hf hχ
-  | .field _ :: ks, j + 1, _, h, hf, hχ =>
+  | .field _ _ :: ks, j + 1, _, h, hf, hχ =>
     Multiplicity.add_ne_zero_right _ _ (need_ne_zero_scope (ks := ks) (j := j) h hf hχ)
   | .nested _ _ :: ks, j + 1, _, h, hf, hχ =>
     Multiplicity.add_ne_zero_right _ _ (need_ne_zero_scope (ks := ks) (j := j) h hf hχ)
 
-theorem need_ne_zero_field : {ks : List RecursiveResult} → {j l : Nat} →
-    ks[j]? = some (.field l) → ρ.references * Us.getD l 𝟘ᵛ b ≠ .zero →
+theorem need_ne_zero_field : {ks : List RecursiveResult} → {j l : Nat} → {ı : Option Nat} →
+    ks[j]? = some (.field l ı) → ρ.references * Us.getD l 𝟘ᵛ b ≠ .zero →
       Demand.need ρ Us Uχ ks b ≠ .zero
-  | .field _ :: ks, 0, _, h, hl => by
+  | .field _ _ :: ks, 0, _, _, h, hl => by
     cases h
     exact Multiplicity.add_ne_zero_left _ _ (Multiplicity.add_ne_zero_left _ _ hl)
-  | .erased :: ks, 0, _, h, _ | .nested .. :: ks, 0, _, h, _ => nomatch h
-  | .erased :: ks, j + 1, _, h, hl => need_ne_zero_field (ks := ks) (j := j) h hl
-  | .field _ :: ks, j + 1, _, h, hl =>
+  | .erased :: ks, 0, _, _, h, _ | .nested .. :: ks, 0, _, _, h, _ => nomatch h
+  | .erased :: ks, j + 1, _, _, h, hl => need_ne_zero_field (ks := ks) (j := j) h hl
+  | .field _ _ :: ks, j + 1, _, _, h, hl =>
     Multiplicity.add_ne_zero_right _ _ (need_ne_zero_field (ks := ks) (j := j) h hl)
-  | .nested .. :: ks, j + 1, _, h, hl =>
+  | .nested .. :: ks, j + 1, _, _, h, hl =>
     Multiplicity.add_ne_zero_right _ _ (need_ne_zero_field (ks := ks) (j := j) h hl)
 
 theorem need_ne_zero_nested : {ks : List RecursiveResult} → {j l : Nat} → {σ : Shape} →
@@ -88,9 +88,9 @@ theorem need_ne_zero_nested : {ks : List RecursiveResult} → {j l : Nat} → {�
   | .nested _ _ :: ks, 0, _, _, h, hl => by
     cases h
     exact Multiplicity.add_ne_zero_left _ _ (Multiplicity.add_ne_zero_left _ _ hl)
-  | .erased :: ks, 0, _, _, h, _ | .field _ :: ks, 0, _, _, h, _ => nomatch h
+  | .erased :: ks, 0, _, _, h, _ | .field _ _ :: ks, 0, _, _, h, _ => nomatch h
   | .erased :: ks, j + 1, _, _, h, hl => need_ne_zero_nested (ks := ks) (j := j) h hl
-  | .field _ :: ks, j + 1, _, _, h, hl =>
+  | .field _ _ :: ks, j + 1, _, _, h, hl =>
     Multiplicity.add_ne_zero_right _ _ (need_ne_zero_nested (ks := ks) (j := j) h hl)
   | .nested .. :: ks, j + 1, _, _, h, hl =>
     Multiplicity.add_ne_zero_right _ _ (need_ne_zero_nested (ks := ks) (j := j) h hl)
@@ -104,7 +104,7 @@ theorem need_eq_zero_of_computed : {ks : List RecursiveResult} → {πs : List M
     have hs' : Multiplicity.computed ks πs = .zero :=
       (by decide : ∀ π s : Multiplicity, π * .zero + s = .zero → s = .zero) _ _ hs
     exact need_eq_zero_of_computed (ks := ks) (πs := πs) (Nat.succ.inj hl) hs' fun j => hk (j + 1)
-  | .field l :: ks, π :: πs, _, hs, hk =>
+  | .field l _ :: ks, π :: πs, _, hs, hk =>
     absurd ((by decide : ∀ x y : Multiplicity, x * .one + y = .zero → x = .zero) _ _ hs)
       (hk 0 _ π rfl (fun h => nomatch h) rfl)
   | .nested l σ :: ks, π :: πs, hl, hs, hk => by
@@ -151,7 +151,7 @@ theorem computed_mul_le_need : {ks : List RecursiveResult} → {πs : List Multi
       show (π * .zero + Multiplicity.computed ks πs) * Uχ b ≤ Demand.need ρ Us Uχ ks b
       exact (by decide : ∀ π s c n : Multiplicity, s * c ≤ n → (π * .zero + s) * c ≤ n)
         _ _ _ _ ih
-    | field l =>
+    | field l _ =>
       show (π * .one + Multiplicity.computed ks πs) * Uχ b ≤
         (ρ.references * Us.getD l 𝟘ᵛ b + Uχ b) + Demand.need ρ Us Uχ ks b
       rw [h 0 _ l rfl rfl (by simp [RecursiveResult.factor])]
@@ -182,7 +182,7 @@ theorem recursions_le_need (hρ : ρ = .one) (hχ : Uχ b = .zero) : {ks : List 
     subst hρ
     cases k with
     | erased => exact ih
-    | field l =>
+    | field l _ =>
       show π * Us.getD l 𝟘ᵛ b + Demand.recursions ks πs Us b ≤
         (Multiplicity.one.references * Us.getD l 𝟘ᵛ b + Uχ b) + Demand.need .one Us Uχ ks b
       rw [hχ]

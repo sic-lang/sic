@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Lifting
+public import Sic.Core.OnlyCase
 public import Sic.Core.Shape
 
 /-!
@@ -15,7 +16,7 @@ recursor, on each axis, for the requirements of the recursions on the observatio
 field.
 
 The shape follows the lifting of annex 13: the shape of a type lifted is that of the motive of a
-variable lifted, `⋆_Z` for an instance of a type of the block, and, for an instance of another
+variable lifted, `⋆_ı` for an instance of a type of the block, and, for an instance of another
 declared type, of which an argument at least is lifted, the shape of the lifting of this type, at
 the shapes of these arguments.
 The shape of a lifting has an element for each destructor of the type whose result has a shape, in
@@ -44,7 +45,7 @@ instance of a lifting that the signature declares only: an instance of a lifting
 does not declare has none.
 
 The shapes of the nested fields of a constructor are those of their types, in the block of the
-recursor, whose types have the shape of the recursor itself on the terms of their skeletons, and the
+recursor, whose types have the shape of the recursor itself with their only cases, and the
 ownership of the source and the erasure read them alike.
 
 The RFC names the variables, so that the shape of a variable lifted is found by its name.
@@ -232,12 +233,12 @@ The shapes of the nested fields of a constructor are those of their types, where
 block have the shape of the recursor. -/
 
 /-- The shapes of the types of the block whose names are `names`, for a recursor whose results that
-are motives have the ownership `χ`, at the instance of the qualities `qs` and of the grades `ps`:
-the recursor itself, as the lifting of the block gives it.
+are motives have the ownership `χ`: the recursor itself with the only case of the type, as the
+lifting of the block gives it.
 RFC: `\mathsf{shape}_{\mathcal{D}}` -/
-def Signature.blockShapes (sig : Signature) (names : List Name) (qs : List Quality)
-    (ps : List Grade) (χ : Grade) : Name → Option Shape.Motive :=
-  fun D => if D ∈ names then some ⟨.recursor (sig.skeleton D qs ps), .linearLinear, χ⟩ else none
+def Signature.blockShapes (sig : Signature) (names : List Name) (χ : Grade) :
+    Name → Option Shape.Motive :=
+  fun D => if D ∈ names then some ⟨.recursor (sig.onlyCase D), .linearLinear, χ⟩ else none
 
 /-- The shape of the nested result of a field, from the shape of its type. -/
 def Shape.Motive.nested : Option Shape.Motive → Option Shape
@@ -259,13 +260,12 @@ def Telescope.nestedShapes (v : Lifting.Variables) (lookup : Shape.Lookup)
 
 /-- The shapes of the nested results of the fields of the constructor `con` at the instance `I`, in
 a block whose types are named `names`, of a recursor of the variables `v` whose results that are
-motives have the ownership `χ`, at the instance of the qualities `qs` and of the grades `ps`,
-computed in the mode `m` on the axis `ax` of the grades, in the signature `sig`.
+motives have the ownership `χ`, computed in the mode `m` on the axis `ax` of the grades, in the
+signature `sig`.
 RFC: `\mathsf{shapes}_c` -/
 def Constructor.nestedShapes {j g k' : Nat} {Δ : Scope} (sig : Signature) (v : Lifting.Variables)
-    (m : Mode) (ax : Grade → Multiplicity) (names : List Name) (qs : List Quality)
-    (ps : List Grade) (χ : Grade) (con : Constructor j g k' Δ) (I : Instance j g) :
-    List (Option Shape) :=
-  (con.fields I).nestedShapes v (sig.shapes v m ax) (sig.blockShapes names qs ps χ) names
+    (m : Mode) (ax : Grade → Multiplicity) (names : List Name) (χ : Grade)
+    (con : Constructor j g k' Δ) (I : Instance j g) : List (Option Shape) :=
+  (con.fields I).nestedShapes v (sig.shapes v m ax) (sig.blockShapes names χ) names
 
 end Sic.Core

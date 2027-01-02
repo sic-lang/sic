@@ -1,6 +1,6 @@
 module
 
-public import Sic.Core.Skeleton
+public import Sic.Core.Syntax
 
 /-!
 # Shapes of the Nested Results
@@ -17,8 +17,9 @@ more.
 A destructor whose multiplicity at run time is `0` is never observed at run time, and its branch is
 erased.
 
-The shape reads the multiplicities and the skeletons only, so that the usage and the ownership of
+The shape reads only the multiplicities and the only cases, so that the usage and the ownership of
 the target language read it, with the factor that it gives the uses of the scope.
+The only case of a motive gives the recursor that runs on an erased observation its branch.
 The ownership of annex 18 reads the same shape on each axis of the grades, the uses at run time and
 the uses in total, where its multiplicities are those of the axis: the requirements of the
 recursions on the observations of a nested field.
@@ -56,9 +57,9 @@ A shape of a lifting is a shape of a result in the RFC, `Ξ` at the top and `ope
 one case here, which tells the two apart, since Lean has no subtypes of inductive types.
 RFC: `\mathsf{syntax}_\Upsilon` -/
 inductive Shape.Next : Type where
-  /-- `⋆_Z`: the recursor itself, with the skeleton `Z` of the motive, on whose term the recursor of
-  the multiplicity `0` runs instead of the observation. -/
-  | recursor (K : Skeleton) : Shape.Next
+  /-- `⋆_ı`: the recursor itself, with the only case `ı` of the type of the motive, whose branch the
+  recursor of the multiplicity `0` runs, on `↯` instead of the observation. -/
+  | recursor (ı : Option Nat) : Shape.Next
   /-- `Ξ`, at the top, or `open(Ξ)`, below it: the next lifting is at the top when none of its
   results is a position `self` of a lifting around it, and otherwise its `self` are those of the
   lifting around it. -/

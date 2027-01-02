@@ -53,9 +53,9 @@ theorem ctor_inv {i : Nat} {Ms : Targets n} :
   | _, _, .recursor .., h | _, _, .obs .., h
   | _, _, .obsZero .., h | _, _, .corec .., h => nomatch h
 
-theorem recursor_inv {ρ ϱ : Multiplicity} {M : Target n} {Ns : TargetBranches n} :
+theorem recursor_inv {ı : Option Nat} {ρ ϱ : Multiplicity} {M : Target n} {Ns : TargetBranches n} :
     {o : Multiplicity} → {M' : Target n} →
-      Target.Ownership Ω φ o M' → M' = .recursor ρ ϱ M Ns →
+      Target.Ownership Ω φ o M' → M' = .recursor ı ρ ϱ M Ns →
       ∃ o₁ o' ς χ, Target.Ownership Ω φ o₁ M ∧ TargetBranches.Ownership Ω φ ρ (o₁ * ϱ) o' ς χ Ns ∧
         o ≤ o'
   | _, _, .recursor hM hNs, h => by
@@ -97,19 +97,6 @@ theorem corec_inv {Ms : Targets n} {Ps : TargetCorecBranches n} :
 
 end Target.Ownership
 
-namespace Target.Ownership
-
-theorem ctor_le {Ω : Name → Multiplicity} {n : Nat} {φ : MultiplicityVector n} {i : Nat}
-    {Ms : Targets n} : {o : Multiplicity} → {M : Target n} → Target.Ownership Ω φ o M →
-      M = .ctor i Ms → o ≤ .one
-  | _, _, .ctor _, _ => Multiplicity.le_refl' _
-  | _, _, .sub h hle, hM => Multiplicity.le_trans' _ _ _ hle (ctor_le h hM)
-  | _, _, .var _, h | _, _, .const .., h | _, _, .erased _, h
-  | _, _, .recursor .., h | _, _, .obs .., h
-  | _, _, .obsZero .., h | _, _, .corec .., h => nomatch h
-
-end Target.Ownership
-
 theorem Targets.Ownership.get {Ω : Name → Multiplicity} {n : Nat} {φ : MultiplicityVector n} :
     {os : List Multiplicity} → {Ms : Targets n} → Targets.Ownership Ω φ os Ms → {k : Nat} →
       {ϱ : Multiplicity} → Ms.requirements[k]? = some ϱ → ∃ o, os[k]? = some o ∧ ϱ ≤ o
@@ -133,12 +120,15 @@ theorem TargetBranches.Ownership.get {Ω : Name → Multiplicity} {n : Nat}
       Ns.get i = some ⟨a, b, πs, κs, πs', ks, N⟩ →
       Target.Ownership Ω
         (φ.extendBinders (fun l => o * κs l) (fun j => (ks j).ownership o' * πs' j)) o' N ∧
-      ∀ (j : Fin b) (l : Fin a) (σ : Shape), ks j = .nested l σ →
-        σ.Uniform ς χ ∧ (ρ * σ.factor ≠ .zero → σ.Requires o ς ∧ o ≤ ς * (o * κs l))
+      ∀ (j l : Nat) (σ : Shape), (List.ofFn ks)[j]? = some (.nested l σ) → l < a →
+        ∃ κ, (List.ofFn κs)[l]? = some κ ∧ σ.Uniform ς χ ∧
+          (ρ * σ.factor ≠ .zero → σ.Requires o ς ∧ o ≤ ς * (o * κ))
   | _, .nil, _, _, _, _, _, _, _, _, h => nomatch h
-  | _, .cons hN _ hks _, 0, _, _, _, _, _, _, _, h => by
+  | _, .cons (ks := ks) (κs := κs) hN _ hks _, 0, _, _, _, _, _, _, _, h => by
     cases h
-    exact ⟨hN, hks⟩
+    refine ⟨hN, fun j l σ hj hl => ?_⟩
+    obtain ⟨hjb, hkj⟩ : ∃ h, ks ⟨j, h⟩ = .nested l σ := by simpa [List.getElem?_ofFn] using hj
+    exact ⟨κs ⟨l, hl⟩, by simp [hl], hks ⟨j, hjb⟩ ⟨l, hl⟩ σ hkj⟩
   | _, .cons _ _ _ hNs, i + 1, _, _, _, _, _, _, _, h => TargetBranches.Ownership.get hNs i h
 
 theorem TargetCorecBranches.Ownership.get {Ω : Name → Multiplicity} {n : Nat}

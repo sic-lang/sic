@@ -22,10 +22,13 @@ arguments and states are positions, erased by their grades.
 It keeps only what its evaluation reads: a constructor and an observation keep the case of their
 constructor and of their destructor in its block, which chooses a branch, since the names are only
 distinct in their type.
-A branch of a recursor keeps the field of each of its recursive results, with the shape of the
-corecursor that a nested field gives, or none when the result is erased, and a branch of a
-corecursor the resumption of its result: the number of the entries of the state that each of its
-positions resumes, through the maps of the codata types that hold them.
+A recursor keeps the only case of the type of its term, the branch that it runs when the erasure
+replaces this term by `↯`.
+A branch of a recursor keeps the field of each of its recursive results, with the only case of the
+type of a recursive field or the shape of the corecursor that a nested field gives, or none when the
+result is erased, and a branch of a corecursor the resumption of its result: the number of the
+entries of the state that each of its positions resumes, through the maps of the codata types that
+hold them.
 
 The translation is defined on the terms in a scope of variables only, which the hypothesis
 `Γ.FirstOrder` states: the programs are closed, and the branches of a recursor or of a corecursor
@@ -868,9 +871,11 @@ inductive Target : Nat → Type where
   /-- `cᵢ(M̄)`: the constructor of the case `i` of its block applied to a term for each of its
   fields, each at the multiplicity of its field. -/
   | ctor {n : Nat} (i : Nat) (Ms : Targets n) : Target n
-  /-- `rec_ρ M ◀ ϱ with N̄`: the recursor of the multiplicity `ρ` on `M`, with the requirement `ϱ`
-  of its recursion at run time, with a branch for each constructor, in order. -/
-  | recursor {n : Nat} (ρ ϱ : Multiplicity) (M : Target n) (Ns : TargetBranches n) : Target n
+  /-- `rec^ı_ρ M ◀ ϱ with N̄`: the recursor of the multiplicity `ρ` on `M`, whose type has the only
+  case `ı`, with the requirement `ϱ` of its recursion at run time, with a branch for each
+  constructor, in order. -/
+  | recursor {n : Nat} (ı : Option Nat) (ρ ϱ : Multiplicity) (M : Target n)
+      (Ns : TargetBranches n) : Target n
   /-- `M.dᵢ(M̄) ◀ ψ ◀ ς`: the observation of `M` by the destructor of the case `i` of its block,
   applied to a term for each of its `c` arguments, each at the multiplicity and the requirement of
   its argument, with the ownership `ψ` of the result of the destructor and the ownership `ς` that
@@ -940,12 +945,13 @@ inductive Target.Occurs : {n : Nat} → Fin n → Target n → Prop where
       Target.Occurs x (.ctor i Ms)
   /-- In the term of a recursor.
   RFC: `\mathsf{occurs}_M.\mathsf{rec}` -/
-  | recursor {n : Nat} {x : Fin n} {ρ ϱ : Multiplicity} {M : Target n} {Ns : TargetBranches n}
-      (h : Target.Occurs x M) : Target.Occurs x (.recursor ρ ϱ M Ns)
+  | recursor {n : Nat} {x : Fin n} {ı : Option Nat} {ρ ϱ : Multiplicity} {M : Target n}
+      {Ns : TargetBranches n} (h : Target.Occurs x M) : Target.Occurs x (.recursor ı ρ ϱ M Ns)
   /-- In a branch of a recursor.
   RFC: `\mathsf{occurs}_M.\mathsf{with}` -/
-  | branch {n : Nat} {x : Fin n} {ρ ϱ : Multiplicity} {M : Target n} {Ns : TargetBranches n}
-      (h : TargetBranches.Occurs x Ns) : Target.Occurs x (.recursor ρ ϱ M Ns)
+  | branch {n : Nat} {x : Fin n} {ı : Option Nat} {ρ ϱ : Multiplicity} {M : Target n}
+      {Ns : TargetBranches n} (h : TargetBranches.Occurs x Ns) :
+      Target.Occurs x (.recursor ı ρ ϱ M Ns)
   /-- In the term of an observation.
   RFC: `\mathsf{occurs}_M.\mathsf{obs}` -/
   | obs {n : Nat} {x : Fin n} {M : Target n} {i c : Nat} {ψ : ResultOwnership Multiplicity c}
@@ -1023,30 +1029,6 @@ def Targets.Absent {n : Nat} (X : Set (Fin n)) (Ms : Targets n) : Prop :=
 
 mutual
 
-/-- The term of the target language is data. -/
-inductive Target.IsData : {n : Nat} → Target n → Prop where
-  /-- `↯` is data.
-  RFC: `\mathsf{data}_M.\text{↯}` -/
-  | erased {n : Nat} : Target.IsData (n := n) .erased
-  /-- A constructor whose fields are data is data.
-  RFC: `\mathsf{data}_M.c` -/
-  | ctor {n : Nat} {i : Nat} {Ms : Targets n} (h : Targets.IsData Ms) :
-      Target.IsData (.ctor i Ms)
-
-/-- The terms are data, one by one. -/
-inductive Targets.IsData : {n : Nat} → Targets n → Prop where
-  /-- `()`.
-  RFC: `\mathsf{data}_{\bar M}.\varepsilon` -/
-  | nil {n : Nat} : Targets.IsData (n := n) .nil
-  /-- `(M, M̄)`.
-  RFC: `\mathsf{data}_{\bar M}.{,}` -/
-  | cons {n : Nat} {π ϱ : Multiplicity} {M : Target n} {Ms : Targets n}
-      (h : Target.IsData M) (hs : Targets.IsData Ms) : Targets.IsData (.cons π ϱ M Ms)
-
-end
-
-mutual
-
 /-- `M ⊑ N`: the term `M` of the target language is `N` with some subterms replaced by `↯`. -/
 inductive Target.LessDefined : {n : Nat} → Target n → Target n → Prop where
   /-- `↯` is less defined than every term.
@@ -1063,19 +1045,13 @@ inductive Target.LessDefined : {n : Nat} → Target n → Target n → Prop wher
   RFC: `{\sqsubseteq}.c` -/
   | ctor {n : Nat} {i : Nat} {Ms Ns : Targets n} (h : Targets.LessDefined Ms Ns) :
       Target.LessDefined (.ctor i Ms) (.ctor i Ns)
-  /-- A recursor is less defined than a recursor of a more defined term and branches.
+  /-- A recursor is less defined than a recursor of a more defined term and branches, of the same
+  only case.
   RFC: `{\sqsubseteq}.\mathsf{rec}` -/
-  | recursor {n : Nat} {ρ ϱ : Multiplicity} {M N : Target n} {Ms Ns : TargetBranches n}
-      (h : Target.LessDefined M N) (hs : TargetBranches.LessDefined Ms Ns) :
-      Target.LessDefined (.recursor ρ ϱ M Ms) (.recursor ρ ϱ N Ns)
-  /-- A recursor on data whose recursion requires `ω`, which states nothing, such as a recursor on
-  the term of the skeleton of the type of its term, which holds nothing but what this type gives, is
-  less defined than a recursor on any term, of more defined branches, whatever the requirement of
-  its recursion.
-  RFC: `{\sqsubseteq}.\mathsf{rec}_{\mathsf{data}}` -/
-  | data {n : Nat} {ρ ϱ : Multiplicity} {M N : Target n} {Ms Ns : TargetBranches n}
-      (h : Target.IsData M) (hs : TargetBranches.LessDefined Ms Ns) :
-      Target.LessDefined (.recursor ρ .omega M Ms) (.recursor ρ ϱ N Ns)
+  | recursor {n : Nat} {ı : Option Nat} {ρ ϱ : Multiplicity} {M N : Target n}
+      {Ms Ns : TargetBranches n} (h : Target.LessDefined M N)
+      (hs : TargetBranches.LessDefined Ms Ns) :
+      Target.LessDefined (.recursor ı ρ ϱ M Ms) (.recursor ı ρ ϱ N Ns)
   /-- An observation is less defined than the same observation of a more defined term and arguments.
   RFC: `{\sqsubseteq}.d` -/
   | obs {n : Nat} {M N : Target n} {i c : Nat} {ψ : ResultOwnership Multiplicity c}
@@ -1193,7 +1169,7 @@ def Target.rename {n m : Nat} (α : TargetRen n m) : Target m → Target n
   | .const f qs ps => .const f qs ps
   | .erased => .erased
   | .ctor i Ms => .ctor i (Ms.rename α)
-  | .recursor ρ ϱ M Ns => .recursor ρ ϱ (M.rename α) (Ns.rename α)
+  | .recursor ı ρ ϱ M Ns => .recursor ı ρ ϱ (M.rename α) (Ns.rename α)
   | .obs M i ψ ς Ms => .obs (M.rename α) i ψ ς (Ms.rename α)
   | .corec Ms Ps => .corec (Ms.rename α) (Ps.rename α)
 
@@ -1222,37 +1198,6 @@ end
 def States.arity {k : Nat} {Γ : Scope} (Ss : States k Γ) (j : Nat) : Option Nat :=
   (Ss.get j).map fun S => S.2.1.length
 
-/-- The terms `(M₁ ▶ π₁ ◀ ω, …, Mₖ ▶ πₖ ◀ ω)` of a list of terms and of their multiplicities, the
-first one first, each at the requirement `ω`, which states nothing. -/
-def Targets.ofList {n : Nat} : List (Multiplicity × Target n) → Targets n
-  | [] => .nil
-  | (π, M) :: Ms => .cons π .omega M (Targets.ofList Ms)
-
-mutual
-
-/-- `target(Z)`: the term of the target language that the skeleton `Z` stands for, in every scope,
-since it mentions no variable.
-RFC: `\mathsf{target}_Z` -/
-def Skeleton.target {n : Nat} : Skeleton → Target n
-  | .empty => .erased
-  | .ctor i ks => .ctor i (Skeleton.targets ks)
-
-/-- The terms that skeletons stand for, the first one first, each at the multiplicity `0`, since a
-skeleton holds no value that a use at run time reads, and at the requirement `ω`, which states
-nothing. -/
-def Skeleton.targets {n : Nat} : List Skeleton → Targets n
-  | [] => .nil
-  | k :: ks => .cons .zero .omega k.target (Skeleton.targets ks)
-
-end
-
-theorem Skeleton.targets_eq_ofList {n : Nat} :
-    (ks : List Skeleton) →
-      (Skeleton.targets ks : Targets n) = Targets.ofList (ks.map fun k => (.zero, k.target))
-  | [] => rfl
-  | k :: ks => by
-    simp only [Skeleton.targets, List.map_cons, Targets.ofList, Skeleton.targets_eq_ofList ks]
-
 /-- `π̄(M̄)`: the multiplicities at which the terms are stored, the first one first.
 RFC: `\mathsf{multiplicities}_{\bar M}` -/
 def Targets.multiplicities {n : Nat} : Targets n → List Multiplicity
@@ -1273,7 +1218,7 @@ A field without grade, in a term that no declaration types, has `ω`, which stat
 RFC: `\mathsf{erase}_{\bar u}.\pi` -/
 def _root_.Sic.Grading.Grade.fieldMultiplicity (r : Grade) :
     Option Grade → Option (RecursiveResult × Grade) → Multiplicity
-  | some q, some (.field _, e) => (r * q).run - (e * r).run
+  | some q, some (.field _ _, e) => (r * q).run - (e * r).run
   | some q, some (.nested _ σ, e) => (r * q).run - e.run * (σ.factor * r.run)
   | some q, some (.erased, _) | some q, none => (r * q).run
   | none, _ => .omega
@@ -1313,6 +1258,8 @@ A constructor or an observation whose case the signature does not give, and a fi
 an entry whose parameter it does not give, in a term that no declaration types, are erased.
 Whether a grade is in `S` decides the erasure of its position, so that `S` is decidable, as the sets
 `S^m` are.
+A recursor keeps the only case of the type of its term and the requirement of its recursion whatever
+the set `S`, and only its term depends on `S`.
 RFC: `\mathsf{erase}_t`
 
 ADE: [`erase′`][ADE], in `Graded/Erasure/Extraction.agda`.
@@ -1329,9 +1276,8 @@ def Term.erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] {k :
     | some i => .ctor i (ts.erase sig S hΓ ((sig.fieldParams D c qs ps).getD []))
     | none => .erased
   | .recursor r ς χ D qs _ ps _ t κ _ us =>
-    .recursor r.run
-      (if r ∈ S then .omega else (sig.recursionRequirement D qs ps ⟨κ.quality, r, ς⟩ χ).run)
-      (if r ∈ S then (sig.skeleton D qs ps).target else t.erase sig S hΓ)
+    .recursor (sig.onlyCase D) r.run (sig.recursionRequirement D qs ps ⟨κ.quality, r, ς⟩ χ).run
+      (if r ∈ S then .erased else t.erase sig S hΓ)
       (us.erase sig S hΓ r (sig.recursiveResults D qs ps ⟨κ.quality, r, ς⟩ χ)
         ((sig.caseFieldParams D qs ps).getD []))
   | .obs D qs _ ps _ t d bs =>
@@ -1427,24 +1373,6 @@ def DestructorBranches.erase (sig : Signature) (S : Set Grade) [DecidablePred (�
 
 end
 
-/-! ## Data
-
-A renaming keeps data. -/
-
-mutual
-
-theorem Target.IsData.rename {n m : Nat} (α : TargetRen n m) :
-    {M : Target m} → M.IsData → (M.rename α).IsData
-  | _, .erased => .erased
-  | _, .ctor h => .ctor (h.rename α)
-
-theorem Targets.IsData.rename {n m : Nat} (α : TargetRen n m) :
-    {Ms : Targets m} → Ms.IsData → (Ms.rename α).IsData
-  | _, .nil => .nil
-  | _, .cons h hs => .cons (h.rename α) (hs.rename α)
-
-end
-
 /-! ## Definedness
 
 A renaming keeps the order of definedness, a dropped variable becoming `↯` on both sides. -/
@@ -1463,7 +1391,6 @@ theorem Target.LessDefined.rename {n m : Nat} (α : TargetRen n m) :
   | _, _, .ctor h => .ctor (Targets.LessDefined.rename α h)
   | _, _, .recursor h hs =>
     .recursor (Target.LessDefined.rename α h) (TargetBranches.LessDefined.rename α hs)
-  | _, _, .data h hs => .data (h.rename α) (TargetBranches.LessDefined.rename α hs)
   | _, _, .obs h hs => .obs (Target.LessDefined.rename α h) (Targets.LessDefined.rename α hs)
   | _, _, .corec h hs =>
     .corec (Targets.LessDefined.rename α h) (TargetCorecBranches.LessDefined.rename α hs)
@@ -1537,7 +1464,7 @@ theorem Target.occurs_rename {n m : Nat} (α : TargetRen n m) {y : Fin n} :
     | ctor h =>
       obtain ⟨x, hx, ho⟩ := Targets.occurs_rename α h
       exact ⟨x, hx, .ctor ho⟩
-  | .recursor _ _ _ _, h => by
+  | .recursor _ _ _ _ _, h => by
     rw [Target.rename] at h
     cases h with
     | recursor h =>
@@ -1619,19 +1546,8 @@ theorem Target.LessDefined.cast {n n' : Nat} (h : n = n') {M N : Target n} (hMN 
 
 /-! ## Multiplicities and Requirements
 
-The positions that the erasure builds from a list or from the arguments of a term have the
-multiplicities and the requirements at run time that their source gives them. -/
-
-theorem Targets.multiplicities_ofList {n : Nat} :
-    (Ms : List (Multiplicity × Target n)) → (Targets.ofList Ms).multiplicities = Ms.map (·.1)
-  | [] => rfl
-  | _ :: Ms => congrArg (_ :: ·) (Targets.multiplicities_ofList Ms)
-
-theorem Targets.requirements_ofList {n : Nat} :
-    (Ms : List (Multiplicity × Target n)) →
-      (Targets.ofList Ms).requirements = Ms.map fun _ => .omega
-  | [] => rfl
-  | _ :: Ms => congrArg (_ :: ·) (Targets.requirements_ofList Ms)
+The positions that the erasure builds from the arguments of a term have the multiplicities
+and the requirements at run time that their source gives them. -/
 
 theorem Args.multiplicities_erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)]
     {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) :
@@ -1672,38 +1588,6 @@ theorem ResultOwnership.toArity_self {α : Type} {n : Nat} (ψ : ResultOwnership
   cases ψ
   simp only [ResultOwnership.toArity, Fin.is_lt, ↓reduceDIte]
 
-/-! ## Data
-
-The terms of the skeletons are data, and data reads no variable. -/
-
-mutual
-
-theorem Skeleton.target_isData {n : Nat} : (k : Skeleton) → (k.target : Target n).IsData
-  | .empty => .erased
-  | .ctor _ ks => .ctor (Skeleton.targets_isData ks)
-
-theorem Skeleton.targets_isData {n : Nat} :
-    (ks : List Skeleton) → (Skeleton.targets ks : Targets n).IsData
-  | [] => .nil
-  | k :: ks => .cons k.target_isData (Skeleton.targets_isData ks)
-
-end
-
-mutual
-
-theorem Target.IsData.not_occurs {n : Nat} {x : Fin n} :
-    {M : Target n} → M.IsData → ¬M.Occurs x
-  | _, .erased, h => nomatch h
-  | _, .ctor hs, .ctor h => Targets.IsData.not_occurs hs h
-
-theorem Targets.IsData.not_occurs {n : Nat} {x : Fin n} :
-    {Ms : Targets n} → Ms.IsData → ¬Ms.Occurs x
-  | _, .nil, h => nomatch h
-  | _, .cons h _, .head ho => Target.IsData.not_occurs h ho
-  | _, .cons _ hs, .tail ho => Targets.IsData.not_occurs hs ho
-
-end
-
 /-! ## Erasure by More Grades
 
 The erasure by more grades replaces more positions by `↯`, which gives a less defined term of the
@@ -1727,13 +1611,12 @@ theorem Term.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade} [Decida
     | none => exact .erased
   | .recursor r ς χ _ _ _ _ _ t κ _ us => by
     simp only [Term.erase]
+    refine .recursor ?_ (Branches.erase_lessDefined sig h hΓ _ us _ _)
     by_cases h₂ : r ∈ S₂
-    · simp only [h₂, ↓reduceIte]
-      exact .data (sig.skeleton _ _ _).target_isData (Branches.erase_lessDefined sig h hΓ _ us _ _)
+    · simp only [h₂, ↓reduceIte]; exact .erased
     · have h₁ : r ∉ S₁ := fun h₁ => h₂ (h r h₁)
       simp only [h₂, h₁, ↓reduceIte]
-      exact .recursor (Term.erase_lessDefined sig h hΓ t)
-        (Branches.erase_lessDefined sig h hΓ _ us _ _)
+      exact Term.erase_lessDefined sig h hΓ t
   | .obs D _ _ _ _ t d bs => by
     simp only [Term.erase]
     cases sig.destructorCase D d with
