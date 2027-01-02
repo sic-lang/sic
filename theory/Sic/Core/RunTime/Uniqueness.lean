@@ -1,0 +1,57 @@
+module
+
+public import Sic.Core.Evaluation.Claims
+public import Sic.Core.Lifting.Extension
+public import Sic.Core.Ownership
+public import Sic.Core.Usage
+public import Sic.Grading.GradeSet
+import Sic.Core.Evaluation.Uniqueness
+import Sic.Core.RunTime.Ownership.Erasure
+import Sic.Core.RunTime.Ownership.Signature
+import Sic.Core.RunTime.Uses.Erasure
+import Sic.Core.RunTime.Uses.Signature
+
+/-!
+# Uniqueness of the Extraction
+
+This module states the uniqueness of what the value of the extraction owns alone, of annex 22 of RFC
+36: the erasure by `S^{11ᵐ}` of a closed term used in the mode `11ᵐ` and owned alone at run time,
+run under the program of a signature whose names are distinct, that declares its liftings in order
+and whose entries have their usages and their ownerships, has a value whose reach refers once at
+most to each address that it claims, `(uniq_⌊⌋)`.
+A closed term runs in the empty heap, so that this is the uniqueness of a run from the empty heap of
+`Sic/Core/Evaluation/Uniqueness.lean`, for the erasure and the program that have their usages and
+their ownerships.
+The erasure keeps no level, so that the run is the same at every value of the level variables of the
+term, and the typing is not needed: the usage and the ownership alone bound the references.
+
+ADE have no ownership, and no uniqueness at run time.
+-/
+
+@[expose] public section
+
+namespace Sic.Core
+
+open Sic.Grading
+
+/-- The extraction keeps what its value owns alone unshared.
+RFC: `\mathsf{uniq}_{\lfloor\rfloor}` -/
+theorem extraction_uniqueness {sig : Signature} {k : Nat} {t : Term k []}
+    {γ : GradeVector ([] : Scope).length} (hd : sig.Distinct) (hord : sig.LiftsInOrder)
+    (hu : UsageSig sig)
+    (hs : OwnershipSig sig) {Ω : Name → Multiplicity}
+    (hΩ : ∀ f j k' g m p A κ, sig.HasConstant f j k' g m p A κ → Ω f = p.run)
+    (hut : Usage sig γ .oneOne t) {φ : Var [] .var → Grade} {o : Grade}
+    (hot : Ownership sig φ .oneOne o t) (ho : o.run = .one) {a : Nat} {H : Heap} {R : List Nat}
+    (h : Eval (sig.compile Mode.oneOne.erased) .one [] []
+      (t.erase sig Mode.oneOne.erased Scope.FirstOrder.nil) a H R) :
+    ∃ (g : Heap.Annotation) (U : Demand), g.Valid Ω H ∧ Heap.ValueReach H g a U ∧
+      ∀ b, Heap.Claims H g a b → U b ≠ .omega := by
+  have hM := Ownership.erase_ownership hd hord hs hΩ Scope.FirstOrder.nil
+    (φ' := 𝟘ᵛ) (fun x => nomatch x) rfl hot hut
+  rw [ho] at hM
+  have hν := Usage.erase_usage hd hord Scope.FirstOrder.nil rfl hut
+  exact Eval.uniqueness_empty (hs.compile_ownership hd hord hu hΩ) (hu.compile_usage hd hord) h hM
+    hν
+
+end Sic.Core
