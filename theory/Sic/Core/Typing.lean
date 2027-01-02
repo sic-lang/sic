@@ -46,8 +46,8 @@ inductive WfSig : Signature → Prop where
   /-- The empty signature.
   RFC: `\mathsf{sig}_\varnothing` -/
   | empty : WfSig []
-  /-- A constant definition, whose name is fresh and not that of a lifting, which the signature could
-  then never declare.
+  /-- A constant definition, whose name is fresh and not that of a lifting, which the signature
+  could then never declare.
   RFC: `\mathsf{sig}_{\mathsf{def}}` -/
   | constantDefinition {sig : Signature} {d : ConstantDefinition}
       (h : WfConstantDefinition sig d)
