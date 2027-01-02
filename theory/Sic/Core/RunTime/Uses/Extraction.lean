@@ -18,7 +18,7 @@ heap as the multiplicity of the cell allows, once the reads that its value can s
 `(cons_⌊⌋)`.
 A cell of the multiplicity `1` is then read once, or not read and still demanded once by the value:
 it is read exactly once when the value does not demand it with the multiplicity `1`, and a cell of
-the multiplicity `0` is never read, `(cons_⌊⌋.data)`.
+the multiplicity `0` is never read, `(cons_⌊⌋.count)`.
 The erasure keeps no level, so that the run is the same at every value of the level variables of the
 term, and the typing is not needed: the usage alone bounds the reads.
 
@@ -49,7 +49,7 @@ theorem extraction_conservation {sig : Signature} {k : Nat} {t : Term k []}
 
 /-- The run of the extraction reads a cell of the multiplicity `1` exactly once when its value does
 not demand this cell with the multiplicity `1`, and never reads a cell of the multiplicity `0`.
-RFC: `\mathsf{cons}_{\lfloor\rfloor}.\mathsf{data}` -/
+RFC: `\mathsf{cons}_{\lfloor\rfloor}.\mathsf{count}` -/
 theorem extraction_conservation_count {sig : Signature} {k : Nat} {t : Term k []}
     {γ : GradeVector ([] : Scope).length} (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hu : UsageSig sig) (hut : Usage sig γ .oneOne t) {a : Nat} {H : Heap} {R : List Nat}

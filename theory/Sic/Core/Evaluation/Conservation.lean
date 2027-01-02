@@ -725,9 +725,9 @@ theorem Eval.conservation {P : Program} (hP : P.Usage) {M : Target 0}
   exact (by decide : ∀ π u d : Multiplicity, .one * .zero + π ≤ u + .one * d → π ≤ u + d) _ _ _
     hc'
 
-/-- `cons_data`: a closed run reads a cell of the multiplicity `1` exactly once when its value does
+/-- `cons_count`: a closed run reads a cell of the multiplicity `1` exactly once when its value does
 not demand this cell with the multiplicity `1`, and never reads a cell of the multiplicity `0`.
-RFC: `\mathsf{cons}_{\mathsf{data}}` -/
+RFC: `\mathsf{cons}_{\mathsf{count}}` -/
 theorem Eval.conservation_count {P : Program} (hP : P.Usage) {M : Target 0}
     (hM : Target.Usage 𝟘ᵛ M) {a : Nat} {H : Heap} {R : List Nat} (h : Eval P .one [] [] M a H R)
     (c ℓ : Nat) :
