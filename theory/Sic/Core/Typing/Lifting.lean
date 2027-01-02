@@ -430,7 +430,8 @@ theorem WfSig.exists_liftingExtension_of_suffix {sig : Signature} (h : WfSig sig
           exact hd
       refine ⟨_, .lifting (WfTypeDeclaration.lifting h₂ hdecl hl hF₂ (fun J hJ =>
           (h₂.wfCtx_params hdecl hJ).liftsTypes fun i hi => (hS i hi).sortAt h.distinct hT J hJ)
-          fun e he D hD hD' => hex ⟨e, he, by cases List.mem_singleton.1 hD; exact hD'⟩) hdecl hF₂ hl,
+          fun e he D hD hD' => hex ⟨e, he, by cases List.mem_singleton.1 hD; exact hD'⟩)
+          hdecl hF₂ hl,
         hs₂.trans ⟨[_], rfl, fun e he => ⟨E, F, S, ns, body, List.mem_singleton.1 he⟩⟩,
         E, ns, body, .tail _ hdecl, hl.extend (List.subset_cons_self _ _), .head _⟩
     · exact H ⟨he, hE.2⟩ hne hS sig₁ h₁ hs₁

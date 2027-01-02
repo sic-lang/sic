@@ -108,8 +108,8 @@ theorem InstanceArgs.liftable_of_args {sig : Signature} (hsig : WfSig sig) {name
     exact (hargs y ho').2
 
 /-- An instance of a type out of the block, strictly positive in the parameters lifted and in the
-types of the block, has an argument with a position only at a parameter at which its type is plain at
-every depth. -/
+types of the block, has an argument with a position only at a parameter at which its type is plain
+at every depth. -/
 theorem InstanceArgs.plainAt_of_position {sig : Signature} {decl : TypeDeclaration} {E : Name}
     {p : Nat → Bool} : {Γ Δ : Scope} → {Λ : Nesting Unit Γ} → (as : InstanceArgs k Γ Δ) →
       Nesting.At @Λ p →
@@ -296,9 +296,9 @@ theorem Signature.RecursiveAt.positive_liftedAt {sig : Signature} (hd : sig.Dist
 
 /-! ## Liftings Added to a Signature
 
-The declared types that a result goes through down to a position are types declared before the block,
-each plain at the parameters whose arguments have a position, so that each of them may head a nested
-field there.
+The declared types that a result goes through down to a position are types declared before the
+block, each plain at the parameters whose arguments have a position, so that each of them may head a
+nested field there.
 When an extension of every signature that has the entries of the whole one declares the lifting of
 such a type, one extension declares the liftings of all of them, added one after the other. -/
 
