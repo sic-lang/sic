@@ -13,7 +13,8 @@ same outline, so that the hypotheses of the existence of the liftings are stated
 A declaration of RFC 36 is one expression over its sort and grade variables, whose instances have
 the same variables and the same declared types at the same places.
 The representation of the declarations gives the types of a declaration apart at each instance, so
-that the outlines state that they are the same there.
+that the equality of the outlines of a type at two instances states that this type has the same
+variables and the same declared types at the same places at both.
 With de Bruijn indices, the outline of a variable has its level, and that of an instance the scope
 of the parameters of its type.
 

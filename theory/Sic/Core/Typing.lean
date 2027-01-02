@@ -1546,8 +1546,8 @@ The parameters in which a type is strictly positive are uniform, since a lifting
 parameter at the instance of the type, which a parameter that varies does not have.
 The levels of a block of codata types are bounded, as the existence of its liftings asks, while a
 data type has no lifting.
-Its destructors are uniform over its instances, which the RFC does not ask, since a declaration
-there is one expression over its variables.
+The destructors of a block of codata types are also uniform over the instances of the block, which
+the RFC does not ask, since a declaration there is one expression over its variables.
 -/
 inductive WfTypeDeclaration : Signature → TypeDeclaration → Prop where
   /-- A block of data types.

@@ -22,8 +22,8 @@ lifting of a result.
 The RFC bounds the levels of one type of a block at a set of parameters, which the formation takes
 to be those that this type marks as strictly positive, and quantifies over the instances that a
 result goes through.
-The condition here bounds the levels of every type of the block at its marks, and follows each
-result down to its positions.
+The condition here bounds the levels of every type of the block, each at the parameters that this
+type marks, and follows each result down to the positions of this result.
 
 ADE have no declared types, and no liftings.
 -/
