@@ -131,10 +131,6 @@ theorem getElem?_push_eq_some {α : Type} {as : List α} {a b : α} {i : Nat}
     rw [hk] at h
     exact nomatch h
 
-theorem getElem?_push {α : Type} (as : List α) (a : α) : (as ++ [a])[as.length]? = some a := by
-  rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self]
-  rfl
-
 /-- The two runs allocate values that correspond, at related addresses. -/
 theorem RelatedHeaps.push {sig : Signature} {E : ErasedRecursors} {β : Nat → Nat → Prop}
     {H : Skeletal.Heap} {H' : Heap} (h : RelatedHeaps sig E β H H') {v : Skeletal.Value}
@@ -157,7 +153,7 @@ theorem RelatedHeaps.push {sig : Signature} {E : ErasedRecursors} {β : Nat → 
     · obtain ⟨w, w', hw, hw', hww, hcc⟩ := h.values _ _ h₁
       exact ⟨w, w', getElem?_of_prefix (List.prefix_append _ _) hw,
         getElem?_of_prefix (List.prefix_append _ _) hw', hww.grow hβ, hcc⟩
-    · exact ⟨v, v', getElem?_push _ _, getElem?_push _ _, hv.grow hβ, hc⟩
+    · exact ⟨v, v', List.getElem?_concat_length, List.getElem?_concat_length, hv.grow hβ, hc⟩
   · intro b w hw
     rcases getElem?_push_eq_some hw with hw | ⟨rfl, -⟩
     · exact (h.left_unused _ _ hw).imp (fun ⟨b', hb⟩ => ⟨b', .inl hb⟩) id

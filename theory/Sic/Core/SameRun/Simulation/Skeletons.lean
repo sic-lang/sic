@@ -97,7 +97,7 @@ theorem Eval.of_skeletal {sig : Signature} {P : Skeletal.Program} {P' : Program}
       have hg := hH.erase hL
       obtain ⟨β₂, v', H₂', R₂', hg', hv, hR', h₂⟩ := EvalRec.of_skeletal hp hr hN hg.heaps
         (hC.mono hg.le fun _ h => .branch h)
-        (.erased hρ hϱ hı hB hBN hD hZ (getElem?_push _ _) False.elim)
+        (.erased hρ hϱ hı hB hBN hD hZ List.getElem?_concat_length False.elim)
       rw [hR]
       exact ⟨_, _, _, _, hg.trans hg', hv, hR', .recursor .erased h₂⟩
   | .obs h hs ho => by

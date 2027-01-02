@@ -108,7 +108,7 @@ theorem Skeletal.Skeleton.at_of_eval {P : Skeletal.Program} {ϖ : Multiplicity} 
       R = [] ∧ (∃ L, H₁ = H ++ L ∧ ∀ v ∈ L, v.Unused) ∧ Z.At H₁ a
   | .empty, h => by
     cases h
-    refine ⟨rfl, ⟨_, rfl, fun v hv => ?_⟩, getElem?_push _ _⟩
+    refine ⟨rfl, ⟨_, rfl, fun v hv => ?_⟩, List.getElem?_concat_length⟩
     cases List.mem_singleton.1 hv
     exact trivial
   | .ctor i Zs, h => by
@@ -121,7 +121,7 @@ theorem Skeletal.Skeleton.at_of_eval {P : Skeletal.Program} {ϖ : Multiplicity} 
       · cases List.mem_singleton.1 hv
         rw [Skeletal.Skeleton.multiplicities_targets]
         exact fun π hπ => (List.mem_replicate.1 hπ).2
-      · rw [getElem?_push, Skeletal.Skeleton.multiplicities_targets,
+      · rw [List.getElem?_concat_length, Skeletal.Skeleton.multiplicities_targets,
           Skeletal.Skeleton.requirements_targets]
 
 /-- A run of the terms of skeletons reads no cell, allocates only values without use at run time,

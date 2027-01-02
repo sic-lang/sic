@@ -64,7 +64,7 @@ theorem Eval.erased_inv {P : Program} {ϖ : Multiplicity} {n : Nat} {H H₁ : He
     {a : Nat} {R : List Nat} (h : Eval P ϖ H C (.erased : Target n) a H₁ R) :
     H₁ = H ++ [.erased] ∧ H₁[a]? = some .erased ∧ R = [] := by
   cases h
-  exact ⟨rfl, getElem?_push _ _, rfl⟩
+  exact ⟨rfl, List.getElem?_concat_length, rfl⟩
 
 mutual
 
