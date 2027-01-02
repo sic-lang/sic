@@ -34,8 +34,8 @@ name = "Results"
 modules = ["Sic.Core.Results"]
 
 [[group]]
-name = "Skeleton"
-modules = ["Sic.Core.Skeleton"]
+name = "Only Case"
+modules = ["Sic.Core.OnlyCase"]
 
 [[group]]
 name = "Shape"
@@ -413,6 +413,7 @@ reason = """\
   the properties of the meaning of the substitutions, of the levels, of the declared types and of \
   the rules read no typing, so that the relation of run time uses them"""
 modules = [
+  "Sic.Core.Soundness.Acyclicity",
   "Sic.Core.Soundness.Closed",
   "Sic.Core.Soundness.Coinduction",
   "Sic.Core.Soundness.Constructors",
