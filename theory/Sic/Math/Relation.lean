@@ -4,26 +4,9 @@ module
 # Relations
 
 This module holds the properties of the relations that Lean does not provide.
-
-ADE have no counterpart of the property of the accessible elements: the standard library of Agda
-gives it in two steps, the accessibility for the transitive closure (`accessible`, in
-`Relation/Binary/Construct/Closure/Transitive.agda`) and the asymmetry of the relation at an
-accessible element (`acc⇒asym`, in `Induction/WellFounded.agda`, which ADE import), but ADE do not
-state it.
 -/
 
 @[expose] public section
-
-/-! ## Accessibility
-
-No path down from an element accessible for a relation comes back to it. -/
-
-theorem Acc.not_transGen_self {α : Sort _} {r : α → α → Prop} {a : α} (h : Acc r a) :
-    ¬ Relation.TransGen r a a := by
-  have h' := h.transGen
-  clear h
-  induction h' with
-  | intro x _ ih => exact fun hx => ih x hx hx
 
 /-! ## Graphs
 
