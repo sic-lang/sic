@@ -60,9 +60,9 @@ theorem WfSig.wfCtx_params {sig : Signature} (h : WfSig sig) {decl : TypeDeclara
 
 /-- A codata type of a signature that is flat at a parameter in a signature with more entries is so
 in the signature itself, which declares the types that its destructors hold. -/
-theorem Signature.PlainAt.of_subset {sig sig' : Signature} (h : WfSig sig) (hs : sig ⊆ sig')
-    (hd : sig'.Distinct) {D : Name} {i : Nat} (hp : sig'.PlainAt D i) :
-    (∃ decl, sig.HasDeclaredType D decl) → sig.PlainAt D i := by
+theorem Signature.FlatAt.of_subset {sig sig' : Signature} (h : WfSig sig) (hs : sig ⊆ sig')
+    (hd : sig'.Distinct) {D : Name} {i : Nat} (hp : sig'.FlatAt D i) :
+    (∃ decl, sig.HasDeclaredType D decl) → sig.FlatAt D i := by
   induction hp with
   | @intro D i decl T marks hT hi hplain _ hpos hsort ih =>
     rintro ⟨decl', hD⟩
