@@ -1323,8 +1323,9 @@ the sort `κ` bounds, in the context `Γ` of the parameters extended by the fiel
 are neither recursive nor nested and have no position, where `ā` are the parameters themselves and
 `Λ` gives the nestings of the variables, those of the parameters `Π` in which the type is strictly
 positive.
-A field has a position when a parameter of `Π` occurs in it, a field whose type is an instance of a
-type of the block is recursive, and a field whose nesting is that of an instance is nested.
+A field has a position when a parameter of `Π` has one in its type, a field whose type is an
+instance of a type of the block is recursive, and a field whose nesting is that of an instance is
+nested.
 The fields after a field with a position do not depend on it, as the destructors after a destructor
 whose result has a position, so that a field with a position may change with its parameter while
 the others stay.
@@ -1421,9 +1422,10 @@ that it records, below the level `l`, whatever the quality `s`, in the context `
 parameters extended by the destructors before them that are not recursive and whose results have no
 position, where `ā` are the parameters themselves and `Λ` gives the nestings of the variables, those
 of the parameters `Π` in which the type is strictly positive.
-The result of a destructor has a position when a parameter of `Π` occurs in it, below instances of
-declared types, a destructor whose result is an instance of a type of the block is recursive, and
-one whose result holds types of the block below declared types that have a map is nested.
+The result of a destructor has a position when a parameter of `Π` has one in it, at its head or
+below instances of declared types, a destructor whose result is an instance of a type of the block
+is recursive, and one whose result holds types of the block below declared types that have a map is
+nested.
 The arguments and the results are checked in the signature `Σ`, which the block does not extend, so
 that the types of the block occur only as the results of the recursive destructors, or in those of
 the nested destructors, at the second-order variables that stand for them.

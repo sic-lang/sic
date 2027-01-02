@@ -154,7 +154,7 @@ theorem Telescope.Positive.cons_inv {marks : Name → Nat → Prop} {Γ : Scope}
 /-- `Σ; 𝒟 ⊢ d̄ ⊕ X`: the destructors `d̄` of a codata type are strictly positive in the variable
 `X`.
 The formation of the destructors checks that no destructor depends on a destructor in whose result
-such a variable occurs. -/
+such a variable has a position. -/
 inductive Destructors.Positive (marks : Name → Nat → Prop) :
     {Γ : Scope} → {e : Scope.Entry} → Var Γ e → {ns : List Name} → Destructors k Γ ns → Prop where
   /-- No destructor.
@@ -376,7 +376,7 @@ instance, are recursive or hold no type of the block.
 The map of a type of the block is the recursor of the block, which rebuilds each of its
 constructors.
 The formation of a type strictly positive in the parameter types the fields after a field in which
-it occurs without this field, which the map may then change alone.
+it has a position, without this field, which the map may then change alone.
 A block with a nested field has none: to rebuild such a field, the map would need a term that reads
 the field and its recursive result together. -/
 def TypeDeclaration.DataMapAt (decl : TypeDeclaration) (i : Nat) : Prop :=

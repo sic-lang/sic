@@ -7,10 +7,10 @@ import Sic.Core.Syntax.Terms
 /-!
 # Nesting
 
-This module defines the nesting of annex 08 of RFC 36: the positions at which the types of a block
-occur in the type of a field, as a tree, which is no position when none of them occurs, the type of
-the block when the type is an instance of it, and, when the type is an instance of another declared
-type, the nesting of each of its arguments.
+This module defines the nesting of annex 08 of RFC 36: the positions of the types of a block in the
+type of a field, as a tree, which is no position when none of them has one, the type of the block
+when the type is an instance of it, and, when the type is an instance of another declared type, the
+nesting of each of its arguments.
 A field is recursive when its nesting is a type of the block, and nested when its nesting is that of
 an instance: the nestings of the fields of a constructor hold the names of the types of the block.
 
@@ -708,8 +708,8 @@ abbrev Constructor.nestResultParams {j g k' : Nat} {Δ : Scope} (c : Constructor
 /-! ## Nesting of the Destructors of a Block
 
 The variables of the scope of the destructors have a position when they are parameters in which
-their type is strictly positive, and the result of a destructor has a position when one of them
-occurs in it. -/
+their type is strictly positive, and the result of a destructor has a position when one of them has
+one in it, at its head or below instances of declared types. -/
 
 /-- `nest_Π`: the nestings of the variables of the scope of a type that is strictly positive in the
 parameters `positive`, by their positions: each of these parameters has a position that holds it,
