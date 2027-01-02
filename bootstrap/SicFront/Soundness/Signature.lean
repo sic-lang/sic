@@ -5,9 +5,9 @@ public import SicFront.Translation
 /-!
 # Signature of a file
 
-This module supports `SicFront/Checking.lean` with the structure of the signature of a file: the
-entry of its last item first, the entries of its items, which introduce names of the items alone,
-and no constant declaration.
+This module supports `SicFront/Soundness.lean` with the structure of the signature of a file: the
+entry of its last item first, and the entries of its items, which introduce names of the items
+alone.
 -/
 
 @[expose] public section
@@ -93,15 +93,6 @@ theorem File.entry_mem_signature {file : File} {os : List Grade} (hos : os.lengt
     file[i].entry (file.take i) (os[i]'(hos ▸ hi)) ∈ file.signature os :=
   (File.mem_signature hos).2 ⟨i, hi, rfl⟩
 
-/-- The signature of a file holds no constant declaration. -/
-theorem File.not_mem_signature_constantDeclaration {file : File} {os : List Grade}
-    (hos : os.length = file.length) (c : ConstantDeclaration) :
-    .constantDeclaration c ∉ file.signature os := by
-  rw [File.mem_signature hos]
-  rintro ⟨i, hi, h⟩
-  unfold Item.entry at h
-  split at h <;> cases h
-
 /-- The names that the entry of an item introduces are names that the item introduces. -/
 theorem Item.mem_entry_names {above : File} {p : Grade} {item : Item} {n : Sic.Core.Name}
     (h : n ∈ (item.entry above p).names) : ∃ m ∈ item.names, n = m.toCore := by
@@ -132,14 +123,5 @@ theorem File.constantDefinition_mem_signature {pre : File} {os : List Grade}
       pre.signature os := by
   have he := File.entry_mem_signature hos hj
   rwa [Item.entry, ite_eq_right hd] at he
-
-/-- The declaration of a name that denotes a declared type below the items of a file is in the
-signature of the file. -/
-theorem File.declaration_of_denotation?_eq_type {pre : File} {os : List Grade}
-    (hos : os.length = pre.length) {n : Name} (h : pre.denotation? n = some .type) :
-    ∃ d : Item, .typeDeclaration d.typeDeclaration ∈ pre.signature os ∧ d.name = n := by
-  obtain ⟨j, hj, h⟩ := File.exists_of_denotation?_eq_some h
-  obtain ⟨hd, rfl⟩ := Item.denotation?_eq_type h
-  exact ⟨_, File.typeDeclaration_mem_signature hos hj hd, rfl⟩
 
 end SicFront

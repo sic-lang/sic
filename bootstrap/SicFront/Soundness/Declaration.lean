@@ -4,14 +4,14 @@ public import Sic.Core.Ownership
 public import Sic.Core.Typing
 public import Sic.Core.Usage
 public import SicFront.Translation
-import Sic.Core.Typing.Presuppositions
 
 /-!
 # Declarations in a signature
 
-This module supports `SicFront/Checking.lean` with the rules of the core on the type declaration of
-a declaration: a signature with it is well formed, well used and well owned exactly when the
-signature is, its constructors have distinct names, and its name is fresh.
+This module supports `SicFront/Soundness.lean` with the rules of the core on the type declaration of
+a declaration: a signature with it is well formed, well used and well owned when the signature is,
+its constructors have distinct names, and its name is fresh; its instance is a type of the universe
+`U_0`, and its constructors are terms of this instance.
 -/
 
 @[expose] public section
@@ -19,21 +19,6 @@ signature is, its constructors have distinct names, and its name is fresh.
 namespace SicFront
 
 open Sic.Core Sic.Grading
-
-/-- The signature that an entry ends was well used before it. -/
-theorem UsageSig.tail {e : Entry} {sig : Signature} : UsageSig (e :: sig) → UsageSig sig
-  | .constantDefinition h _ => h
-  | .constantDeclaration h => h
-  | .data h _ _ => h
-  | .codata h _ _ => h
-  | .lifting h _ _ => h
-
-/-- The signature that an entry ends was well owned before it. -/
-theorem OwnershipSig.tail {e : Entry} {sig : Signature} : OwnershipSig (e :: sig) → OwnershipSig sig
-  | .constantDefinition h _ => h
-  | .constantDeclaration h => h
-  | .data h _ => h
-  | .codata h _ _ => h
 
 /-- The data types of the type declaration of a declaration are its data type alone. -/
 theorem Item.mem_dataTypes {d : Item}
@@ -58,44 +43,38 @@ theorem Item.usageConstructors (sig : Signature) (ι : Instance 0 0)
     exact ⟨_, .cons .nil h⟩
 
 /-- The signature with the type declaration of a declaration is well formed, well used and well
-owned exactly when the signature is, the constructors of the declaration have distinct names, and
-its name is fresh. -/
-theorem Item.wellFormed_typeDeclaration_cons_iff {sig : Signature} {d : Item} :
-    (WfSig (.typeDeclaration d.typeDeclaration :: sig) ∧
-        UsageSig (.typeDeclaration d.typeDeclaration :: sig) ∧
-        OwnershipSig (.typeDeclaration d.typeDeclaration :: sig)) ↔
-      (WfSig sig ∧ UsageSig sig ∧ OwnershipSig sig) ∧
-        (d.constructors.map (·.name.toCore)).Nodup ∧ ∀ e ∈ sig, d.name.toCore ∉ e.names := by
-  constructor
-  · rintro ⟨hw, hu, ho⟩
-    refine ⟨⟨presuppositions.tail hw, UsageSig.tail hu, OwnershipSig.tail ho⟩, ?_, fun e he => ?_⟩
-    · have := (hw.distinct.2.2.2).1 d.dataType (List.mem_singleton_self _)
-      exact Item.names_dataType d ▸ this
-    · exact hw.fresh e he _ (List.mem_singleton_self _)
-  · rintro ⟨⟨hw, hu, ho⟩, hc, hf⟩
-    refine ⟨.typeDeclaration
-      (.data (Ts := [d.dataType]) rfl ⟨⟨Fin.elim0, Fin.elim0⟩, trivial⟩ (fun _ _ => .empty hw)
-        (fun _ _ T hT c hc => by
-          obtain rfl := Item.mem_dataTypes hT
-          obtain ⟨c, -, rfl⟩ := List.mem_map.1 hc
-          exact .nil (.empty hw))
-        (fun _ _ T hT _ _ hx => by
-          obtain rfl := Item.mem_dataTypes hT
-          exact nomatch hx)
-        (fun T hT => by
-          obtain rfl := Item.mem_dataTypes hT
-          exact (Item.names_dataType d).symm ▸ hc)
-        (fun e he D hD => by
-          obtain rfl := List.mem_singleton.1 hD
-          exact hf e he)
-        (fun T hT _ _ hi => by
-          obtain rfl := Item.mem_dataTypes hT
-          exact nomatch hi))
-      (List.pairwise_singleton _ _) (fun _ _ h => nomatch List.mem_singleton.1 h),
-      .data hu rfl fun _ _ T hT => by
+owned when the signature is, the constructors of the declaration have distinct names, and its name
+is fresh. -/
+theorem Item.wellFormed_typeDeclaration_cons {sig : Signature} {d : Item}
+    (hw : WfSig sig) (hu : UsageSig sig) (ho : OwnershipSig sig)
+    (hc : (d.constructors.map (·.name.toCore)).Nodup)
+    (hf : ∀ e ∈ sig, d.name.toCore ∉ e.names) :
+    WfSig (.typeDeclaration d.typeDeclaration :: sig) ∧
+      UsageSig (.typeDeclaration d.typeDeclaration :: sig) ∧
+      OwnershipSig (.typeDeclaration d.typeDeclaration :: sig) := by
+  refine ⟨.typeDeclaration
+    (.data (Ts := [d.dataType]) rfl ⟨⟨Fin.elim0, Fin.elim0⟩, trivial⟩ (fun _ _ => .empty hw)
+      (fun _ _ T hT c hc => by
         obtain rfl := Item.mem_dataTypes hT
-        exact Item.usageConstructors _ _ d.constructors,
-      .data ho rfl⟩
+        obtain ⟨c, -, rfl⟩ := List.mem_map.1 hc
+        exact .nil (.empty hw))
+      (fun _ _ T hT _ _ hx => by
+        obtain rfl := Item.mem_dataTypes hT
+        exact nomatch hx)
+      (fun T hT => by
+        obtain rfl := Item.mem_dataTypes hT
+        exact (Item.names_dataType d).symm ▸ hc)
+      (fun e he D hD => by
+        obtain rfl := List.mem_singleton.1 hD
+        exact hf e he)
+      (fun T hT _ _ hi => by
+        obtain rfl := Item.mem_dataTypes hT
+        exact nomatch hi))
+    (List.pairwise_singleton _ _) (fun _ _ h => nomatch List.mem_singleton.1 h),
+    .data hu rfl fun _ _ T hT => by
+      obtain rfl := Item.mem_dataTypes hT
+      exact Item.usageConstructors _ _ d.constructors,
+    .data ho rfl⟩
 
 /-- The data type of a declaration in each signature that holds its type declaration. -/
 theorem Item.hasDataType {sig : Signature} {d : Item}
