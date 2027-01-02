@@ -129,12 +129,12 @@ end
 The shapes of the nested fields of a constructor are the same in a signature with more entries, when
 the fields have recursive results, whose types are the types of the nested fields lifted. -/
 
-theorem Signature.skeleton_append {sig pre : Signature} (hd : (pre ++ sig).Distinct) {e₀ : Entry}
-    (he₀ : e₀ ∈ sig) {D : Name} (hD : D ∈ e₀.names) (qs : List Quality) (ps : List Grade) :
-    (pre ++ sig).skeleton D qs ps = sig.skeleton D qs ps := by
-  have hf : ∀ e ∈ pre ++ sig, (Entry.skeleton D qs ps e).isSome → D ∈ e.names := fun e _ h =>
-    if hn : D ∈ e.names then hn else by rw [Entry.skeleton_of_not_mem hn] at h; exact nomatch h
-  unfold Signature.skeleton
+theorem Signature.onlyCase_append {sig pre : Signature} (hd : (pre ++ sig).Distinct) {e₀ : Entry}
+    (he₀ : e₀ ∈ sig) {D : Name} (hD : D ∈ e₀.names) :
+    (pre ++ sig).onlyCase D = sig.onlyCase D := by
+  have hf : ∀ e ∈ pre ++ sig, (Entry.onlyCase D e).isSome → D ∈ e.names := fun e _ h =>
+    if hn : D ∈ e.names then hn else by rw [Entry.onlyCase_of_not_mem hn] at h; exact nomatch h
+  unfold Signature.onlyCase
   rw [hd.findSome?_eq (List.mem_append_right pre he₀) hD hf,
     (Signature.Distinct.suffix pre hd).findSome?_eq he₀ hD
       fun e he => hf e (List.mem_append_right pre he)]
@@ -146,7 +146,7 @@ theorem Signature.blockShapes_append {sig pre : Signature} (hd : (pre ++ sig).Di
   funext D
   unfold Signature.blockShapes
   split
-  · next hD => rw [Signature.skeleton_append hd hdecl hD]
+  · next hD => rw [Signature.onlyCase_append hd hdecl hD]
   · rfl
 
 theorem Terms.ResultTypes.shape_extends {sig pre : Signature} (hd : (pre ++ sig).Distinct)
@@ -215,7 +215,7 @@ theorem Constructor.ResultTypes.nestedShapes_append {sig pre : Signature}
 
 theorem Telescope.nest_of_nestedShapes {lookup : Shape.Lookup}
     {block : Name → Option Shape.Motive}
-    (hb : ∀ D μ, block D = some μ → ∃ K, μ.next = .recursor K) (names : List Name) :
+    (hb : ∀ D μ, block D = some μ → ∃ ı, μ.next = .recursor ı) (names : List Name) :
     {Γ : Scope} → {ps : List Parameter} → (Θ : Telescope k Γ ps) → {l : Nat} → {σ : Shape} →
       (Θ.nestedShapes v lookup block names)[l]? = some (some σ) →
         ∃ ms, (Θ.nest names)[l]? = some (.inst ms)

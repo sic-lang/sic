@@ -83,7 +83,7 @@ theorem Usage.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
     | recursor ho =>
       by_cases hr : r ∈ S
       · simp only [hr, ↓reduceIte] at ho
-        exact (sig.skeleton _ _ _).target_isData.not_occurs ho
+        exact nomatch ho
       · simp only [hr, ↓reduceIte] at ho
         exact Usage.absent_in hd hS hM (hM.mode m hm r hr) hΓ ht (hS.mul _ _ hr (hS.add _ _ hx'))
           ho

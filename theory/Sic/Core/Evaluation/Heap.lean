@@ -69,9 +69,10 @@ theorem EvalAll.extends {P : Program} {ϖ : Multiplicity} {n : Nat} {H H' : Heap
   | .cons h hs => h.extends.trans hs.extends
 
 theorem EvalRec.extends {P : Program} {ϖ : Multiplicity} {n : Nat} {H H' : Heap} {E : List Nat}
-    {ρ ϱ : Multiplicity} {Ns : TargetBranches n} {a v : Nat} {R : List Nat} :
-    EvalRec P ϖ H E ρ ϱ Ns a v H' R → H.Extends H'
-  | .iota _ _ _ _ _ _ hr hv => hr.extends.trans ((List.prefix_append _ _).trans hv.extends)
+    {ı : Option Nat} {ρ ϱ : Multiplicity} {Ns : TargetBranches n} {a v : Nat} {R : List Nat} :
+    EvalRec P ϖ H E ı ρ ϱ Ns a v H' R → H.Extends H'
+  | .iota _ _ _ _ _ _ hr hv | .iotaErased _ _ _ hr hv =>
+    hr.extends.trans ((List.prefix_append _ _).trans hv.extends)
 
 theorem EvalResults.extends {P : Program} {ϖ : Multiplicity} {n : Nat} {H H' : Heap} {E : List Nat}
     {ρ ϱ : Multiplicity} {Ns : TargetBranches n} {as : List Nat} {ks : List RecursiveResult}

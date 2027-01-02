@@ -121,7 +121,7 @@ mutual
 theorem Target.rename_id {n : Nat} : (M : Target n) → M.rename some = M
   | .var _ | .const .. | .erased => rfl
   | .ctor _ Ms => by rw [Target.rename, Targets.rename_id Ms]
-  | .recursor _ _ M Ns => by rw [Target.rename, Target.rename_id M, TargetBranches.rename_id Ns]
+  | .recursor _ _ _ M Ns => by rw [Target.rename, Target.rename_id M, TargetBranches.rename_id Ns]
   | .obs M _ _ _ Ms => by rw [Target.rename, Target.rename_id M, Targets.rename_id Ms]
   | .corec Ms Ps => by rw [Target.rename, Targets.rename_id Ms, TargetCorecBranches.rename_id Ps]
 
@@ -155,7 +155,7 @@ theorem Target.rename_rename {n m l : Nat} (α : TargetRen n m) (β : TargetRen 
     | some y => rfl
   | .const .. | .erased => rfl
   | .ctor _ Ms => by rw [Target.rename, Target.rename, Target.rename, Targets.rename_rename α β Ms]
-  | .recursor _ _ M Ns => by
+  | .recursor _ _ _ M Ns => by
     rw [Target.rename, Target.rename, Target.rename, Target.rename_rename α β M,
       TargetBranches.rename_rename α β Ns]
   | .obs M _ _ _ Ms => by
@@ -208,8 +208,8 @@ theorem Target.Occurs.rename {n m : Nat} {α : TargetRen n m} {x : Fin m} {y : F
     simp only [Target.rename, hx]
     exact .var
   | .ctor _ _, .ctor h => .ctor (Targets.Occurs.rename hx h)
-  | .recursor _ _ _ _, .recursor h => .recursor (Target.Occurs.rename hx h)
-  | .recursor _ _ _ _, .branch h => .branch (TargetBranches.Occurs.rename hx h)
+  | .recursor _ _ _ _ _, .recursor h => .recursor (Target.Occurs.rename hx h)
+  | .recursor _ _ _ _ _, .branch h => .branch (TargetBranches.Occurs.rename hx h)
   | .obs _ _ _ _ _, .obs h => .obs (Target.Occurs.rename hx h)
   | .obs _ _ _ _ _, .arg h => .arg (Targets.Occurs.rename hx h)
   | .corec _ _, .corec h => .corec (Targets.Occurs.rename hx h)
@@ -256,26 +256,5 @@ theorem Targets.requirements_rename {n m : Nat} (α : TargetRen n m) :
   | .nil => rfl
   | .cons _ _ _ Ms => by
     simp only [Targets.rename, Targets.requirements, Targets.requirements_rename α Ms]
-
-/-! ## Skeletons
-
-A renaming keeps the terms of the skeletons, which have no variables. -/
-
-mutual
-
-theorem Skeleton.target_rename {n m : Nat} (α : TargetRen n m) :
-    (K : Skeleton) → (K.target : Target m).rename α = K.target
-  | .empty => rfl
-  | .ctor _ ks => by
-    simp only [Skeleton.target, Target.rename, Skeleton.targets_rename α ks]
-
-theorem Skeleton.targets_rename {n m : Nat} (α : TargetRen n m) :
-    (ks : List Skeleton) → (Skeleton.targets ks : Targets m).rename α = Skeleton.targets ks
-  | [] => rfl
-  | k :: ks => by
-    simp only [Skeleton.targets, Targets.rename, Skeleton.target_rename α k,
-      Skeleton.targets_rename α ks]
-
-end
 
 end Sic.Core

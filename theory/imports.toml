@@ -38,10 +38,6 @@ name = "Only Case"
 modules = ["Sic.Core.OnlyCase"]
 
 [[group]]
-name = "Skeleton"
-modules = ["Sic.Core.Skeleton"]
-
-[[group]]
 name = "Shape"
 modules = ["Sic.Core.Shape"]
 
