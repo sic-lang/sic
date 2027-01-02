@@ -1,7 +1,7 @@
 module
 
 public import Sic.Core.Syntax
-public import SicFront.Prelude
+public import SicFront.Scope
 
 /-!
 # Translation into the core
@@ -40,43 +40,6 @@ theorem Name.toCore_injective : Function.Injective Name.toCore := by
   have hb := Name.bytes_of_toString_eq (Sic.Core.Name.base.inj h)
   rw [Name.toByteArray_toString] at hb
   exact Name.ext hb
-
-/-! ## Declarations and Definitions -/
-
-/-- The item is a declaration, of a data type: its body has the name `data`.
-Any other item is a definition, of a constant. -/
-def Item.IsDeclaration (item : Item) : Prop := item.body.name = Prelude.data
-
-instance : DecidablePred Item.IsDeclaration := fun _ => by
-  unfold Item.IsDeclaration; infer_instance
-
-/-! ## Denotations
-
-A name that an item introduces denotes a declared type, a constructor of a declared type, or a
-constant of a type. -/
-
-/-- What a name that an item introduces denotes. -/
-inductive Denotation where
-  /-- A declared type. -/
-  | type
-  /-- A constructor of the declared type `D`. -/
-  | ctor (D : Name)
-  /-- A constant of the type `A`. -/
-  | const (A : Name)
-  deriving DecidableEq
-
-/-- What the name `n` denotes in an item that introduces it, and `none` in another item. -/
-def Item.denotation? (n : Name) (item : Item) : Option Denotation :=
-  if item.IsDeclaration then
-    if item.name = n then some .type
-    else if n ∈ item.constructors.map (·.name) then some (.ctor item.name)
-    else none
-  else if item.name = n then some (.const item.type.name)
-  else none
-
-/-- What the name `n` denotes in the first of the items `above` that introduces it. -/
-def File.denotation? (above : File) (n : Name) : Option Denotation :=
-  above.findSome? (Item.denotation? n)
 
 /-! ## Terms -/
 

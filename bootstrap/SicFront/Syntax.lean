@@ -133,14 +133,6 @@ structure Item where
 /-- A file: its items, in order. -/
 abbrev File : Type := List Item
 
-/-- The names that an item introduces: its own, then those of its constructors, in order. -/
-def Item.names (item : Item) : List Name :=
-  item.name :: item.constructors.map (·.name)
-
-/-- The names that the items of a file introduce, by their bytes, in order. -/
-def File.names (file : File) : List (List UInt8) :=
-  file.flatMap fun item => item.names.map (·.bytes)
-
 /-! ## Printing -/
 
 /-- The bytes of a level. -/
