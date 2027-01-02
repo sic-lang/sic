@@ -1,11 +1,12 @@
 module
 
-public import SicFront.Checking.Typing
 public import SicFront.Refusal
+public import SicFront.Soundness.Term
 public import SicFront.Typing
 import Sic.Core.Typing.Presuppositions
-import SicFront.Checking.Declaration
-import SicFront.Checking.Signature
+import SicFront.Checking.Typing
+import SicFront.Soundness.Declaration
+import SicFront.Soundness.Signature
 
 /-!
 # Checking of a file

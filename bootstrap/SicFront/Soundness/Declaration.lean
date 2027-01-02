@@ -97,4 +97,49 @@ theorem Item.wellFormed_typeDeclaration_cons_iff {sig : Signature} {d : Item} :
         exact Item.usageConstructors _ _ d.constructors,
       .data ho rfl⟩
 
+/-- The data type of a declaration in each signature that holds its type declaration. -/
+theorem Item.hasDataType {sig : Signature} {d : Item}
+    (h : .typeDeclaration d.typeDeclaration ∈ sig) :
+    sig.HasDataType d.name.toCore d.typeDeclaration d.dataType :=
+  ⟨h, List.mem_singleton_self _, rfl⟩
+
+/-- The instance of a declaration has no level, sort nor grade arguments, as many as its
+declaration has variables. -/
+theorem Item.asMany (d : Item) : d.typeDeclaration.AsMany (k := 0) [] [] [] :=
+  ⟨⟨rfl, rfl⟩, rfl⟩
+
+/-- The sort of a declaration is `U_0`. -/
+theorem Item.sort_eq (d : Item)
+    (ι : Instance d.typeDeclaration.sorts d.typeDeclaration.grades) :
+    d.typeDeclaration.sort ι = ⟨.type, .zero⟩ := by
+  simp only [Item.typeDeclaration]
+  cases h : Prelude.universe? d.type with
+  | none => rfl
+  | some κ => exact Prelude.universe?_eq_some h
+
+/-- The sort of the instance of a declaration is `U_0`. -/
+theorem Item.asMany_sort (d : Item) :
+    (Item.asMany d).sort = ⟨.type, .zero⟩ := by
+  show (d.typeDeclaration.sort _).substLevels _ = _
+  rw [Item.sort_eq]
+  rfl
+
+/-- The instance of a declaration is a type of the universe `U_0`. -/
+theorem Item.hasType_inst {sig : Signature} (hsig : WfSig sig) {d : Item}
+    (h : .typeDeclaration d.typeDeclaration ∈ sig) :
+    HasType sig (.empty : Context 0 []) (.inst d.name.toCore [] [] [] .nil)
+      (.sort ⟨.type, .zero⟩) := by
+  have := HasType.inst (ctx := (.empty : Context 0 []))
+    ⟨h, .inl ⟨_, List.mem_singleton_self _, rfl⟩⟩
+    (Item.asMany d) trivial (.nil (.empty hsig))
+  rwa [Item.asMany_sort] at this
+
+/-- A constructor of a declaration is a term of its instance. -/
+theorem Item.hasType_ctor {sig : Signature} (hsig : WfSig sig) {d : Item}
+    (h : .typeDeclaration d.typeDeclaration ∈ sig) {c : Constructor} (hc : c ∈ d.constructors) :
+    HasType sig (.empty : Context 0 []) (.ctor d.name.toCore [] [] [] .nil c.name.toCore .nil)
+      (.inst d.name.toCore [] [] [] .nil) :=
+  .ctor (Item.hasDataType h) (List.mem_map_of_mem hc) (Item.asMany d) trivial
+    (.nil (.empty hsig)) (ts := .nil) (.nil (.empty hsig))
+
 end SicFront

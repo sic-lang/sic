@@ -118,4 +118,28 @@ theorem File.fresh {file : File} {os : List Grade} (hos : os.length = file.lengt
   obtain rfl := Name.toCore_injective he
   exact h (List.mem_flatMap.2 ⟨_, List.getElem_mem hi, List.mem_map_of_mem hm⟩)
 
+/-- The entry of a declaration of a file is in the signature of the file. -/
+theorem File.typeDeclaration_mem_signature {pre : File} {os : List Grade}
+    (hos : os.length = pre.length) {j : Nat} (hj : j < pre.length) (hd : pre[j].IsDeclaration) :
+    .typeDeclaration pre[j].typeDeclaration ∈ pre.signature os := by
+  have he := File.entry_mem_signature hos hj
+  rwa [Item.entry, ite_eq_left hd] at he
+
+/-- The entry of a definition of a file is in the signature of the file. -/
+theorem File.constantDefinition_mem_signature {pre : File} {os : List Grade}
+    (hos : os.length = pre.length) {j : Nat} (hj : j < pre.length) (hd : ¬pre[j].IsDeclaration) :
+    .constantDefinition (pre[j].constantDefinition (pre.take j) (os[j]'(hos ▸ hj))) ∈
+      pre.signature os := by
+  have he := File.entry_mem_signature hos hj
+  rwa [Item.entry, ite_eq_right hd] at he
+
+/-- The declaration of a name that denotes a declared type below the items of a file is in the
+signature of the file. -/
+theorem File.declaration_of_denotation?_eq_type {pre : File} {os : List Grade}
+    (hos : os.length = pre.length) {n : Name} (h : pre.denotation? n = some .type) :
+    ∃ d : Item, .typeDeclaration d.typeDeclaration ∈ pre.signature os ∧ d.name = n := by
+  obtain ⟨j, hj, h⟩ := File.exists_of_denotation?_eq_some h
+  obtain ⟨hd, rfl⟩ := Item.denotation?_eq_type h
+  exact ⟨_, File.typeDeclaration_mem_signature hos hj hd, rfl⟩
+
 end SicFront
