@@ -182,8 +182,9 @@ theorem Branches.erase_corresponds (hΓ : Γ.FirstOrder) (r : Grade)
       (((h 0 v a b u rfl).cast _).rename (Erasable.renames sig) _)
       (Branches.erase_corresponds hΓ r hP us hws fs.tail fun i => h (i + 1))
 
-/-- The erasure of the branch at a position. -/
-theorem Branches.get_erase (hΓ : Γ.FirstOrder) (r : Grade) :
+/-- The branch at a position of the erasure of the branches is the erasure of the branch at this
+position. -/
+theorem Branches.of_get_erase (hΓ : Γ.FirstOrder) (r : Grade) :
     (us : Branches k Γ) → (ws : List (List RecursiveResult)) → (fs : List (List Parameter)) →
       {i a b : Nat} → {πs κs : Fin a → Multiplicity} → {πs' : Fin b → Multiplicity} →
       {ks : Fin b → RecursiveResult} → {N : Target (Γ.length + (a + b))} →
@@ -207,7 +208,7 @@ theorem Branches.get_erase (hΓ : Γ.FirstOrder) (r : Grade) :
         cases ws <;> rfl
   | .cons v a b gs u us, ws, fs, i + 1, _, _, _, _, _, _, _, h => by
     rw [Branches.erase] at h
-    obtain ⟨v', u', hu, hκ, hk, hN⟩ := Branches.get_erase hΓ r us ws.tail fs.tail (i := i) h
+    obtain ⟨v', u', hu, hκ, hk, hN⟩ := Branches.of_get_erase hΓ r us ws.tail fs.tail (i := i) h
     refine ⟨v', u', hu, ?_, ?_, hN⟩
     · cases fs <;> exact hκ
     · cases ws <;> exact hk
@@ -300,7 +301,7 @@ theorem TypeDeclaration.block_erases {sig : Signature} (hd : sig.Distinct) {k : 
         (decl.cases.map fun x => x.2.2.params hqp.inst)) := by
   intro D i hD hi a b πs κs πs' ks N ks' N' hN hN'
   have hk := Branches.results_corresponds hΓ r us hw _ hN hN'
-  obtain ⟨w, u, hget, hκ, hks, rfl⟩ := Branches.get_erase hΓ r us _ _ hN'
+  obtain ⟨w, u, hget, hκ, hks, rfl⟩ := Branches.of_get_erase hΓ r us _ _ hN'
   obtain ⟨⟨j, T, con⟩, hc⟩ : ∃ x, decl.cases[i]? = some x := by
     have hı : (decl.block sig hqp.inst).onlyCase D = _ := hd.onlyCase_eq hm hD
     rw [hi] at hı
