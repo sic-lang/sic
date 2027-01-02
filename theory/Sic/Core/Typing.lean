@@ -1544,8 +1544,10 @@ recursive fields and destructors.
 It also reads those at which a type of the signature has a map.
 The parameters in which a type is strictly positive are uniform, since a lifting gives a motive to a
 parameter at the instance of the type, which a parameter that varies does not have.
-A block of codata types also satisfies what the existence of its liftings asks of its levels and of
-its instances, while a data type has no lifting.
+The levels of a block of codata types are bounded, as the existence of its liftings asks, while a
+data type has no lifting.
+Its destructors are uniform over its instances, which the RFC does not ask, since a declaration
+there is one expression over its variables.
 -/
 inductive WfTypeDeclaration : Signature → TypeDeclaration → Prop where
   /-- A block of data types.

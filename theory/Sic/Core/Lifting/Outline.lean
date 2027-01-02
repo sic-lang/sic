@@ -10,7 +10,10 @@ of a declared type, at the outlines of its arguments, and nothing of any other t
 Two instances of a type that differ in their qualities, their levels and their grades alone have the
 same outline, so that the hypotheses of the existence of the liftings are stated on the outlines.
 
-The RFC names the variables and the parameters.
+A declaration of RFC 36 is one expression over its sort and grade variables, whose instances have
+the same variables and the same declared types at the same places.
+The representation of the declarations gives the types of a declaration apart at each instance, so
+that the outlines state that they are the same there.
 With de Bruijn indices, the outline of a variable has its level, and that of an instance the scope
 of the parameters of its type.
 

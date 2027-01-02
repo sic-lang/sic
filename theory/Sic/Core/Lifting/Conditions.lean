@@ -6,11 +6,12 @@ import Sic.Core.Substitution.Levels
 /-!
 # Conditions of the Liftings
 
-This module defines the three conditions of annex 15 of RFC 36 under which a liftable codata type
-has a lifting: its levels are bounded, the results of its destructors have one outline, and the
-signature declares the liftings of these results.
-The first two are premises of the formation of a block of codata types, in `Sic.Core.Typing`, where
-the second also counts the arguments of the destructors.
+This module defines three conditions under which a liftable codata type has a lifting: its levels
+are bounded, as annex 15 of RFC 36 states it, its destructors are uniform over the instances of its
+declaration, and the signature declares the liftings of their results.
+The first two are premises of the formation of a block of codata types, in `Sic.Core.Typing`.
+The RFC has the first one as a premise too, while the representation of the declarations alone needs
+the second.
 The third is a hypothesis of the existence of the lifting in this signature, and holds in an
 extension of it by liftings alone, as `Sic.Core.WfSig.exists_liftingExtension` shows.
 A type goes through an instance of a declared type out of the block when it has a position below
@@ -18,8 +19,11 @@ this instance, of a type of the block or of a parameter lifted.
 Each condition reads the declared types and the positions of their arguments, and supposes no
 lifting of a result.
 
-The RFC quantifies over the instances that a type goes through, while the conditions here follow the
-type, or its outline, down to its positions.
+The RFC bounds the levels of one type of a block at a set of parameters, which the formation takes to
+be those that this type marks as strictly positive, and quantifies over the instances that a result
+goes through.
+The condition here bounds the levels of every type of the block at its marks, and follows each
+result down to its positions.
 
 ADE have no declared types, and no liftings.
 -/
