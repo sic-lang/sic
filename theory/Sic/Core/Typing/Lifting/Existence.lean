@@ -14,8 +14,7 @@ its strict positivity: the outline of each result of a destructor that has a pos
 when the result is strictly positive in the parameters lifted, at every depth, and the signature
 declares the liftings of the types that it goes through.
 The well-formedness of the declaration gives the declared type of each instance in the results of
-the destructors, and the uniformity of the parameters of the plain codata types that they go
-through.
+the destructors, and the uniformity of the parameters of the flat codata types that they go through.
 It also bounds the levels of these types in the whole signature.
 
 ADE have no declared types, and no liftings.
@@ -32,7 +31,7 @@ variable {k : Nat}
 /-! ## Strictly Positive Results
 
 A result of a destructor that is strictly positive in the parameters lifted and in the types of the
-block goes through plain codata types only, at uniform parameters. -/
+block goes through flat codata types only, at uniform parameters. -/
 
 theorem Signature.PlainAt.directCodata {sig : Signature} (hd : sig.Distinct) {D : Name} {i : Nat}
     (h : sig.PlainAt D i) {decl : TypeDeclaration} (he : .typeDeclaration decl ∈ sig)
@@ -61,7 +60,7 @@ theorem WfSig.uniform_of_positive {sig : Signature} (hsig : WfSig sig) {D : Name
   | codata _ _ _ _ _ _ _ hu _ _ => exact hu T hT.2.1 i hi hp
 
 /-- An instance of a codata type has a lifting when each of its arguments with a position has one,
-at a parameter at which the type is plain at every depth. -/
+at a parameter at which the type is flat. -/
 theorem InstanceArgs.liftable_of_args {sig : Signature} (hsig : WfSig sig) {names : List Name}
     {F : Name} {Δ₀ : Scope} {p : Nat → Bool} {a b c : Nat} {Γ : Scope} {decl' : TypeDeclaration}
     {D : Name} {as' : InstanceArgs k Γ decl'.scope} {ns : List Name}
@@ -168,7 +167,7 @@ theorem Term.outline_liftable {sig sig₀ : Signature} (hsig : WfSig sig) (hs : 
 termination_by structural _ _ _ A => A
 
 /-- The outline of each argument with a position of an instance has a lifting, at a parameter at
-which the type of the instance is plain at every depth. -/
+which the type of the instance is flat. -/
 theorem InstanceArgs.outline_liftable {sig sig₀ : Signature} (hsig : WfSig sig) (hs : sig₀ ⊆ sig)
     {decl : TypeDeclaration} {marks : Name → Nat → Prop} {F E : Name} {p : Nat → Bool} :
     {Γ Δ : Scope} → {Λ : Nesting Unit Γ} → {as : InstanceArgs k Γ decl.scope} →

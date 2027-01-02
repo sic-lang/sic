@@ -4,17 +4,21 @@ public import Sic.Core.Lifting.Outline
 import Sic.Core.Substitution.Levels
 
 /-!
-# Conditions of the Existence of the Liftings
+# Conditions of the Liftings
 
-This module defines what the existence of the lifting of a codata type asks beside its strict
-positivity.
-Two conditions are premises of the formation of a block of codata types, in `Sic.Core.Typing`: the
-levels of the declared types that the destructors go through, and the uniformity of the destructors
-over the instances of the declaration.
-The third, that the signature declares the liftings of these declared types, is a hypothesis of the
+This module defines the three conditions of annex 15 of RFC 36 under which a liftable codata type
+has a lifting: its levels are bounded, the results of its destructors have one outline, and the
+signature declares the liftings of these results.
+The first two are premises of the formation of a block of codata types, in `Sic.Core.Typing`, where
+the second also counts the arguments of the destructors, and the third is a hypothesis of the
 existence of the lifting.
+A type goes through an instance of a declared type out of the block when it has a position below
+this instance, of a type of the block or of a parameter lifted.
 Each condition reads the declared types and the positions of their arguments, and supposes no
 lifting of a result.
+
+The RFC quantifies over the instances that a type goes through, while the conditions here follow the
+type, or its outline, down to its positions.
 
 ADE have no declared types, and no liftings.
 -/
@@ -27,13 +31,13 @@ open Sic.Grading
 
 variable {k : Nat}
 
-/-! ## Levels of the Types Crossed -/
+/-! ## Bounded Levels -/
 
 mutual
 
-/-- Each declared type out of the block that the type `A` goes through down to a position, a type of
-the block or a variable whose level satisfies `p`, has a sort of a level at most `l` at its instance
-there. -/
+/-- Each instance of a declared type that the type `A` goes through has a sort of a level at most
+`l`, where the types of the block are named `names` and the variables with a position are those
+whose level satisfies `p`. -/
 def Term.LevelsBelow (sig : Signature) (names : List Name) (p : Nat → Bool) (l : Level k) :
     {Γ : Scope} → Term k Γ → Prop
   | _, .inst D qs ls ps as => D ∉ names →
@@ -193,8 +197,8 @@ theorem Term.LevelsBelow.cast_extend {sig : Signature} {names : List Name} {p : 
 
 mutual
 
-/-- The signature declares the lifting of each declared type out of the block that the outline goes
-through down to a position, at the parameters whose arguments have one. -/
+/-- The signature declares the lifting of each declared type that a type of this outline goes
+through, at the parameters whose arguments have a position. -/
 def Outline.Declared (sig : Signature) (names : List Name) (p : Nat → Bool) : Outline → Prop
   | .inst D _ _ _ _ as => D ∉ names →
       (Outline.allPlain names p as = false → ∃ (decl : TypeDeclaration) (ns : List Name)
@@ -214,30 +218,33 @@ end
 
 /-! ## Conditions of a Type Declaration -/
 
-/-- At every instance, each declared type out of the block that a result of a destructor of a type
-of the block goes through, down to a type of the block or to a parameter that the type marks as
-strictly positive, has there a sort of a level at most that of the block.
-It excludes a type whose destructors hold such a parameter below a declared type of a higher level,
-which the cumulativity of the universes types.
+/-- The levels of the types of the block are bounded: at every instance, each instance of a
+declared type that a result of a destructor of one of them goes through, where the parameters that
+this type marks as strictly positive have a position, has a sort of a level at most that of the
+block.
+It excludes a type whose destructors hold such a parameter, or a type of the block, below a declared
+type of a higher level, which the cumulativity of the universes types.
 The lifting of this declared type is in a sort of at least its level, while the destructors of the
 lifting of the type are of the sort of this lifting, whose level is that of the block joined to
 those of the motives alone.
 The instances that the constraint excludes count, since the lifting is defined at them too.
 The marks count at the positions of the parameters alone, since the variables that a destructor
-binds have the positions after them. -/
+binds have the positions after them.
+RFC: `\mathsf{bounded}_D` -/
 def TypeDeclaration.LevelsBelow (sig : Signature) (decl : TypeDeclaration) : Prop :=
   ∀ T ∈ decl.codataTypes, ∀ I, (T.body I).LevelsBelow sig decl.names
     (fun l => T.positive l && decide (l < decl.scope.length)) (decl.sort I).level
 
-/-- The destructors of each type of the block have the same numbers of arguments at every instance,
-and results of the same outlines.
+/-- The results of the destructors of each type of the block have one outline each, the same at
+every instance, and these destructors the same numbers of arguments.
 It excludes a type whose destructors hold a parameter at some instances only, or under arguments at
 some instances only, since the lifting has the same destructors, those whose results have a
 position, at every instance, and is a type like any other, which may be lifted in turn.
 The instances that the constraint excludes count, since the lifting is defined at them too.
 The representation of the declarations needs it, since it gives the destructors apart at each
 instance: a declaration of RFC 36 is one expression over its variables, which has the same
-arguments and the same outlines at all of them, so that the RFC does not state this premise. -/
+arguments and the same outlines at all of them, so that no rule of the RFC asks it.
+RFC: `\mathsf{outlined}_D` -/
 def TypeDeclaration.UniformDestructors (decl : TypeDeclaration) : Prop :=
   ∀ T ∈ decl.codataTypes, ∀ I J, (T.body I).arities = (T.body J).arities ∧
     (T.body I).outline = (T.body J).outline
@@ -253,11 +260,12 @@ theorem TypeDeclaration.liftedAt_iff {decl : TypeDeclaration} {S : List Nat} {l 
     decl.liftedAt S l = true ↔ l ∈ S ∧ l < decl.uniformScope.length := by
   simp [TypeDeclaration.liftedAt]
 
-/-- The signature declares the liftings of the declared types that the results of the destructors of
-`F` go through down to a parameter lifted, at each admissible instance.
-It excludes a signature that declares `F` and no lifting of a type that its destructors nest the
-parameter in, since the lifting of a result is an instance of this lifting, which only the signature
-gives. -/
+/-- The signature declares the liftings of the results of the destructors of `F`: at each admissible
+instance, the lifting of each declared type that one of them goes through.
+It excludes a signature that declares `F` and not the lifting of a type below which its destructors
+hold a parameter lifted or the type itself, since the lifting of a result is an instance of this
+lifting, which only the signature gives.
+RFC: `\mathsf{declared}_D` -/
 def TypeDeclaration.LiftingsDeclared (sig : Signature) (decl : TypeDeclaration) (F : Name)
     (S : List Nat) : Prop :=
   ∀ T ∈ decl.codataTypes, T.name = F → ∀ I, decl.constraint I →

@@ -83,7 +83,7 @@ instances, by coinduction on `(®_ν)` of the lifting.
 The closures of the branches are those of the environments that `Ev` holds of.
 An observation by a recursive or nested destructor rebinds the field of the closure to the address
 of a term that the oracle `horacle` puts at a point of `C`, so that the field is the variable `0` of
-the path `O` when the type is not plain, the hypothesis `hEv`.
+the path `O` when a destructor of the type is recursive or nested, the hypothesis `hEv`.
 The result of a recursive destructor is the one at the mark of the lifting itself, and that of a
 nested destructor holds this mark below other types: both are the results at the mark, resumed by
 the closure of the lifting. -/

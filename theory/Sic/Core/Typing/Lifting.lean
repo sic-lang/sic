@@ -21,9 +21,8 @@ import Sic.Core.Typing.Signature
 # Typing of the Liftings
 
 This module proves the typing of the liftings of annex 13 of RFC 36, which annex 15 states: the
-lifting of a codata type without recursive destructor to another type of its block, and whose nested
-destructors hold it below plain codata types only, of a well-formed signature is a well-formed type
-declaration in this signature, when each parameter at which the type is lifted is a type.
+lifting of a liftable codata type of a well-formed signature is a well-formed type declaration in
+this signature, when each parameter at which the type is lifted is a type.
 
 The parameters of the lifting form a context, since the lifting of the parameters of the type in
 them is typed, and its destructors, those of the type lifted at the parameter `y`, are destructors
@@ -31,11 +30,11 @@ of its sort, in the context of this typed lifting.
 The lifting is strictly positive in the motives of the parameters in which the type is, at the marks
 of its block, and its destructors, which are among those of the type, have distinct names.
 
-A codata type of a well-formed signature has a lifting at the parameters in which it is strictly
-positive, at every depth, when the signature declares the liftings of the types that its destructors
-go through: its formation gives what this existence asks of its levels and of its instances, by the
-conditions that `Sic.Core.Lifting.Conditions` defines.
-The lifting satisfies these conditions too, so that it may be lifted in turn.
+A liftable codata type of a well-formed signature has a lifting at the parameters at each of which
+it may be at the head of the type of a nested field, when the signature declares the liftings of the
+results of its destructors: its formation gives the two other conditions of the liftings that
+`Sic.Core.Lifting.Conditions` defines.
+The lifting satisfies these two conditions too, so that it may be lifted in turn.
 With its uniqueness, in `Sic.Core.Lifting.Functionality`, and its typing, this lifting is a
 well-formed declaration that the type determines.
 
@@ -304,9 +303,10 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
 
 /-! ## Existence of the Lifting of a Codata Type -/
 
-/-- A codata type of a well-formed signature that has a lifting at each of the parameters at the
-positions `S`, as the types of the nested fields read it, has one at all of them, when the signature
-declares the liftings of the declared types that its destructors go through. -/
+/-- A liftable codata type of a well-formed signature has destructors of its lifting at the
+parameters at the positions `S`, at each of which it may be at the head of the type of a nested
+field, when the signature declares the liftings of the results of its destructors.
+RFC: `\mathsf{exists}_{\uparrow}` -/
 theorem TypeDeclaration.exists_lifts {sig : Signature} (hsig : WfSig sig) {decl : TypeDeclaration}
     {F : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (hT : sig.HasCodataType F decl T) {S : List Nat} (hF : decl.LiftableCodata sig F)

@@ -195,11 +195,13 @@ position, and the others have none. -/
 def Lifting.nesting {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ) : Nesting Unit Γ := fun x =>
   if (ρ.motive x).isSome then .direct () else .plain
 
-/-- No variable lifted has a position in the term `t`, read as a type. -/
+/-- No variable lifted has a position in the term `t`, read as a type.
+RFC: `\mathsf{nest}_{\uparrow}` -/
 def Term.Unlifted {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ) (t : Term k Γ) : Prop :=
   t.nest (fun _ => none) ρ.nesting = .plain
 
-/-- No variable lifted has a position in the arguments `t̄`, read as types. -/
+/-- No variable lifted has a position in the arguments `t̄`, read as types.
+RFC: `\mathsf{nest}_{\uparrow\bar t}` -/
 def Args.Unlifted {Γ' Γ : Scope} {ps : List Parameter} (ρ : Lifting k Γ' Γ) (ts : Args k Γ ps) :
     Prop :=
   ∀ ν ∈ ts.nest (fun _ => none) ρ.nesting, ν = .plain
@@ -851,10 +853,11 @@ end
 
 /-! ## Liftings of Destructors
 
-The lifting has the destructors of the codata type in whose results a parameter lifted has a
-position, each at the arguments of its own, their uses scaled by the grade of the recursor times the
-factor of the result lifted, which bounds the uses of the observation by the recursor that computes
-its result, and its result is the result lifted at the observation of `y`. -/
+The lifting has the destructors of the codata type in whose results a parameter lifted or the type
+itself has a position, each at the arguments of its own, their uses scaled by the grade of the
+recursor times the factor of the result lifted, which bounds the uses of the observation by the
+recursor that computes its result, and its result is the result lifted at the observation of `y`.
+-/
 
 /-- The parameter `p` of an argument of a destructor, in the lifting, used `r` times more, `r` being
 the grade of the recursor times the factor of the result lifted. -/
