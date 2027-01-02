@@ -58,8 +58,8 @@ theorem WfSig.wfCtx_params {sig : Signature} (h : WfSig sig) {decl : TypeDeclara
   | codata _ _ hΔ _ _ _ =>
     exact stableUnderExtension.wfCtx (Signature.subset_of_cons_suffix hs) h (hΔ _ hI)
 
-/-- A codata type of a signature that is flat at a parameter in a signature with more entries is so in
-the signature itself, which declares the types that its destructors hold. -/
+/-- A codata type of a signature that is flat at a parameter in a signature with more entries is so
+in the signature itself, which declares the types that its destructors hold. -/
 theorem Signature.PlainAt.of_subset {sig sig' : Signature} (h : WfSig sig) (hs : sig ⊆ sig')
     (hd : sig'.Distinct) {D : Name} {i : Nat} (hp : sig'.PlainAt D i) :
     (∃ decl, sig.HasDeclaredType D decl) → sig.PlainAt D i := by
