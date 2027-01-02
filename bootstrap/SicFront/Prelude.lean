@@ -74,4 +74,8 @@ theorem Prelude.universe?_eq_some {t : Term} {κ : Universe 0} (h : Prelude.univ
   obtain ⟨n, _ | ⟨⟩⟩ := t <;> by_cases hn : Prelude.NeedsLevel n <;>
     simp_all [Prelude.universe?]
 
+/-- A term without a level stands for no universe. -/
+theorem Prelude.universe?_eq_none {t : Term} (h : t.level = none) : Prelude.universe? t = none := by
+  simp [Prelude.universe?, h]
+
 end SicFront

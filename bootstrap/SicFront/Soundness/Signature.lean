@@ -5,9 +5,9 @@ public import SicFront.Translation
 /-!
 # Signature of a file
 
-This module supports `SicFront/Checking.lean` with the structure of the signature of a file: the
-entry of its last item first, the entries of its items, which introduce names of the items alone,
-and no constant declaration.
+This module supports `SicFront/Soundness.lean` with the structure of the signature of a file: the
+entry of its last item first, and the entries of its items, which introduce names of the items
+alone.
 -/
 
 @[expose] public section
@@ -93,15 +93,6 @@ theorem File.entry_mem_signature {file : File} {os : List Grade} (hos : os.lengt
     file[i].entry (file.take i) (os[i]'(hos ▸ hi)) ∈ file.signature os :=
   (File.mem_signature hos).2 ⟨i, hi, rfl⟩
 
-/-- The signature of a file holds no constant declaration. -/
-theorem File.not_mem_signature_constantDeclaration {file : File} {os : List Grade}
-    (hos : os.length = file.length) (c : ConstantDeclaration) :
-    .constantDeclaration c ∉ file.signature os := by
-  rw [File.mem_signature hos]
-  rintro ⟨i, hi, h⟩
-  unfold Item.entry at h
-  split at h <;> cases h
-
 /-- The names that the entry of an item introduces are names that the item introduces. -/
 theorem Item.mem_entry_names {above : File} {p : Grade} {item : Item} {n : Sic.Core.Name}
     (h : n ∈ (item.entry above p).names) : ∃ m ∈ item.names, n = m.toCore := by
@@ -117,5 +108,20 @@ theorem File.fresh {file : File} {os : List Grade} (hos : os.length = file.lengt
   obtain ⟨m, hm, he⟩ := Item.mem_entry_names hn
   obtain rfl := Name.toCore_injective he
   exact h (List.mem_flatMap.2 ⟨_, List.getElem_mem hi, List.mem_map_of_mem hm⟩)
+
+/-- The entry of a declaration of a file is in the signature of the file. -/
+theorem File.typeDeclaration_mem_signature {pre : File} {os : List Grade}
+    (hos : os.length = pre.length) {j : Nat} (hj : j < pre.length) (hd : pre[j].IsDeclaration) :
+    .typeDeclaration pre[j].typeDeclaration ∈ pre.signature os := by
+  have he := File.entry_mem_signature hos hj
+  rwa [Item.entry, ite_eq_left hd] at he
+
+/-- The entry of a definition of a file is in the signature of the file. -/
+theorem File.constantDefinition_mem_signature {pre : File} {os : List Grade}
+    (hos : os.length = pre.length) {j : Nat} (hj : j < pre.length) (hd : ¬pre[j].IsDeclaration) :
+    .constantDefinition (pre[j].constantDefinition (pre.take j) (os[j]'(hos ▸ hj))) ∈
+      pre.signature os := by
+  have he := File.entry_mem_signature hos hj
+  rwa [Item.entry, ite_eq_right hd] at he
 
 end SicFront
