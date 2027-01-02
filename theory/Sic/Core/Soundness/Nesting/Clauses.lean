@@ -191,7 +191,7 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
   instances of this type at the uniform arguments and at equal arguments of the parameters that
   vary, with the instances of the same types read, in the results of these destructors, by any
   relations that a reading of the positions gives them.
-  Its destructors hold no other type of its block than itself, and hold it below plain codata types
+  Its destructors hold no other type of its block than itself, and hold it below flat codata types
   only, except at the use `map`, and at the use `below` they hold no type of its block.
   When a destructor has a position of the block, the signature has the prelude. -/
   inst : ∀ {i : I} (use : NestUse) {decl : TypeDeclaration} {D : Name}

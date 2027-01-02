@@ -1293,8 +1293,8 @@ A reading reads the nested types of every signature whose entries have their mea
 induction on their typing.
 An instance whose arguments have positions is, in the result of a nested destructor, an instance of
 a type that has a map.
-In the type of a nested field, it is an instance of a codata type that has a lifting, and below the
-head of this type, none of its destructors is recursive or nested.
+In the type of a nested field, it is an instance of a liftable codata type, and below the head of
+this type, none of its destructors is recursive or nested.
 The formation of the declared type gives the strict positivity of its destructors or of its fields
 at the types that have a map, and their typing in the signature before it, and the marks of the type
 of a nested field give that of its destructors at the types that such a type may hold. -/

@@ -646,7 +646,8 @@ theorem Destructors.Lifts.unique (hd : sig.Distinct) {Γ₀ : Scope} {κ : Unive
 
 /-- The uniqueness of the lifting of a codata type that the signature declares: the names of its
 destructors and, at these names, its body.
-The type of a body depends on these names, so that the bodies are equal across the two types. -/
+The type of a body depends on these names, so that the bodies are equal across the two types.
+RFC: `\mathsf{unique}_{\uparrow\mathcal{D}}` -/
 theorem TypeDeclaration.Lifts.unique (hd : sig.Distinct) {decl : TypeDeclaration}
     (hdecl : .typeDeclaration decl ∈ sig) {F : Name} {S : List Nat} {ns₁ ns₂ : List Name}
     {body₁ : decl.LiftingBody S ns₁} {body₂ : decl.LiftingBody S ns₂}
