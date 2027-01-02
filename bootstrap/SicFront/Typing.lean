@@ -96,7 +96,46 @@ theorem File.WellFormed.take {file : File} (h : file.WellFormed) (n : Nat) :
 
 /-! ## Validation
 
+A term has one type at most, which the file declares when it is well formed, and a term of a
+declared type is no type.
 In a well-formed item, `data` is neither the type of the item nor the type of a constructor. -/
+
+/-- A term has one type at most. -/
+theorem Term.HasType.unique {above : File} {t : Term} {A B : Name} (hA : t.HasType above A)
+    (hB : t.HasType above B) : A = B := by
+  cases hA <;> cases hB <;> simp_all
+
+/-- A term of a declared type is no type. -/
+theorem Term.HasType.not_isType {above : File} {t : Term} {A : Name} (h : t.HasType above A) :
+    ¬t.IsType above := by
+  cases h <;> simp_all [Term.IsType]
+
+/-- The type of a term below the items of a well-formed file is a type that the file declares. -/
+theorem Term.HasType.denotation?_eq_type {file : File} (hw : file.WellFormed) {t : Term} {A : Name}
+    (h : t.HasType file A) : file.denotation? A = some .type := by
+  cases h with
+  | ctor h =>
+    obtain ⟨j, hj, hn⟩ := File.exists_of_denotation?_eq_some h
+    obtain ⟨hd, rfl, -⟩ := Item.denotation?_eq_ctor hn
+    have hnew : File.denotation? (file.take j) file[j].name = none := by
+      rw [← Option.not_isSome_iff_eq_none, File.isSome_denotation?_iff]
+      · exact fun h => (hw j hj).1 _ List.mem_cons_self (List.mem_append_right _ h)
+      · intro item hi hd
+        obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hi
+        exact ((hw.take j i _).of_definition hd).1
+    have hA : File.denotation? (file.take j ++ file[j] :: file.drop (j + 1)) file[j].name =
+        some .type := by
+      unfold File.denotation? at hnew ⊢
+      rw [List.findSome?_append, hnew, List.findSome?_cons, Item.denotation?, ite_eq_left hd,
+        ite_eq_left rfl]
+      rfl
+    rwa [← List.drop_eq_getElem_cons hj, List.take_append_drop] at hA
+  | const h =>
+    obtain ⟨j, hj, hn⟩ := File.exists_of_denotation?_eq_some h
+    obtain ⟨hd, -, rfl⟩ := Item.denotation?_eq_const hn
+    have hA := ((hw j hj).of_definition hd).2.1.2
+    have := File.denotation?_append (file.drop j) (by rw [hA]; rfl)
+    rwa [List.take_append_drop, hA] at this
 
 /-- The type of a well-formed item, the sort of a declaration or the type of a definition, is not
 `data`. -/
