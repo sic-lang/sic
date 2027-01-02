@@ -3,16 +3,14 @@ module
 /-!
 # Syntax of a source file
 
-This module defines the files of declarations of data types and definitions of constants, and their
-printing in the layout of the language, which is their grammar: the bytes of a file are the printing
-of its items, and nothing else.
+This module defines the source files, as sequences of items, and their printing in the layout of the
+language, which is their grammar: the bytes of a file are the printing of its items, and nothing
+else.
 
 A term is a name, or a name applied to a level, `n 0`, the only literal of a level.
-A definition reads `x : A := t`, where the defined name `x` is a name and the type `A` and the body
-`t` are terms, on a line of its own.
-A declaration reads `D : s :=`, where the declared name `D` is a name and the sort `s` a term,
-followed by a line for each of its constructors, `  | c : T`, where the constructor `c` is a name
-and its type `T` a term.
+Every item has the same form: a line `x : A := t`, where `x` is a name and the type `A` and the body
+`t` are terms, followed by a line for each of its constructors, `  | c : T`, where the constructor
+`c` is a name and its type `T` a term.
 Each line ends with a line feed; a constructor line starts with two spaces, `|` and a space; exactly
 one space separates the other tokens of a line, `:`, `:=`, the names and the levels, and no other
 whitespace occurs.
@@ -121,40 +119,23 @@ structure Constructor where
   /-- The type `T`. -/
   type : Term
 
-/-- `D : s :=`, then its constructors, one per line: the declaration of the data type `D` of the
-sort `s`. -/
-structure Declaration where
-  /-- The name `D` that it declares. -/
-  name : Name
-  /-- The sort `s`. -/
-  sort : Term
-  /-- The constructors, in order. -/
-  constructors : List Constructor
-
-/-- `x : A := t`: the definition of the name `x`, of the type `A`, by the body `t`. -/
-structure Definition where
-  /-- The name `x` that it defines. -/
+/-- `x : A := t`, then its constructors, one per line: an item of a file. -/
+structure Item where
+  /-- The name `x`. -/
   name : Name
   /-- The type `A`. -/
   type : Term
   /-- The body `t`. -/
   body : Term
-
-/-- An item of a file: the declaration of a data type or the definition of a constant. -/
-inductive Item where
-  /-- The declaration of a data type. -/
-  | declaration (d : Declaration)
-  /-- The definition of a constant. -/
-  | definition (d : Definition)
+  /-- The constructors, in order. -/
+  constructors : List Constructor
 
 /-- A file: its items, in order. -/
 abbrev File : Type := List Item
 
-/-- The names that an item introduces: the declared type and its constructors, in order, or the
-defined constant. -/
-def Item.names : Item → List Name
-  | .declaration d => d.name :: d.constructors.map (·.name)
-  | .definition d => [d.name]
+/-- The names that an item introduces: its own, then those of its constructors, in order. -/
+def Item.names (item : Item) : List Name :=
+  item.name :: item.constructors.map (·.name)
 
 /-- The names that the items of a file introduce, by their bytes, in order. -/
 def File.names (file : File) : List (List UInt8) :=
@@ -177,20 +158,11 @@ def Constructor.print (c : Constructor) : List UInt8 :=
   [' ', ' ', '|', ' '].map Char.toUInt8 ++ c.name.bytes ++ [' ', ':', ' '].map Char.toUInt8 ++
     c.type.print ++ [10]
 
-/-- The bytes of a declaration: its line, which ends with `:=`, then those of its constructors. -/
-def Declaration.print (d : Declaration) : List UInt8 :=
-  d.name.bytes ++ [' ', ':', ' '].map Char.toUInt8 ++ d.sort.print ++
-    [' ', ':', '='].map Char.toUInt8 ++ [10] ++ (d.constructors.map Constructor.print).flatten
-
-/-- The bytes of a definition, on a line of its own. -/
-def Definition.print (d : Definition) : List UInt8 :=
-  d.name.bytes ++ [' ', ':', ' '].map Char.toUInt8 ++ d.type.print ++
-    [' ', ':', '=', ' '].map Char.toUInt8 ++ d.body.print ++ [10]
-
-/-- The bytes of an item. -/
-def Item.print : Item → List UInt8
-  | .declaration d => d.print
-  | .definition d => d.print
+/-- The bytes of an item: its line, then those of its constructors. -/
+def Item.print (item : Item) : List UInt8 :=
+  item.name.bytes ++ [' ', ':', ' '].map Char.toUInt8 ++ item.type.print ++
+    [' ', ':', '=', ' '].map Char.toUInt8 ++ item.body.print ++ [10] ++
+    (item.constructors.map Constructor.print).flatten
 
 /-- The bytes of a file. -/
 def File.print (file : File) : List UInt8 := (file.map Item.print).flatten
