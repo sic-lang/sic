@@ -32,8 +32,8 @@ inductive Term.HasType (above : File) : Term → Name → Prop where
   | const {n A : Name} (h : above.denotation? n = some (.const A)) :
       Term.HasType above { name := n, level := none } A
 
-/-- A term is a term of `A` exactly when it has no level and its name denotes a constructor of `A` or
-a constant of the type `A`. -/
+/-- A term is a term of `A` exactly when it has no level and its name denotes a constructor of `A`
+or a constant of the type `A`. -/
 theorem Term.hasType_iff {above : File} {t : Term} {A : Name} :
     t.HasType above A ↔ t.level = none ∧
       (above.denotation? t.name = some (.ctor A) ∨ above.denotation? t.name = some (.const A)) := by
