@@ -390,7 +390,8 @@ Then the lifting of the type exists, unless the signature already declares it, a
 is well formed, since the type of each parameter lifted is a sort. -/
 
 /-- The signature `sig` extends to one that declares the lifting of a type that `sig₀`, the first
-entries of `sig`, declare, at positions at each of which the type may head a nested field. -/
+entries of `sig`, declare, at positions at each of which the type may be at the head of the type of
+a nested field. -/
 theorem WfSig.exists_liftingExtension_of_suffix {sig : Signature} (h : WfSig sig) :
     {sig₀ : Signature} → sig₀ <:+ sig → {F : Name} → {E : TypeDeclaration} → {S : List Nat} →
       sig₀.HasDeclaredType F E → S ≠ [] → (∀ i ∈ S, sig.RecursiveAt F i) →
@@ -434,8 +435,8 @@ theorem WfSig.exists_liftingExtension_of_suffix {sig : Signature} (h : WfSig sig
     · exact H ⟨he, hE.2⟩ hne hS sig₁ h₁ hs₁
 
 /-- A well-formed signature has a well-formed extension, by liftings alone, that declares the
-lifting of its type `F` at the positions `S`, which are not empty and at each of which `F` may head
-a nested field.
+lifting of its type `F` at the positions `S`, which are not empty and at each of which `F` may be at
+the head of the type of a nested field.
 It is an extension since nothing makes a signature declare a lifting: a signature that declares `F`
 alone is well formed, and its types may nest fields below `F`, while the recursive result of such a
 field is an instance of the lifting of `F`, which only the signature gives. -/
