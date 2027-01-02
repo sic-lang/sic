@@ -2,7 +2,6 @@ module
 
 public import Sic.Core.SameRun.Correspondence
 public import Sic.Core.SameRun.Recursions
-import Sic.Core.SameRun.Heap
 import Sic.Math.Relation
 
 /-!
