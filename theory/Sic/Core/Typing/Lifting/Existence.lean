@@ -38,7 +38,7 @@ theorem Signature.PlainAt.directCodata {sig : Signature} (hd : sig.Distinct) {D 
     (hD : D ∈ decl.names) :
     decl.DirectCodata D ∧ ∃ T, sig.HasCodataType D decl T ∧ T.positive i := by
   cases h with
-  | intro hT hi hplain hmarks hpos =>
+  | intro hT hi hplain hmarks hpos hsort =>
     rename_i decl' T marks
     have hm : D ∈ decl'.names := hT.hasDeclaredType.mem_names
     cases hd.entry_unique hT.1 he hm hD
