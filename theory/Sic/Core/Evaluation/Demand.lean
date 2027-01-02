@@ -23,8 +23,7 @@ The demand of an environment, `H ⊢ E ▶_ν μ`, bounds the reads of a term th
 A value may have several demands, one for each `ν` of each closure that it reaches, so that the
 properties split the demand of an environment rather than add two of them, whose choices may differ.
 The conservation also reads the multiplicities of the cells that a run allocates, `new_H(H, H')`,
-the usage of a program, `⊢ 𝒫 ▶`, whose bodies each have a usage, and the values that hold no
-closure at a position that run time uses, `H ⊢ ℓ data`.
+and the usage of a program, `⊢ 𝒫 ▶`, whose bodies each have a usage.
 
 The demands are the functions from the addresses to the multiplicities, with the operations and the
 order of the vectors of `Sic/Math/Vector.lean` at each address.
@@ -140,20 +139,6 @@ allow.
 RFC: `\mathsf{usage}_{\mathcal{P}}` -/
 def Program.Usage (𝒫 : Program) : Prop :=
   ∀ f qs ps M, 𝒫 f qs ps = some M → Target.Usage (𝟘ᵛ : MultiplicityVector 0) M
-
-/-- `data_H(ℓ)`: the value at the address `ℓ` holds no closure at a position that run time
-uses, that is, except below a field of the multiplicity `0`, whose value no run reads. -/
-inductive Heap.IsData (H : Heap) : Nat → Prop where
-  /-- `↯`.
-  RFC: `\mathsf{data}_\ell.\text{↯}` -/
-  | erased {ℓ : Nat} (h : H[ℓ]? = some .erased) : Heap.IsData H ℓ
-  /-- A constructor whose fields of a multiplicity other than `0` hold no closure at a position that
-  run time uses.
-  RFC: `\mathsf{data}_\ell.c` -/
-  | ctor {ℓ i : Nat} {πs ϱs : List Multiplicity} {as : List Nat}
-      (h : H[ℓ]? = some (.ctor i πs ϱs as))
-      (hs : ∀ (j a : Nat) (π : Multiplicity), πs[j]? = some π → as[j]? = some a → π ≠ .zero →
-        Heap.IsData H a) : Heap.IsData H ℓ
 
 /-! ## Uses of the Traces
 

@@ -1,13 +1,7 @@
 module
 
-public import Sic.Core.ClosureFree
-public import Sic.Core.Evaluation.Demand
 public import Sic.Core.RunTime.Signature
-import Sic.Core.Erasure.Levels
-import Sic.Core.RunTime.Relation.ClosureFree
-import Sic.Core.RunTime.Uses.Extraction
 import Sic.Core.Soundness.Substitution
-import Sic.Core.Typing.Lifting
 import Sic.Core.Typing.Presuppositions
 
 /-!
@@ -19,14 +13,6 @@ the relation of run time of its type relates the term, `(sound_⌊⌋)`.
 At an instance of a data type that is not a proposition, this value is the constructor of the case
 of the constructor that the term computes, `(sound_c)`.
 
-When the type of the term is closure-free, as `Sic/Core/ClosureFree.lean` defines it, at one value
-of its level variables, the value of the run holds no closure at a position that run time uses, so
-that the run reads each cell of the multiplicity `1` exactly once, and no cell of the multiplicity
-`0`.
-One value of the level variables is enough, since the erasure keeps no level.
-A type without level variables is read as it is, and a signature without constant declaration needs
-no interpretation.
-
 ADE state the soundness of their extraction for the natural numbers and for the unit types, whose
 closed terms and their erasures reduce to the same numeral or to the unit.
 -/
@@ -36,8 +22,6 @@ closed terms and their erasures reduce to the same numeral or to the unit.
 namespace Sic.Core
 
 open Sic.Grading
-
-/-! ## Soundness -/
 
 /-- The soundness of the extraction.
 RFC: `\mathsf{sound}_{\lfloor\rfloor}`
@@ -92,96 +76,5 @@ theorem extraction_ctor {ι : Interpretation} {P : Program} {sig : Signature} {k
             ⟨a, H, R₀, w, c, ts, i, πs, ϱs, bs, he, hw, hc, hi, ha⟩
       intro _ _ _ _ ⟨_, _, _, c, _, i, ts, bs, hc, hi, ha, _⟩
       exact ⟨c.name, ts, i, _, _, bs, hc, hi, ha⟩
-
-/-! ## Closure-Free Types
-
-The extraction of a closed term of a closure-free type runs to a value that holds no closure at a
-position that run time uses, and conserves the bindings without a hypothesis on this value. -/
-
-/-- The value of the extraction of a closed term holds no closure at a position that run time uses
-when the type of the term is closure-free at one value `ρ` of the level variables.
-RFC: `\mathsf{data}_{\lfloor\rfloor}` -/
-theorem extraction_isData {ι : Interpretation} {P : Program} {sig : Signature} {k : Nat}
-    {t A : Term k []} {γ : GradeVector ([] : Scope).length} (hι : ValidInterpretation ι sig)
-    (hP : ValidProgram ι P sig) (hu : UsageSig sig) (ht : HasType sig .empty t A)
-    (hut : Usage sig γ .oneOne t) (ρ : Fin k → Nat) (hA : (A.atLevels ρ).IsClosureFree sig)
-    {a : Nat} {H : Heap} {R : List Nat}
-    (h : Eval P .one [] [] (t.erase sig Mode.oneOne.erased Scope.FirstOrder.nil) a H R) :
-    H.IsData a := by
-  obtain ⟨a', H', R', h', hr⟩ := extraction hι hP hu ht hut ρ
-  rw [Term.atLevels, Term.erase_substLevels] at h'
-  obtain ⟨rfl, rfl, -⟩ := h.det h'
-  exact hr.isData (presuppositions.hasType ht).distinct hA
-
-/-- The extraction of a closed term whose type is closure-free at one value `ρ` of the level
-variables reads each cell of the multiplicity `1` exactly once, and no cell of the multiplicity
-`0`.
-RFC: `\mathsf{cons}_{\lfloor\rfloor}.\mathsf{type}` -/
-theorem extraction_conservation_type {ι : Interpretation} {sig : Signature} {k : Nat}
-    {t A : Term k []} {γ : GradeVector ([] : Scope).length} (hι : ValidInterpretation ι sig)
-    (hP : ValidProgram ι (sig.compile Mode.oneOne.erased) sig) (hu : UsageSig sig)
-    (ht : HasType sig .empty t A) (hut : Usage sig γ .oneOne t) (ρ : Fin k → Nat)
-    (hA : (A.atLevels ρ).IsClosureFree sig) {a : Nat} {H : Heap} {R : List Nat}
-    (h : Eval (sig.compile Mode.oneOne.erased) .one [] []
-      (t.erase sig Mode.oneOne.erased Scope.FirstOrder.nil) a H R) (c ℓ : Nat) :
-    (H[c]? = some (.cell .one ℓ) → R.count c = 1) ∧
-      (H[c]? = some (.cell .zero ℓ) → R.count c = 0) :=
-  have hp := presuppositions.hasType ht
-  extraction_conservation_data hp.distinct hp.liftsInOrder hu hut h
-    (extraction_isData hι hP hu ht hut ρ hA h) c ℓ
-
-/-! ### Types without Level Variables -/
-
-/-- `extraction_isData` at a type without level variables. -/
-theorem extraction_isData_closed {ι : Interpretation} {P : Program} {sig : Signature}
-    {t A : Term 0 []} {γ : GradeVector ([] : Scope).length} (hι : ValidInterpretation ι sig)
-    (hP : ValidProgram ι P sig) (hu : UsageSig sig) (ht : HasType sig .empty t A)
-    (hut : Usage sig γ .oneOne t) (hA : A.IsClosureFree sig) {a : Nat} {H : Heap} {R : List Nat}
-    (h : Eval P .one [] [] (t.erase sig Mode.oneOne.erased Scope.FirstOrder.nil) a H R) :
-    H.IsData a :=
-  extraction_isData hι hP hu ht hut (fun i => i.elim0) ((A.atLevels_closed _).symm ▸ hA) h
-
-/-- `extraction_conservation_type` at a type without level variables. -/
-theorem extraction_conservation_type_closed {ι : Interpretation} {sig : Signature}
-    {t A : Term 0 []} {γ : GradeVector ([] : Scope).length} (hι : ValidInterpretation ι sig)
-    (hP : ValidProgram ι (sig.compile Mode.oneOne.erased) sig) (hu : UsageSig sig)
-    (ht : HasType sig .empty t A) (hut : Usage sig γ .oneOne t) (hA : A.IsClosureFree sig)
-    {a : Nat} {H : Heap} {R : List Nat}
-    (h : Eval (sig.compile Mode.oneOne.erased) .one [] []
-      (t.erase sig Mode.oneOne.erased Scope.FirstOrder.nil) a H R) (c ℓ : Nat) :
-    (H[c]? = some (.cell .one ℓ) → R.count c = 1) ∧
-      (H[c]? = some (.cell .zero ℓ) → R.count c = 0) :=
-  extraction_conservation_type hι hP hu ht hut (fun i => i.elim0)
-    ((A.atLevels_closed _).symm ▸ hA) h c ℓ
-
-/-! ### Signatures without Constant Declaration
-
-Every interpretation interprets a signature without constant declaration, and its erasure is a
-program that realizes it. -/
-
-/-- `extraction_isData` in a signature without constant declaration.
-RFC: `\mathsf{data}_{\lfloor\rfloor}.\Sigma` -/
-theorem extraction_isData_of_no_constantDeclaration {sig : Signature} {k : Nat} {t A : Term k []}
-    {γ : GradeVector ([] : Scope).length} (hsig : ∀ c, .constantDeclaration c ∉ sig)
-    (hu : UsageSig sig) (ht : HasType sig .empty t A) (hut : Usage sig γ .oneOne t)
-    (ρ : Fin k → Nat) (hA : (A.atLevels ρ).IsClosureFree sig) {a : Nat} {H : Heap} {R : List Nat}
-    (h : Eval (sig.compile Mode.oneOne.erased) .one [] []
-      (t.erase sig Mode.oneOne.erased Scope.FirstOrder.nil) a H R) : H.IsData a :=
-  extraction_isData (ι := fun _ _ => .sort ⟨.prop, .zero⟩) (fun c hc => (hsig c hc).elim)
-    (.of_no_constantDeclaration hsig) hu ht hut ρ hA h
-
-/-- `extraction_conservation_type` in a signature without constant declaration.
-RFC: `\mathsf{cons}_{\lfloor\rfloor}.\mathsf{type}.\Sigma` -/
-theorem extraction_conservation_type_of_no_constantDeclaration {sig : Signature} {k : Nat}
-    {t A : Term k []} {γ : GradeVector ([] : Scope).length}
-    (hsig : ∀ c, .constantDeclaration c ∉ sig) (hu : UsageSig sig) (ht : HasType sig .empty t A)
-    (hut : Usage sig γ .oneOne t) (ρ : Fin k → Nat) (hA : (A.atLevels ρ).IsClosureFree sig)
-    {a : Nat} {H : Heap} {R : List Nat}
-    (h : Eval (sig.compile Mode.oneOne.erased) .one [] []
-      (t.erase sig Mode.oneOne.erased Scope.FirstOrder.nil) a H R) (c ℓ : Nat) :
-    (H[c]? = some (.cell .one ℓ) → R.count c = 1) ∧
-      (H[c]? = some (.cell .zero ℓ) → R.count c = 0) :=
-  extraction_conservation_type (ι := fun _ _ => .sort ⟨.prop, .zero⟩)
-    (fun c hc => (hsig c hc).elim) (.of_no_constantDeclaration hsig) hu ht hut ρ hA h c ℓ
 
 end Sic.Core
