@@ -278,10 +278,10 @@ theorem TypeDeclaration.liftedAt_nesting (decl : TypeDeclaration) (S : List Nat)
     exact Nat.lt_add_right _ (TypeDeclaration.liftedAt_iff.1 hl).2
 
 /-- The destructors are strictly positive in the parameters lifted, at each admissible instance. -/
-theorem Signature.RecursiveAt.positive_liftedAt {sig : Signature} (hd : sig.Distinct)
+theorem Signature.HeadAt.positive_liftedAt {sig : Signature} (hd : sig.Distinct)
     {decl : TypeDeclaration} {F : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
-    (hT : sig.HasCodataType F decl T) {S : List Nat} (hS : ∀ i ∈ S, sig.RecursiveAt F i)
+    (hT : sig.HasCodataType F decl T) {S : List Nat} (hS : ∀ i ∈ S, sig.HeadAt F i)
     {I : Instance decl.sorts decl.grades} (hI : decl.constraint I) {e : Scope.Entry}
     (x : Var decl.scope e)
     (hx : Nesting.map (fun _ => ()) (Nesting.ofPositive (decl.liftedAt S)) x ≠ .plain) :
@@ -334,7 +334,7 @@ mutual
 when one declares each lifting of each type of the signature `sig₀` before the block. -/
 theorem Term.extendsTo_declared (hd : sig.Distinct)
     (H : ∀ {D : Name} {E : TypeDeclaration} {S : List Nat}, sig₀.HasDeclaredType D E → S ≠ [] →
-      (∀ i ∈ S, sig.RecursiveAt D i) → sig.ExtendsTo fun s => s.HasLifting D S) :
+      (∀ i ∈ S, sig.HeadAt D i) → sig.ExtendsTo fun s => s.HasLifting D S) :
     {Γ : Scope} → {Λ : Nesting Unit Γ} → {as : InstanceArgs k Γ decl.scope} → (A : Term k Γ) →
       Nesting.At @Λ p → A.InBlock sig₀ decl marks as →
       (∀ {e : Scope.Entry} (x : Var Γ e), Λ x ≠ .plain → A.Positive (sig.PositiveIn decl) x) →
@@ -357,7 +357,7 @@ theorem Term.extendsTo_declared (hd : sig.Distinct)
           fun ⟨h, decl₂, ns, body, h₂, ⟨T, hT₂, hn, _⟩, hL⟩ _ =>
             ⟨fun _ => ⟨decl₂, ns, body, h₂, hn ▸ TypeDeclaration.codata_name_mem_names hT₂, hL⟩, h⟩
         obtain ⟨e, y, rfl, hy⟩ := as'.exists_of_mem_positions hi
-        exact Signature.PositiveIn.recursiveAt hd hD
+        exact Signature.PositiveIn.headAt hd hD
           (.inr (InstanceArgs.flatAt_of_position as' hΛ hp' hB' hD y hy))
   | _, _, _, .var .., _, _, _, _ | _, _, _, .sort _, _, _, _, _ | _, _, _, .const .., _, _, _, _
   | _, _, _, .ctor .., _, _, _, _ | _, _, _, .recursor .., _, _, _, _
@@ -371,7 +371,7 @@ termination_by structural _ _ _ A => A
 
 theorem InstanceArgs.extendsTo_declared {E : Name} (hd : sig.Distinct)
     (H : ∀ {D : Name} {E : TypeDeclaration} {S : List Nat}, sig₀.HasDeclaredType D E → S ≠ [] →
-      (∀ i ∈ S, sig.RecursiveAt D i) → sig.ExtendsTo fun s => s.HasLifting D S) :
+      (∀ i ∈ S, sig.HeadAt D i) → sig.ExtendsTo fun s => s.HasLifting D S) :
     {Γ Δ : Scope} → {Λ : Nesting Unit Γ} → {as : InstanceArgs k Γ decl.scope} →
       (as' : InstanceArgs k Γ Δ) → Nesting.At @Λ p →
       InstanceArgs.InBlock sig₀ decl marks E as' as →
@@ -401,7 +401,7 @@ end
 
 theorem Destructors.extendsTo_declared (hd : sig.Distinct)
     (H : ∀ {D : Name} {E : TypeDeclaration} {S : List Nat}, sig₀.HasDeclaredType D E → S ≠ [] →
-      (∀ i ∈ S, sig.RecursiveAt D i) → sig.ExtendsTo fun s => s.HasLifting D S) :
+      (∀ i ∈ S, sig.HeadAt D i) → sig.ExtendsTo fun s => s.HasLifting D S) :
     {Γ : Scope} → {ns : List Name} → {Λ : Nesting Unit Γ} → {as : InstanceArgs k Γ decl.scope} →
       (ds : Destructors k Γ ns) → Nesting.At @Λ p → ds.InBlock sig₀ decl marks as →
       (∀ {e : Scope.Entry} (x : Var Γ e), Λ x ≠ .plain → ds.Positive (sig.PositiveIn decl) x) →
