@@ -1,6 +1,5 @@
 module
 
-public import Sic.Core.Lifting.Extension
 public import Sic.Core.SameRun
 public import Sic.Core.Usage
 public import Sic.Grading.GradeSet
@@ -26,8 +25,8 @@ types in the mode `11ᵐ`, in a signature that the usage types, has the same run
 whose term is erased run on the term of the skeleton of their type and when they run on `↯`, by the
 only case of their type. -/
 theorem skeleton_iff_unfolding {sig : Signature} {k : Nat} {t : Term k []}
-    {γ : GradeVector ([] : Scope).length} (hd : sig.Distinct) (_ : sig.LiftsInOrder)
-    (hu : UsageSig sig) (hut : Usage sig γ .oneOne t) :
+    {γ : GradeVector ([] : Scope).length} (hd : sig.Distinct) (hu : UsageSig sig)
+    (hut : Usage sig γ .oneOne t) :
     (∀ a H R, Skeletal.Eval (Skeletal.Signature.compile sig Mode.oneOne.erased) .one [] []
         (Skeletal.Term.erase sig Mode.oneOne.erased Scope.FirstOrder.nil t) a H R →
       ∃ a' H' R' β, Eval (sig.compile Mode.oneOne.erased) .one [] []
