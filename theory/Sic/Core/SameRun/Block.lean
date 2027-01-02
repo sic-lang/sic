@@ -47,9 +47,9 @@ mutual
 
 theorem Skeletal.Skeleton.At.mono {H H' : Skeletal.Heap} (hH : H <+: H') :
     {Z : Skeletal.Skeleton} → {a : Nat} → Z.At H a → Z.At H' a
-  | .empty, _, h => getElem?_of_prefix hH h
+  | .empty, _, h => List.getElem?_of_prefix hH h
   | .ctor _ _, _, ⟨as, h, hs⟩ =>
-    ⟨as, getElem?_of_prefix hH h, Skeletal.Skeleton.AllAt.mono hH hs⟩
+    ⟨as, List.getElem?_of_prefix hH h, Skeletal.Skeleton.AllAt.mono hH hs⟩
 
 theorem Skeletal.Skeleton.AllAt.mono {H H' : Skeletal.Heap} (hH : H <+: H') :
     {Zs : List Skeletal.Skeleton} → {as : List Nat} → Skeletal.Skeleton.AllAt H Zs as →

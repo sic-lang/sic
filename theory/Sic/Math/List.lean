@@ -262,6 +262,44 @@ theorem List.length_le_of_nodup_subset {α : Type} [BEq α] [LawfulBEq α] :
     simp only [List.length_cons]
     omega
 
+/-- The position of an element of a list stays that of this element when the list extends. -/
+theorem List.getElem?_of_prefix {α : Type} {as bs : List α} {i : Nat} {a : α} (h : as <+: bs)
+    (ha : as[i]? = some a) : bs[i]? = some a := by
+  obtain ⟨_, rfl⟩ := h
+  rw [List.getElem?_append_left (List.getElem?_eq_some_iff.1 ha).1, ha]
+
+/-- The element at a position of a list with one more element is one of the list, or the last
+one. -/
+theorem List.getElem?_concat_eq_some {α : Type} {as : List α} {a b : α} {i : Nat}
+    (h : (as ++ [a])[i]? = some b) : as[i]? = some b ∨ (i = as.length ∧ b = a) := by
+  rcases Nat.lt_trichotomy i as.length with hi | rfl | hi
+  · rw [List.getElem?_append_left hi] at h
+    exact .inl h
+  · rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self] at h
+    cases h
+    exact .inr ⟨rfl, rfl⟩
+  · rw [List.getElem?_append_right (Nat.le_of_lt hi)] at h
+    obtain ⟨k, hk⟩ : ∃ k, i - as.length = k + 1 := ⟨i - as.length - 1, by omega⟩
+    rw [hk] at h
+    exact nomatch h
+
+/-- The searches by two functions whose results are related on each element of a list have related
+results. -/
+theorem List.findSome?_rel {α β γ : Type} {R : β → γ → Prop} {f : α → Option β} {g : α → Option γ} :
+    (l : List α) → (∀ x ∈ l, Option.Rel R (f x) (g x)) →
+      Option.Rel R (l.findSome? f) (l.findSome? g)
+  | [], _ => .none
+  | x :: l, h => by
+    have hx := h x List.mem_cons_self
+    simp only [List.findSome?_cons]
+    revert hx
+    generalize f x = y
+    generalize g x = z
+    intro hx
+    cases hx with
+    | none => exact List.findSome?_rel l fun y hy => h y (List.mem_cons_of_mem _ hy)
+    | some hx => exact .some hx
+
 /-! ## Pointwise Relations
 
 `List.Pointwise` relates two lists element by element. -/

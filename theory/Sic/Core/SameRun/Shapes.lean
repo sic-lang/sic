@@ -239,21 +239,6 @@ theorem Shape.Motive.positions_eq {P : Skeletal.Skeleton → Option Nat → Prop
   | nil => rfl
   | cons h _ ih => rw [List.map_cons, List.map_cons, h.1, ih]
 
-theorem findSome?_rel {α β γ : Type} {R : β → γ → Prop} {f : α → Option β} {g : α → Option γ} :
-    (l : List α) → (∀ x ∈ l, Option.Rel R (f x) (g x)) →
-      Option.Rel R (l.findSome? f) (l.findSome? g)
-  | [], _ => .none
-  | x :: l, h => by
-    have hx := h x List.mem_cons_self
-    simp only [List.findSome?_cons]
-    revert hx
-    generalize f x = y
-    generalize g x = z
-    intro hx
-    cases hx with
-    | none => exact findSome?_rel l fun y hy => h y (List.mem_cons_of_mem _ hy)
-    | some hx => exact .some hx
-
 theorem Signature.shapes_corresponds {P : Skeletal.Skeleton → Option Nat → Prop}
     {v : Lifting.Variables} {m : Mode} {ax : Grade → Multiplicity} :
     (sig : Signature) → Shape.Lookup.Corresponds P (Skeletal.Signature.shapes v m ax sig)
@@ -263,7 +248,7 @@ theorem Signature.shapes_corresponds {P : Skeletal.Skeleton → Option Nat → P
     have ih := Signature.shapes_corresponds (P := P) (v := v) (m := m) (ax := ax) sig'
     simp only [Skeletal.Signature.shapes, Signature.shapes, Shape.Motive.positions_eq h]
     split
-    · refine findSome?_rel sig' fun e _ => ?_
+    · refine List.findSome?_rel sig' fun e _ => ?_
       cases e with
       | typeDeclaration decl =>
         by_cases hqp : Instance.AsMany decl.sorts decl.grades qs ps

@@ -58,7 +58,7 @@ theorem Eliminates.grow {sig : Signature} {W : Prop} {E : ErasedRecursors}
     Eliminates sig W β H H' Ns Ns' ρ ϱ ϱ' ı a a' → Eliminates sig W β₁ H₁ H₁' Ns Ns' ρ ϱ ϱ' ı a a'
   | .kept hρ hϱ h => .kept hρ hϱ (hg.le _ _ h)
   | .erased hρ hϱ hı hB hN hD h h' hW =>
-    .erased hρ hϱ hı hB hN hD (h.mono hg.left) (getElem?_of_prefix hg.right h') hW
+    .erased hρ hϱ hı hB hN hD (h.mono hg.left) (List.getElem?_of_prefix hg.right h') hW
 
 theorem EliminatesFields.grow {sig : Signature} {W : Prop} {E : ErasedRecursors}
     {β β₁ : Nat → Nat → Prop} {H H₁ : Skeletal.Heap} {H' H₁' : Heap} {n : Nat}

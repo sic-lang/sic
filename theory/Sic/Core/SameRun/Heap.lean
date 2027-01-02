@@ -68,12 +68,6 @@ theorem Grows.trans {sig : Signature} {E : ErasedRecursors} {β β₁ β₂ : Na
     (h' : Grows sig E β₁ H₁ H₁' β₂ H₂ H₂') : Grows sig E β H H' β₂ H₂ H₂' :=
   ⟨fun _ _ hb => h'.le _ _ (h.le _ _ hb), h.left.trans h'.left, h.right.trans h'.right, h'.heaps⟩
 
-/-- The address of a value of a list stays that of this value when the list extends. -/
-theorem getElem?_of_prefix {α : Type} {as bs : List α} {i : Nat}
-    {a : α} (h : as <+: bs) (ha : as[i]? = some a) : bs[i]? = some a := by
-  obtain ⟨_, rfl⟩ := h
-  rw [List.getElem?_append_left (List.getElem?_eq_some_iff.1 ha).1, ha]
-
 /-- The value at an address of the second run that is related to the address of a value of the first
 one. -/
 theorem RelatedHeaps.value {sig : Signature} {E : ErasedRecursors} {β : Nat → Nat → Prop}
@@ -117,20 +111,6 @@ theorem RelatedHeaps.lt {sig : Signature} {E : ErasedRecursors} {β : Nat → Na
   let ⟨_, _, hv, hv', _⟩ := h.values b b' hb
   ⟨(List.getElem?_eq_some_iff.1 hv).1, (List.getElem?_eq_some_iff.1 hv').1⟩
 
-/-- The value at an address of a list with one more element. -/
-theorem getElem?_push_eq_some {α : Type} {as : List α} {a b : α} {i : Nat}
-    (h : (as ++ [a])[i]? = some b) : as[i]? = some b ∨ (i = as.length ∧ b = a) := by
-  rcases Nat.lt_trichotomy i as.length with hi | rfl | hi
-  · rw [List.getElem?_append_left hi] at h
-    exact .inl h
-  · rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self] at h
-    cases h
-    exact .inr ⟨rfl, rfl⟩
-  · rw [List.getElem?_append_right (Nat.le_of_lt hi)] at h
-    obtain ⟨k, hk⟩ : ∃ k, i - as.length = k + 1 := ⟨i - as.length - 1, by omega⟩
-    rw [hk] at h
-    exact nomatch h
-
 /-- The two runs allocate values that correspond, at related addresses. -/
 theorem RelatedHeaps.push {sig : Signature} {E : ErasedRecursors} {β : Nat → Nat → Prop}
     {H : Skeletal.Heap} {H' : Heap} (h : RelatedHeaps sig E β H H') {v : Skeletal.Value}
@@ -151,15 +131,15 @@ theorem RelatedHeaps.push {sig : Signature} {E : ErasedRecursors} {β : Nat → 
     · rfl
   · rintro b b' (h₁ | ⟨rfl, rfl⟩)
     · obtain ⟨w, w', hw, hw', hww, hcc⟩ := h.values _ _ h₁
-      exact ⟨w, w', getElem?_of_prefix (List.prefix_append _ _) hw,
-        getElem?_of_prefix (List.prefix_append _ _) hw', hww.grow hβ, hcc⟩
+      exact ⟨w, w', List.getElem?_of_prefix (List.prefix_append _ _) hw,
+        List.getElem?_of_prefix (List.prefix_append _ _) hw', hww.grow hβ, hcc⟩
     · exact ⟨v, v', List.getElem?_concat_length, List.getElem?_concat_length, hv.grow hβ, hc⟩
   · intro b w hw
-    rcases getElem?_push_eq_some hw with hw | ⟨rfl, -⟩
+    rcases List.getElem?_concat_eq_some hw with hw | ⟨rfl, -⟩
     · exact (h.left_unused _ _ hw).imp (fun ⟨b', hb⟩ => ⟨b', .inl hb⟩) id
     · exact .inl ⟨_, .inr ⟨rfl, rfl⟩⟩
   · intro b w hw
-    rcases getElem?_push_eq_some hw with hw | ⟨rfl, -⟩
+    rcases List.getElem?_concat_eq_some hw with hw | ⟨rfl, -⟩
     · exact (h.right_unused _ _ hw).imp (fun ⟨b', hb⟩ => ⟨b', .inl hb⟩) id
     · exact .inl ⟨_, .inr ⟨rfl, rfl⟩⟩
 
@@ -170,7 +150,7 @@ theorem RelatedHeaps.left {sig : Signature} {E : ErasedRecursors} {β : Nat → 
   refine ⟨fun _ _ h => h, List.prefix_append _ _, List.prefix_refl _, h.right_unique,
     h.left_unique, fun b b' hb => ?_, fun b v hv => ?_, h.right_unused⟩
   · obtain ⟨w, w', hw, hw'⟩ := h.values _ _ hb
-    exact ⟨w, w', getElem?_of_prefix (List.prefix_append _ _) hw, hw'⟩
+    exact ⟨w, w', List.getElem?_of_prefix (List.prefix_append _ _) hw, hw'⟩
   · rcases Nat.lt_or_ge b H.length with hl | hl
     · rw [List.getElem?_append_left hl] at hv
       exact h.left_unused _ _ hv
@@ -184,7 +164,7 @@ theorem RelatedHeaps.right {sig : Signature} {E : ErasedRecursors} {β : Nat →
   refine ⟨fun _ _ h => h, List.prefix_refl _, List.prefix_append _ _, h.right_unique,
     h.left_unique, fun b b' hb => ?_, h.left_unused, fun b v hv => ?_⟩
   · obtain ⟨w, w', hw, hw', hww⟩ := h.values _ _ hb
-    exact ⟨w, w', hw, getElem?_of_prefix (List.prefix_append _ _) hw', hww⟩
+    exact ⟨w, w', hw, List.getElem?_of_prefix (List.prefix_append _ _) hw', hww⟩
   · rcases Nat.lt_or_ge b H'.length with hl | hl
     · rw [List.getElem?_append_left hl] at hv
       exact h.right_unused _ _ hv

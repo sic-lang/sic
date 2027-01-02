@@ -26,7 +26,7 @@ theorem UsageSig.compile_corresponds {sig : Signature} (hu : UsageSig sig) (hd :
     (hS₀ : ∀ p, p ∈ S ↔ p.run = .zero) (f : Name) (qs : List Quality) (ps : List Grade) :
     Option.Rel (Target.Corresponds sig (Erasable sig)) (Skeletal.Signature.compile sig S f qs ps)
       (sig.compile S f qs ps) := by
-  refine findSome?_rel sig fun e he => ?_
+  refine List.findSome?_rel sig fun e he => ?_
   cases e with
   | typeDeclaration _ | constantDeclaration _ => exact .none
   | constantDefinition d =>
