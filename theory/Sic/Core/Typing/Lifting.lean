@@ -1,6 +1,5 @@
 module
 
-public import Sic.Core.Lifting.Existence
 public import Sic.Core.Lifting.Extension
 public import Sic.Core.Lifting.Positivity
 public import Sic.Core.Typing.Lifting.Context
