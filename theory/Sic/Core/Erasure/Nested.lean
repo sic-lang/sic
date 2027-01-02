@@ -82,8 +82,9 @@ theorem Shape.Next.resumption_of_isOpen : {next : Shape.Next} → next.isOpen = 
 
 mutual
 
-/-- `branches_{ρ,ϱ}(Ξ, M, N̄)`: the branches built from the shape `Ξ` for the recursor
-`rec_ρ · ◀ ϱ with N̄` on the observations of the term `M`, the path from the field.
+/-- `branches_{ρ,ϱ}(Ξ, M, N̄)`: the branches built from the shape `Ξ`, for the recursor of the
+multiplicity `ρ`, of the requirement `ϱ` of its recursion and of the branches `N̄`, on the
+observations of the term `M`, the path from the field.
 At the top, each branch resumes the positions `self` of its result, and below the top, no branch
 does: the corecursor of the lifting at the top resumes them when it is observed.
 The term and the branches are shifted under the arguments, which the RFC names by fresh variables
@@ -170,9 +171,9 @@ theorem Shape.Next.body_eq_of_mul_factor {m : Nat} {ρ : Multiplicity} (ϱ : Mul
 end
 
 /-- `nested_{ρ,ϱ}(x, Ξ, N̄)`, `b.Ξ` at run time: the corecursor without state of the shape `Ξ` for
-the recursor `rec_ρ · ◀ ϱ with N̄`, over the variables of the scope of the recursor and the field,
-the variable `0`, whose branches observe the field, as `(res_D)` builds the result of a nested
-field.
+the recursor of the multiplicity `ρ`, of the requirement `ϱ` of its recursion and of the branches
+`N̄`, over the variables of the scope of the recursor and the field, the variable `0`, whose branches
+observe the field, as `(res_D)` builds the result of a nested field.
 RFC: `\mathsf{nested}_\Xi` -/
 def Target.nested {n : Nat} (ρ ϱ : Multiplicity) (Ξ : Shape) (Ns : TargetBranches n) :
     Target (n + 1) :=

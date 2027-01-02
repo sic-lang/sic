@@ -38,7 +38,7 @@ RFC: `\mathsf{syntax}_w` -/
 inductive RecursiveResult where
   /-- `⊥`: the result is erased. -/
   | erased
-  /-- `b_ı`: the recursor on the recursive field `b`, whose type has the only case `ı`. -/
+  /-- `b.ı`: the recursor on the recursive field `b`, whose type has the only case `ı`. -/
   | field (b : Nat) (ı : Option Nat)
   /-- `b.Ξ`: the corecursor of a lifting, of the shape `Ξ`, on the nested field `b`. -/
   | nested (b : Nat) (Ξ : Shape)
