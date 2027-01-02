@@ -23,19 +23,21 @@ constructor and a recursor of its own, so that its branch needs no case.
 
 namespace Sic.Core
 
-/-- The only case of the data type `D`, when the entry declares it with exactly one constructor. -/
-def Entry.onlyCase (D : Name) : Entry → Option Nat :=
+/-- The only case of the data type `D`, or none when `D` has no constructor or several, when the
+entry declares `D`. -/
+def Entry.onlyCase (D : Name) : Entry → Option (Option Nat) :=
   Entry.lookup D fun decl =>
-    (decl.dataTypes.find? (·.name == D)).bind fun T =>
+    some ((decl.dataTypes.find? (·.name == D)).bind fun T =>
       match T.constructors with
       | [con] => Entry.constructorCase D con.name (.typeDeclaration decl)
-      | _ => none
+      | _ => none)
 
 /-- `ı`: the only case of the data type `D`, the case in its block of its only constructor, in the
-last entry of the signature that declares `D`, and none when `D` has no constructor or several.
+last entry of the signature that declares `D`, and none when `D` has no constructor or several
+there, or when the signature has no such entry.
 RFC: `\mathsf{onlycase}_D` -/
 def Signature.onlyCase (sig : Signature) (D : Name) : Option Nat :=
-  sig.findSome? (Entry.onlyCase D)
+  (sig.findSome? (Entry.onlyCase D)).join
 
 /-! ## Properties
 
@@ -55,7 +57,8 @@ theorem Signature.Distinct.onlyCase_eq_some_iff {sig : Signature} (hd : sig.Dist
   obtain ⟨hm, hT, rfl⟩ := h
   unfold Signature.onlyCase Entry.onlyCase
   rw [hd.findSome?_lookup hm (TypeDeclaration.name_mem_names hT),
-    List.find?_of_nodup_map (TypeDeclaration.dataTypes_nodup (hd.nodup hm)) hT, Option.bind_some]
+    List.find?_of_nodup_map (TypeDeclaration.dataTypes_nodup (hd.nodup hm)) hT, Option.bind_some,
+    Option.join_some]
   split
   · next con hc => simp [hc]
   · next hc => exact ⟨nofun, fun ⟨con, h, _⟩ => absurd h (hc con)⟩
