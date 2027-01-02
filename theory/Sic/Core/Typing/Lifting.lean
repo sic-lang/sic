@@ -4,6 +4,7 @@ public import Sic.Core.Lifting.Existence
 public import Sic.Core.Lifting.Extension
 public import Sic.Core.Lifting.Positivity
 public import Sic.Core.Typing.Lifting.Context
+public import Sic.Core.Typing.Lifting.Existence
 import Sic.Core.Lifting.Levels
 import Sic.Core.Lifting.MotivePositions
 import Sic.Core.Lifting.Strengthening
@@ -11,7 +12,6 @@ import Sic.Core.Positivity.Substitution
 import Sic.Core.Typing.Freshness
 import Sic.Core.Typing.Identity
 import Sic.Core.Typing.Lifting.Destructors
-import Sic.Core.Typing.Lifting.Existence
 import Sic.Core.Typing.Lifting.Parameters
 import Sic.Core.Typing.Lifting.Recursive
 import Sic.Core.Typing.Presuppositions
@@ -390,16 +390,14 @@ through are declared before it, so that the extensions that declare their liftin
 Then the lifting of the type exists, unless the signature already declares it, and its declaration
 is well formed, since the type of each parameter lifted is a sort. -/
 
-/-- Every well-formed signature that has the entries of `sig` has a well-formed extension by
-liftings alone that declares the lifting of a type that `sig₀`, the first entries of `sig`, declare,
-at positions at each of which the type may head a nested field. -/
+/-- The signature `sig` extends to one that declares the lifting of a type that `sig₀`, the first
+entries of `sig`, declare, at positions at each of which the type may head a nested field. -/
 theorem WfSig.exists_liftingExtension_of_suffix {sig : Signature} (h : WfSig sig) :
     {sig₀ : Signature} → sig₀ <:+ sig → {F : Name} → {E : TypeDeclaration} → {S : List Nat} →
       sig₀.HasDeclaredType F E → S ≠ [] → (∀ i ∈ S, sig.RecursiveAt F i) →
-        ∀ sig₁, WfSig sig₁ → sig ⊆ sig₁ →
-          ∃ sig₂, WfSig sig₂ ∧ sig₁.LiftingExtension sig₂ ∧ sig₂.HasLifting F S
-  | [], _, _, _, _, hE, _, _, _, _, _ => nomatch hE.1
-  | e :: sig₀, hs, F, E, S, hE, hne, hS, sig₁, h₁, hs₁ => by
+        sig.ExtendsTo fun s => s.HasLifting F S
+  | [], _, _, _, _, hE, _, _ => nomatch hE.1
+  | e :: sig₀, hs, F, E, S, hE, hne, hS => fun sig₁ h₁ hs₁ => by
     have H := fun {D E S} => WfSig.exists_liftingExtension_of_suffix h
       ((List.suffix_cons e sig₀).trans hs) (F := D) (E := E) (S := S)
     rcases List.mem_cons.1 hE.1 with he | he
