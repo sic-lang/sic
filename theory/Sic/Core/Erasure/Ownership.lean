@@ -13,8 +13,8 @@ requirements of the positions, the coefficients of the variables of the fields o
 the recursors, the requirements of the variables of the branches of the corecursors, the ownerships
 of the results of the destructors and the requirements of the destructors on the values that they
 observe, so that the uniqueness at run time is stated on it.
-`↯`, which the evaluation never reads, has every ownership, and a position satisfies its requirement
-in every case: the erasure stores no position whose requirement the source does not check and whose
+`↯`, which holds no address, has every ownership, and a position satisfies its requirement in every
+case: the erasure stores no position whose requirement the source does not check and whose
 ownership a result reads.
 An observation of a value of the ownership `0` also has the ownership `0`, by a second rule that the
 source does not have: a recursor checks its branches at the ownership of its term, and the recursion
@@ -56,7 +56,7 @@ inductive Target.Ownership (Ω : Name → Multiplicity) :
   RFC: `\mathsf{own}_M.f` -/
   | const {n : Nat} {φ : MultiplicityVector n} (f : Name) (qs : List Quality) (ps : List Grade) :
       Target.Ownership Ω φ (Ω f) (.const f qs ps)
-  /-- `↯`, which the evaluation never reads, has every ownership.
+  /-- `↯`, which holds no address, has every ownership.
   RFC: `\mathsf{own}_M.\text{↯}` -/
   | erased {n : Nat} {φ : MultiplicityVector n} (o : Multiplicity) :
       Target.Ownership Ω φ o .erased
