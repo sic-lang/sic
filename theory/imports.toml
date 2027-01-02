@@ -34,8 +34,8 @@ name = "Results"
 modules = ["Sic.Core.Results"]
 
 [[group]]
-name = "Only Case"
-modules = ["Sic.Core.OnlyCase"]
+name = "Skeleton"
+modules = ["Sic.Core.Skeleton"]
 
 [[group]]
 name = "Shape"
@@ -409,7 +409,6 @@ reason = """\
   the properties of the meaning of the substitutions, of the levels, of the declared types and of \
   the rules read no typing, so that the relation of run time uses them"""
 modules = [
-  "Sic.Core.Soundness.Acyclicity",
   "Sic.Core.Soundness.Closed",
   "Sic.Core.Soundness.Coinduction",
   "Sic.Core.Soundness.Constructors",
@@ -461,6 +460,13 @@ forbidden = ["Sic.Core.Ownership"]
 
 [[rule]]
 reason = """\
+  the uses at run time read the usage, the erasure, the evaluation and the relation of run time, \
+  and neither the typing nor the ownership"""
+modules = ["Sic.Core.RunTime.Uses"]
+forbidden = ["Sic.Core.Ownership", "Sic.Core.Typing"]
+
+[[rule]]
+reason = """\
   the ownership at run time reads the ownership, the erasure, the evaluation, the relation of run \
   time and the usage, which gives the nested fields of a recursor their shapes and makes those \
   that its recursion eliminates used at run time when the recursor uses its term there, and not \
@@ -475,3 +481,10 @@ reason = """\
   usage"""
 modules = ["Sic.Core.RunTime.Ownership.Nested"]
 forbidden = ["Sic.Core.Once", "Sic.Core.Typing", "Sic.Core.Usage"]
+
+[[rule]]
+reason = """\
+  the uniqueness of the extraction reads the usage, the ownership, the erasure and the evaluation, \
+  and not the typing"""
+modules = ["Sic.Core.RunTime.Uniqueness"]
+forbidden = ["Sic.Core.Typing"]
