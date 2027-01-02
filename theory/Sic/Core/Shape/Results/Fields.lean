@@ -229,7 +229,7 @@ theorem Signature.blockShapes_of_block {sig : Signature} {Γ Δ : Scope}
       ∃ Υ, sig.blockShapes names qs ps χ D = some ⟨Υ, b.factor, b.ownership⟩ := by
   intro D b h
   obtain ⟨hD, _, _, rfl⟩ := Lifting.ofMotives_block_inv h
-  exact ⟨.recursor (sig.skeleton D qs ps), ite_eq_left hD⟩
+  exact ⟨.recursor (sig.onlyCase D), ite_eq_left hD⟩
 
 /-! ## Factors of the Recursive Results
 

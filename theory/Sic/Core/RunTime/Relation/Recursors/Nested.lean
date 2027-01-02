@@ -25,9 +25,8 @@ it lifts and giving the recursor on this observation, or the corecursor of the n
 lifting.
 The proof is by induction on the equality of the nested field, and reads its relation of run time at
 each instance.
-An erased recursor runs on the term of the skeleton of its type, whose nested fields are `↯`: its
-corecursors observe no field, so that the relation of run time of the field is read only when the
-recursor is used.
+An erased recursor runs on `↯`, at whose address its nested fields are too: its corecursors observe
+no field, so that the relation of run time of the field is read only when the recursor is used.
 
 ADE have no nested fields.
 -/

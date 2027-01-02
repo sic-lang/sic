@@ -8,8 +8,9 @@ import Sic.Core.Syntax.Signature
 
 This module defines the recursive results of the branches of a recursor of the target language of
 annex 19 of RFC 36, `w`: what computes each recursive result of a branch, the recursor on a
-recursive field, the corecursor of a lifting on a nested field, of the shape of annex 14 of the type
-of the field, or nothing when the result is erased.
+recursive field, with the only case of the type of this field, the corecursor of a lifting on a
+nested field, of the shape of annex 14 of the type of the field, or nothing when the result is
+erased.
 
 The erasure of a recursor reads them from the signature, `results_Σ(T, κ_C, r, ς, χ)`, where the
 quality `s_C` of the sort `κ_C` of the motives, the grade `r` of the recursor and the requirement
@@ -37,15 +38,15 @@ RFC: `\mathsf{syntax}_w` -/
 inductive RecursiveResult where
   /-- `⊥`: the result is erased. -/
   | erased
-  /-- `b`: the recursor on the recursive field `b`. -/
-  | field (b : Nat)
+  /-- `b_ı`: the recursor on the recursive field `b`, whose type has the only case `ı`. -/
+  | field (b : Nat) (ı : Option Nat)
   /-- `b.Ξ`: the corecursor of a lifting, of the shape `Ξ`, on the nested field `b`. -/
   | nested (b : Nat) (Ξ : Shape)
 
 /-- The position of the field on which a result recurses, by the recursor on the field itself or by
 the recursors on its observations, if any. -/
 def RecursiveResult.fieldPosition : RecursiveResult → Option Nat
-  | .field l | .nested l _ => some l
+  | .field l _ | .nested l _ => some l
   | .erased => none
 
 /-- The factor of a result, the multiplicity by which it multiplies the uses of the scope by the
@@ -53,7 +54,7 @@ recursion that computes it.
 RFC: `\mathsf{factor}_w` -/
 def RecursiveResult.factor : RecursiveResult → Multiplicity
   | .erased => .zero
-  | .field _ => .one
+  | .field _ _ => .one
   | .nested _ σ => σ.factor
 
 /-! ## Recursive Results of a Block
@@ -62,11 +63,11 @@ The recursive results of a block are read from the declaration of the block in t
 to each field of each constructor. -/
 
 /-- What computes the recursive result of the field at the position `b`, whose nesting has a
-position. -/
-def RecursiveResult.ofField (recursion : Option Name) (shape : Option Shape) (b : Nat) :
-    RecursiveResult :=
+position, where the signature `sig` gives the type of a recursive field its only case. -/
+def RecursiveResult.ofField (sig : Signature) (recursion : Option Name) (shape : Option Shape)
+    (b : Nat) : RecursiveResult :=
   match recursion, shape with
-  | some _, _ => .field b
+  | some D, _ => .field b (sig.onlyCase D)
   | none, some σ => .nested b σ
   | none, none => .erased
 
@@ -79,7 +80,7 @@ def Constructor.recursiveResults {j g k' : Nat} {Δ : Scope} (sig : Signature)
     (con : Constructor j g k' Δ) (I : Instance j g) : List RecursiveResult :=
   ((con.fields I).nest names).zipIdx.filterMap fun y =>
     if y.1.isPlain then none
-    else some (RecursiveResult.ofField ((con.fields I).recursionAt names y.2)
+    else some (RecursiveResult.ofField sig ((con.fields I).recursionAt names y.2)
       (con.nestedShapes sig v .oneOne Grade.run names qs ps χ I)[y.2]?.join y.2)
 
 /-- The recursive results of the fields of each constructor of the block, in the order of the cases,
@@ -151,9 +152,9 @@ theorem Constructor.recursiveResults_eq_map {j g k' : Nat} {Δ : Scope} (sig : S
     (con : Constructor j g k' Δ) (I : Instance j g) :
     con.recursiveResults sig v names qs ps χ I =
       (Telescope.nestPositions ((con.fields I).nest names) 0).map fun l =>
-        RecursiveResult.ofField ((con.fields I).recursionAt names l)
+        RecursiveResult.ofField sig ((con.fields I).recursionAt names l)
           (con.nestedShapes sig v .oneOne Grade.run names qs ps χ I)[l]?.join l :=
-  Telescope.filterMap_eq_map_nestPositions (fun l => RecursiveResult.ofField
+  Telescope.filterMap_eq_map_nestPositions (fun l => RecursiveResult.ofField sig
     ((con.fields I).recursionAt names l)
     (con.nestedShapes sig v .oneOne Grade.run names qs ps χ I)[l]?.join l) _ 0
 
@@ -176,21 +177,23 @@ theorem Constructor.getElem?_recursiveResults {j g k' : Nat} {Δ : Scope} (sig :
     (con : Constructor j g k' Δ) (I : Instance j g) (i : Nat) :
     (con.recursiveResults sig v names qs ps χ I)[i]? =
       ((Telescope.nestPositions ((con.fields I).nest names) 0)[i]?).map fun l =>
-        RecursiveResult.ofField ((con.fields I).recursionAt names l)
+        RecursiveResult.ofField sig ((con.fields I).recursionAt names l)
           (con.nestedShapes sig v .oneOne Grade.run names qs ps χ I)[l]?.join l := by
   rw [Constructor.recursiveResults_eq_map, List.getElem?_map]
 
-theorem RecursiveResult.ofField_eq_field {r : Option Name} {s : Option Shape} {l l' : Nat} :
-    RecursiveResult.ofField r s l = .field l' ↔ l' = l ∧ r.isSome := by
+theorem RecursiveResult.ofField_eq_field {sig : Signature} {r : Option Name} {s : Option Shape}
+    {l l' : Nat} {ı : Option Nat} :
+    RecursiveResult.ofField sig r s l = .field l' ı ↔
+      l' = l ∧ ∃ D, r = some D ∧ ı = sig.onlyCase D := by
   cases r <;> cases s <;> simp [RecursiveResult.ofField, eq_comm]
 
-theorem RecursiveResult.ofField_eq_erased {r : Option Name} {s : Option Shape} {l : Nat} :
-    RecursiveResult.ofField r s l = .erased ↔ r = none ∧ s = none := by
+theorem RecursiveResult.ofField_eq_erased {sig : Signature} {r : Option Name} {s : Option Shape}
+    {l : Nat} : RecursiveResult.ofField sig r s l = .erased ↔ r = none ∧ s = none := by
   cases r <;> cases s <;> simp [RecursiveResult.ofField]
 
-theorem RecursiveResult.ofField_eq_nested {r : Option Name} {s : Option Shape} {l l' : Nat}
-    {σ : Shape} :
-    RecursiveResult.ofField r s l = .nested l' σ ↔ l' = l ∧ r = none ∧ s = some σ := by
+theorem RecursiveResult.ofField_eq_nested {sig : Signature} {r : Option Name} {s : Option Shape}
+    {l l' : Nat} {σ : Shape} :
+    RecursiveResult.ofField sig r s l = .nested l' σ ↔ l' = l ∧ r = none ∧ s = some σ := by
   cases r <;> cases s <;> simp [RecursiveResult.ofField, eq_comm]
 
 theorem Constructor.recursiveResults_eq_nested {j g k' : Nat} {Δ : Scope} {sig : Signature}

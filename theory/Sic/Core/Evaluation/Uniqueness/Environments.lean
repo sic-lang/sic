@@ -35,7 +35,7 @@ theorem Heap.EnvReach.sub {H : Heap} {g : Heap.Annotation} {n : Nat} {E : List N
 
 theorem Target.Usage.atPosition {H : Heap} {g : Heap.Annotation} {n : Nat} {E : List Nat}
     {φ ν₁ ν₂ : MultiplicityVector n} {π : Multiplicity} {M : Target n} {U₁ U₂ F : Demand}
-    (hν₁ : Target.Usage ν₁ M) (hz : π = .zero → M.IsData)
+    (hν₁ : Target.Usage ν₁ M) (hz : π = .zero → M = .erased)
     (hE₁ : Heap.EnvSum H (Heap.ValueReach H g) E ν₁ U₁)
     (hc : ∀ b, Heap.EnvClaims H g E φ ((π ·ᶜ ν₁) +ᶜ ν₂) b →
       F b + (π * U₁ b + U₂ b) ≠ .omega) :
@@ -43,7 +43,7 @@ theorem Target.Usage.atPosition {H : Heap} {g : Heap.Annotation} {n : Nat} {E : 
       Heap.EnvReach H g E ν₁' U₁' ∧ (∀ b, π * U₁ b = .zero → U₁' b = .zero) ∧
       ∀ b, Heap.EnvClaims H g E φ ν₁' b → (F b + U₂ b) + U₁' b ≠ .omega := by
   by_cases hπ : π = .zero
-  · exact ⟨𝟘ᵛ, 𝟘ᵛ, (hz hπ).usage, hE₁.zero.toEnvReach, fun _ _ => rfl,
+  · exact ⟨𝟘ᵛ, 𝟘ᵛ, hz hπ ▸ .erased, hE₁.zero.toEnvReach, fun _ _ => rfl,
       fun b ⟨x, _, _, _, hx, _⟩ => absurd rfl hx⟩
   · refine ⟨ν₁, U₁, hν₁, hE₁.toEnvReach, fun b hb =>
       (by decide : ∀ π u : Multiplicity, π ≠ .zero → π * u = .zero → u = .zero) _ _ hπ hb,

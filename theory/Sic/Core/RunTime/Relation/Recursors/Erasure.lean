@@ -110,10 +110,10 @@ theorem RecursiveResult.recursionsAt_ofField_lt (S : Math.Set Grade) [DecidableP
     {f : Nat → Option Name} {s : Nat → Option Shape} (ns : List (Nest Name)) {o x : Nat}
     (hx : x < o) : (es : List Grade) →
     recursionsAt (List.zipWith (fun e w => if e ∈ S then RecursiveResult.erased else w) es
-      ((Telescope.nestPositions ns o).map fun l => RecursiveResult.ofField (f l) (s l) l))
+      ((Telescope.nestPositions ns o).map fun l => RecursiveResult.ofField sig (f l) (s l) l))
       (es.map Grade.run) x = .zero := by
   generalize hws : ((Telescope.nestPositions ns o).map fun l =>
-    RecursiveResult.ofField (f l) (s l) l) = ws
+    RecursiveResult.ofField sig (f l) (s l) l) = ws
   have hmem : ∀ w ∈ ws, ∀ y, w.fieldPosition = some y → o ≤ y := fun w hw y hy =>
     RecursiveResult.le_of_mem_ofField (hws ▸ hw) hy
   clear hws
@@ -134,9 +134,9 @@ theorem RecursiveResult.recursionsAt_ofField_lt (S : Math.Set Grade) [DecidableP
 
 theorem RecursiveResult.recursionsAt_ofField_self (r : Option Name) (s : Option Shape) (o : Nat)
     (m : Multiplicity) :
-    (if (RecursiveResult.ofField r s o).fieldPosition = some o then
-      m * (RecursiveResult.ofField r s o).factor else .zero) + .zero =
-      m * (RecursiveResult.ofField r s o).factor := by
+    (if (RecursiveResult.ofField sig r s o).fieldPosition = some o then
+      m * (RecursiveResult.ofField sig r s o).factor else .zero) + .zero =
+      m * (RecursiveResult.ofField sig r s o).factor := by
   cases r with
   | some D =>
     show (if some o = some o then _ else _) + _ = _
@@ -157,10 +157,10 @@ theorem Telescope.recursionsAt_results (S : Math.Set Grade) [DecidablePred (· �
     (hS : ∀ e ∈ S, e.run = .zero) (f : Nat → Option Name) (s : Nat → Option Shape) :
     (ns : List (Nest Name)) → (o : Nat) → (es πs : List Grade) →
     (∀ (j : Nat) (w : RecursiveResult), ((Telescope.nestPositions ns o).map fun l =>
-      RecursiveResult.ofField (f l) (s l) l)[j]? = some w →
+      RecursiveResult.ofField sig (f l) (s l) l)[j]? = some w →
         ∃ π : Grade, πs[j]? = some π ∧ w.factor = π.run) → (l : Nat) →
     recursionsAt (List.zipWith (fun e w => if e ∈ S then RecursiveResult.erased else w) es
-      ((Telescope.nestPositions ns o).map fun l => RecursiveResult.ofField (f l) (s l) l))
+      ((Telescope.nestPositions ns o).map fun l => RecursiveResult.ofField sig (f l) (s l) l))
       (es.map Grade.run) (o + l) =
       (Telescope.resultGrades ns (List.zipWith (· * ·) es πs) l).run
   | [], _, es, _, _, _ => by cases es <;> rfl
@@ -179,7 +179,7 @@ theorem Telescope.recursionsAt_results (S : Math.Set Grade) [DecidablePred (· �
     | cons π' πs =>
       cases hπ
       have hf' : ∀ (j : Nat) (w : RecursiveResult), ((Telescope.nestPositions ns (o + 1)).map
-          fun l => RecursiveResult.ofField (f l) (s l) l)[j]? = some w →
+          fun l => RecursiveResult.ofField sig (f l) (s l) l)[j]? = some w →
           ∃ π : Grade, πs[j]? = some π ∧ w.factor = π.run := fun j w h => hf (j + 1) w h
       cases es with
       | nil => simp only [List.zipWith_nil_left, Telescope.resultGrades_nil]; rfl
@@ -198,7 +198,8 @@ theorem Telescope.recursionsAt_results (S : Math.Set Grade) [DecidablePred (· �
             exact RecursiveResult.recursionsAt_ofField_self _ _ o _
         | succ l =>
           have hne : (if e ∈ S then RecursiveResult.erased
-              else RecursiveResult.ofField (f o) (s o) o).fieldPosition ≠ some (o + (l + 1)) := by
+              else RecursiveResult.ofField sig (f o) (s o) o).fieldPosition ≠
+                some (o + (l + 1)) := by
             split
             · exact nofun
             · intro h
@@ -209,6 +210,19 @@ theorem Telescope.recursionsAt_results (S : Math.Set Grade) [DecidablePred (· �
             Telescope.recursionsAt_results S hS f s ns (o + 1) es πs hf' l,
             Multiplicity.modality.semiring.zero_add]
           rfl
+
+/-- The variable of a field of a branch of an erased recursor has the multiplicity `0`. -/
+theorem _root_.Sic.Grading.Grade.fieldMultiplicity_eq_zero {r : Grade} (hr : r.run = .zero)
+    (q : Grade) : (w : Option (RecursiveResult × Grade)) →
+      r.fieldMultiplicity (some q) w = .zero
+  | none | some (.erased, _) => by
+    show (r * q).run = .zero
+    rw [(Grade.run_op _ _).2.1, hr]
+    exact (by decide : ∀ m : Multiplicity, Multiplicity.zero * m = .zero) _
+  | some (.field .., _) | some (.nested .., _) => by
+    show (r * q).run - _ = .zero
+    rw [(Grade.run_op _ _).2.1, hr]
+    exact (by decide : ∀ m x : Multiplicity, Multiplicity.zero * m - x = .zero) _ _
 
 theorem _root_.Sic.Grading.Grade.run_mul_le_fieldMultiplicity :
     ∀ (π : Multiplicity) (r p x g : Grade), r.run * π ≤ r.run * p.run → r * p ≤ g + x * r →

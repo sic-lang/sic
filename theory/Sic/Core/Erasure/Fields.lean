@@ -33,21 +33,22 @@ open Sic.Grading
 The multiplicity of the variable of a field subtracts the uses of the recursion on the field, which
 the recursive result that names the field gives by its grade and its factor. -/
 
-theorem RecursiveResult.fieldPosition_ofField (r : Option Name) (s : Option Shape) (l : Nat)
-    {y : Nat} (h : (RecursiveResult.ofField r s l).fieldPosition = some y) : y = l := by
+theorem RecursiveResult.fieldPosition_ofField {sig : Signature} (r : Option Name)
+    (s : Option Shape) (l : Nat) {y : Nat}
+    (h : (RecursiveResult.ofField sig r s l).fieldPosition = some y) : y = l := by
   cases r <;> cases s <;> simp_all [RecursiveResult.ofField, RecursiveResult.fieldPosition]
 
-theorem RecursiveResult.le_of_mem_ofField {f : Nat → Option Name} {s : Nat → Option Shape}
-    {ns : List (Nest Name)} {o : Nat} {w : RecursiveResult}
-    (hw : w ∈ (Telescope.nestPositions ns o).map fun l => RecursiveResult.ofField (f l) (s l) l)
+theorem RecursiveResult.le_of_mem_ofField {sig : Signature} {f : Nat → Option Name}
+    {s : Nat → Option Shape} {ns : List (Nest Name)} {o : Nat} {w : RecursiveResult}
+    (hw : w ∈ (Telescope.nestPositions ns o).map fun l => RecursiveResult.ofField sig (f l) (s l) l)
     {y : Nat} (h : w.fieldPosition = some y) : o ≤ y := by
   obtain ⟨l, hl, rfl⟩ := List.mem_map.1 hw
   exact RecursiveResult.fieldPosition_ofField _ _ _ h ▸ Telescope.le_of_mem_nestPositions hl
 
-theorem RecursiveResult.find?_ofField_eq_none {f : Nat → Option Name} {s : Nat → Option Shape}
-    {ns : List (Nest Name)} {o : Nat} (es : List Grade) :
+theorem RecursiveResult.find?_ofField_eq_none {sig : Signature} {f : Nat → Option Name}
+    {s : Nat → Option Shape} {ns : List (Nest Name)} {o : Nat} (es : List Grade) :
     ((((Telescope.nestPositions ns (o + 1)).map fun l =>
-      RecursiveResult.ofField (f l) (s l) l).zip es).find?
+      RecursiveResult.ofField sig (f l) (s l) l).zip es).find?
         fun x => x.1.fieldPosition == some o) = none :=
   List.find?_eq_none.2 fun x hx hp => by
     have h := RecursiveResult.le_of_mem_ofField (List.of_mem_zip hx).1 (beq_iff_eq.1 hp)
@@ -70,14 +71,14 @@ theorem _root_.Sic.Grading.Grade.run_mul_mul (e π r : Grade) :
   rw [(Grade.run_op _ _).2.1, (Grade.run_op _ _).2.1,
     (Multiplicity.modality.semiring.mul_assoc _ _ _)]
 
-theorem _root_.Sic.Grading.Grade.fieldMultiplicity_ofField (r p : Grade) (f : Nat → Option Name)
-    (s : Nat → Option Shape) :
+theorem _root_.Sic.Grading.Grade.fieldMultiplicity_ofField {sig : Signature} (r p : Grade)
+    (f : Nat → Option Name) (s : Nat → Option Shape) :
     (ns : List (Nest Name)) → (o : Nat) → (es πs : List Grade) →
     (∀ (j : Nat) (w : RecursiveResult), ((Telescope.nestPositions ns o).map fun l =>
-      RecursiveResult.ofField (f l) (s l) l)[j]? = some w →
+      RecursiveResult.ofField sig (f l) (s l) l)[j]? = some w →
         ∃ π : Grade, πs[j]? = some π ∧ w.factor = π.run) → (l : Nat) →
     r.fieldMultiplicity (some p)
-      ((((Telescope.nestPositions ns o).map fun l => RecursiveResult.ofField (f l) (s l) l).zip
+      ((((Telescope.nestPositions ns o).map fun l => RecursiveResult.ofField sig (f l) (s l) l).zip
           es).find? fun x => x.1.fieldPosition == some (o + l)) =
       (r * p).run - ((Telescope.resultGrades ns (List.zipWith (· * ·) es πs) l) * r).run
   | [], _, _, _, _, l => Multiplicity.sub_zero_mul _ _
@@ -98,7 +99,7 @@ theorem _root_.Sic.Grading.Grade.fieldMultiplicity_ofField (r p : Grade) (f : Na
     | cons π' πs =>
       cases hπ
       have hf' : ∀ (j : Nat) (w : RecursiveResult), ((Telescope.nestPositions ns (o + 1)).map
-          fun l => RecursiveResult.ofField (f l) (s l) l)[j]? = some w →
+          fun l => RecursiveResult.ofField sig (f l) (s l) l)[j]? = some w →
           ∃ π : Grade, πs[j]? = some π ∧ w.factor = π.run := fun j w h => hf (j + 1) w h
       cases es with
       | nil =>
@@ -116,20 +117,20 @@ theorem _root_.Sic.Grading.Grade.fieldMultiplicity_ofField (r p : Grade) (f : Na
           cases rec with
           | some D =>
             rw [List.find?_cons_of_pos (p := fun x => x.1.fieldPosition == some o)
-              (a := (RecursiveResult.ofField (some D) shp o, e)) (beq_iff_eq.2 rfl)]
+              (a := (RecursiveResult.ofField sig (some D) shp o, e)) (beq_iff_eq.2 rfl)]
             rw [Grade.run_mul_mul_of_run_eq_one e π r hw.symm]
             rfl
           | none =>
             cases shp with
             | some σ =>
               rw [List.find?_cons_of_pos (p := fun x => x.1.fieldPosition == some o)
-                (a := (RecursiveResult.ofField none (some σ) o, e)) (beq_iff_eq.2 rfl)]
+                (a := (RecursiveResult.ofField sig none (some σ) o, e)) (beq_iff_eq.2 rfl)]
               simp only [RecursiveResult.ofField, RecursiveResult.factor] at hw
               rw [Grade.run_mul_mul, ← hw]
               rfl
             | none =>
               rw [List.find?_cons_of_neg (p := fun x => x.1.fieldPosition == some o)
-                  (a := (RecursiveResult.ofField none none o, e))
+                  (a := (RecursiveResult.ofField sig none none o, e))
                   (fun h => by cases beq_iff_eq.1 h),
                 RecursiveResult.find?_ofField_eq_none,
                 Grade.run_mul_mul_of_run_eq_zero e π r hw.symm]

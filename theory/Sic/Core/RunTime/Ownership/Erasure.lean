@@ -154,7 +154,7 @@ theorem Ownership.extendResults_eq {Γ : Scope} (φ : Var Γ .var → Grade) :
       Ownership.extendWith]
     cases os <;> cases es <;> rfl
 
-theorem Telescope.resultOwnerships_getD {p d : Grade} {f : Nat → Option Name}
+theorem Telescope.resultOwnerships_getD {sig : Signature} {p d : Grade} {f : Nat → Option Name}
     {s : Nat → Option Shape} :
     (ns : List (Nest Name)) → (ps : List Parameter) → ns.length = ps.length → (o : Nat) →
     (∀ i D, ns[i]? = some (.direct D) → (f (o + i)).isSome) →
@@ -162,7 +162,7 @@ theorem Telescope.resultOwnerships_getD {p d : Grade} {f : Nat → Option Name}
     ∀ j, j < (Telescope.nestResultParams ns ps).length →
       ((Telescope.resultOwnerships p ns).getD j d).run =
         ((((Telescope.nestPositions ns o).map fun l =>
-          RecursiveResult.ofField (f l) (s l) l)[j]?).getD .erased).ownership p.run
+          RecursiveResult.ofField sig (f l) (s l) l)[j]?).getD .erased).ownership p.run
   | [], [], _, _, _, _, _, h => nomatch h
   | _ :: _, [], hl, _, _, _, _, _ => nomatch hl
   | .plain :: ns, _ :: ps, hl, o, hf, hs, j, h => by
@@ -338,11 +338,6 @@ theorem Multiplicity.mul_fieldCoefficient :
     ∀ o q c u : Multiplicity, o * (q * (c * u)) = o * q * (Multiplicity.one * c * u) := by
   decide
 
-theorem Multiplicity.mul_fieldCoefficient_zero :
-    ∀ o r q u : Multiplicity, Multiplicity.one * .omega * (q * (.zero * u)) =
-      o * r * q * (Multiplicity.one * .zero * u) := by
-  decide
-
 /-! ## Branches of a Corecursor
 
 The erasure of the branches of a corecursor has the ownership that their premises give them. -/
@@ -492,15 +487,12 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct) (hord : 
     obtain ⟨hI, _, _, _, _, _, -, -, hut, hR, huu, hg, -, -, -, -⟩ :=
       Usage.inv_recursor hd h hut rfl
     have hused := Usage.recursor_used hd hord hI hR hg
-    have branches_owned : ∀ o',
-        (r ∉ Mode.oneOne.erased →
-          o' = o.run * (sig.recursionRequirement D qs ps ⟨κ.quality, r, ς⟩ χ).run) →
-        (r ∈ Mode.oneOne.erased → o' = .one * .omega) →
-        ∃ ς' χ', TargetBranches.Ownership Ω φ' r.run o' p.run ς' χ'
-          (us.erase sig Mode.oneOne.erased hΓ r (sig.recursiveResults D qs ps ⟨κ.quality, r, ς⟩ χ)
-            ((sig.caseFieldParams D qs ps).getD [])) := by
-      intro o' ho₁ ho₂
-      rw [hd.recursionRequirement_eq h hqp] at ho₁
+    have branches_owned : ∃ ς' χ', TargetBranches.Ownership Ω φ' r.run
+        (o.run * (sig.recursionRequirement D qs ps ⟨κ.quality, r, ς⟩ χ).run) p.run ς' χ'
+        (us.erase sig Mode.oneOne.erased hΓ r (sig.recursiveResults D qs ps ⟨κ.quality, r, ς⟩ χ)
+          ((sig.caseFieldParams D qs ps).getD [])) := by
+      generalize ho' : o.run * (sig.recursionRequirement D qs ps ⟨κ.quality, r, ς⟩ χ).run = o'
+      rw [hd.recursionRequirement_eq h hqp] at ho'
       rw [hd.recursiveResults h hqp, hd.caseFieldParams h hqp, Option.getD_some]
       rw [hm] at hmeets hused
       have hcase : ∀ i v a b (u : Term k (((Γ.extend v).extend a).extend b)),
@@ -548,11 +540,8 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct) (hord : 
         refine Ownership.RunAgree.extendBinders hφ₀ _ _ _ _ (fun l => ?_) (fun l => ?_)
         · simp only [List.getElem?_eq_getElem l.2, Option.map_some, Option.getD_some,
             Grade.fieldCoefficient, (Grade.run_op _ _).2.1, hm, Mode.oneOne_grade]
-          by_cases hr : r ∈ Mode.oneOne.erased
-          · rw [ho₂ hr, (Mode.erased_values.1 r).1 hr]
-            exact Multiplicity.mul_fieldCoefficient_zero _ _ _ _
-          · rw [ho₁ hr]
-            exact Multiplicity.mul_fieldCoefficient _ _ _ _
+          rw [← ho']
+          exact Multiplicity.mul_fieldCoefficient _ _ _ _
         · simp only [hm, Mode.oneOne_grade, Grade.modality.semiring.one_mul, List.map_id']
           rw [hgs', (Grade.run_op _ _).2.1, List.getD_eq_getElem?_getD (l := gs'.toList),
             List.getElem?_eq_getElem (l := gs'.toList) (i := l)
@@ -614,9 +603,6 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct) (hord : 
               (MultiplicityVector.extendBinders_lift _ hdv₂ _ _), fun j' l σ hS hj => ?_⟩
         obtain ⟨-, hσ⟩ := Constructor.inst_of_recursiveResults_eq_nested hj
         refine ⟨Constructor.nestedShapes_uniform hσ, fun hg => ?_⟩
-        have hr : r ∉ Mode.oneOne.erased := fun hr => by
-          rw [(Mode.erased_values.1 r).1 hr] at hg
-          exact hg rfl
         obtain ⟨p', hp'⟩ : ∃ p', (con.params hqp.inst)[(l : Nat)]? = some p' :=
           ⟨_, List.getElem?_eq_getElem l.2⟩
         have hidx : (Telescope.nestPositions ((con.fields hqp.inst).nest decl.names)
@@ -634,7 +620,7 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct) (hord : 
             rw [hgs', he]
             exact Grade.oneOne_mul_run_ne_zero r gs'[j'] σ.factor hg
               (fun h0 => hS ((Mode.erased_values.1 _).2 h0)))
-        rw [ho₁ hr, hp', ← (Grade.run_op _ _).2.1]
+        rw [← ho', hp', ← (Grade.run_op _ _).2.1]
         exact ⟨Ownership.nestedField_requires hc hσ hp' hc' o
             (hmeets ⟨i, j, T', con, hc⟩ Grade.run List.mem_cons_self l σ hσ),
           Ownership.nestedField_keeps hc hσ hp' hc' o⟩
@@ -655,15 +641,14 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct) (hord : 
           exact hN₀
         · obtain ⟨⟨ms, hms⟩, -⟩ := Constructor.inst_of_recursiveResults_eq_nested hj
           exact absurd ⟨⟨i, j, T', con, hc⟩, ms, List.mem_of_getElem? hms⟩ hN
+    obtain ⟨_, _, hNs⟩ := branches_owned
     simp only [Term.erase]
-    by_cases hr : r ∈ Mode.oneOne.erased
-    · simp only [hr, ↓reduceIte]
-      obtain ⟨_, _, hNs⟩ := branches_owned _ (fun h' => absurd hr h') fun _ => rfl
-      exact .recursor (sig.skeleton _ _ _).ownership hNs
-    · simp only [hr, ↓reduceIte]
-      have hm' : m ⊙ r = .oneOne := hm ▸ (Mode.erasesUncounted .oneOne).mode _ hr
-      obtain ⟨_, _, hNs⟩ := branches_owned _ (fun _ => rfl) fun h' => absurd h' hr
-      exact .recursor (Ownership.erase_ownership hd hord hs hΩ hΓ hφ hm' ht hut) hNs
+    refine .recursor ?_ hNs
+    split
+    · exact .erased _
+    · rename_i hr
+      exact Ownership.erase_ownership hd hord hs hΩ hΓ hφ
+        (hm ▸ (Mode.erasesUncounted .oneOne).mode _ hr) ht hut
   | .obs (ψ := ψ) (os := os) h hqp hpos ht hbs hv hf hς, hut => by
     obtain ⟨_, _, -, hut, hubs, -⟩ := Usage.inv_obs hd h hqp hpos hut rfl
     obtain ⟨i, hi⟩ := Signature.destructorCase_of_mem h.1 h.2.1 hpos.mem

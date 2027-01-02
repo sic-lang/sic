@@ -41,6 +41,9 @@ requirements allow, that the ownership of the result is the one that the observa
 that the ownership that the branch assumes of the value that it observes is within the one that the
 observation requires.
 The evaluation is stuck when one of these checks fails.
+A recursor of the multiplicity `0` on the value `↯` runs the branch of the only case that it holds,
+all of whose fields are this `↯`, and recurses on `↯` again for each recursive result that the
+branch computes.
 The values are `↯`, the constructors applied to the addresses of their fields, and the closures of
 the corecursors, which hold their environment, their branches and the addresses of their state.
 A corecursor computes nothing until it is observed, and each observation runs the branch of its
@@ -74,7 +77,8 @@ instance of this type, whose positions the evaluation resumes at once, since a c
 nothing when it is read: it rebuilds the constructor into a new one of the same multiplicities and
 requirements, whose fields it resumes, each by the resumption of its field, where the map resumes
 the types of its own block by itself again, at the ownership `1` that a field gives its value.
-The value `↯` of an instance stays as it is, since the run never reads it.
+The value `↯` of an instance stays as it is, since it holds no address, and so no position to
+resume.
 
 [Eriksson, Abel and Danielsson](https://doi.org/10.1145/3828677) run a machine with a heap, an
 environment and a stack, by the call by name, to prove the resource correctness of their usage.
@@ -243,7 +247,7 @@ inductive EvalResume : Heap → (n : Nat) → List Nat → TargetCorecBranches n
       (hs : EvalResumeFields H n E Ps ks fs as as' H') :
       EvalResume H n E Ps (.data ks j) ψ w H'.length (H' ++ [.ctor i πs ϱs as'])
   /-- The value `↯` at the address `w` of an instance of a block of data types that has a map,
-  which the run never reads, so that it stays as it is.
+  which holds no address, and so no position to resume, so that it stays as it is.
   RFC: `\mathsf{resume}_\Downarrow.\mu\text{↯}` -/
   | dataErased {H : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
       {ψ : ResultOwnership Multiplicity c} {ks : ResumptionCtors} {j w : Nat}
@@ -341,12 +345,12 @@ inductive Eval (𝒫 : Program) : {n : Nat} → Multiplicity → Heap → List N
       Eval 𝒫 ϖ H E (.ctor i Ms) H'.length
         (H' ++ [.ctor i Ms.multiplicities Ms.requirements as]) R
   /-- A recursor evaluates its term, at the weight times its multiplicity, then eliminates its
-  value.
+  value, with its only case.
   RFC: `\mathsf{eval}_{\mathsf{rec}}` -/
-  | recursor {ϖ : Multiplicity} {n : Nat} {H₁ H₂ H₃ : Heap} {E : List Nat} {ρ ϱ : Multiplicity}
-      {M : Target n} {Ns : TargetBranches n} {a b : Nat} {R₁ R₂ : List Nat}
-      (h : Eval 𝒫 (ϖ * ρ) H₁ E M a H₂ R₁) (hr : EvalRec 𝒫 ϖ H₂ E ρ ϱ Ns a b H₃ R₂) :
-      Eval 𝒫 ϖ H₁ E (.recursor ρ ϱ M Ns) b H₃ (R₁ ++ R₂)
+  | recursor {ϖ : Multiplicity} {n : Nat} {H₁ H₂ H₃ : Heap} {E : List Nat} {ı : Option Nat}
+      {ρ ϱ : Multiplicity} {M : Target n} {Ns : TargetBranches n} {a b : Nat} {R₁ R₂ : List Nat}
+      (h : Eval 𝒫 (ϖ * ρ) H₁ E M a H₂ R₁) (hr : EvalRec 𝒫 ϖ H₂ E ı ρ ϱ Ns a b H₃ R₂) :
+      Eval 𝒫 ϖ H₁ E (.recursor ı ρ ϱ M Ns) b H₃ (R₁ ++ R₂)
   /-- An observation evaluates its term, then its arguments, in order, each at the weight times its
   multiplicity, then observes the value of its term, with the multiplicities and the requirements of
   the arguments, the ownership of the result and the ownership that the destructor requires of the
@@ -382,18 +386,22 @@ inductive EvalAll (𝒫 : Program) : {n : Nat} → Multiplicity → Heap → Lis
       (h : Eval 𝒫 (ϖ * π) H₁ E M a H₂ R₁) (hs : EvalAll 𝒫 ϖ H₂ E Ms as H₃ R₂) :
       EvalAll 𝒫 ϖ H₁ E (.cons π ϱ M Ms) (a :: as) H₃ (R₁ ++ R₂)
 
-/-- `𝒫; ϖ; H; E ⊢ rec_ρ ℓ ◀ ϱ with N̄ ⇓ ℓ'; H'; 𝒯`: the recursor of the multiplicity `ρ`, of the
-requirement `ϱ` of the recursion of its block, with the branches `N̄`, eliminates the constructor at
-the address `ℓ` by the branch of its case.
+/-- `𝒫; ϖ; H; E ⊢ rec^ı_ρ ℓ ◀ ϱ with N̄ ⇓ ℓ'; H'; 𝒯`: the recursor of the multiplicity `ρ`, of
+the only case `ı` and of the requirement `ϱ` of the recursion of its block, with the branches `N̄`,
+eliminates the constructor at the address `ℓ` by the branch of its case, or the value `↯` at this
+address, when `ρ` is `0`, by the branch of the case `ı`.
 The evaluation is stuck when the branch uses a field, by its cell and by the recursions on it, more
 than the constructor allows, or assumes of a field or of the term of a level of the recursion more
-ownership than the requirement of the field allows. -/
-inductive EvalRec (𝒫 : Program) : {n : Nat} → Multiplicity → Heap → List Nat → Multiplicity →
-    Multiplicity → TargetBranches n → Nat → Nat → Heap → List Nat → Prop where
-  /-- RFC: `\iota_\Downarrow` -/
-  | iota {ϖ : Multiplicity} {n : Nat} {H₁ H₂ H₃ : Heap} {E : List Nat} {ρ ϱ : Multiplicity}
-      {Ns : TargetBranches n} {a v : Nat} {i : Nat} {πs₀ ϱs₀ : List Multiplicity} {as : List Nat}
-      {a' b : Nat} {πs κs : Fin a' → Multiplicity} {πs' : Fin b → Multiplicity}
+ownership than the requirement of the field allows.
+It is stuck on `↯` too when `ρ` is not `0`, or when the type of the term has no only case. -/
+inductive EvalRec (𝒫 : Program) : {n : Nat} → Multiplicity → Heap → List Nat → Option Nat →
+    Multiplicity → Multiplicity → TargetBranches n → Nat → Nat → Heap → List Nat → Prop where
+  /-- A constructor, which gives its case, whatever the only case `ı`.
+  RFC: `\iota_\Downarrow` -/
+  | iota {ϖ : Multiplicity} {n : Nat} {H₁ H₂ H₃ : Heap} {E : List Nat} {ı : Option Nat}
+      {ρ ϱ : Multiplicity} {Ns : TargetBranches n} {a v : Nat} {i : Nat}
+      {πs₀ ϱs₀ : List Multiplicity} {as : List Nat} {a' b : Nat}
+      {πs κs : Fin a' → Multiplicity} {πs' : Fin b → Multiplicity}
       {ks : Fin b → RecursiveResult} {N : Target (n + (a' + b))} {rs : List Nat}
       {R₁ R₂ : List Nat}
       (h : H₁[a]? = some (.ctor i πs₀ ϱs₀ as)) (hN : Ns.get i = some ⟨a', b, πs, κs, πs', ks, N⟩)
@@ -402,12 +410,28 @@ inductive EvalRec (𝒫 : Program) : {n : Nat} → Multiplicity → Heap → Lis
         ρ * π₀ ≤ πs l + ρ * recursionsAt (List.ofFn ks) (List.ofFn πs') l)
       (hκ : ∀ l : Fin a', ∃ π₀ ϱ₀, πs₀[(l : Nat)]? = some π₀ ∧ ϱs₀[(l : Nat)]? = some ϱ₀ ∧
         κs l ≤ ϱ₀ * (ρ * π₀))
-      (hϱ : ∀ (j : Fin b) (l : Nat), ks j = .field l → ∃ π₀ ϱ₀, πs₀[l]? = some π₀ ∧
-        ϱs₀[l]? = some ϱ₀ ∧ ϱ ≤ ϱ₀ * (ρ * π₀))
+      (hϱ : ∀ (j : Fin b) (l : Nat) (ı' : Option Nat), ks j = .field l ı' →
+        ∃ π₀ ϱ₀, πs₀[l]? = some π₀ ∧ ϱs₀[l]? = some ϱ₀ ∧ ϱ ≤ ϱ₀ * (ρ * π₀))
       (hr : EvalResults 𝒫 ϖ H₁ E ρ ϱ Ns as (List.ofFn ks) (List.ofFn πs') rs H₂ R₁)
       (hv : Eval 𝒫 ϖ (H₂.bind ((List.ofFn πs ++ List.ofFn πs').map (ϖ * ·)) (as ++ rs))
         ((List.range' H₂.length (as ++ rs).length).reverse ++ E) N v H₃ R₂) :
-      EvalRec 𝒫 ϖ H₁ E ρ ϱ Ns a v H₃ (R₁ ++ R₂)
+      EvalRec 𝒫 ϖ H₁ E ı ρ ϱ Ns a v H₃ (R₁ ++ R₂)
+  /-- `↯`, for a recursor of the multiplicity `0` whose type has the only case `i`: the branch of
+  this case, each of whose fields is the same `↯`.
+  The branch uses no field at run time beyond the recursions on it, which recurse on `↯` again.
+  RFC: `\iota_\Downarrow.\text{↯}` -/
+  | iotaErased {ϖ : Multiplicity} {n : Nat} {H₁ H₂ H₃ : Heap} {E : List Nat} {ϱ : Multiplicity}
+      {Ns : TargetBranches n} {i a v : Nat} {a' b : Nat} {πs κs : Fin a' → Multiplicity}
+      {πs' : Fin b → Multiplicity} {ks : Fin b → RecursiveResult} {N : Target (n + (a' + b))}
+      {rs : List Nat} {R₁ R₂ : List Nat}
+      (h : H₁[a]? = some .erased) (hN : Ns.get i = some ⟨a', b, πs, κs, πs', ks, N⟩)
+      (hπ : ∀ l : Fin a', πs l = .zero)
+      (hr : EvalResults 𝒫 ϖ H₁ E .zero ϱ Ns (List.replicate a' a) (List.ofFn ks) (List.ofFn πs')
+        rs H₂ R₁)
+      (hv : Eval 𝒫 ϖ
+        (H₂.bind ((List.ofFn πs ++ List.ofFn πs').map (ϖ * ·)) (List.replicate a' a ++ rs))
+        ((List.range' H₂.length (List.replicate a' a ++ rs).length).reverse ++ E) N v H₃ R₂) :
+      EvalRec 𝒫 ϖ H₁ E (some i) .zero ϱ Ns a v H₃ (R₁ ++ R₂)
 
 /-- `𝒫; ϖ; H; E ⊢ rec_ρ ℓ̄ ◀ ϱ with N̄ ← w̄ ▶ π̄' ⇓ ℓ̄'; H'; 𝒯`: the recursive results of a branch,
 in order, each at the weight `ϖ` times the multiplicity of its binder in `π̄'`. -/
@@ -425,14 +449,15 @@ inductive EvalResults (𝒫 : Program) : {n : Nat} → Multiplicity → Heap →
       {πs : List Multiplicity} {rs : List Nat} {R : List Nat}
       (hs : EvalResults 𝒫 ϖ (H₁ ++ [.erased]) E ρ ϱ Ns as ks πs rs H₂ R) :
       EvalResults 𝒫 ϖ H₁ E ρ ϱ Ns as (.erased :: ks) (π :: πs) (H₁.length :: rs) H₂ R
-  /-- The recursor on the field at the position `j`, then the others.
+  /-- The recursor on the field at the position `j`, whose type has the only case `ı`, then the
+  others.
   RFC: `\mathsf{results}_\Downarrow.\mathsf{rec}` -/
   | recursor {ϖ : Multiplicity} {n : Nat} {H₁ H₂ H₃ : Heap} {E : List Nat} {ρ ϱ : Multiplicity}
-      {Ns : TargetBranches n} {as : List Nat} {j a r : Nat} {ks : List RecursiveResult}
-      {π : Multiplicity} {πs : List Multiplicity} {rs : List Nat} {R₁ R₂ : List Nat}
-      (hj : as[j]? = some a) (h : EvalRec 𝒫 (ϖ * π) H₁ E ρ ϱ Ns a r H₂ R₁)
+      {Ns : TargetBranches n} {as : List Nat} {j a r : Nat} {ı : Option Nat}
+      {ks : List RecursiveResult} {π : Multiplicity} {πs : List Multiplicity} {rs : List Nat}
+      {R₁ R₂ : List Nat} (hj : as[j]? = some a) (h : EvalRec 𝒫 (ϖ * π) H₁ E ı ρ ϱ Ns a r H₂ R₁)
       (hs : EvalResults 𝒫 ϖ H₂ E ρ ϱ Ns as ks πs rs H₃ R₂) :
-      EvalResults 𝒫 ϖ H₁ E ρ ϱ Ns as (.field j :: ks) (π :: πs) (r :: rs) H₃ (R₁ ++ R₂)
+      EvalResults 𝒫 ϖ H₁ E ρ ϱ Ns as (.field j ı :: ks) (π :: πs) (r :: rs) H₃ (R₁ ++ R₂)
   /-- The corecursor of the shape `Ξ` on the field at the position `j`, `j.Ξ`, in the scope of the
   recursor with a cell for the field, then the others.
   The variable `x` of the field, which the RFC names apart from the scope, is the de Bruijn index
@@ -671,8 +696,9 @@ theorem EvalAll.det {P : Program} {ϖ : Multiplicity} {n : Nat} {H H₁ H₂ : H
 termination_by structural h₁
 
 theorem EvalRec.det {P : Program} {ϖ : Multiplicity} {n : Nat} {H H₁ H₂ : Heap} {E : List Nat}
-    {ρ ϱ : Multiplicity} {Ns : TargetBranches n} {a v₁ v₂ : Nat} {R₁ R₂ : List Nat}
-    (h₁ : EvalRec P ϖ H E ρ ϱ Ns a v₁ H₁ R₁) (h₂ : EvalRec P ϖ H E ρ ϱ Ns a v₂ H₂ R₂) :
+    {ı : Option Nat} {ρ ϱ : Multiplicity} {Ns : TargetBranches n} {a v₁ v₂ : Nat}
+    {R₁ R₂ : List Nat} (h₁ : EvalRec P ϖ H E ı ρ ϱ Ns a v₁ H₁ R₁)
+    (h₂ : EvalRec P ϖ H E ı ρ ϱ Ns a v₂ H₂ R₂) :
     v₁ = v₂ ∧ H₁ = H₂ ∧ R₁ = R₂ :=
   match h₁, h₂ with
   | .iota h hN _ _ _ _ hr hv, .iota h' hN' _ _ _ _ hr' hv' => by
@@ -683,6 +709,15 @@ theorem EvalRec.det {P : Program} {ϖ : Multiplicity} {n : Nat} {H H₁ H₂ : H
     obtain ⟨rfl, rfl, rfl⟩ := EvalResults.det hr hr'
     obtain ⟨rfl, rfl, rfl⟩ := Eval.det hv hv'
     exact ⟨rfl, rfl, rfl⟩
+  | .iotaErased _ hN _ hr hv, .iotaErased _ hN' _ hr' hv' => by
+    rw [hN] at hN'
+    cases hN'
+    obtain ⟨rfl, rfl, rfl⟩ := EvalResults.det hr hr'
+    obtain ⟨rfl, rfl, rfl⟩ := Eval.det hv hv'
+    exact ⟨rfl, rfl, rfl⟩
+  | .iota h .., .iotaErased h' .. | .iotaErased h .., .iota h' .. => by
+    rw [h] at h'
+    cases h'
 termination_by structural h₁
 
 theorem EvalResults.det {P : Program} {ϖ : Multiplicity} {n : Nat} {H H₁ H₂ : Heap} {E : List Nat}

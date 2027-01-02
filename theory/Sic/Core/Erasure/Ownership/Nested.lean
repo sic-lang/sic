@@ -20,9 +20,7 @@ or the corecursor of the next lifting, a new value, whose branches see the scope
 `ς · ς · φ = ς · φ`.
 When `o` is not `0`, it is within the ownership that the destructor states, which the observation
 has, and when `o` is `0`, the observation has the ownership `0` of the value that it observes.
-At the multiplicity `0`, the recursor runs on the term of the skeleton of the motive, of the
-ownership `1`, lowered to some `o₀ ≤ 1` whose branches are checked at `o₀ · ϱ = o`, as the term of a
-recursor on an erased term: a requirement `ϱ = 0` gives `o = 0`, which no `o₀ ≤ 1` keeps by itself.
+At the multiplicity `0`, the recursor runs on `↯`, which has every ownership, `o` included.
 
 ADE have no nested fields.
 -/
@@ -82,7 +80,7 @@ theorem TargetBranches.Ownership.second {Ω : Name → Multiplicity} {n : Nat}
 mutual
 
 theorem TargetCorecBranches.Ownership.branches {top : Bool} {Ω : Name → Multiplicity}
-    {ρ ϱ o ς χ : Multiplicity} (hϱ : o * ϱ = o) (hz : ρ = .zero → ∃ o₀, o₀ ≤ .one ∧ o₀ * ϱ = o) :
+    {ρ ϱ o ς χ : Multiplicity} (hϱ : o * ϱ = o) :
     {m : Nat} → {φ : MultiplicityVector m} → {M : Target m} → {Ns : TargetBranches m} →
       (σ : Shape) → (ρ * σ.factor ≠ .zero → Target.Ownership Ω (ς ·ᶜ φ) o M) →
         TargetBranches.Ownership Ω (ς ·ᶜ φ) ρ o χ ς χ Ns → σ.Uniform ς χ →
@@ -107,7 +105,7 @@ theorem TargetCorecBranches.Ownership.branches {top : Bool} {Ω : Name → Multi
         · cases next with
           | recursor _ | self => nofun
           | lifting top _ => cases top <;> nofun)
-      (TargetCorecBranches.Ownership.branches hϱ hz rest (fun hn => hM (hg₂ hn)) hNs hrest
+      (TargetCorecBranches.Ownership.branches hϱ rest (fun hn => hM (hg₂ hn)) hNs hrest
         fun hn => ⟨(hR (hg₂ hn)).1.2, (hR (hg₂ hn)).2.2⟩)
     have hv' : v = next.ownership χ := by
       rcases hv with ⟨_, hv⟩ | ⟨h, rfl⟩
@@ -139,7 +137,7 @@ theorem TargetCorecBranches.Ownership.branches {top : Bool} {Ω : Name → Multi
             show next.scale ς * φb _ = ς * φ x
             rw [hsh x, (by decide : ∀ a b f : Multiplicity, a * (b * f) = (a * b) * f),
               next.scale_mul ς]
-        refine Target.Ownership.body hϱ hz next (fun hn => ?_) (hNs.rename _ hsh') hnext
+        refine Target.Ownership.body hϱ next (fun hn => ?_) (hNs.rename _ hsh') hnext
           (fun hn => ⟨((hR (hg hn)).1.1 hρᵢ).2.2, ((hR (hg hn)).2.1 hρᵢ).2⟩)
         obtain ⟨hς₀, hargs, -⟩ := (hR (hg hn)).1.1 hρᵢ
         obtain ⟨hϱs, v₀, hv₀⟩ := hargs os hos
@@ -161,27 +159,24 @@ theorem TargetCorecBranches.Ownership.branches {top : Bool} {Ω : Name → Multi
         (fun k => MultiplicityVector.extendBinders_argVar _ _ _ k)
 
 theorem Target.Ownership.body {Ω : Name → Multiplicity} {ρ ϱ o ς χ : Multiplicity}
-    (hϱ : o * ϱ = o) (hz : ρ = .zero → ∃ o₀, o₀ ≤ .one ∧ o₀ * ϱ = o) {m : Nat}
-    {φ : MultiplicityVector m}
+    (hϱ : o * ϱ = o) {m : Nat} {φ : MultiplicityVector m}
     {O : Target m} {Ns : TargetBranches m} :
     (next : Shape.Next) → (ρ * next.factor ≠ .zero → Target.Ownership Ω (next.scale ς ·ᶜ φ) o O) →
       TargetBranches.Ownership Ω (next.scale ς ·ᶜ φ) ρ o χ ς χ Ns → next.Uniform ς χ →
         (ρ * next.factor ≠ .zero → next.Requires o ς) →
           Target.Ownership Ω φ (next.ownership χ) (next.body ρ ϱ O Ns)
-  | .recursor K, hO, hNs, _, _ => by
-    have h1 : (Shape.Next.scale ς (.recursor K) ·ᶜ φ) = φ :=
+  | .recursor ı, hO, hNs, _, _ => by
+    have h1 : (Shape.Next.scale ς (.recursor ı) ·ᶜ φ) = φ :=
       (MultiplicityVector.module Multiplicity.modality).one_smul φ
     rw [h1] at hO hNs
-    show Target.Ownership Ω φ χ (.recursor ρ ϱ (if ρ = .zero then K.target else O) Ns)
+    show Target.Ownership Ω φ χ (.recursor ı ρ ϱ (if ρ = .zero then .erased else O) Ns)
+    refine .recursor (o := o) ?_ (by rw [hϱ]; exact hNs)
     split
+    · exact .erased _
     · rename_i h
-      obtain ⟨o₀, ho₀, rfl⟩ := hz h
-      exact .recursor (.sub K.ownership ho₀) hNs
-    · rename_i h
-      exact .recursor (hO fun h0 => h ((Multiplicity.modality.semiring.mul_one ρ).symm.trans h0))
-        (by rw [hϱ]; exact hNs)
+      exact hO fun h0 => h ((Multiplicity.modality.semiring.mul_one ρ).symm.trans h0)
   | .lifting _ σ, hO, hNs, hσ, hreq =>
-    .corec (os := []) .nil (TargetCorecBranches.Ownership.branches hϱ hz σ hO hNs hσ hreq)
+    .corec (os := []) .nil (TargetCorecBranches.Ownership.branches hϱ σ hO hNs hσ hreq)
   | .self, hO, _, _, _ => by
     have h1 : (Shape.Next.scale ς .self ·ᶜ φ) = φ :=
       (MultiplicityVector.module Multiplicity.modality).one_smul φ
@@ -197,8 +192,7 @@ theorem Target.Ownership.body {Ω : Name → Multiplicity} {ρ ϱ o ς χ : Mult
 end
 
 theorem Target.Ownership.nested {Ω : Name → Multiplicity} {ρ ϱ o o' ς χ : Multiplicity}
-    (hϱ : o * ϱ = o) (hz : ρ = .zero → ∃ o₀, o₀ ≤ .one ∧ o₀ * ϱ = o) {n : Nat}
-    {φ : MultiplicityVector n}
+    (hϱ : o * ϱ = o) {n : Nat} {φ : MultiplicityVector n}
     {φ' : MultiplicityVector (n + 1)} (hφ : ∀ x, φ' (x.addNat 1) = φ x)
     {σ : Shape} (hf : ρ * σ.factor ≠ .zero → o ≤ ς * φ' 0) {Ns : TargetBranches n}
     (hNs : TargetBranches.Ownership Ω φ ρ o o' ς χ Ns) (hσ : σ.Uniform ς χ)
@@ -209,6 +203,6 @@ theorem Target.Ownership.nested {Ω : Name → Multiplicity} {ρ ϱ o o' ς χ :
     show ς * φ' _ = ς * φ x
     rw [hφ x]
   exact .corec (os := []) .nil
-    (TargetCorecBranches.Ownership.branches hϱ hz σ (fun h => .sub (.var 0) (hf h)) hNs' hσ hreq)
+    (TargetCorecBranches.Ownership.branches hϱ σ (fun h => .sub (.var 0) (hf h)) hNs' hσ hreq)
 
 end Sic.Core

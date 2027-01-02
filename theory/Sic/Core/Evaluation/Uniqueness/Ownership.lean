@@ -53,9 +53,9 @@ theorem ctor_inv {i : Nat} {Ms : Targets n} :
   | _, _, .recursor .., h | _, _, .obs .., h
   | _, _, .obsZero .., h | _, _, .corec .., h => nomatch h
 
-theorem recursor_inv {ρ ϱ : Multiplicity} {M : Target n} {Ns : TargetBranches n} :
+theorem recursor_inv {ı : Option Nat} {ρ ϱ : Multiplicity} {M : Target n} {Ns : TargetBranches n} :
     {o : Multiplicity} → {M' : Target n} →
-      Target.Ownership Ω φ o M' → M' = .recursor ρ ϱ M Ns →
+      Target.Ownership Ω φ o M' → M' = .recursor ı ρ ϱ M Ns →
       ∃ o₁ o' ς χ, Target.Ownership Ω φ o₁ M ∧ TargetBranches.Ownership Ω φ ρ (o₁ * ϱ) o' ς χ Ns ∧
         o ≤ o'
   | _, _, .recursor hM hNs, h => by
@@ -94,19 +94,6 @@ theorem corec_inv {Ms : Targets n} {Ps : TargetCorecBranches n} :
   | _, _, .sub h _, hM => corec_inv h hM
   | _, _, .var _, h | _, _, .const .., h | _, _, .erased _, h | _, _, .ctor _, h
   | _, _, .recursor .., h | _, _, .obs .., h | _, _, .obsZero .., h => nomatch h
-
-end Target.Ownership
-
-namespace Target.Ownership
-
-theorem ctor_le {Ω : Name → Multiplicity} {n : Nat} {φ : MultiplicityVector n} {i : Nat}
-    {Ms : Targets n} : {o : Multiplicity} → {M : Target n} → Target.Ownership Ω φ o M →
-      M = .ctor i Ms → o ≤ .one
-  | _, _, .ctor _, _ => Multiplicity.le_refl' _
-  | _, _, .sub h hle, hM => Multiplicity.le_trans' _ _ _ hle (ctor_le h hM)
-  | _, _, .var _, h | _, _, .const .., h | _, _, .erased _, h
-  | _, _, .recursor .., h | _, _, .obs .., h
-  | _, _, .obsZero .., h | _, _, .corec .., h => nomatch h
 
 end Target.Ownership
 

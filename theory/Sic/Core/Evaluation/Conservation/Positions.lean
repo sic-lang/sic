@@ -71,6 +71,11 @@ theorem Demand.positions_replicate_zero : (k : Nat) → (Ds : List Demand) →
     rw [List.replicate_succ, Demand.positions, Demand.positions_replicate_zero k Ds,
       Demand.zero_smul, Demand.zero_add]
 
+theorem Demand.positions_ofFn_zero {a : Nat} {πs : Fin a → Multiplicity} (h : ∀ l, πs l = .zero)
+    (Ds : List Demand) : Demand.positions (List.ofFn πs) Ds = 𝟘ᵛ := by
+  rw [show List.ofFn πs = List.replicate a .zero from
+    List.ext_getElem (by simp) (by simp [h]), Demand.positions_replicate_zero]
+
 theorem Demand.values_append : (bs₁ bs₂ : List (Multiplicity × Nat × Demand)) →
     Demand.values (bs₁ ++ bs₂) = Demand.values bs₁ +ᶜ Demand.values bs₂
   | [], _ => (Demand.zero_add _).symm

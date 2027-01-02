@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Lifting
+public import Sic.Core.OnlyCase
 public import Sic.Core.Shape
 
 /-!
@@ -44,7 +45,7 @@ instance of a lifting that the signature declares only: an instance of a lifting
 does not declare has none.
 
 The shapes of the nested fields of a constructor are those of their types, in the block of the
-recursor, whose types have the shape of the recursor itself on the terms of their skeletons, and the
+recursor, whose types have the shape of the recursor itself with their only cases, and the
 ownership of the source and the erasure read them alike.
 
 The RFC names the variables, so that the shape of a variable lifted is found by its name.
@@ -232,12 +233,12 @@ The shapes of the nested fields of a constructor are those of their types, where
 block have the shape of the recursor. -/
 
 /-- The shapes of the types of the block whose names are `names`, for a recursor whose results that
-are motives have the ownership `χ`, at the instance of the qualities `qs` and of the grades `ps`:
-the recursor itself, as the lifting of the block gives it.
+are motives have the ownership `χ`, at the instance of the qualities `_qs` and of the grades `_ps`:
+the recursor itself with the only case of the type, as the lifting of the block gives it.
 RFC: `\mathsf{shape}_{\mathcal{D}}` -/
-def Signature.blockShapes (sig : Signature) (names : List Name) (qs : List Quality)
-    (ps : List Grade) (χ : Grade) : Name → Option Shape.Motive :=
-  fun D => if D ∈ names then some ⟨.recursor (sig.skeleton D qs ps), .linearLinear, χ⟩ else none
+def Signature.blockShapes (sig : Signature) (names : List Name) (_qs : List Quality)
+    (_ps : List Grade) (χ : Grade) : Name → Option Shape.Motive :=
+  fun D => if D ∈ names then some ⟨.recursor (sig.onlyCase D), .linearLinear, χ⟩ else none
 
 /-- The shape of the nested result of a field, from the shape of its type. -/
 def Shape.Motive.nested : Option Shape.Motive → Option Shape

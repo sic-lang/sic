@@ -51,9 +51,10 @@ theorem ctor_inv {i : Nat} {Ms : Targets n} :
   | _, _, .var _, h | _, _, .const .., h | _, _, .erased, h | _, _, .recursor .., h
   | _, _, .obs .., h | _, _, .corec .., h => nomatch h
 
-theorem recursor_inv {ρ ϱ : Multiplicity} {M : Target n} {Ns : TargetBranches n} :
-    {ν : MultiplicityVector n} → {M' : Target n} → Target.Usage ν M' → M' = .recursor ρ ϱ M Ns →
-      ∃ ν₁ χ, ν ≤ᶜ (ρ ·ᶜ ν₁) +ᶜ χ ∧ Target.Usage ν₁ M ∧ (ρ = .zero → M.IsData) ∧
+theorem recursor_inv {ı : Option Nat} {ρ ϱ : Multiplicity} {M : Target n}
+    {Ns : TargetBranches n} :
+    {ν : MultiplicityVector n} → {M' : Target n} → Target.Usage ν M' → M' = .recursor ı ρ ϱ M Ns →
+      ∃ ν₁ χ, ν ≤ᶜ (ρ ·ᶜ ν₁) +ᶜ χ ∧ Target.Usage ν₁ M ∧ (ρ = .zero → M = .erased) ∧
         TargetBranches.Usage ρ χ Ns
   | _, _, .recursor hM hz hNs, h => by
     cases h

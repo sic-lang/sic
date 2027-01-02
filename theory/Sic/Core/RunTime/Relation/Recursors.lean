@@ -7,10 +7,8 @@ import Sic.Core.Erasure.Renaming
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.RunTime.Monotonicity
-import Sic.Core.RunTime.Relation.Data
 import Sic.Core.RunTime.Relation.DeclaredTypes
 import Sic.Core.RunTime.Relation.Recursors.Erasure
-import Sic.Core.RunTime.Relation.Skeleton
 import Sic.Core.RunTime.Subsumption
 import Sic.Core.Shape.Results.Factor
 import Sic.Core.Shape.Results.Fields
@@ -22,8 +20,8 @@ import Sic.Core.Soundness.StructuralEquality
 # Run Time of the Recursors
 
 This module states that the recursors are valid at run time, `(rec)`: the erasure of a recursor
-evaluates its term, or the term of the skeleton of its instance when its grade is erased, then
-eliminates the value of the case of its constructor by the branch of the case, with its fields and
+evaluates its term, or `↯` when its grade is erased, then eliminates the value by the branch of a
+case, that of its constructor, or the only case of the type of its term for `↯`, with its fields and
 its recursive results, each the recursor on its recursive field, the corecursor of the shape of the
 type of its nested field, `RunsAs.nested`, or `↯` when its grade is erased.
 
@@ -37,14 +35,15 @@ universe; when they are propositions, the motive at the term is a proposition, w
 term to every address.
 
 When the grade of the recursor is erased, every type of the block has one constructor at most, and
-every field of the branch is erased, so that the term of the skeleton of the instance stands for the
-term: the term computes to a canonical term that `(eq_μ)` relates, and the relations of the
-canonical terms that `(eq_μ)` relates, and on the terms of whose skeletons the recursor evaluates to
-the address of a value related to the recursor at the motive, are closed, since the term of the
-skeleton of a type unfolds into its constructor, applied to the terms of the skeletons of the types
-of its recursive fields, within a depth that their ancestors, fewer than the types of the block,
-never reach: a type with a closed term is accessible for `≺` when the constants have a meaning,
-`ValidTypeDeclaration.acc_below`.
+every field of the branch is erased, so that `↯` stands for the term: the term computes to a
+canonical term that `(eq_μ)` relates, and the relations of the canonical terms that `(eq_μ)` relates
+and whose recursor at the motive is related to the address of the value to which the recursor
+evaluates on any `↯` are closed.
+The only constructor of a type is indeed that of each canonical term of this type, so that the
+recursor on `↯` runs the branch of its case, and recurses on the same `↯` for the recursive fields
+of the canonical term.
+The recursion ends since the relations of `(eq_μ)` are the least ones, when the constants have a
+meaning: it follows the recursive fields of the canonical term.
 
 Both cases eliminate a constructor in the same way, once its fields are related to their addresses
 and its recursive results evaluated, which `RunsAs.recursor_ctor` states.
@@ -99,7 +98,7 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
     (hH₁ : H.Extends H₁) (ϖ₀ : Multiplicity) {t : Term 0 []} {a : Nat}
     (htv : ValidTerm₀ sig ι t (.inst D qs ls ps (as.subst σ)))
     (ht : RunsAs sig ι P H₁ t a (.inst D qs ls ps (as.subst σ))) :
-    ∃ b H₂ tr, EvalRec P ϖ₀ H₁ E' r.run
+    ∃ b H₂ tr, EvalRec P ϖ₀ H₁ E' (sig.onlyCase D) r.run
         (sig.recursionRequirement D qs ps ⟨κ.quality, r, ς⟩ χ').run
         ((us.erase sig Mode.oneOne.erased hΓ r (sig.recursiveResults D qs ps ⟨κ.quality, r, ς⟩ χ')
           ((sig.caseFieldParams D qs ps).getD [])).rename g) a b H₂ tr ∧
@@ -144,7 +143,8 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
         (.inst D' qs ls ps (((as.subst σ).uniform decl.varying).withVarying bs)) →
       ValidTerm₀ sig ι x.2.1
         (.inst D' qs ls ps (((as.subst σ).uniform decl.varying).withVarying bs)) →
-      ∃ b H₂ tr, EvalRec P ϖ' H' E'' r.run ϱ (Ns.rename g') x.2.2 b H₂ tr ∧ H'.Extends H₂ ∧
+      ∃ b H₂ tr, EvalRec P ϖ' H' E'' (sig.onlyCase D') r.run ϱ (Ns.rename g') x.2.2 b H₂ tr ∧
+        H'.Extends H₂ ∧
         RunsAs sig ι P H₂ (.recursor r ς χ' D' qs ls ps
           (((as.subst σ).uniform decl.varying).withVarying bs) x.2.1 κ (Cs.subst σ) (us.subst σ)) b
           ((C'.subst (Subst.lift (Subst.append σ bs.toSubst))).subst₀ (Subst₀.single x.2.1))
@@ -188,7 +188,8 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
       ∀ {m' : Nat} (g' : TargetRen m' Γ.length) (E'' : List Nat),
       (∀ y : Fin Γ.length, δ y ∉ Mode.oneOne.erased →
         ∃ z : Fin m', g' y = some z ∧ E''[(z : Nat)]? = E[(y : Nat)]?) →
-      ∃ b H₂ tr, EvalRec P ϖ' H' E'' r.run ϱ (Ns.rename g') c b H₂ tr ∧ H'.Extends H₂ ∧
+      ∃ b H₂ tr, EvalRec P ϖ' H' E'' (sig.onlyCase D') r.run ϱ (Ns.rename g') c b H₂ tr ∧
+        H'.Extends H₂ ∧
         RunsAs sig ι P H₂ (.recursor r ς χ' D' qs ls ps
           (((as.subst σ).uniform decl.varying).withVarying bs) t κ (Cs.subst σ) (us.subst σ)) b
           ((C'.subst (Subst.lift (Subst.append σ bs.toSubst))).subst₀ (Subst₀.single t)) := by
@@ -269,7 +270,7 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
         obtain ⟨w, hw, h₂⟩ := hE₂ z
         exact ⟨w, by rw [hz]; exact hw, h₂.trans h₁⟩)
     refine ⟨b, H₆, tr₁ ++ tr₂, ?_, hH₅.trans hH₆, ?_⟩
-    · show Eval P ϖ H₄ E₂ (.recursor r.run ϱ (if r.run = .zero then _ else O)
+    · show Eval P ϖ H₄ E₂ (.recursor _ r.run ϱ (if r.run = .zero then _ else O)
         ((Ns.rename g₁).rename g₂)) b H₆ _
       rw [ite_eq_right_of_eq_false _ _ (eq_false hρ), TargetBranches.rename_rename]
       exact .recursor hevO hev
@@ -331,25 +332,24 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
       exact Grade.used_of_result r p.usage (gs i l) e₀ πT hr hgl he (hfπ ▸ hfw)
     obtain ⟨v, H₃, tr, hev, hH₃, hrun⟩ := RunsAs.recursor_ctor (ϱ := ϱ) hlifts ⟨hdecl, hT, rfl⟩
       hv hadm hprem hrp husr hs hσ hEV hE g' E'' hg' hj hcon hi'
-      (InstanceArgs.uniform_withVarying _ _) he₁ hw hwv hHH' ϖ' (hH'.getElem? hc₀)
-      (fun l p hlp => ⟨_, by rw [List.getElem?_map, hlp]; rfl,
-        Multiplicity.le_refl' _⟩)
-      (fun l p hlp => ⟨_, _, by rw [List.getElem?_map, hlp]; rfl,
-        by rw [List.getElem?_map, hlp]; rfl,
-        (by decide : ∀ a r q : Grade, (a * (r * q)).run ≤ a.run * (r.run * q.run)) _ _ _⟩)
-      (fun l D' hl => by
-        obtain ⟨hmem, hlt⟩ := Telescope.mem_positions_of_recursionAt hl
-        refine ⟨_, _, by rw [List.getElem?_map, List.getElem?_eq_getElem hlt]; rfl,
-          by rw [List.getElem?_map, List.getElem?_eq_getElem hlt]; rfl, fun hne => ?_⟩
-        show (sig.recursionRequirement T.name qs ps ⟨κ.quality, r, ς⟩ χ').run ≤ _
-        rw [hd.recursionRequirement_eq ⟨hdecl, hT, rfl⟩ hI.toAsMany]
-        have h1 : Mode.oneOne.grade * r = r := Grade.modality.semiring.one_mul r
-        have hle := TypeDeclaration.recursionRequirement_run_le (sig := sig)
-          (v := ⟨κ.quality, r, ς⟩) (m := .oneOne) (χ := χ') (qs := qs) (ps := ps) hi' hmem
-          (List.getElem?_eq_getElem hlt) (by rw [h1]; rwa [(Grade.run_op _ _).2.1])
-        rw [h1] at hle
-        rwa [(Grade.run_op _ _).2.1] at hle)
-      (fun h0 => absurd h0 hρ)
+      (InstanceArgs.uniform_withVarying _ _) he₁ hw hwv hHH' ϖ' (.ctor hρ (hH'.getElem? hc₀)
+        (fun l p hlp => ⟨_, by rw [List.getElem?_map, hlp]; rfl,
+          Multiplicity.le_refl' _⟩)
+        (fun l p hlp => ⟨_, _, by rw [List.getElem?_map, hlp]; rfl,
+          by rw [List.getElem?_map, hlp]; rfl,
+          (by decide : ∀ a r q : Grade, (a * (r * q)).run ≤ a.run * (r.run * q.run)) _ _ _⟩)
+        (fun l D' hl => by
+          obtain ⟨hmem, hlt⟩ := Telescope.mem_positions_of_recursionAt hl
+          refine ⟨_, _, by rw [List.getElem?_map, List.getElem?_eq_getElem hlt]; rfl,
+            by rw [List.getElem?_map, List.getElem?_eq_getElem hlt]; rfl, fun hne => ?_⟩
+          show (sig.recursionRequirement T.name qs ps ⟨κ.quality, r, ς⟩ χ').run ≤ _
+          rw [hd.recursionRequirement_eq ⟨hdecl, hT, rfl⟩ hI.toAsMany]
+          have h1 : Mode.oneOne.grade * r = r := Grade.modality.semiring.one_mul r
+          have hle := TypeDeclaration.recursionRequirement_run_le (sig := sig)
+            (v := ⟨κ.quality, r, ς⟩) (m := .oneOne) (χ := χ') (qs := qs) (ps := ps) hi' hmem
+            (List.getElem?_eq_getElem hlt) (by rw [h1]; rwa [(Grade.run_op _ _).2.1])
+          rw [h1] at hle
+          rwa [(Grade.run_op _ _).2.1] at hle))
       fun ts hfs hts => by
         subst hfs
         refine ⟨(RunsAsArgs.of_runFieldsRelAt hd hdecl hv hT' hcon hI hadm ha hs hts (gs i)
@@ -437,7 +437,7 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
             (Telescope.mem_nestPositions.2 ⟨_, hD, rfl⟩ : 0 + l ∈ _)
           rw [Nat.zero_add] at hj'
           have hw : (con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ'
-              hI.inst)[j']? = some (.field l) := by
+              hI.inst)[j']? = some (.field l (sig.onlyCase D)) := by
             rw [Constructor.getElem?_recursiveResults, hj', Option.map_some]
             congr 1
             have hrec' : (con.fields hI.inst).recursionAt decl.names l = some D := by
@@ -484,7 +484,8 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
     rw [hsplit] at hrun'
     exact ⟨b, H₂, tr, hev, hH₂, hrun'⟩
 
-theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
+/-- The recursor of an erased grade runs on `↯` in place of its term. -/
+theorem RunsAs.recursor_erased (hlifts : LiftingPremises sig ι)
     (h : sig.HasDataType D decl T)
     (hv : ValidTypeDeclaration sig ι decl) (hadm : decl.constraint hI.inst)
     (has : ValidInstanceArgsΓ sig ι ctx as
@@ -502,15 +503,15 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
     {m : Nat} (g : TargetRen m Γ.length) (E' : List Nat)
     (hgE : ∀ x : Fin Γ.length, δ x ∉ Mode.oneOne.erased →
       ∃ y : Fin m, g x = some y ∧ E'[(y : Nat)]? = E[(x : Nat)]?) {H₁ : Heap}
-    (hH₁ : H.Extends H₁) (ϖ₀ : Multiplicity) {t : Term 0 []}
+    (hH₁ : H.Extends H₁) (ϖ₀ : Multiplicity) {t : Term 0 []} {a : Nat}
+    (ha : H₁[a]? = some .erased)
     (htv : ValidTerm₀ sig ι t (.inst D qs ls ps (as.subst σ))) :
-    ∃ a H₂ b H₃ tr,
-      Eval P (ϖ₀ * r.run) H₁ E' (((sig.skeleton D qs ps).target : Target Γ.length).rename g) a H₂
-        [] ∧
-      EvalRec P ϖ₀ H₂ E' r.run .omega ((us.erase sig Mode.oneOne.erased hΓ r
-        (sig.recursiveResults D qs ps ⟨κ.quality, r, ς⟩ χ')
-        ((sig.caseFieldParams D qs ps).getD [])).rename g) a b H₃ tr ∧ H₁.Extends H₃ ∧
-      RunsAs sig ι P H₃ (.recursor r ς χ' D qs ls ps (as.subst σ) t κ (Cs.subst σ) (us.subst σ)) b
+    ∃ b H₂ tr, EvalRec P ϖ₀ H₁ E' (sig.onlyCase D) r.run
+        (sig.recursionRequirement D qs ps ⟨κ.quality, r, ς⟩ χ').run
+        ((us.erase sig Mode.oneOne.erased hΓ r (sig.recursiveResults D qs ps ⟨κ.quality, r, ς⟩ χ')
+          ((sig.caseFieldParams D qs ps).getD [])).rename g) a b H₂ tr ∧
+      H₁.Extends H₂ ∧
+      RunsAs sig ι P H₂ (.recursor r ς χ' D qs ls ps (as.subst σ) t κ (Cs.subst σ) (us.subst σ)) b
         ((C.subst (Subst.lift (Subst.append σ ((as.subst σ).varying decl.varying).toSubst))).subst₀
           (Subst₀.single t)) := by
   have hd := hlifts.distinct
@@ -558,9 +559,9 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
   let Ns := us.erase sig Mode.oneOne.erased hΓ r
     (sig.recursiveResults T.name qs ps ⟨κ.quality, r, ς⟩ χ')
     ((sig.caseFieldParams T.name qs ps).getD [])
+  let ϱ := (sig.recursionRequirement T.name qs ps ⟨κ.quality, r, ς⟩ χ').run
   -- The recursor at an instance of the support at the uniform arguments of the recursor, on the
-  -- terms of the instance `A`, evaluates on the address of the term of the skeleton, which mentions
-  -- no variable, so that it evaluates in any scope and environment.
+  -- terms of the instance `A`, evaluates on the address of any `↯`.
   let Pk : Name → Term 0 [] → Term 0 [] → Prop := fun D' A v =>
     ∀ (C' : Term 0 ((Γ.extend decl.varyingParams.length).extend 1))
       (bs : Args 0 [] decl.varyingParams),
@@ -568,16 +569,13 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
     decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) D' A
       (.inst D' qs ls ps (((as.subst σ).uniform decl.varying).withVarying bs)) →
     ValidTerm₀ sig ι v (.inst D' qs ls ps (((as.subst σ).uniform decl.varying).withVarying bs)) →
-    ∀ (Seen : List Name) (d : Nat), Seen.Nodup →
-    (∀ X ∈ Seen, X ∈ decl.names) → (∀ X ∈ Seen, Relation.TransGen (decl.Below hI.inst) D' X) →
-    d + Seen.length = decl.names.length → ∀ {n₁ : Nat} ϖ' (E₁ : List Nat) H₂ a H₃ tr₀,
-    H.Extends H₂ → Eval P ϖ' H₂ E₁ ((decl.skeleton hI.inst d D').target : Target n₁) a H₃ tr₀ →
-    ∀ ϖ'' H', H₃.Extends H' →
+    ∀ ϖ' H' a, H.Extends H' → H'[a]? = some .erased →
     ∀ {m' : Nat} (g' : TargetRen m' Γ.length) (E'' : List Nat),
     (∀ y : Fin Γ.length, δ y ∉ Mode.oneOne.erased →
       ∃ z : Fin m', g' y = some z ∧ E''[(z : Nat)]? = E[(y : Nat)]?) →
-    ∃ b H₄ tr, EvalRec P ϖ'' H' E'' r.run .omega (Ns.rename g') a b H₄ tr ∧ H'.Extends H₄ ∧
-      RunsAs sig ι P H₄ (.recursor r ς χ' D' qs ls ps
+    ∃ b H₂ tr, EvalRec P ϖ' H' E'' (sig.onlyCase D') r.run ϱ (Ns.rename g') a b H₂ tr ∧
+      H'.Extends H₂ ∧
+      RunsAs sig ι P H₂ (.recursor r ς χ' D' qs ls ps
         (((as.subst σ).uniform decl.varying).withVarying bs) v κ (Cs.subst σ) (us.subst σ)) b
         ((C'.subst (Subst.lift (Subst.append σ bs.toSubst))).subst₀ (Subst₀.single v))
   let X : BlockFamily := fun D' A p =>
@@ -628,7 +626,7 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
           (hI.varyingTelescope (as.subst σ)) (as.subst σ) κ.level χ'
           (Cs.subst σ))
         (.ofBlock (Term.recursorAt r ς χ' qs ls ps (as.subst σ) κ (Cs.subst σ) (us.subst σ)))
-        (sig.blockShapes decl.names qs ps χ') .zero .omega (Ns.rename g₁) E₁ H
+        (sig.blockShapes decl.names qs ps χ') .zero ϱ (Ns.rename g₁) E₁ H
         (((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue).positionRel
           sig ι (fun D => (decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
             fun i => (hI.levelSubst i).closedValue) decl.varying a.toSubst a.toSubst)
@@ -662,24 +660,21 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
     have hvt := (htu.trans htu.symm).conv
       (ValidEqType₀.of_instanceRel hd ⟨hdecl, (List.mem_of_getElem? hj₃), rfl⟩ hv hI hadm f₁)
     have hvv := (ValidEqTerm₀.redStar_iff hd hcv.1).1 hvt
-    obtain ⟨a', H₅, hev, hH₅⟩ :=
-      (decl.skeleton hI.inst decl.names.length T₃.name).target_isData.eval
-      (n := m₂) P (ϖ * .zero) H₄ E₂
+    have hH₅ : H₄.Extends (H₄ ++ [.erased]) := List.prefix_append _ _
     obtain ⟨b', H₆, tr, hevr, hH₆, hrun⟩ := hXv.2.1 C₃ _ ((hidx j₃ T₃ hj₃).symm ▸ hC₃) f₁
-      (hvv.trans hvv.symm) [] _ List.nodup_nil (fun _ h => nomatch h) (fun _ h => nomatch h) rfl _
-      E₂ H₄ a' H₅ [] (hHH₃.trans hH₄) hev ϖ H₅ (List.prefix_refl _) (fun x => (g₁ x).bind g₂) E₂
+      (hvv.trans hvv.symm) ϖ (H₄ ++ [.erased]) H₄.length (hHH₃.trans (hH₄.trans hH₅))
+      List.getElem?_concat_length (fun x => (g₁ x).bind g₂) E₂
       (fun y hy => by
         obtain ⟨z, hz, h₁⟩ := hE₁ y hy
         obtain ⟨w, hw, h₂⟩ := hE₂ z
         exact ⟨w, by rw [hz]; exact hw, h₂.trans h₁⟩)
     refine ⟨b', H₆, [] ++ tr, ?_, hH₅.trans hH₆, ?_⟩
-    · show Eval P ϖ H₄ E₂ (.recursor .zero .omega
-        (if (Multiplicity.zero : Multiplicity) = .zero then (sig.skeleton _ qs ps).target
-          else O) ((Ns.rename g₁).rename g₂)) b' H₆ _
-      rw [ite_eq_left rfl, TargetBranches.rename_rename,
-        hd.skeleton ⟨hdecl, List.mem_of_getElem? hj₃, rfl⟩ hI.toAsMany]
+    · show Eval P ϖ H₄ E₂ (.recursor _ .zero ϱ
+        (if (Multiplicity.zero : Multiplicity) = .zero then .erased else O)
+        ((Ns.rename g₁).rename g₂)) b' H₆ _
+      rw [ite_eq_left rfl, TargetBranches.rename_rename]
       rw [hr0] at hevr
-      exact .recursor hev hevr
+      exact .recursor .erased hevr
     · have hid : (b₁.varying decl.varying).rename (Lifting.ofMotives decl.names qs ls ps
           (hI.varyingTelescope (as.subst σ)) (as.subst σ) κ.level χ'
           (Cs.subst σ)).ren = b₁.varying decl.varying :=
@@ -707,8 +702,7 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
     have hTel := hS X hX T' hT' con hcon ls' (hI.levelEquiv hls'.symm) as' hA
     obtain ⟨ts, us', rfl, rfl⟩ := TelRel.exists_args hd hTel _ _ hSX
     refine ⟨Family.lfp_closed hm _ _ hA _ hpl, ?_⟩
-    intro C' bs hC' e hwv Seen d hSeen hAn hAD hdA n₁ _ E₁ H₂ a H₃ _ hH₂ hev ϖ'' H' hH' _ g' E''
-      hg'
+    intro C' bs hC' e hwv ϖ' H' a hHH' ha' _ g' E'' hg'
     have he₁ := (hE₀.isPer _).right e
     have hSXa := (hb X hX T' hT' con hcon _ _ e ts.terms us'.terms).1 hSX
     have ha : EqSubst sig ι hI.params
@@ -718,76 +712,25 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
       cases e₁
       cases e₂
       exact h
-    have hacc := hv.acc_below hd hdecl hI hadm hT' ha hwv
-    have hlt := TypeDeclaration.length_ancestors_lt hacc (TypeDeclaration.name_mem_names hT') hSeen
-      hAn hAD
-    obtain ⟨d', rfl⟩ : ∃ d', d = d' + 1 := ⟨d - 1, by omega⟩
     obtain ⟨i, j, hi, hj⟩ := TypeDeclaration.exists_cases hT' hcon
     rw [hidx j T' hj] at hC'
-    rw [TypeDeclaration.skeleton_succ hnd hI.inst hT' rfl hcons
-      (Entry.constructorCase_of_cases (hd.cases_nodup hdecl) hi)] at hev
-    cases hev with
-    | @ctor _ _ _ H₂₀ _ _ _ bs' _ hall =>
-    have hH₂₀ : H₂₀.Extends H' := (List.prefix_append H₂₀ _).trans hH'
-    have hHH' : H.Extends H' := hH₂.trans (hall.extends.trans hH₂₀)
-    have hbl : bs'.length = (con.params hI.inst).length := by
-      rw [EvalAll.length_ofList _ hall, List.length_map, Telescope.length_recursion]
-    have hπv : ∀ (l : Nat) (p : Parameter), (con.params hI.inst)[l]? = some p →
-        ∃ π₀, (Targets.ofList (((con.fields hI.inst).recursion decl.names).map fun
-            | some D' => ((.zero : Multiplicity),
-                ((decl.skeleton hI.inst d' D').target : Target n₁))
-            | none => (.zero, .erased))).multiplicities[l]? = some π₀ ∧
-          r.run * π₀ ≤ r.run * p.usage.run := fun l p hlp => by
-      have hI.levels : l < ((con.fields hI.inst).recursion decl.names).length := by
-        rw [Telescope.length_recursion]
-        exact (List.getElem?_eq_some_iff.1 hlp).1
-      refine ⟨.zero, ?_, (by decide : ∀ (r : Grade) (π π' : Multiplicity),
-        r ∈ Mode.oneOne.erased → r.run * π ≤ r.run * π') r _ _ hr⟩
-      rw [Targets.multiplicities_ofList, List.map_map, List.getElem?_map,
-        List.getElem?_eq_getElem hI.levels, Option.map_some]
-      congr 1
-      simp only [Function.comp_apply]
-      split <;> rfl
-    have hκv : ∀ (l : Nat) (p : Parameter), (con.params hI.inst)[l]? = some p →
-        ∃ π₀ ϱ₀, (Targets.ofList (((con.fields hI.inst).recursion decl.names).map fun
-            | some D' => ((.zero : Multiplicity),
-                ((decl.skeleton hI.inst d' D').target : Target n₁))
-            | none => (.zero, .erased))).multiplicities[l]? = some π₀ ∧
-          (Targets.ofList (((con.fields hI.inst).recursion decl.names).map fun
-            | some D' => ((.zero : Multiplicity),
-                ((decl.skeleton hI.inst d' D').target : Target n₁))
-            | none => (.zero, .erased))).requirements[l]? = some ϱ₀ ∧
-          (p.requirement * (r * p.usage)).run ≤ ϱ₀ * (r.run * π₀) := fun l p hlp => by
-      obtain ⟨π₀, hπ₀, -⟩ := hπv l p hlp
-      have hI.levels : l < ((con.fields hI.inst).recursion decl.names).length := by
-        rw [Telescope.length_recursion]
-        exact (List.getElem?_eq_some_iff.1 hlp).1
-      refine ⟨π₀, .omega, hπ₀, ?_, (by decide : ∀ (r a q : Grade) (π : Multiplicity),
-        r ∈ Mode.oneOne.erased → (a * (r * q)).run ≤ .omega * (r.run * π)) r _ _ _ hr⟩
-      rw [Targets.requirements_ofList, List.getElem?_map,
-        List.getElem?_eq_getElem (by simpa using hI.levels)]
-      rfl
-    obtain ⟨b, H₄, tr, hevr, hH₄, hrun⟩ := RunsAs.recursor_ctor hlifts ⟨hdecl, hT, rfl⟩ hv hadm
-      hprem hrp husr hs hσ hEV hE g' E'' hg' hj hcon hi (InstanceArgs.uniform_withVarying _ _) he₁
-      hw hwv hHH' ϖ'' (hH'.getElem? List.getElem?_concat_length) hπv hκv
-      (fun l _ hl => by
-        obtain ⟨-, hlt⟩ := Telescope.mem_positions_of_recursionAt hl
-        obtain ⟨π₀, ϱ₀, hπ₀, hϱ₀, -⟩ := hκv l _ (List.getElem?_eq_getElem hlt)
-        exact ⟨π₀, ϱ₀, hπ₀, hϱ₀, fun hne => absurd ((by decide : ∀ (g : Grade) (π : Multiplicity),
-          g ∈ Mode.oneOne.erased → g.run * π = .zero) r π₀ hr) hne⟩)
-      (fun _ => rfl)
+    have hı : sig.onlyCase T'.name = some i :=
+      (hd.onlyCase_eq_some_iff ⟨hdecl, hT', rfl⟩).2 ⟨con, hcons, by
+        rw [hd.constructorCase ⟨hdecl, hT', rfl⟩]
+        exact Entry.constructorCase_of_cases (hd.cases_nodup hdecl) hi⟩
+    obtain ⟨b, H₄, tr, hevr, hH₄, hrun⟩ := RunsAs.recursor_ctor (ϱ := ϱ) hlifts ⟨hdecl, hT, rfl⟩ hv
+      hadm hprem hrp husr hs hσ hEV hE g' E'' hg' hj hcon hi (InstanceArgs.uniform_withVarying _ _)
+      he₁ hw hwv hHH' ϖ' (.erased hr0 ha' hı)
       fun ts' hfs hts => by
         obtain rfl := Args.terms_inj hfs
-        refine ⟨RunsAsArgs.of_erased ts' bs' _ (fun l p hl' => (by decide : ∀ r p g x : Grade,
+        refine ⟨RunsAsArgs.of_erased ts' _ _ (fun l p hl' => (by decide : ∀ r p g x : Grade,
           r ∈ Mode.oneOne.erased → r * p ≤ g + x * r → g ∈ Mode.oneOne.erased) r p.usage
-          (gs i l) _ hr (hrp.grades ⟨i, j, T', con, hi⟩ l p hl')) hbl, ?_⟩
+          (gs i l) _ hr (hrp.grades ⟨i, j, T', con, hi⟩ l p hl')) List.length_replicate, ?_⟩
         have hP := hv.positions hd hdecl hI hadm hI rfl hT' hcon ha ts' ts' hts
         have hN := TelRel.nestedRel hd (hS X hX T' hT' con hcon ls hI _ he₁)
           ((con.fields hI.inst).nest decl.names) (fun _ => rfl) _ _ hSXa
-        rw [Telescope.recursion_eq_map_nest] at hall
-        refine EvalAll.recAt _ _ ts' us' (fun l D'' hD'' B t u hB hx ϖa Ha b' Hb Rb hHa hevb hHb =>
-            ?_) (fun l ms B t u F b hms hB hF htu => ?_) (Telescope.length_nest _ _) _
-          (List.prefix_refl _) hall hN
+        refine Terms.NestedRel.recAt _ _ ts' us' (fun l D'' hD'' B t u hB hx => ?_)
+          (fun l ms B t u F hms hB hF htu => ?_) (Telescope.length_nest _ _) _ hN
         · intro e A' mr hres hL ϖb H'' hH'' _ g₂ E₂ hg₂
           obtain ⟨v₁, w₁, hcv, hcw, hX₁⟩ := hx B (Term.LevelEquiv.refl _)
           obtain ⟨_, hPA⟩ := hP.get hD'' hB hB
@@ -806,27 +749,12 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
           cases has₂
           obtain ⟨j₃, T₃, C₃, hj₃, rfl, hC₃, rfl⟩ :=
             Motives.get_subst_idxOf hT hnd hprem.motives σ hD' hC₀
-          have hb₀ : decl.Below hI.inst T₃.name T'.name :=
-            ⟨T', hT', rfl, con, hcons, by
-              rw [Telescope.recursion_eq_map_nest]
-              exact List.mem_map.2 ⟨_, List.mem_of_getElem? hD'', rfl⟩⟩
           have htu := hval _ _ ((hE₀.isPer _).left f₁) t u ⟨v₁, w₁, hcv, hcw, hX₁.1⟩
           have hvt := (htu.trans htu.symm).conv (ValidEqType₀.of_instanceRel hd
             ⟨hdecl, List.mem_of_getElem? hj₃, rfl⟩ hv hI hadm f₁)
           have hvv := (ValidEqTerm₀.redStar_iff hd hcv.1).1 hvt
           obtain ⟨b'', H₅, tr', hev', hH₅, hrun'⟩ := hX₁.2.1 C₃ _ ((hidx j₃ T₃ hj₃).symm ▸ hC₃)
-            f₁ (hvv.trans hvv.symm) (T'.name :: Seen) d'
-            (List.nodup_cons.2 ⟨fun hm => hacc.not_transGen_self (hAD _ hm), hSeen⟩)
-            (fun X hX => by
-              rcases List.mem_cons.1 hX with rfl | hX
-              · exact TypeDeclaration.name_mem_names hT'
-              · exact hAn X hX)
-            (fun X hX => by
-              rcases List.mem_cons.1 hX with rfl | hX
-              · exact .single hb₀
-              · exact .trans (.single hb₀) (hAD X hX))
-            (by simp only [List.length_cons]; omega) ϖa _ Ha b' Hb Rb (hH₂.trans hHa) hevb
-            ϖb H'' (hHb.trans (hH₂₀.trans hH'')) g₂ E₂ hg₂
+            f₁ (hvv.trans hvv.symm) ϖb H'' a (hHH'.trans hH'') (hH''.getElem? ha') g₂ E₂ hg₂
           refine ⟨b'', H₅, tr', hev', hH₅, ?_⟩
           have hid : (b₁.varying decl.varying).rename (Lifting.ofMotives decl.names qs ls ps
               (hI.varyingTelescope (as.subst σ)) (as.subst σ) κ.level χ'
@@ -895,17 +823,11 @@ theorem RunsAs.recursor_skeleton (hlifts : LiftingPremises sig ι)
       decl.varying).withVarying ((as.subst σ).varying decl.varying))) := by
     rw [hsplit]
     exact htv
-  obtain ⟨a, H₂, hev, hH₂⟩ := (decl.skeleton hI.inst decl.names.length T.name).target_isData.eval
-    (n := m) P (ϖ₀ * r.run) H₁ E'
-  obtain ⟨b, H₃, tr, hevr, hH₃, hrun⟩ := hXw.2.1 C _ hCT hA₁ hwv' [] _ List.nodup_nil
-    (fun _ h => nomatch h) (fun _ h => nomatch h) rfl _ E' H₁ a H₂ [] hH₁ hev ϖ₀ H₂
-    (List.prefix_refl _) g E' hgE
+  obtain ⟨b, H₂, tr, hevr, hH₂, hrun⟩ := hXw.2.1 C _ hCT hA₁ hwv' ϖ₀ H₁ a hH₁ ha g E' hgE
   have hrun' := RunsAs.recursor_of_redStar hd hv hadm hprem hσ hh hC
     ((hE₀.isPer _).right hA₁) hw₁.1 htv' hrun
   rw [hsplit] at hrun'
-  refine ⟨a, H₂, b, H₃, tr, ?_, hevr, hH₂.trans hH₃, hrun'⟩
-  rw [Skeleton.target_rename, hd.skeleton ⟨hdecl, hT, rfl⟩ hI.toAsMany]
-  exact hev
+  exact ⟨b, H₂, tr, hevr, hH₂, hrun'⟩
 
 /-- The rule `(rec)` at run time.
 
@@ -966,14 +888,15 @@ theorem RunValidRen.recursor (hlifts : LiftingPremises sig ι)
           refine Nat.le_of_not_lt fun h2 => ?_
           exact (by decide : ∀ r : Grade, r ∈ Mode.oneOne.erased → r.mode ≠ .oneOne) r hrS
             (hr ⟨T', hT', h2⟩)
-      obtain ⟨a, H₂, b, H₃, tr, hev, hevr, hH₃, hrun⟩ := RunsAs.recursor_skeleton hlifts h hv hadm
-        has hh hC hprem hrp husr hs hprop hrS at_most_one_constructor hσ hEVδ hEδ g E' hgδ
-        (List.prefix_refl H) w htσ
-      refine ⟨b, H₃, [] ++ tr, ?_, hH₃, hrun⟩
-      show Eval P w H E' ((Target.recursor _ (if r ∈ Mode.oneOne.erased then _ else _)
-        (if r ∈ Mode.oneOne.erased then _ else _) _).rename g) b H₃ _
-      rw [ite_eq_left hrS, ite_eq_left hrS]
-      exact .recursor hev hevr
+      have hH₁ : H.Extends (H ++ [.erased]) := List.prefix_append _ _
+      obtain ⟨b, H₂, tr, hev, hH₂, hrun⟩ := RunsAs.recursor_erased hlifts h hv hadm has hh hC hprem
+        hrp husr hs hprop hrS at_most_one_constructor hσ hEVδ hEδ g E' hgδ hH₁ w
+        List.getElem?_concat_length htσ
+      refine ⟨b, H₂, [] ++ tr, ?_, hH₁.trans hH₂, hrun⟩
+      show Eval P w H E' ((Target.recursor _ _ _ (if r ∈ Mode.oneOne.erased then _ else _)
+        _).rename g) b H₂ _
+      rw [ite_eq_left hrS]
+      exact .recursor .erased hev
     · have hcγ : ∀ x, γ x ∉ Mode.oneOne.erased → ((r ·ᶜ γ) +ᶜ δ) x ∉ Mode.oneOne.erased :=
         fun x h h' => h (hS.mul _ _ hrS (hS.add _ _ h'))
       obtain ⟨a, H₁, tr₁, hev, hH₁, hta⟩ := htr hrS (w * r.run) σ H E V hσ (hEV.of_counted hcγ)
@@ -981,9 +904,9 @@ theorem RunValidRen.recursor (hlifts : LiftingPremises sig ι)
       obtain ⟨b, H₂, tr₂, hevr, hH₂, hrun⟩ := RunsAs.recursor hlifts h hv hadm has hh hC hprem
         hrp husr hprop hs hrS hσ hEVδ hEδ g E' hgδ hH₁ w htσ hta
       refine ⟨b, H₂, tr₁ ++ tr₂, ?_, hH₁.trans hH₂, hrun⟩
-      show Eval P w H E' ((Target.recursor _ (if r ∈ Mode.oneOne.erased then _ else _)
-        (if r ∈ Mode.oneOne.erased then _ else _) _).rename g) b H₂ _
-      rw [ite_eq_right hrS, ite_eq_right hrS]
+      show Eval P w H E' ((Target.recursor _ _ _ (if r ∈ Mode.oneOne.erased then _ else _)
+        _).rename g) b H₂ _
+      rw [ite_eq_right hrS]
       exact .recursor hev hevr
 
 end
