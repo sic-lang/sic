@@ -235,4 +235,14 @@ theorem Signature.recursionRequirement_eq (sig : Signature) (D : Name) (qs : Lis
   unfold Skeletal.Signature.recursionRequirement Signature.recursionRequirement
   rw [h]
 
+/-- The recursions on the types of a block have the same requirement. -/
+theorem Signature.Distinct.recursionRequirement_block {sig : Signature} (hd : sig.Distinct)
+    {D D' : Name} {decl : TypeDeclaration}
+    {T : DataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasDataType D decl T)
+    (hD' : D' ∈ decl.names) {qs : List Quality} {ps : List Grade}
+    (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (v : Lifting.Variables) (χ : Grade) :
+    sig.recursionRequirement D qs ps v χ = sig.recursionRequirement D' qs ps v χ := by
+  obtain ⟨T', hT', hn⟩ := TypeDeclaration.mem_names_of_dataTypes h.2.1 hD'
+  rw [hd.recursionRequirement_eq h hqp, hd.recursionRequirement_eq ⟨h.1, hT', hn⟩ hqp]
+
 end Sic.Core

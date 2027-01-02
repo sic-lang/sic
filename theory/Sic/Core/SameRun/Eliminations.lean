@@ -30,7 +30,7 @@ inductive Eliminates (sig : Signature) (W : Prop) (β : Nat → Nat → Prop) (H
   | kept (hρ : ρ ≠ .zero) (hϱ : ϱ = ϱ') (h : β a a')
   /-- The term of the recursors is erased. -/
   | erased {B : Block} {d : Nat} {D : Name} (hρ : ρ = .zero) (hϱ : ϱ = .omega)
-      (hı : ı = B.onlyCase D) (hB : ∀ Z ı, B.Relates Z ı → SameType sig Z ı)
+      (hı : ı = B.onlyCase D) (hB : ∀ Z ı, B.Relates Z ı → SameRecursion sig Z ı ϱ')
       (hN : B.Erases Ns Ns') (hD : D ∈ B.names) (h : (B.skeleton d D).At H a)
       (h' : H'[a']? = some .erased) (hW : W → B.Enough Ns' d D)
 
@@ -139,7 +139,7 @@ its recursions or that is a constructor. -/
 theorem Block.Erases.branch {sig : Signature} {W : Prop} {H : Skeletal.Heap} {H' : Heap} {n : Nat}
     {Ns : Skeletal.TargetBranches n} {Ns' : TargetBranches n} {ρ ϱ ϱ' : Multiplicity}
     (hρ : ρ = .zero) (hϱ : ϱ = .omega) {B : Block} {d : Nat} {D : Name}
-    (hB : ∀ Z ı, B.Relates Z ı → SameType sig Z ı)
+    (hB : ∀ Z ı, B.Relates Z ı → SameRecursion sig Z ı ϱ')
     (hN : B.Erases Ns Ns') (hD : D ∈ B.names) {x a' : Nat} (h : (B.skeleton (d + 1) D).At H x)
     (h' : H'[a']? = some .erased) (hW : W → B.Enough Ns' (d + 1) D) {i a b : Nat}
     {πs κs : Fin a → Multiplicity} {πs' : Fin b → Multiplicity}

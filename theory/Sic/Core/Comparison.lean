@@ -44,9 +44,9 @@ theorem skeleton_iff_unfolding {sig : Signature} {k : Nat} {t : Term k []}
   refine ⟨fun a H R h => ?_, fun a' H' R' h => ?_⟩
   · obtain ⟨β, a', H', R', hg, ha, hR, h'⟩ :=
       Eval.of_skeletal (hu.covers hd hS hS₀) h ht .empty .empty
-    exact ⟨a', H', R', β, h', hg.heaps.sameRun (Erasable.sameType sig) ha hR⟩
+    exact ⟨a', H', R', β, h', hg.heaps.sameRun (Erasable.sameRecursion sig) ha hR⟩
   · obtain ⟨β, a, H, R, hg, ha, hR, h'⟩ :=
       Eval.to_skeletal (hu.coveredBy hd hS hS₀) h ht .empty .empty
-    exact ⟨a, H, R, β, h', hg.heaps.sameRun (Erasable.sameType sig) ha hR⟩
+    exact ⟨a, H, R, β, h', hg.heaps.sameRun (Erasable.sameRecursion sig) ha hR⟩
 
 end Sic.Core

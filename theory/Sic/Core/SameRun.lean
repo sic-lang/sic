@@ -14,14 +14,14 @@ differ, at the addresses that `β` does not relate, by values without use at run
 
 The terms of the two target languages correspond when they are equal up to the only cases, which the
 first language does not have, and up to the recursors whose term is erased, which run on the term of
-the skeleton of a data type in the first language, and on `↯` with the only case of the same type in
-the second.
+the skeleton of a data type in the first language, and on `↯` in the second, with the only case of
+the same type and the requirement of its recursion.
 The first argument of each relation is of the first language, whose definitions have the namespace
 `Skeletal`.
 
-The correspondence of the terms takes as a parameter `E` what it asks of the skeleton and of the
-only case of a recursor whose term is erased, with the branches of this recursor: the comparison
-asks that they be those of the same type, and its proof asks more.
+The correspondence of the terms takes as a parameter `E` what it asks of the skeleton, of the only
+case and of the requirement of a recursor whose term is erased, with the branches of this recursor:
+the comparison asks that they be those of the same type, and its proof asks more.
 -/
 
 @[expose] public section
@@ -38,6 +38,14 @@ structure. -/
 /-- The skeleton `Z` and the only case `ı` are those of the same data type. -/
 def SameType (sig : Signature) (Z : Skeletal.Skeleton) (ı : Option Nat) : Prop :=
   ∃ D qs ps, Z = Skeletal.Signature.skeleton sig D qs ps ∧ ı = sig.onlyCase D
+
+/-- The skeleton `Z`, the only case `ı` and the requirement `ϱ` are those of the same data type, of
+which `ϱ` is the requirement `r̂` of the recursion, of a recursor whose grade has the multiplicity
+`0`. -/
+def SameRecursion (sig : Signature) (Z : Skeletal.Skeleton) (ı : Option Nat) (ϱ : Multiplicity) :
+    Prop :=
+  ∃ D qs ps v χ, v.recursion.run = .zero ∧ Z = Skeletal.Signature.skeleton sig D qs ps ∧
+    ı = sig.onlyCase D ∧ ϱ = (sig.recursionRequirement D qs ps v χ).run
 
 mutual
 
@@ -82,9 +90,10 @@ inductive RecursiveResult.Corresponds (P : Skeletal.Skeleton → Option Nat → 
       RecursiveResult.Corresponds P (.nested b Ξ) (.nested b Ξ')
 
 /-- What the correspondence of the terms asks of a recursor whose term is erased: a property of its
-branches in the two languages, of its skeleton and of its only case. -/
+branches in the two languages, of its skeleton, of its only case and of its requirement. -/
 abbrev ErasedRecursors : Type :=
-  ∀ n : Nat, Skeletal.TargetBranches n → TargetBranches n → Skeletal.Skeleton → Option Nat → Prop
+  ∀ n : Nat, Skeletal.TargetBranches n → TargetBranches n → Skeletal.Skeleton → Option Nat →
+    Multiplicity → Prop
 
 mutual
 
@@ -108,9 +117,9 @@ inductive Target.Corresponds (sig : Signature) (E : ErasedRecursors) :
       (h : Target.Corresponds sig E M M') (hs : TargetBranches.Corresponds sig E Ns Ns') :
       Target.Corresponds sig E (.recursor ρ ϱ M Ns) (.recursor ı ρ ϱ M' Ns')
   /-- The recursor whose term is erased, on the term of a skeleton, with the requirement `ω`, and on
-  `↯`. -/
+  `↯`, with the requirement `ϱ`. -/
   | recursorErased {n : Nat} {Z : Skeletal.Skeleton} {ı : Option Nat} {ϱ : Multiplicity}
-      {Ns : Skeletal.TargetBranches n} {Ns' : TargetBranches n} (hE : E n Ns Ns' Z ı)
+      {Ns : Skeletal.TargetBranches n} {Ns' : TargetBranches n} (hE : E n Ns Ns' Z ı ϱ)
       (hs : TargetBranches.Corresponds sig E Ns Ns') :
       Target.Corresponds sig E (.recursor .zero .omega Z.target Ns)
         (.recursor ı .zero ϱ .erased Ns')
@@ -244,7 +253,7 @@ structure SameRun (sig : Signature) (β : Nat → Nat → Prop) (a : Nat) (H : S
   reads : List.Pointwise β R R'
   /-- The values at related addresses correspond. -/
   values : ∀ b b', β b b' → ∃ v v', H[b]? = some v ∧ H'[b']? = some v' ∧
-    Value.Corresponds sig (fun _ _ _ Z ı => SameType sig Z ı) β v v'
+    Value.Corresponds sig (fun _ _ _ Z ı ϱ => SameRecursion sig Z ı ϱ) β v v'
   /-- The value of `H` at an address that is not related has no use at run time. -/
   left_unused : ∀ b v, H[b]? = some v → (∃ b', β b b') ∨ v.Unused
   /-- The value of `H'` at an address that is not related has no use at run time. -/

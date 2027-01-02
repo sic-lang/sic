@@ -220,13 +220,14 @@ def Block.Erases (B : Block) {n : Nat} (Ns : Skeletal.TargetBranches n) (Ns' : T
         ∀ x : Fin (n + (a + b)), b ≤ (x : Nat) → (x : Nat) < a + b → ¬ N'.Occurs x
 
 /-- What the proof asks of a recursor whose term is erased: its skeleton and its only case are those
-of a type of a block of the signature, whose recursor has these branches. -/
-def Erasable (sig : Signature) : ErasedRecursors := fun _ Ns Ns' Z ı =>
-  ∃ B : Block, (∀ Z ı, B.Relates Z ı → SameType sig Z ı) ∧ B.Relates Z ı ∧ B.Erases Ns Ns'
+of a type of a block of the signature, whose recursor has these branches, and whose types all have
+its requirement. -/
+def Erasable (sig : Signature) : ErasedRecursors := fun _ Ns Ns' Z ı ϱ =>
+  ∃ B : Block, (∀ Z ı, B.Relates Z ı → SameRecursion sig Z ı ϱ) ∧ B.Relates Z ı ∧ B.Erases Ns Ns'
 
-theorem Erasable.sameType (sig : Signature) :
-    (Erasable sig).Implies fun _ _ _ Z ı => SameType sig Z ı :=
-  fun _ _ _ _ _ ⟨_, h, hZ, _⟩ => h _ _ hZ
+theorem Erasable.sameRecursion (sig : Signature) :
+    (Erasable sig).Implies fun _ _ _ Z ı ϱ => SameRecursion sig Z ı ϱ :=
+  fun _ _ _ _ _ _ ⟨_, h, hZ, _⟩ => h _ _ hZ
 
 theorem Block.Erases.rename {B : Block} {n m : Nat} (α : TargetRen n m)
     {Ns : Skeletal.TargetBranches m} {Ns' : TargetBranches m} (h : B.Erases Ns Ns') :
@@ -257,7 +258,7 @@ theorem Block.Erases.rename {B : Block} {n m : Nat} (α : TargetRen n m)
       exact h₅ y (hxy ▸ hx) (hxy ▸ hx') ho
 
 theorem Erasable.renames (sig : Signature) : (Erasable sig).Renames :=
-  fun _ _ α _ _ _ _ ⟨B, h, hZ, hN⟩ => ⟨B, h, hZ, hN.rename α⟩
+  fun _ _ α _ _ _ _ _ ⟨B, h, hZ, hN⟩ => ⟨B, h, hZ, hN.rename α⟩
 
 /-! ## Depth -/
 

@@ -45,7 +45,7 @@ theorem RecursiveResult.Corresponds.mono {P Q : Skeletal.Skeleton → Option Nat
 
 /-- `E` implies `F` on every recursor whose term is erased. -/
 abbrev ErasedRecursors.Implies (E F : ErasedRecursors) : Prop :=
-  ∀ n Ns Ns' Z ı, E n Ns Ns' Z ı → F n Ns Ns' Z ı
+  ∀ n Ns Ns' Z ı ϱ, E n Ns Ns' Z ı ϱ → F n Ns Ns' Z ı ϱ
 
 mutual
 
@@ -57,7 +57,7 @@ theorem Target.Corresponds.mono {sig : Signature} {E F : ErasedRecursors} (hEF :
   | .erased => .erased
   | .ctor hs => .ctor (hs.mono hEF)
   | .recursor hρ h hs => .recursor hρ (h.mono hEF) (hs.mono hEF)
-  | .recursorErased hE hs => .recursorErased (hEF _ _ _ _ _ hE) (hs.mono hEF)
+  | .recursorErased hE hs => .recursorErased (hEF _ _ _ _ _ _ hE) (hs.mono hEF)
   | .obs h hs => .obs (h.mono hEF) (hs.mono hEF)
   | .corec h hs => .corec (h.mono hEF) (hs.mono hEF)
 
@@ -106,8 +106,8 @@ end
 /-- The renamings keep `E`. -/
 abbrev ErasedRecursors.Renames (E : ErasedRecursors) : Prop :=
   ∀ (n m : Nat) (α : TargetRen n m) (Ns : Skeletal.TargetBranches m) (Ns' : TargetBranches m)
-    (Z : Skeletal.Skeleton) (ı : Option Nat),
-    E m Ns Ns' Z ı → E n (Ns.rename α) (Ns'.rename α) Z ı
+    (Z : Skeletal.Skeleton) (ı : Option Nat) (ϱ : Multiplicity),
+    E m Ns Ns' Z ı ϱ → E n (Ns.rename α) (Ns'.rename α) Z ı ϱ
 
 mutual
 
@@ -125,7 +125,7 @@ theorem Target.Corresponds.rename {sig : Signature} {E : ErasedRecursors} (hE : 
   | .recursor hρ h hs => .recursor hρ (h.rename hE α) (hs.rename hE α)
   | .recursorErased (Z := Z) h hs => by
     simp only [Skeletal.Target.rename, Skeletal.Skeleton.rename_target, Target.rename]
-    exact .recursorErased (hE _ _ α _ _ _ _ h) (hs.rename hE α)
+    exact .recursorErased (hE _ _ α _ _ _ _ _ h) (hs.rename hE α)
   | .obs h hs => .obs (h.rename hE α) (hs.rename hE α)
   | .corec h hs => .corec (h.rename hE α) (hs.rename hE α)
 
@@ -261,7 +261,7 @@ theorem Target.Corresponds.recursor_left {sig : Signature} {E : ErasedRecursors}
     (h : Target.Corresponds sig E (.recursor ρ ϱ M Ns) M') :
     ∃ ı ϱ' M₁' Ns', M' = .recursor ı ρ ϱ' M₁' Ns' ∧ TargetBranches.Corresponds sig E Ns Ns' ∧
       ((ρ ≠ .zero ∧ ϱ = ϱ' ∧ Target.Corresponds sig E M M₁') ∨
-        (ρ = .zero ∧ ϱ = .omega ∧ ∃ Z, M = Z.target ∧ M₁' = .erased ∧ E n Ns Ns' Z ı)) := by
+        (ρ = .zero ∧ ϱ = .omega ∧ ∃ Z, M = Z.target ∧ M₁' = .erased ∧ E n Ns Ns' Z ı ϱ')) := by
   cases h with
   | recursor hρ h hs => exact ⟨_, _, _, _, rfl, hs, .inl ⟨hρ, rfl, h⟩⟩
   | recursorErased hE hs => exact ⟨_, _, _, _, rfl, hs, .inr ⟨rfl, rfl, _, rfl, rfl, hE⟩⟩
@@ -272,7 +272,7 @@ theorem Target.Corresponds.recursor_right {sig : Signature} {E : ErasedRecursors
     {M' : Target n} (h : Target.Corresponds sig E M (.recursor ı ρ ϱ' M' Ns')) :
     ∃ ϱ M₁ Ns, M = .recursor ρ ϱ M₁ Ns ∧ TargetBranches.Corresponds sig E Ns Ns' ∧
       ((ρ ≠ .zero ∧ ϱ = ϱ' ∧ Target.Corresponds sig E M₁ M') ∨
-        (ρ = .zero ∧ ϱ = .omega ∧ ∃ Z, M₁ = Z.target ∧ M' = .erased ∧ E n Ns Ns' Z ı)) := by
+        (ρ = .zero ∧ ϱ = .omega ∧ ∃ Z, M₁ = Z.target ∧ M' = .erased ∧ E n Ns Ns' Z ı ϱ')) := by
   cases h with
   | recursor hρ h hs => exact ⟨_, _, _, rfl, hs, .inl ⟨hρ, rfl, h⟩⟩
   | recursorErased hE hs => exact ⟨_, _, _, rfl, hs, .inr ⟨rfl, rfl, _, rfl, rfl, hE⟩⟩
@@ -369,13 +369,13 @@ term and have the same requirement, or `E` holds of them. -/
 def Recursors (E : ErasedRecursors) (ρ ϱ ϱ' : Multiplicity) {n : Nat}
     (Ns : Skeletal.TargetBranches n) (Ns' : TargetBranches n)
     (P : Skeletal.Skeleton → Option Nat → Prop) : Prop :=
-  (ρ ≠ .zero ∧ ϱ = ϱ') ∨ (ρ = .zero ∧ ϱ = .omega ∧ ∀ Z ı, P Z ı → E n Ns Ns' Z ı)
+  (ρ ≠ .zero ∧ ϱ = ϱ') ∨ (ρ = .zero ∧ ϱ = .omega ∧ ∀ Z ı, P Z ı → E n Ns Ns' Z ı ϱ')
 
 theorem Recursors.rename {E : ErasedRecursors} (hE : E.Renames) {ρ ϱ ϱ' : Multiplicity}
     {n m : Nat} (α : TargetRen n m) {Ns : Skeletal.TargetBranches m} {Ns' : TargetBranches m}
     {P : Skeletal.Skeleton → Option Nat → Prop} (h : Recursors E ρ ϱ ϱ' Ns Ns' P) :
     Recursors E ρ ϱ ϱ' (Ns.rename α) (Ns'.rename α) P :=
-  h.imp id fun ⟨h₁, h₂, h₃⟩ => ⟨h₁, h₂, fun Z ı h => hE _ _ α _ _ _ _ (h₃ Z ı h)⟩
+  h.imp id fun ⟨h₁, h₂, h₃⟩ => ⟨h₁, h₂, fun Z ı h => hE _ _ α _ _ _ _ _ (h₃ Z ı h)⟩
 
 theorem Targets.Corresponds.ofVars {sig : Signature} {E : ErasedRecursors} {n : Nat} :
     {c : Nat} → (πs ϱs : Fin c → Multiplicity) → (xs : Fin c → Fin n) →

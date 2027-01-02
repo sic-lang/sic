@@ -402,8 +402,10 @@ theorem Usage.erase_corresponds {sig : Signature} (hd : sig.Distinct) {k : Nat} 
     · simp only [hr, ↓reduceIte, (hS₀ r).1 hr]
       have hD := TypeDeclaration.name_mem_names h.2.1
       rw [h.2.2] at hD
-      refine .recursorErased ⟨decl.block sig hI.inst, ?_, ?_, ?_⟩ hN
-      · exact fun _ _ h' => ((BlockType.relates hd h.1 hI.toAsMany).2 h').sameType
+      refine .recursorErased ⟨decl.block sig hI.inst, fun _ _ h' => ?_, ?_, ?_⟩ hN
+      · obtain ⟨D', hD', hZ, hı⟩ := (BlockType.relates hd h.1 hI.toAsMany).2 h'
+        exact ⟨D', qs, ps, ⟨κ.quality, r, ς⟩, χ, (hS₀ r).1 hr, hZ, hı, congrArg Grade.run
+          (hd.recursionRequirement_block h hD' hI.toAsMany _ χ)⟩
       · exact (BlockType.relates hd h.1 hI.toAsMany).1 ⟨D, hD, rfl, rfl⟩
       · rw [hd.caseFieldParams h hI.toAsMany, hd.recursiveResults h hI.toAsMany]
         rw [hd.recursiveResults h hI.toAsMany] at hw
