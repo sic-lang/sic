@@ -143,18 +143,17 @@ theorem _root_.Sic.Grading.Grade.fieldMultiplicity_ofField {sig : Signature} (r 
           exact fieldMultiplicity_ofField r p f s ns (o + 1) es πs hf' l
 
 theorem _root_.Sic.Grading.Grade.fieldMultiplicity_results (r p : Grade) {j g k' : Nat} {Δ : Scope}
-    {sig : Signature} {v : Lifting.Variables} {names : List Name} {qs : List Quality}
-    {ps : List Grade} {χ : Grade} (con : Constructor j g k' Δ) (I : Instance j g)
-    (es πs : List Grade)
-    (hf : ∀ (i : Nat) (w : RecursiveResult), (con.recursiveResults sig v names qs ps χ I)[i]? =
+    {sig : Signature} {v : Lifting.Variables} {names : List Name} {χ : Grade}
+    (con : Constructor j g k' Δ) (I : Instance j g) (es πs : List Grade)
+    (hf : ∀ (i : Nat) (w : RecursiveResult), (con.recursiveResults sig v names χ I)[i]? =
       some w → ∃ π : Grade, πs[i]? = some π ∧ w.factor = π.run) (l : Nat) :
-    r.fieldMultiplicity (some p) (((con.recursiveResults sig v names qs ps χ I).zip es).find?
+    r.fieldMultiplicity (some p) (((con.recursiveResults sig v names χ I).zip es).find?
       fun x => x.1.fieldPosition == some l) =
       (r * p).run - ((Telescope.resultGrades ((con.fields I).nest names)
         (List.zipWith (· * ·) es πs) l) * r).run := by
   rw [Constructor.recursiveResults_eq_map] at hf ⊢
   have h := Grade.fieldMultiplicity_ofField r p ((con.fields I).recursionAt names)
-    (fun l => (con.nestedShapes sig v .oneOne Grade.run names qs ps χ I)[l]?.join)
+    (fun l => (con.nestedShapes sig v .oneOne Grade.run names χ I)[l]?.join)
     ((con.fields I).nest names) 0 es πs hf l
   rw [Nat.zero_add] at h
   exact h
@@ -191,7 +190,7 @@ theorem Constructor.ResultTypes.factors_recursiveResults {k : Nat} {sig : Signat
     {as' : InstanceArgs k Γ (Δ'.extend nv)}
     (h : Constructor.ResultTypes sig v con I names ls as
       (Lifting.ofMotives names qs ls' ps Θ as' lC χ Cs) R πs) :
-    ∀ (i : Nat) (w : RecursiveResult), (con.recursiveResults sig v names qs ps χ I)[i]? = some w →
+    ∀ (i : Nat) (w : RecursiveResult), (con.recursiveResults sig v names χ I)[i]? = some w →
       ∃ π : Grade, πs[i]? = some π ∧ w.factor = π.run := by
   intro i w hw
   rw [Constructor.getElem?_recursiveResults] at hw

@@ -82,7 +82,7 @@ theorem Ownership.pairRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
   · intro c u' hu'
     match c, u', hu' with
     | ⟨0, _, _, _, rfl⟩, _, rfl =>
-      rw [show Prelude.pair.recursionRequirement _ _ _ _ _ _ _ = Grade.one from rfl,
+      rw [show Prelude.pair.recursionRequirement _ _ _ _ _ = Grade.one from rfl,
         Grade.modality.semiring.mul_one]
       exact hu
   · rintro ⟨⟨i, j, T', con, hi⟩, ms, hm⟩
@@ -108,7 +108,7 @@ theorem Ownership.unitRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
   · intro c u' hu'
     match c, u', hu' with
     | ⟨0, _, _, _, rfl⟩, _, rfl =>
-      rw [show Prelude.unit.recursionRequirement _ _ _ _ _ _ _ = Grade.one from rfl,
+      rw [show Prelude.unit.recursionRequirement _ _ _ _ _ = Grade.one from rfl,
         Grade.modality.semiring.mul_one]
       exact hu
   · rintro ⟨⟨i, j, T', con, hi⟩, ms, hm⟩
@@ -138,11 +138,11 @@ theorem Ownership.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
   · intro c u' hu'
     match c, u', hu' with
     | ⟨0, _, _, _, rfl⟩, _, rfl =>
-      rw [show Prelude.step.recursionRequirement _ _ _ _ _ _ _ = Grade.one from rfl,
+      rw [show Prelude.step.recursionRequirement _ _ _ _ _ = Grade.one from rfl,
         Grade.modality.semiring.mul_one]
       exact hu₀
     | ⟨1, _, _, _, rfl⟩, _, rfl =>
-      rw [show Prelude.step.recursionRequirement _ _ _ _ _ _ _ = Grade.one from rfl,
+      rw [show Prelude.step.recursionRequirement _ _ _ _ _ = Grade.one from rfl,
         Grade.modality.semiring.mul_one]
       exact hu₁
   · rintro ⟨⟨i, j, T', con, hi⟩, ms, hm⟩

@@ -233,11 +233,11 @@ The shapes of the nested fields of a constructor are those of their types, where
 block have the shape of the recursor. -/
 
 /-- The shapes of the types of the block whose names are `names`, for a recursor whose results that
-are motives have the ownership `χ`, at the instance of the qualities `_qs` and of the grades `_ps`:
-the recursor itself with the only case of the type, as the lifting of the block gives it.
+are motives have the ownership `χ`: the recursor itself with the only case of the type, as the
+lifting of the block gives it.
 RFC: `\mathsf{shape}_{\mathcal{D}}` -/
-def Signature.blockShapes (sig : Signature) (names : List Name) (_qs : List Quality)
-    (_ps : List Grade) (χ : Grade) : Name → Option Shape.Motive :=
+def Signature.blockShapes (sig : Signature) (names : List Name) (χ : Grade) :
+    Name → Option Shape.Motive :=
   fun D => if D ∈ names then some ⟨.recursor (sig.onlyCase D), .linearLinear, χ⟩ else none
 
 /-- The shape of the nested result of a field, from the shape of its type. -/
@@ -260,13 +260,12 @@ def Telescope.nestedShapes (v : Lifting.Variables) (lookup : Shape.Lookup)
 
 /-- The shapes of the nested results of the fields of the constructor `con` at the instance `I`, in
 a block whose types are named `names`, of a recursor of the variables `v` whose results that are
-motives have the ownership `χ`, at the instance of the qualities `qs` and of the grades `ps`,
-computed in the mode `m` on the axis `ax` of the grades, in the signature `sig`.
+motives have the ownership `χ`, computed in the mode `m` on the axis `ax` of the grades, in the
+signature `sig`.
 RFC: `\mathsf{shapes}_c` -/
 def Constructor.nestedShapes {j g k' : Nat} {Δ : Scope} (sig : Signature) (v : Lifting.Variables)
-    (m : Mode) (ax : Grade → Multiplicity) (names : List Name) (qs : List Quality)
-    (ps : List Grade) (χ : Grade) (con : Constructor j g k' Δ) (I : Instance j g) :
-    List (Option Shape) :=
-  (con.fields I).nestedShapes v (sig.shapes v m ax) (sig.blockShapes names qs ps χ) names
+    (m : Mode) (ax : Grade → Multiplicity) (names : List Name) (χ : Grade)
+    (con : Constructor j g k' Δ) (I : Instance j g) : List (Option Shape) :=
+  (con.fields I).nestedShapes v (sig.shapes v m ax) (sig.blockShapes names χ) names
 
 end Sic.Core

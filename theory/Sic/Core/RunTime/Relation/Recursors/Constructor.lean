@@ -278,7 +278,7 @@ theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataT
         (fun ν A t b => ∀ (σ' : Shape) (top : Bool) (π χ'' : Grade) (e A' : Term 0 [])
           (mr : Lifting.Result 0),
           A.shape ⟨κ.quality, r, ς⟩ (Signature.shapes ⟨κ.quality, r, ς⟩ .oneOne Grade.run sig)
-            (sig.blockShapes decl.names qs ps χ') Nesting.plain ν =
+            (sig.blockShapes decl.names χ') Nesting.plain ν =
               some ⟨.lifting top σ', π, χ''⟩ →
           Term.NestedResult sig ⟨κ.quality, r, ς⟩
             (Lifting.ofMotives decl.names qs ls ps
@@ -341,7 +341,7 @@ theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataT
     (sig.recursiveResults T.name qs ps ⟨κ.quality, r, ς⟩ χ')
     ((sig.caseFieldParams T.name qs ps).getD []) hu'
   have hws : ((sig.recursiveResults T.name qs ps ⟨κ.quality, r, ς⟩ χ').drop i).headD [] =
-      con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ' hI.inst := by
+      con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names χ' hI.inst := by
     rw [hd.recursiveResults ⟨hdecl, hT, rfl⟩ hI.toAsMany, TypeDeclaration.recursiveResults]
     exact List.headD_drop (by rw [List.getElem?_map, hi]; rfl)
   rw [hws] at hget
@@ -350,7 +350,7 @@ theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataT
   have hfac' : ∀ (j : Nat) (w : RecursiveResult), ((Telescope.nestPositions
       ((con.fields hI.inst).nest decl.names) 0).map fun l =>
         RecursiveResult.ofField sig ((con.fields hI.inst).recursionAt decl.names l)
-          (con.nestedShapes sig ⟨κ.quality, r, ς⟩ .oneOne Grade.run decl.names qs ps χ'
+          (con.nestedShapes sig ⟨κ.quality, r, ς⟩ .oneOne Grade.run decl.names χ'
             hI.inst)[l]?.join l)[j]? = some w →
       ∃ π : Grade, (πs i)[j]? = some π ∧ w.factor = π.run := by
     rw [← Constructor.recursiveResults_eq_map]
@@ -379,10 +379,10 @@ theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataT
   rw [← hAs, ← hxs] at hQ
   obtain ⟨vs, H₂, tr₁, hevs, hH₂, hruns⟩ := Args.evalResults hd (h := hRt)
     (f := (con.fields hI.inst).recursionAt decl.names)
-    (s := fun l => (con.nestedShapes sig ⟨κ.quality, r, ς⟩ .oneOne Grade.run decl.names qs ps χ'
+    (s := fun l => (con.nestedShapes sig ⟨κ.quality, r, ς⟩ .oneOne Grade.run decl.names χ'
       hI.inst)[l]?.join)
     (lookup := Signature.shapes ⟨κ.quality, r, ς⟩ .oneOne Grade.run sig)
-    (block := sig.blockShapes decl.names qs ps χ')
+    (block := sig.blockShapes decl.names χ')
     hρ' 0 bs List.drop_zero
     (RunsAsArgs.length hfa) gs₀.toList
     gs₀.length_toList
@@ -433,7 +433,7 @@ theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataT
   have hbr := husr ⟨i, j, T', con, hi⟩ C' u hC' hu'
   rw [hgs, GradeVector.extendResults_resultGrades,
     GradeVector.extendParams_eq_extendGrades] at hbr
-  let ws := con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ' hI.inst
+  let ws := con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names χ' hI.inst
   let πs₀ : Fin (con.params hI.inst).length → Multiplicity := fun l =>
     r.fieldMultiplicity
       (((((sig.caseFieldParams T.name qs ps).getD []).drop i).headD [])[(l : Nat)]?.map (·.usage))
@@ -522,11 +522,11 @@ theorem RunsAs.recursor_ctor (hlifts : LiftingPremises sig ι) (h : sig.HasDataT
         gs₀.toList ((Telescope.nestPositions ((con.fields hI.inst).nest
           decl.names) 0).map fun l => RecursiveResult.ofField sig
             ((con.fields hI.inst).recursionAt decl.names l)
-            (con.nestedShapes sig ⟨κ.quality, r, ς⟩ .oneOne Grade.run decl.names qs ps χ'
+            (con.nestedShapes sig ⟨κ.quality, r, ς⟩ .oneOne Grade.run decl.names χ'
               hI.inst)[l]?.join l) := by
     rw [← Constructor.recursiveResults_eq_map]
     exact List.ofFn_ite_getElem? (· ∈ Mode.oneOne.erased) _ (Option.getD · .erased) gs₀ ws
-      (Constructor.length_recursiveResults _ _ _ _ _ _ _ _)
+      (Constructor.length_recursiveResults _ _ _ _ _ _)
   have hπs' : List.ofFn πs₀' = gs₀.toList.map Grade.run := by
     apply List.ext_getElem <;> simp [πs₀']
   rw [← hπs'] at hevs

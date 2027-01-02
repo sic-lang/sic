@@ -209,9 +209,9 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
         us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hqp.inst).length,
           (c.con.nestResultParams hqp.inst decl.names).length, u⟩ →
         Ownership sig (Ownership.extendResults (Ownership.extendFields (Ownership.extendFields φ
-          (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
+          (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ hqp.inst)
           (m.grade * r) decl.varyingParams)
-          (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
+          (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ hqp.inst)
           (m.grade * r) (c.con.params hqp.inst))
           (Telescope.resultOwnerships p ((c.con.fields hqp.inst).nest decl.names))
           ((us.grades c.i).map (m.grade * ·))
@@ -221,19 +221,19 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
           (c.con.nestResultParams hqp.inst decl.names).length, u⟩ →
         Ownership sig (Ownership.extendResults
           (Ownership.extendFields (Ownership.extendFields (fun x => ς * φ x)
-          (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
+          (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ hqp.inst)
           (m.grade * r) decl.varyingParams)
-          (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
+          (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ hqp.inst)
           (m.grade * r) (c.con.params hqp.inst))
           (Telescope.resultOwnerships χ ((c.con.fields hqp.inst).nest decl.names))
           ((us.grades c.i).map (m.grade * ·))
           (c.con.nestResultParams hqp.inst decl.names).length) m χ u)
       (hmeets : ∀ c : decl.DataCase,
         ∀ ax ∈ [Grade.run, Grade.total], ∀ (l : Nat) (σ : Shape),
-          (c.con.nestedShapes sig ⟨κ.quality, r, ς⟩ m ax decl.names qs ps χ
-            hqp.inst)[l]? = some (some σ) →
-          σ.Meets (ax (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps
-            hqp.inst)) (ax ς)) :
+          (c.con.nestedShapes sig ⟨κ.quality, r, ς⟩ m ax decl.names χ hqp.inst)[l]? =
+            some (some σ) →
+          σ.Meets (ax (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ hqp.inst))
+            (ax ς)) :
       Ownership sig φ m p (.recursor r ς χ D qs ls ps as t κ Cs us)
   /-- An observation has the value `r` of the ownership `ψ` of the result of its destructor, given
   the ownerships of its arguments, which satisfy the requirements of the entries of the telescope of

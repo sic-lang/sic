@@ -81,8 +81,8 @@ theorem Usage.recursor_used {sig : Signature} (hsig : sig.Distinct) (hord : sig.
         (Telescope.resultGrades ((c.con.fields hI.inst).nest decl.names)
           (List.zipWith (· * ·) ((us.grades c.i).map (m.grade * ·)) (πs c.i)) l) * r) :
     ∀ (c : decl.DataCase) (l : Nat) (σ : Shape) (p' : Parameter),
-      (c.con.nestedShapes sig ⟨κ.quality, r, ς⟩ m Grade.run decl.names qs ps χ
-        hI.inst)[l]? = some (some σ) →
+      (c.con.nestedShapes sig ⟨κ.quality, r, ς⟩ m Grade.run decl.names χ hI.inst)[l]? =
+        some (some σ) →
       (c.con.params hI.inst)[l]? = some p' →
       (m.grade * r * Telescope.resultGrades
         ((c.con.fields hI.inst).nest decl.names) (us.grades c.i) l).run *
@@ -104,7 +104,7 @@ theorem Usage.recursor_used {sig : Signature} (hsig : sig.Distinct) (hord : sig.
           (by rw [← Telescope.length_nest decl.names]; exact hlen))
       have h0 := Term.shape_eq_none_of_nest (v := ⟨κ.quality, r, ς⟩)
         (lookup := Signature.shapes ⟨κ.quality, r, ς⟩ m Grade.run sig)
-        (block := sig.blockShapes decl.names qs ps χ) (ν := Nesting.plain) A
+        (block := sig.blockShapes decl.names χ) (ν := Nesting.plain) A
         (Term.nest_plain (fun _ _ => rfl) A)
       rw [Constructor.nestedShapes, Telescope.nestedShapes_types decl.names hI.levelSubst
         (con.fields hI.inst) (as.boundVarying decl.varying).toSubst l hA hn, Option.some.injEq,
@@ -394,9 +394,9 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
         x.2.2.params hqp.inst) (i := i)
         (a := con.params hqp.inst) (by simp [hc])
       have hws := List.headD_drop (d := [])
-        (l := decl.recursiveResults sig ⟨κ.quality, r, ς⟩ qs ps χ' hqp.inst) (i := i)
-        (a := con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ'
-          hqp.inst) (by simp [TypeDeclaration.recursiveResults, hc])
+        (l := decl.recursiveResults sig ⟨κ.quality, r, ς⟩ χ' hqp.inst) (i := i)
+        (a := con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names χ' hqp.inst)
+          (by simp [TypeDeclaration.recursiveResults, hc])
       rw [hfs, hws]
       obtain ⟨R, hR'⟩ := hR ⟨i, j, T', con, hc⟩
       have hf := hR'.factors_recursiveResults hd hord
@@ -443,7 +443,7 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
             show gs'[j'].run * π.run ≤ gs'[j'].run * _
             rw [hz]
             exact (by decide : ∀ b c : Multiplicity, Multiplicity.zero * b ≤ .zero * c) _ _
-          · have hlt : (j' : Nat) < (con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ'
+          · have hlt : (j' : Nat) < (con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names χ'
                 hqp.inst).length := by
               rw [Constructor.length_recursiveResults]
               exact j'.2

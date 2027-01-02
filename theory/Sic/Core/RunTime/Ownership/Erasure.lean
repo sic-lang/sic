@@ -502,10 +502,9 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct) (hord : 
             (con.nestResultParams hqp.inst decl.names).length, u'⟩ ∧
           ((decl.cases.map fun x => x.2.2.params hqp.inst).drop i).headD [] =
             con.params hqp.inst ∧
-          ((decl.recursiveResults sig ⟨κ.quality, r, ς⟩ qs ps χ hqp.inst).drop
+          ((decl.recursiveResults sig ⟨κ.quality, r, ς⟩ χ hqp.inst).drop
             i).headD [] =
-            con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ
-              hqp.inst := by
+            con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names χ hqp.inst := by
         intro i v a b u hget
         have hi : i < decl.cases.length := hul ▸ Branches.lt_length_of_get hget
         obtain ⟨⟨j, T', con⟩, hc⟩ : ∃ c, decl.cases[i]? = some c :=
@@ -524,13 +523,12 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct) (hord : 
             (fun x => φ₀'.extendBinders
               (fun l => o' * r.fieldCoefficient (con.params hqp.inst)[(l : Nat)]?)
               (fun j => (if gs'[j] ∈ Mode.oneOne.erased then RecursiveResult.erased
-                else ((con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ
+                else ((con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names χ
                   hqp.inst)[(j : Nat)]?).getD .erased).ownership c.run *
                   gs'[j].run)
               (x.cast (Scope.length_extend_extend (Γ.extend decl.varyingParams.length) _ _)))
             (Ownership.extendResults (Ownership.extendFields φ₀
-              (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps
-                hqp.inst)
+              (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ hqp.inst)
               (m.grade * r) (con.params hqp.inst))
               (Telescope.resultOwnerships c ((con.fields hqp.inst).nest decl.names))
               ((us.grades i).map (m.grade * ·))
@@ -559,7 +557,7 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct) (hord : 
             refine (Telescope.resultOwnerships_getD (p := c) (d := .unrestrictedUnrestricted)
               (f := (con.fields hqp.inst).recursionAt decl.names)
               (s := fun l => (con.nestedShapes sig ⟨κ.quality, r, ς⟩ .oneOne Grade.run decl.names
-                qs ps χ hqp.inst)[l]?.join) _ _
+                χ hqp.inst)[l]?.join) _ _
               (Telescope.length_nest decl.names (con.fields hqp.inst)) 0
               (fun i' D hD => ?_) (fun i' ms hms => ⟨?_, ?_⟩) l l.2).symm
             · rw [Nat.zero_add, Telescope.recursionAt, Telescope.recursion_eq_map_nest,
@@ -583,14 +581,14 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct) (hord : 
         cases Option.some.inj (hget.symm.trans hu'')
         rw [hfs, hws]
         obtain ⟨φv, hφv, hdv⟩ := hφ.dropFields
-          (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst) (m.grade * r)
+          (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ hqp.inst) (m.grade * r)
           decl.varyingParams
         obtain ⟨φv₂, hφv₂, hdv₂⟩ := Ownership.RunAgree.dropFields
           (φ := fun x => ς * φ x) (φ' := (ς.run ·ᶜ φ'))
           (fun x => by
             show ς.run * φ' x.toFin = _
             rw [hφ x, (Grade.run_op _ _).2.1])
-          (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst) (m.grade * r)
+          (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ hqp.inst) (m.grade * r)
           decl.varyingParams
         refine ⟨(Target.Ownership.cast _ (Ownership.erase_ownership hd hord hs hΩ
             (((hΓ.extend _).extend _).extend _) (hagree i j T' con gs' _ φv p hc hgs' hφv) hm
@@ -630,7 +628,7 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct) (hord : 
         cases Option.some.inj (hget.symm.trans hu'')
         rw [hfs, hws]
         obtain ⟨φv, hφv, hdv⟩ := hφ.dropFields
-          (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst) (m.grade * r)
+          (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ hqp.inst) (m.grade * r)
           decl.varyingParams
         have hN₀ := (Target.Ownership.cast _ (Ownership.erase_ownership hd hord hs hΩ
           (((hΓ.extend _).extend _).extend _) (hagree i j T' con gs' _ φv p hc hgs' hφv) hm

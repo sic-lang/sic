@@ -221,7 +221,7 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
           (hI.varyingTelescope (as.subst σ)) (as.subst σ) κ.level χ'
           (Cs.subst σ))
         (.ofBlock (Term.recursorAt r ς χ' qs ls ps (as.subst σ) κ (Cs.subst σ) (us.subst σ)))
-        (sig.blockShapes decl.names qs ps χ') r.run ϱ (Ns.rename g₁) E₁ H
+        (sig.blockShapes decl.names χ') r.run ϱ (Ns.rename g₁) E₁ H
         (((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue).positionRel
           sig ι (fun D => (decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
             fun i => (hI.levelSubst i).closedValue) decl.varying a.toSubst a.toSubst)
@@ -315,7 +315,7 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
     have hused : ∀ l (p : Parameter) (j' : Nat) (w' : RecursiveResult),
         (con.params hI.inst)[l]? = some p →
         (Telescope.nestPositions ((con.fields hI.inst).nest decl.names) 0)[j']? = some l →
-        (con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ' hI.inst)[j']? =
+        (con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names χ' hI.inst)[j']? =
           some w' → w'.factor ≠ .zero →
         Telescope.resultGrades ((con.fields hI.inst).nest decl.names) (us.grades i) l ∉
           Mode.oneOne.erased → p.usage ∉ Mode.oneOne.erased := by
@@ -346,7 +346,7 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
           rw [hd.recursionRequirement_eq ⟨hdecl, hT, rfl⟩ hI.toAsMany]
           have h1 : Mode.oneOne.grade * r = r := Grade.modality.semiring.one_mul r
           have hle := TypeDeclaration.recursionRequirement_run_le (sig := sig)
-            (v := ⟨κ.quality, r, ς⟩) (m := .oneOne) (χ := χ') (qs := qs) (ps := ps) hi' hmem
+            (v := ⟨κ.quality, r, ς⟩) (m := .oneOne) (χ := χ') hi' hmem
             (List.getElem?_eq_getElem hlt) (by rw [h1]; rwa [(Grade.run_op _ _).2.1])
           rw [h1] at hle
           rwa [(Grade.run_op _ _).2.1] at hle))
@@ -406,8 +406,8 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
           rw [Nat.zero_add] at hj'
           have hσ' := (Constructor.nestedShapes_shape hI.levelSubst _ ts hA hms σ').2
             ⟨top, π, χ'', hsh⟩
-          have hw : (con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ'
-              hI.inst)[j']? = some (.nested l σ') :=
+          have hw : (con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names χ' hI.inst)[j']? =
+              some (.nested l σ') :=
             (Constructor.recursiveResults_eq_nested hj' σ').2 ⟨by
               unfold Telescope.recursionAt
               rw [Telescope.recursion_eq_map_nest, List.getElem?_map, hms]
@@ -436,8 +436,8 @@ theorem RunsAs.recursor (hlifts : LiftingPremises sig ι)
         · obtain ⟨j', hj'⟩ := List.mem_iff_getElem?.1
             (Telescope.mem_nestPositions.2 ⟨_, hD, rfl⟩ : 0 + l ∈ _)
           rw [Nat.zero_add] at hj'
-          have hw : (con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ'
-              hI.inst)[j']? = some (.field l (sig.onlyCase D)) := by
+          have hw : (con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names χ' hI.inst)[j']? =
+              some (.field l (sig.onlyCase D)) := by
             rw [Constructor.getElem?_recursiveResults, hj', Option.map_some]
             congr 1
             have hrec' : (con.fields hI.inst).recursionAt decl.names l = some D := by
@@ -626,7 +626,7 @@ theorem RunsAs.recursor_erased (hlifts : LiftingPremises sig ι)
           (hI.varyingTelescope (as.subst σ)) (as.subst σ) κ.level χ'
           (Cs.subst σ))
         (.ofBlock (Term.recursorAt r ς χ' qs ls ps (as.subst σ) κ (Cs.subst σ) (us.subst σ)))
-        (sig.blockShapes decl.names qs ps χ') .zero ϱ (Ns.rename g₁) E₁ H
+        (sig.blockShapes decl.names χ') .zero ϱ (Ns.rename g₁) E₁ H
         (((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue).positionRel
           sig ι (fun D => (decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
             fun i => (hI.levelSubst i).closedValue) decl.varying a.toSubst a.toSubst)
