@@ -77,7 +77,8 @@ instance of this type, whose positions the evaluation resumes at once, since a c
 nothing when it is read: it rebuilds the constructor into a new one of the same multiplicities and
 requirements, whose fields it resumes, each by the resumption of its field, where the map resumes
 the types of its own block by itself again, at the ownership `1` that a field gives its value.
-The value `↯` of an instance stays as it is, since the run never reads it.
+The value `↯` of an instance stays as it is, since it holds no address, and so no position to
+resume.
 
 [Eriksson, Abel and Danielsson](https://doi.org/10.1145/3828677) run a machine with a heap, an
 environment and a stack, by the call by name, to prove the resource correctness of their usage.
@@ -246,7 +247,7 @@ inductive EvalResume : Heap → (n : Nat) → List Nat → TargetCorecBranches n
       (hs : EvalResumeFields H n E Ps ks fs as as' H') :
       EvalResume H n E Ps (.data ks j) ψ w H'.length (H' ++ [.ctor i πs ϱs as'])
   /-- The value `↯` at the address `w` of an instance of a block of data types that has a map,
-  which the run never reads, so that it stays as it is.
+  which holds no address, and so no position to resume, so that it stays as it is.
   RFC: `\mathsf{resume}_\Downarrow.\mu\text{↯}` -/
   | dataErased {H : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
       {ψ : ResultOwnership Multiplicity c} {ks : ResumptionCtors} {j w : Nat}
