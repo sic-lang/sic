@@ -297,6 +297,15 @@ theorem replicate {a : α} {b : β} (h : R a b) :
   | 0 => .nil
   | k + 1 => .cons h (replicate h k)
 
+theorem ofFn : {n : Nat} → {f : Fin n → α} → {g : Fin n → β} → (∀ i, R (f i) (g i)) →
+    List.Pointwise R (List.ofFn f) (List.ofFn g)
+  | 0, _, _, _ => by
+    rw [List.ofFn_zero, List.ofFn_zero]
+    exact .nil
+  | _ + 1, _, _, h => by
+    rw [List.ofFn_succ, List.ofFn_succ]
+    exact .cons (h 0) (ofFn fun i => h i.succ)
+
 theorem mem : {as : List α} → {bs : List β} → List.Pointwise R as bs → ∀ x ∈ as.zip bs, R x.1 x.2
   | _, _, .nil, _, h => nomatch h
   | _, _, .cons h hs, x, hx => by
@@ -311,6 +320,14 @@ theorem getElem? : {as : List α} → {bs : List β} → List.Pointwise R as bs 
     cases h
     exact ⟨_, rfl, hv⟩
   | _, _, .cons _ hs, j + 1, _, h => hs.getElem? (j := j) h
+
+theorem getElem?_right : {as : List α} → {bs : List β} → List.Pointwise R as bs → {j : Nat} →
+    {b : β} → bs[j]? = some b → ∃ a, as[j]? = some a ∧ R a b
+  | _, _, .nil, _, _, h => nomatch h
+  | _, _, .cons hv _, 0, _, h => by
+    cases h
+    exact ⟨_, rfl, hv⟩
+  | _, _, .cons _ hs, j + 1, _, h => hs.getElem?_right (j := j) h
 
 end List.Pointwise
 
