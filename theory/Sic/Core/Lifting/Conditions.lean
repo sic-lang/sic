@@ -151,6 +151,19 @@ end
 
 /-! ## Conditions of a Type Declaration -/
 
+/-- The destructors of each type of the block have the same numbers of arguments at every instance,
+and results of the same outlines.
+It excludes a type whose destructors hold a parameter at some instances only, or under arguments at
+some instances only, since the lifting has the same destructors, those whose results have a
+position, at every instance, and is a type like any other, which may be lifted in turn.
+The instances that the constraint excludes count, since the lifting is defined at them too.
+The representation of the declarations needs it, since it gives the destructors apart at each
+instance: a declaration of RFC 0036 is one expression over its variables, which has the same
+arguments and the same outlines at all of them, so that the RFC does not state this premise. -/
+def TypeDeclaration.UniformDestructors (decl : TypeDeclaration) : Prop :=
+  ∀ T ∈ decl.codataTypes, ∀ I J, (T.body I).arities = (T.body J).arities ∧
+    (T.body I).outline = (T.body J).outline
+
 /-- Whether the parameter at the position `l` of `decl` is among those lifted: a uniform parameter
 whose position is in `S`.
 The variables that a destructor binds have the positions after those of the parameters, which `S`
