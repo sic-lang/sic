@@ -172,8 +172,8 @@ end
 
 /-- `nested_{ρ,ϱ}(x, Ξ, N̄)`, `b.Ξ` at run time: the corecursor without state of the shape `Ξ` for
 the recursor of the multiplicity `ρ`, of the requirement `ϱ` of its recursion and of the branches
-`N̄`, over the variables of the scope of the recursor and the field, the variable `0`, whose branches
-observe the field, as `(res_D)` builds the result of a nested field.
+`N̄`, over the variables of the scope of the recursor and the field, the variable `0`, whose
+branches observe the field, as `(res_D)` builds the result of a nested field.
 RFC: `\mathsf{nested}_\Xi` -/
 def Target.nested {n : Nat} (ρ ϱ : Multiplicity) (Ξ : Shape) (Ns : TargetBranches n) :
     Target (n + 1) :=
