@@ -83,6 +83,12 @@ theorem Stream.wfTypeDeclaration (h : WfSig sig)
     fresh (fun T hT _ _ hi => by
       obtain rfl := List.mem_singleton.1 hT
       exact nomatch hi)
+    (fun T hT _ => by
+      obtain rfl := List.mem_singleton.1 hT
+      exact ⟨by simp only [Term.LevelsBelow], .of_mem (D := "Stream") rfl (.head _), trivial⟩)
+    fun T hT _ _ => by
+      obtain rfl := List.mem_singleton.1 hT
+      exact ⟨rfl, rfl⟩
 
 /-- The signature that declares the streams alone is well formed. -/
 theorem Stream.wfSig : WfSig [.typeDeclaration Stream.declaration] :=

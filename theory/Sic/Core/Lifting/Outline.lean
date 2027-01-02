@@ -61,36 +61,69 @@ def Destructors.outline : {Γ : Scope} → {ns : List Name} → Destructors k Γ
   | _, _, .nil => []
   | _, _, .cons _ _ _ _ _ B _ _ ds => B.outline :: ds.outline
 
+/-- The numbers of arguments of the destructors `d̄`, in order. -/
+def Destructors.arities : {Γ : Scope} → {ns : List Name} → Destructors k Γ ns → List Nat
+  | _, _, .nil => []
+  | _, _, .cons (ps := ps) _ _ _ _ _ _ _ _ ds => ps.length :: ds.arities
+
 theorem InstanceArgs.length_outline : {Γ Δ : Scope} → (as : InstanceArgs k Γ Δ) →
     as.outline.length = Δ.length
   | _, _, .nil => rfl
   | _, _, .snoc as _ => congrArg (· + 1) as.length_outline
 
-/-- The outlines of the arguments of an instance are those of the arguments that vary, the last one
-first, followed by those of the uniform ones. -/
-theorem InstanceArgs.outline_uniform {Γ : Scope} :
-    (n : Nat) → {Δ : Scope} → (as : InstanceArgs k Γ (Δ.extend n)) →
-      as.outline = (as.varying n).outline.reverse ++ (as.uniform n).outline
-  | n, Δ, as => by
-    conv => lhs; rw [← InstanceArgs.withVarying_split n as]
-    exact go n (as.uniform n) (as.varying n)
-where
-  go : (n : Nat) → {Δ : Scope} → (as : InstanceArgs k Γ Δ) →
-      (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) →
-        (as.withVarying bs).outline = bs.outline.reverse ++ as.outline
+/-- The outlines of uniform arguments followed by arguments that vary are those of the latter, the
+last one first, followed by those of the former. -/
+theorem InstanceArgs.outline_withVarying {Γ : Scope} : {n : Nat} → {Δ : Scope} →
+    (as : InstanceArgs k Γ Δ) → (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) →
+      (as.withVarying bs).outline = bs.outline.reverse ++ as.outline
   | 0, _, _, .nil => rfl
   | n + 1, Δ, as, .cons B bs => by
     show (InstanceArgs.withVarying (Δ := .var :: Δ) (n := n) (.snoc (e := .var) as B) bs).outline
       = _
-    rw [go n (Δ := .var :: Δ) (.snoc (e := .var) as B) bs]
+    rw [InstanceArgs.outline_withVarying (Δ := .var :: Δ) (.snoc (e := .var) as B) bs]
     simp only [Args.outline, InstanceArgs.outline, List.reverse_cons, List.append_assoc,
       List.singleton_append]
     rfl
+
+/-- The outlines of the arguments of an instance are those of the arguments that vary, the last one
+first, followed by those of the uniform ones. -/
+theorem InstanceArgs.outline_uniform {Γ : Scope} (n : Nat) {Δ : Scope}
+    (as : InstanceArgs k Γ (Δ.extend n)) :
+    as.outline = (as.varying n).outline.reverse ++ (as.uniform n).outline := by
+  conv => lhs; rw [← InstanceArgs.withVarying_split n as]
+  exact InstanceArgs.outline_withVarying _ _
 
 theorem Args.length_outline {Γ : Scope} : {ps : List Parameter} → (ts : Args k Γ ps) →
     ts.outline.length = ps.length
   | [], .nil => rfl
   | _ :: _, .cons _ ts => congrArg (· + 1) ts.length_outline
+
+theorem Args.outline_snocVarying {Γ : Scope} : {n : Nat} →
+    (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) → (t : Term k Γ) →
+      (bs.snocVarying t).outline = bs.outline ++ [t.outline]
+  | 0, .nil, _ => rfl
+  | _ + 1, .cons _ bs, t => congrArg (_ :: ·) (Args.outline_snocVarying bs t)
+
+/-- Instances of the same outlines have uniform arguments of the same outlines, and arguments that
+vary too. -/
+theorem InstanceArgs.outline_split {k' : Nat} {Γ Γ' Δ : Scope} (n : Nat)
+    {as : InstanceArgs k Γ (Δ.extend n)} {bs : InstanceArgs k' Γ' (Δ.extend n)}
+    (h : as.outline = bs.outline) :
+    (as.uniform n).outline = (bs.uniform n).outline ∧
+      (as.varying n).outline = (bs.varying n).outline := by
+  rw [InstanceArgs.outline_uniform n as, InstanceArgs.outline_uniform n bs] at h
+  obtain ⟨h₁, h₂⟩ := List.append_inj h (by simp [Args.length_outline])
+  exact ⟨h₂, List.reverse_inj.1 h₁⟩
+
+theorem Term.outline_cast {Γ Γ' : Scope} (h : Γ = Γ') (A : Term k Γ) :
+    (h ▸ A : Term k Γ').outline = A.outline := by
+  subst h
+  rfl
+
+theorem Term.outline_cast_extend {Γ : Scope} {n m : Nat} (h : n = m) (A : Term k (Γ.extend n)) :
+    (h ▸ A : Term k (Γ.extend m)).outline = A.outline := by
+  subst h
+  rfl
 
 /-! ## Positions
 
@@ -126,6 +159,18 @@ theorem Outline.allPlain_iff {names : List Name} {p : Nat → Bool} :
   | [] => by simp [Outline.allPlain]
   | o :: os => by
     rw [Outline.allPlain, Bool.and_eq_true, Outline.allPlain_iff, List.forall_mem_cons]
+
+theorem Outline.allPlain_append {names : List Name} {p : Nat → Bool} {os₂ : List Outline} :
+    {os₁ : List Outline} → Outline.allPlain names p (os₁ ++ os₂) =
+      (Outline.allPlain names p os₁ && Outline.allPlain names p os₂)
+  | [] => rfl
+  | o :: os₁ => by
+    simp only [List.cons_append, Outline.allPlain, Outline.allPlain_append (os₁ := os₁),
+      Bool.and_assoc]
+
+theorem Outline.allPlain_reverse {names : List Name} {p : Nat → Bool} (os : List Outline) :
+    Outline.allPlain names p os.reverse = Outline.allPlain names p os :=
+  Bool.eq_iff_iff.2 (by simp only [Outline.allPlain_iff, List.mem_reverse])
 
 theorem Outline.positions_eq_nil {names : List Name} {p : Nat → Bool} :
     {os : List Outline} →
@@ -181,6 +226,30 @@ theorem Outline.isPlain_eq_and {names : List Name} {p : Nat → Bool} {o : Outli
   cases h₁ : o.isPlain names (fun _ => false) with
   | false => exact .inl rfl
   | true => rw [h₁] at h; exact .inr h
+
+mutual
+
+/-- An outline without position at the levels that satisfy `q` has none at fewer levels. -/
+theorem Outline.isPlain_mono {names : List Name} {p q : Nat → Bool}
+    (h : ∀ l, p l = true → q l = true) : (o : Outline) → o.isPlain names q = true →
+      o.isPlain names p = true
+  | .var l _, ho => by
+    simp only [Outline.isPlain, Bool.not_eq_true'] at ho ⊢
+    exact Bool.eq_false_iff.2 fun hp => Bool.eq_false_iff.1 ho (h l hp)
+  | .inst _ _ _ _ _ as, ho => by
+    simp only [Outline.isPlain, Bool.and_eq_true] at ho ⊢
+    exact ⟨ho.1, Outline.allPlain_mono h as ho.2⟩
+  | .other, _ => rfl
+
+theorem Outline.allPlain_mono {names : List Name} {p q : Nat → Bool}
+    (h : ∀ l, p l = true → q l = true) : (os : List Outline) →
+      Outline.allPlain names q os = true → Outline.allPlain names p os = true
+  | [], _ => rfl
+  | o :: os, ho => by
+    simp only [Outline.allPlain, Bool.and_eq_true] at ho ⊢
+    exact ⟨Outline.isPlain_mono h o ho.1, Outline.allPlain_mono h os ho.2⟩
+
+end
 
 /-- The outline of one of the `n` last arguments of an instance is that of the argument of a
 variable among the `n` last ones. -/
@@ -302,6 +371,63 @@ theorem Term.isPlain_blockNest {Γ : Scope} (names : List Name) (A : Term k Γ) 
     (A.blockNest names).isPlain = A.outline.isPlain names fun _ => false :=
   Term.isPlain_nest Nest.marks_eq_none_iff .plain A
 
+/-- The outlines of the results of destructors that hold no type of the block have no position. -/
+theorem Destructors.Plain.outline {names : List Name} : {Γ : Scope} → {ns : List Name} →
+    {ds : Destructors k Γ ns} → ds.Plain names →
+      Outline.allPlain names (fun _ => false) ds.outline = true
+  | _, _, .nil, _ => rfl
+  | _, _, .cons _ _ _ _ _ B _ _ ds, h => by
+    simp only [Destructors.outline, Outline.allPlain, Bool.and_eq_true]
+    refine ⟨?_, Destructors.Plain.outline fun ν hν => h ν (.tail _ hν)⟩
+    rw [← Term.isPlain_blockNest, Nest.isPlain_iff]
+    exact h _ (.head _)
+
+mutual
+
+/-- The nesting of a type whose outline this is, where no variable has a position. -/
+def Outline.nest (mark : Name → Option α) : Outline → Nest α
+  | .var _ _ => .plain
+  | .inst D _ _ _ _ as =>
+    match mark D with
+    | some a => .direct a
+    | none => Nest.ofArgs (Outline.nestAll mark as)
+  | .other => .plain
+
+/-- The nestings of types of these outlines. -/
+def Outline.nestAll (mark : Name → Option α) : List Outline → List (Nest α)
+  | [] => []
+  | o :: os => o.nest mark :: Outline.nestAll mark os
+
+end
+
+mutual
+
+theorem Term.nest_outline (mark : Name → Option α) : {Γ : Scope} → (A : Term k Γ) →
+    A.nest mark Nesting.plain = A.outline.nest mark
+  | _, .var .. => by
+    rw [Term.nest, Term.outline, Outline.nest]
+    rfl
+  | _, .inst _ _ _ _ as => by
+    rw [Term.nest, Term.outline, Outline.nest, InstanceArgs.nest_outline mark as]
+    rfl
+  | _, .sort _ | _, .const .. | _, .ctor .. | _, .recursor .. | _, .obs .. | _, .corec ..
+  | _, .equality .. | _, .refl .. | _, .transp .. | _, .propExt .. | _, .proj ..
+  | _, .coind .. => by simp only [Term.nest, Term.outline, Outline.nest]
+
+theorem InstanceArgs.nest_outline (mark : Name → Option α) : {Γ Δ : Scope} →
+    (as : InstanceArgs k Γ Δ) → as.nest mark Nesting.plain = Outline.nestAll mark as.outline
+  | _, _, .nil => rfl
+  | _, _, .snoc as B => by
+    rw [InstanceArgs.nest, Nesting.liftN_plain_eq, InstanceArgs.outline, Outline.nestAll,
+      Term.nest_outline mark B, InstanceArgs.nest_outline mark as]
+
+end
+
+/-- Types of the same outline have the same nesting in a block. -/
+theorem Term.blockNest_eq_of_outline {k' : Nat} {Γ Γ' : Scope} (names : List Name) {A : Term k Γ}
+    {B : Term k' Γ'} (h : A.outline = B.outline) : A.blockNest names = B.blockNest names := by
+  rw [Term.blockNest, Term.blockNest, Term.nest_outline, Term.nest_outline, h]
+
 /-! ## Levels
 
 An instantiation of the level variables keeps the outlines. -/
@@ -343,5 +469,11 @@ theorem Destructors.outline_substLevels {k' : Nat} (L : Fin k → Level k') :
   | _, _, .cons _ _ _ _ _ B _ _ ds => by
     simp only [Destructors.substLevels, Destructors.outline, Term.outline_substLevels L B,
       Destructors.outline_substLevels L ds]
+
+theorem Destructors.arities_substLevels {k' : Nat} (L : Fin k → Level k') :
+    {Γ : Scope} → {ns : List Name} → (ds : Destructors k Γ ns) →
+      (ds.substLevels L).arities = ds.arities
+  | _, _, .nil => rfl
+  | _, _, .cons .. => congrArg (_ :: ·) (Destructors.arities_substLevels L _)
 
 end Sic.Core

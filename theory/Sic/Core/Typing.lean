@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Coinduction
+public import Sic.Core.Lifting.Conditions
 public import Sic.Core.Results
 public import Sic.Core.Resumption
 public import Sic.Core.Substitution.Closed
@@ -1543,6 +1544,8 @@ recursive fields and destructors.
 It also reads those at which a type of the signature has a map.
 The parameters in which a type is strictly positive are uniform, since a lifting gives a motive to a
 parameter at the instance of the type, which a parameter that varies does not have.
+A block of codata types also satisfies what the existence of its liftings asks of its levels and of
+its instances, while a data type has no lifting.
 -/
 inductive WfTypeDeclaration : Signature → TypeDeclaration → Prop where
   /-- A block of data types.
@@ -1575,7 +1578,8 @@ inductive WfTypeDeclaration : Signature → TypeDeclaration → Prop where
       (hc : ∀ T ∈ decl.codataTypes, T.destructors.Nodup)
       (fresh : ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names)
       (hu : ∀ T ∈ decl.codataTypes, ∀ i < decl.scope.length, T.positive i →
-        i + decl.varying < decl.scope.length) :
+        i + decl.varying < decl.scope.length)
+      (hl : decl.LevelsBelow sig) (huniform : decl.UniformDestructors) :
       WfTypeDeclaration sig decl
 
 end

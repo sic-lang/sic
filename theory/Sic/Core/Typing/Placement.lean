@@ -236,7 +236,7 @@ theorem WfSig.positions {sig : Signature} (h : WfSig sig) : sig.Positions where
     obtain ⟨sig₁, hs, hdecl⟩ := h.wfTypeDeclaration hT.1
     cases hdecl with
     | data hb => exact absurd hT.2.1 (by simp [TypeDeclaration.codataTypes, hb])
-    | codata _ _ _ hds hp _ fresh hu =>
+    | codata _ _ _ hds hp _ fresh hu _ _ =>
       have hd := hds I hI _ hT.2.1
       exact ⟨hd.independent (Nest.marks_eq_none _ _ _) (Nesting.ofParameters_isPlain _),
         Destructors.InBlock.wellPlaced (as := .identity _)
