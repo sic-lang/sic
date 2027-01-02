@@ -204,7 +204,7 @@ theorem Target.Usage.rename {n m : Nat} (α : TargetRen n m) :
   | _, _, .ctor hMs => .ctor (hMs.rename α)
   | _, _, .recursor hM hz hNs => by
     rw [MultiplicityVector.rename_add, MultiplicityVector.rename_smul]
-    exact .recursor (hM.rename α) (fun h => (hz h).rename α) (hNs.rename α)
+    exact .recursor (hM.rename α) (fun h => by rw [hz h]; rfl) (hNs.rename α)
   | _, _, .obs hM hMs => by
     rw [MultiplicityVector.rename_add]
     exact .obs (hM.rename α) (hMs.rename α)
@@ -221,7 +221,7 @@ theorem Targets.Usage.rename {n m : Nat} (α : TargetRen n m) :
     exact .nil
   | _, _, .cons hM hz hMs => by
     rw [MultiplicityVector.rename_add, MultiplicityVector.rename_smul]
-    exact .cons (hM.rename α) (fun h => (hz h).rename α) (hMs.rename α)
+    exact .cons (hM.rename α) (fun h => by rw [hz h]; rfl) (hMs.rename α)
 
 theorem TargetBranches.Usage.rename {n m : Nat} (α : TargetRen n m) :
     {ρ : Multiplicity} → {χ : MultiplicityVector m} → {Ns : TargetBranches m} →

@@ -460,8 +460,7 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
     rw [GradeVector.run_commutes.run_add, GradeVector.run_commutes.run_smul]
     by_cases hr : r ∈ Mode.oneOne.erased
     · simp only [hr, ↓reduceIte]
-      refine .sub (.recursor (sig.skeleton _ _ _).target_isData.usage
-        (fun _ => (sig.skeleton _ _ _).target_isData) hbr) (MultiplicityVector.le_of_eq ?_)
+      refine .sub (.recursor .erased (fun _ => rfl) hbr) (MultiplicityVector.le_of_eq ?_)
       rw [(Mode.erased_values.1 r).1 hr,
         (MultiplicityVector.module Multiplicity.modality).zero_smul,
         (MultiplicityVector.module Multiplicity.modality).zero_smul]
@@ -577,7 +576,7 @@ theorem UsageArgs.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.
       rw [(Mode.erased_values.1 p.usage).1 hp,
         (MultiplicityVector.module Multiplicity.modality).zero_smul]
       have h := Targets.Usage.cons (π := .zero) (ϱ := p.requirement.run) .erased
-        (fun _ => .erased) (UsageArgs.erase_usage hd hord hΓ hm hts)
+        (fun _ => rfl) (UsageArgs.erase_usage hd hord hΓ hm hts)
       rwa [(MultiplicityVector.module Multiplicity.modality).zero_smul] at h
     · simp only [hp, ↓reduceIte]
       have hm' : m ⊙ p.usage = .oneOne := hm ▸ (Mode.erasesUncounted .oneOne).mode _ hp
@@ -606,7 +605,7 @@ theorem UsageArgs.erase_usage_mul {sig : Signature} (hd : sig.Distinct)
       rw [(Mode.erased_values.1 _).1 hrp,
         (MultiplicityVector.module Multiplicity.modality).zero_smul]
       have h := Targets.Usage.cons (π := .zero) (ϱ := p.requirement.run) .erased
-        (fun _ => .erased) (UsageArgs.erase_usage_mul hd hord hΓ hm hm' hts)
+        (fun _ => rfl) (UsageArgs.erase_usage_mul hd hord hΓ hm hm' hts)
       rwa [(MultiplicityVector.module Multiplicity.modality).zero_smul] at h
     · simp only [hrp, ↓reduceIte]
       have hmp : m' ⊙ p.usage = .oneOne := by

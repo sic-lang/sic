@@ -90,7 +90,7 @@ theorem Targets.Usage.ofVars {n : Nat} : {c : Nat} → (πs ϱs : Fin c → Mult
       · exact .erased
       · exact .var _
     have h := Targets.Usage.cons (π := πs 0) (ϱ := ϱs 0) hM
-      (fun h0 => by simp only [h0, ↓reduceIte]; exact .erased) hs
+      (fun h0 => by simp only [h0, ↓reduceIte]) hs
     have he : (πs 0 ·ᶜ (if πs 0 = .zero then 𝟘ᵛ else MultiplicityVector.update 𝟘ᵛ (xs 0) .one)) +ᶜ
         MultiplicityVector.rename (fun k => some (xs k.succ)) (fun k => πs k.succ) =
           MultiplicityVector.rename (fun k => some (xs k)) πs := funext fun y => by
@@ -280,13 +280,12 @@ theorem Target.Usage.body {ρ ϱ : Multiplicity} {m : Nat}
     {ν χ : MultiplicityVector m} {O : Target m} {Ns : TargetBranches m} :
     (next : Shape.Next) → Target.Usage ν O → TargetBranches.Usage ρ χ Ns → next.Fits ρ →
       Target.Usage (next.factor ·ᶜ ((ρ ·ᶜ ν) +ᶜ χ)) (next.body ρ ϱ O Ns)
-  | .recursor K, hO, hNs, _ => by
-    rw [show Shape.Next.factor (.recursor K) = .one from rfl,
+  | .recursor ı, hO, hNs, _ => by
+    rw [show Shape.Next.factor (.recursor ı) = .one from rfl,
       (MultiplicityVector.module Multiplicity.modality).one_smul]
     by_cases hρ : ρ = .zero
     · subst hρ
-      have h := Target.Usage.recursor (ρ := .zero) (ϱ := ϱ) K.target_isData.usage
-        (fun _ => K.target_isData) hNs
+      have h := Target.Usage.recursor (ı := ı) (ρ := .zero) (ϱ := ϱ) .erased (fun _ => rfl) hNs
       simp only [↓reduceIte, Shape.Next.body]
       rwa [(MultiplicityVector.module Multiplicity.modality).zero_smul,
         ← (MultiplicityVector.module Multiplicity.modality).zero_smul ν] at h
@@ -301,7 +300,7 @@ theorem Target.Usage.body {ρ ϱ : Multiplicity} {m : Nat}
     by_cases hρ : ρ = .zero
     · subst hρ
       simp only [Shape.Next.body, ↓reduceIte]
-      refine .sub (.ctor (.cons .erased (fun _ => .erased) .nil)) fun x => ?_
+      refine .sub (.ctor (.cons .erased (fun _ => rfl) .nil)) fun x => ?_
       simp only [Shape.Next.factor, Sic.Math.Vector.smul, Sic.Math.Vector.add,
         Sic.Math.Vector.zero]
       exact (by decide : ∀ a c : Multiplicity,
