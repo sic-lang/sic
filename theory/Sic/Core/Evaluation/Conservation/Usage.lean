@@ -1,6 +1,5 @@
 module
 
-public import Sic.Core.Erasure.Usage
 public import Sic.Core.Evaluation.Conservation.Recursions
 
 /-!

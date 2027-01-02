@@ -3,7 +3,6 @@ module
 public import Sic.Core.Evaluation.Conservation.Recursions
 import Sic.Core.Evaluation.Conservation.Binders
 import Sic.Core.Evaluation.Conservation.Demands
-import Sic.Core.Evaluation.Conservation.Environments
 
 /-!
 # Branches of the Recursors

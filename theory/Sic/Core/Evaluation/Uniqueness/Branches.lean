@@ -1,11 +1,10 @@
 module
 
-public import Sic.Core.Evaluation.Uniqueness.Annotations
+public import Sic.Core.Evaluation.Claims
 public import Sic.Core.Evaluation.Uniqueness.Need
 import Sic.Core.Evaluation.Conservation.Binders
-import Sic.Core.Evaluation.Conservation.Demands
+import Sic.Core.Evaluation.Uniqueness.Annotations
 import Sic.Core.Evaluation.Uniqueness.Binders
-import Sic.Core.Evaluation.Uniqueness.Environments
 import Sic.Core.Evaluation.Uniqueness.Positions
 
 /-!
