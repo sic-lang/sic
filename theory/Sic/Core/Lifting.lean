@@ -967,4 +967,27 @@ def Signature.HasLifting (sig : Signature) (D : Name) (S : List Nat) : Prop :=
     .typeDeclaration decl ∈ sig ∧ decl.Lifts sig D S body ∧
       .typeDeclaration (decl.lifting D S ns body) ∈ sig
 
+/-- The signature `sig'` has the entries of `sig`, then liftings alone: each entry that it adds is
+the lifting of a codata type at some of its parameters. -/
+def Signature.LiftingExtension (sig sig' : Signature) : Prop :=
+  ∃ added : Signature, sig' = added ++ sig ∧
+    ∀ e ∈ added, ∃ (decl : TypeDeclaration) (F : Name) (S : List Nat) (ns : List Name)
+      (body : decl.LiftingBody S ns), e = .typeDeclaration (decl.lifting F S ns body)
+
+theorem Signature.LiftingExtension.refl (sig : Signature) : sig.LiftingExtension sig :=
+  ⟨[], rfl, fun _ he => nomatch he⟩
+
+theorem Signature.LiftingExtension.trans {sig₁ sig₂ sig₃ : Signature}
+    (h : sig₁.LiftingExtension sig₂) (h' : sig₂.LiftingExtension sig₃) :
+    sig₁.LiftingExtension sig₃ := by
+  obtain ⟨added, rfl, h⟩ := h
+  obtain ⟨added', rfl, h'⟩ := h'
+  exact ⟨added' ++ added, (List.append_assoc ..).symm, fun e he =>
+    (List.mem_append.1 he).elim (h' e) (h e)⟩
+
+theorem Signature.LiftingExtension.subset {sig sig' : Signature} (h : sig.LiftingExtension sig') :
+    sig ⊆ sig' := by
+  obtain ⟨added, rfl, -⟩ := h
+  exact List.subset_append_right added sig
+
 end Sic.Core

@@ -88,12 +88,13 @@ theorem Item.wellFormed_cons_iff {sig : Signature} {above : File} {p : Grade} {i
   | definition d =>
     constructor
     · rintro ⟨hw, hu, ho⟩
-      cases hw with | constantDefinition hw hf =>
+      cases hw with | constantDefinition hw hf _ =>
       cases hu with | constantDefinition hu hu' =>
       cases ho with | constantDefinition ho ho' =>
       exact ⟨⟨presuppositions.wfConstantDefinition hw, hu, ho⟩, hw, hf, hu', ho'⟩
     · rintro ⟨⟨-, hu, ho⟩, hw, hf, hu', ho'⟩
-      exact ⟨.constantDefinition hw hf, .constantDefinition hu hu', .constantDefinition ho ho'⟩
+      exact ⟨.constantDefinition hw hf fun _ _ h => (nomatch h), .constantDefinition hu hu',
+        .constantDefinition ho ho'⟩
 
 /-! ## Validation
 

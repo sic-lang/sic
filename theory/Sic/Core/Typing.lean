@@ -47,16 +47,20 @@ inductive WfSig : Signature → Prop where
   /-- The empty signature.
   RFC: `\mathsf{sig}_\varnothing` -/
   | empty : WfSig []
-  /-- A constant definition, whose name is fresh.
+  /-- A constant definition, whose name is fresh and not that of a lifting, which the signature
+  could then never declare.
   RFC: `\mathsf{sig}_{\mathsf{def}}` -/
   | constantDefinition {sig : Signature} {d : ConstantDefinition}
       (h : WfConstantDefinition sig d)
-      (fresh : ∀ e ∈ sig, d.name ∉ e.names) : WfSig (.constantDefinition d :: sig)
-  /-- A constant declaration, whose name is fresh.
+      (fresh : ∀ e ∈ sig, d.name ∉ e.names)
+      (hL : ∀ F S, Lifting.name F S ≠ d.name) : WfSig (.constantDefinition d :: sig)
+  /-- A constant declaration, whose name is fresh and not that of a lifting, which the signature
+  could then never declare.
   RFC: `\mathsf{sig}_{\mathsf{decl}}` -/
   | constantDeclaration {sig : Signature} {c : ConstantDeclaration}
       (h : WfConstantDeclaration sig c)
-      (fresh : ∀ e ∈ sig, c.name ∉ e.names) : WfSig (.constantDeclaration c :: sig)
+      (fresh : ∀ e ∈ sig, c.name ∉ e.names)
+      (hL : ∀ F S, Lifting.name F S ≠ c.name) : WfSig (.constantDeclaration c :: sig)
   /-- A type declaration, whose names of types are distinct, and none of them the name of a lifting.
   RFC: `\mathsf{sig}_{\mathsf{data}}`
   RFC: `\mathsf{sig}_{\mathsf{codata}}` -/

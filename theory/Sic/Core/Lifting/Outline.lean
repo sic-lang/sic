@@ -280,6 +280,28 @@ theorem InstanceArgs.exists_outline {Γ : Scope} : {Δ : Scope} → (as : Instan
         show Δ.length + 1 ≤ y.level + (n + 1)
         omega⟩
 
+/-- A position of the parameters of an instance is that of a parameter whose argument has one. -/
+theorem InstanceArgs.exists_of_mem_positions {names : List Name} {p : Nat → Bool} {Γ : Scope}
+    {i : Nat} : {Δ : Scope} → (as : InstanceArgs k Γ Δ) →
+      i ∈ Outline.positions names p as.outline →
+        ∃ (e : Scope.Entry) (y : Var Δ e), y.level = i ∧
+          (as.toSubst y).outline.isPlain names p = false
+  | _, .nil, h => nomatch h
+  | _ :: Δ, .snoc as B, h => by
+    have hsucc : i ∈ Outline.positions names p as.outline → ∃ (e : Scope.Entry)
+        (y : Var (_ :: Δ) e), y.level = i ∧
+          ((InstanceArgs.snoc as B).toSubst y).outline.isPlain names p = false := fun h =>
+      let ⟨e, y, hy, hp⟩ := InstanceArgs.exists_of_mem_positions as h
+      ⟨e, .succ y, hy, hp⟩
+    rw [InstanceArgs.outline, Outline.positions] at h
+    split at h
+    · exact hsucc h
+    · next hp =>
+      rcases List.mem_append.1 h with h | h
+      · exact hsucc h
+      · cases List.mem_singleton.1 h
+        exact ⟨_, .zero, as.length_outline.symm, Bool.eq_false_iff.2 hp⟩
+
 /-! ## Nestings
 
 The nesting of a type has a position exactly when its outline has one, where the nestings of the

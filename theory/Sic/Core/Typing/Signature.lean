@@ -64,7 +64,7 @@ theorem Signature.PlainAt.of_subset {sig sig' : Signature} (h : WfSig sig) (hs :
     (hd : sig'.Distinct) {D : Name} {i : Nat} (hp : sig'.PlainAt D i) :
     (∃ decl, sig.HasDeclaredType D decl) → sig.PlainAt D i := by
   induction hp with
-  | @intro D i decl T marks hT hi hplain _ hpos ih =>
+  | @intro D i decl T marks hT hi hplain _ hpos hsort ih =>
     rintro ⟨decl', hD⟩
     cases Entry.typeDeclaration.inj (hd.entry_unique hT.1 (hs hD.1) (n := D)
       (hT.2.2 ▸ TypeDeclaration.codata_name_mem_names hT.2.1) hD.mem_names)
@@ -75,7 +75,7 @@ theorem Signature.PlainAt.of_subset {sig sig' : Signature} (h : WfSig sig) (hs :
       refine .intro ⟨hD.1, hT.2⟩ hi hplain
         (marks := fun E j => marks E j ∧ Signature.MapsIn sig₁ decl E j)
         (fun E j hE => ih E j hE.1 ?_)
-        fun I hI _ x hx => (hpos I hI x hx).and (hp I hI T hT.2.1 x (hx ▸ hi))
+        (fun I hI _ x hx => (hpos I hI x hx).and (hp I hI T hT.2.1 x (hx ▸ hi))) hsort
       rcases hE.2 with (⟨T', hT', hn, -⟩ | ⟨T', hT', hn, -⟩) | hE
       · exact ⟨decl, hD.1, .inl ⟨T', hT', hn⟩⟩
       · exact ⟨decl, hD.1, .inr ⟨T', hT', hn⟩⟩

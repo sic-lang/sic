@@ -10,8 +10,9 @@ This module defines the three conditions of annex 15 of RFC 36 under which a lif
 has a lifting: its levels are bounded, the results of its destructors have one outline, and the
 signature declares the liftings of these results.
 The first two are premises of the formation of a block of codata types, in `Sic.Core.Typing`, where
-the second also counts the arguments of the destructors, and the third is a hypothesis of the
-existence of the lifting.
+the second also counts the arguments of the destructors.
+The third is a hypothesis of the existence of the lifting in this signature, and holds in an
+extension of it by liftings alone, as `Sic.Core.WfSig.exists_liftingExtension` shows.
 A type goes through an instance of a declared type out of the block when it has a position below
 this instance, of a type of the block or of a parameter lifted.
 Each condition reads the declared types and the positions of their arguments, and supposes no
@@ -216,6 +217,27 @@ def Outline.AllDeclared (sig : Signature) (names : List Name) (p : Nat → Bool)
 
 end
 
+mutual
+
+theorem Outline.Declared.mono {sig sig' : Signature} (hs : sig ⊆ sig') {names : List Name}
+    {p : Nat → Bool} : {o : Outline} → o.Declared sig names p → o.Declared sig' names p
+  | .inst .., h => by
+    simp only [Outline.Declared] at h ⊢
+    exact fun hD => ⟨fun hA =>
+      let ⟨decl, ns, body, hd, hn, hL⟩ := (h hD).1 hA
+      ⟨decl, ns, body, hs hd, hn, hs hL⟩, Outline.AllDeclared.mono hs (h hD).2⟩
+  | .var .., _ | .other, _ => by simp only [Outline.Declared]
+
+theorem Outline.AllDeclared.mono {sig sig' : Signature} (hs : sig ⊆ sig') {names : List Name}
+    {p : Nat → Bool} :
+    {os : List Outline} → Outline.AllDeclared sig names p os → Outline.AllDeclared sig' names p os
+  | [], _ => by simp only [Outline.AllDeclared]
+  | _ :: _, h => by
+    simp only [Outline.AllDeclared] at h ⊢
+    exact ⟨h.1.mono hs, Outline.AllDeclared.mono hs h.2⟩
+
+end
+
 /-! ## Conditions of a Type Declaration -/
 
 /-- The levels of the types of the block are bounded: at every instance, each instance of a
@@ -265,6 +287,8 @@ instance, the lifting of each declared type that one of them goes through.
 It excludes a signature that declares `F` and not the lifting of a type below which its destructors
 hold a parameter lifted or the type itself, since the lifting of a result is an instance of this
 lifting, which only the signature gives.
+No rule makes a signature declare a lifting, and `Sic.Core.WfSig.exists_liftingExtension` extends it
+by those that it lacks.
 RFC: `\mathsf{declared}_D` -/
 def TypeDeclaration.LiftingsDeclared (sig : Signature) (decl : TypeDeclaration) (F : Name)
     (S : List Nat) : Prop :=

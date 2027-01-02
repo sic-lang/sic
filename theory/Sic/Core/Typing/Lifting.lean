@@ -1,9 +1,9 @@
 module
 
-public import Sic.Core.Lifting.Existence
 public import Sic.Core.Lifting.Extension
 public import Sic.Core.Lifting.Positivity
 public import Sic.Core.Typing.Lifting.Context
+public import Sic.Core.Typing.Lifting.Existence
 import Sic.Core.Lifting.Levels
 import Sic.Core.Lifting.MotivePositions
 import Sic.Core.Lifting.Strengthening
@@ -11,7 +11,6 @@ import Sic.Core.Positivity.Substitution
 import Sic.Core.Typing.Freshness
 import Sic.Core.Typing.Identity
 import Sic.Core.Typing.Lifting.Destructors
-import Sic.Core.Typing.Lifting.Existence
 import Sic.Core.Typing.Lifting.Parameters
 import Sic.Core.Typing.Lifting.Recursive
 import Sic.Core.Typing.Presuppositions
@@ -35,6 +34,9 @@ it may be at the head of the type of a nested field, when the signature declares
 results of its destructors: its formation gives the two other conditions of the liftings that
 `Sic.Core.Lifting.Conditions` defines.
 The lifting satisfies these two conditions too, so that it may be lifted in turn.
+Nothing makes a signature declare the liftings of its types, but a well-formed signature has a
+well-formed extension, by liftings alone, that declares the lifting of any codata type at parameters
+at each of which it may be at the head of the type of a nested field.
 With its uniqueness, in `Sic.Core.Lifting.Functionality`, and its typing, this lifting is a
 well-formed declaration that the type determines.
 
@@ -89,6 +91,26 @@ theorem WfSig.lifts {sig : Signature} (h : WfSig sig) {decl : TypeDeclaration}
   obtain rfl := TypeDeclaration.lifting_destructors he
   obtain rfl := TypeDeclaration.lifting_body he
   exact ⟨T, hT, hn, hb⟩
+
+/-- An entry of a well-formed signature that introduces the name of a lifting declares this
+lifting. -/
+theorem WfSig.hasLifting_of_mem_names {e : Entry} {F : Name} {S : List Nat} :
+    {sig : Signature} → WfSig sig → e ∈ sig → Lifting.name F S ∈ e.names → sig.HasLifting F S
+  | [], _, he, _ => nomatch he
+  | _ :: sig, h, he, hn => by
+    rcases List.mem_cons.1 he with he | he
+    · subst he
+      cases h with
+      | constantDefinition _ _ hL | constantDeclaration _ _ hL =>
+        exact absurd (List.mem_singleton.1 hn) (hL F S)
+      | typeDeclaration _ _ hL => exact absurd hn (hL F S)
+      | lifting _ hd _ hl =>
+        obtain ⟨rfl, rfl⟩ := Lifting.name_inj (List.mem_singleton.1 hn)
+        exact ⟨_, _, _, List.mem_cons_of_mem _ hd, hl.extend (List.subset_cons_self _ _), .head _⟩
+    · obtain ⟨decl, ns, body, hd, hl, hL⟩ :=
+        WfSig.hasLifting_of_mem_names (Presuppositions.tail presuppositions h) he hn
+      exact ⟨decl, ns, body, List.mem_cons_of_mem _ hd, hl.extend (List.subset_cons_self _ _),
+        List.mem_cons_of_mem _ hL⟩
 
 /-- A well-formed signature declares liftings of its types only, which have factors. -/
 theorem WfSig.hasFactors {sig : Signature} (h : WfSig sig) : sig.HasFactors :=
@@ -328,9 +350,9 @@ theorem TypeDeclaration.exists_lifts {sig : Signature} (hsig : WfSig sig) {decl 
         hsig.distinct (fun l hl => ?_) (T.body J) (T.body I) hin (huniform T hT' J I).2
         (hl T hT' J), fun I J => (huniform T hT' I J).2, I,
         Destructors.outline_liftable hsig (Signature.subset_of_cons_suffix hs) (T.body I)
-        (Λ := Nesting.map (fun _ => ()) (Nesting.ofPositive (decl.liftedAt S)))
-        (.ofPositive fun l hl => ?_)
-        hin (fun x hx => ?_) (hF T hT' hT.2.2 I).blockPositive
+        (decl.liftedAt_nesting S) hin
+        (Signature.RecursiveAt.positive_liftedAt hsig.distinct hT hS hI)
+        (hF T hT' hT.2.2 I).blockPositive
         (hF T hT' hT.2.2 I).holdsOnly (hd T hT' hT.2.2 I hI)⟩
       · obtain ⟨h₁, h₂⟩ := TypeDeclaration.liftedAt_iff.1 hl
         obtain ⟨d, T₁, hT₁, hp, -⟩ := hS l h₁
@@ -340,14 +362,6 @@ theorem TypeDeclaration.exists_lifts {sig : Signature} (hsig : WfSig sig) {decl 
         refine ⟨hp, ?_⟩
         rw [show decl.scope = _ from rfl, Scope.length_extend]
         exact Nat.lt_add_right _ h₂
-      · rw [show decl.scope = _ from rfl, Scope.length_extend]
-        exact Nat.lt_add_right _ (TypeDeclaration.liftedAt_iff.1 hl).2
-      · have hx : decl.liftedAt S x.level = true := by
-          rw [Nesting.map_ofPositive] at hx
-          split at hx
-          · assumption
-          · exact absurd rfl hx
-        exact ((hS _ (TypeDeclaration.liftedAt_iff.1 hx).1).inv hsig.distinct hT).2 I hI x rfl
   obtain ⟨hl, hu, I₀, hO⟩ := hO
   obtain ⟨body, hbody⟩ := Instance.finiteChoice (decl.sorts + 1) (decl.liftingGrades S)
     (β := Destructors (decl.levels + S.length)
@@ -367,5 +381,71 @@ theorem TypeDeclaration.exists_lifts {sig : Signature} (hsig : WfSig sig) {decl 
         (Level.le_joins _ _ fun _ => Nat.le_refl _))
       (decl.liftingScope_reads F S I)
   exact ⟨_, body, T, hT.2.1, hT.2.2, hbody⟩
+
+/-! ## Extension of a Signature by Liftings
+
+The proof follows the order of the signature: the declared types that the destructors of a type go
+through are declared before it, so that the extensions that declare their liftings come first.
+Then the lifting of the type exists, unless the signature already declares it, and its declaration
+is well formed, since the type of each parameter lifted is a sort. -/
+
+/-- The signature `sig` extends to one that declares the lifting of a type that `sig₀`, the first
+entries of `sig`, declare, at positions at each of which the type may be at the head of the type of
+a nested field. -/
+theorem WfSig.exists_liftingExtension_of_suffix {sig : Signature} (h : WfSig sig) :
+    {sig₀ : Signature} → sig₀ <:+ sig → {F : Name} → {E : TypeDeclaration} → {S : List Nat} →
+      sig₀.HasDeclaredType F E → S ≠ [] → (∀ i ∈ S, sig.RecursiveAt F i) →
+        sig.ExtendsTo fun s => s.HasLifting F S
+  | [], _, _, _, _, hE, _, _ => nomatch hE.1
+  | e :: sig₀, hs, F, E, S, hE, hne, hS => fun sig₁ h₁ hs₁ => by
+    have H := fun {D E S} => WfSig.exists_liftingExtension_of_suffix h
+      ((List.suffix_cons e sig₀).trans hs) (F := D) (E := E) (S := S)
+    rcases List.mem_cons.1 hE.1 with he | he
+    · subst he
+      obtain ⟨i, hi⟩ := List.exists_mem_of_ne_nil _ hne
+      obtain ⟨decl, T, hT, -, hF, -, -⟩ := hS i hi
+      cases h.distinct.entry_unique hT.1 (hs.subset (.head _)) hT.hasDeclaredType.mem_names
+        hE.mem_names
+      have hT' := hT.2.1
+      cases (h.of_suffix hs).typeDeclaration_inv.1 with
+      | data hb => simp [TypeDeclaration.codataTypes, hb] at hT'
+      | codata _ hadm _ hds _ _ fresh _ _ huniform =>
+      obtain ⟨I, hI⟩ := hadm
+      obtain ⟨sig₂, h₂, hs₂, hd⟩ := Destructors.extendsTo_declared h.distinct H (T.body I)
+        (E.liftedAt_nesting S) ((hds I hI T hT').inBlock fresh)
+        (Signature.RecursiveAt.positive_liftedAt h.distinct hT hS hI)
+        (hF T hT' hT.2.2 I).blockPositive sig₁ h₁ hs₁
+      by_cases hex : ∃ e ∈ sig₂, Lifting.name F S ∈ e.names
+      · obtain ⟨e, he, hn⟩ := hex
+        exact ⟨sig₂, h₂, hs₂, h₂.hasLifting_of_mem_names he hn⟩
+      have hsub : sig ⊆ sig₂ := fun _ he => hs₂.subset (hs₁ he)
+      have hdecl := hsub hT.1
+      have hF₂ := hF.mono hsub
+      obtain ⟨ns, body, hl⟩ := TypeDeclaration.exists_lifts h₂ ⟨hdecl, hT.2⟩ hF₂
+        (fun i hi => (hS i hi).mono hsub) fun T' hT₁ hn J _ => by
+          cases eq_of_heq (h.distinct.hasCodataType_unique ⟨hT.1, hT₁, hn⟩ hT).2
+          rw [(huniform T hT' J I).2]
+          exact hd
+      refine ⟨_, .lifting (WfTypeDeclaration.lifting h₂ hdecl hl hF₂ (fun J hJ =>
+          (h₂.wfCtx_params hdecl hJ).liftsTypes fun i hi => (hS i hi).sortAt h.distinct hT J hJ)
+          fun e he D hD hD' => hex ⟨e, he, by cases List.mem_singleton.1 hD; exact hD'⟩)
+          hdecl hF₂ hl,
+        hs₂.trans ⟨[_], rfl, fun e he => ⟨E, F, S, ns, body, List.mem_singleton.1 he⟩⟩,
+        E, ns, body, .tail _ hdecl, hl.extend (List.subset_cons_self _ _), .head _⟩
+    · exact H ⟨he, hE.2⟩ hne hS sig₁ h₁ hs₁
+
+/-- A well-formed signature has a well-formed extension, by liftings alone, that declares the
+lifting of its type `F` at the positions `S`, which are not empty and at each of which `F` may be at
+the head of the type of a nested field.
+It is an extension since nothing makes a signature declare a lifting: a signature that declares `F`
+alone is well formed, and its types may nest fields below `F`, while the recursive result of such a
+field is an instance of the lifting of `F`, which only the signature gives. -/
+theorem WfSig.exists_liftingExtension {sig : Signature} (h : WfSig sig) {F : Name} {S : List Nat}
+    (hne : S ≠ []) (hS : ∀ i ∈ S, sig.RecursiveAt F i) :
+    ∃ sig', WfSig sig' ∧ sig.LiftingExtension sig' ∧ sig'.HasLifting F S := by
+  obtain ⟨i, hi⟩ := List.exists_mem_of_ne_nil _ hne
+  obtain ⟨_, _, hT, -⟩ := hS i hi
+  exact h.exists_liftingExtension_of_suffix (List.suffix_refl _) hT.hasDeclaredType hne hS sig h
+    fun _ he => he
 
 end Sic.Core

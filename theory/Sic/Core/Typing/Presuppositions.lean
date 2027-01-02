@@ -213,8 +213,8 @@ theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
       (H.eqTelescope · |>.1)⟩⟩
   apply Derivations.induction
   case wfSig_empty => exact .empty
-  case wfSig_constantDefinition => exact fun h fresh h_ih => h_ih
-  case wfSig_constantDeclaration => exact fun h fresh h_ih => h_ih
+  case wfSig_constantDefinition => exact fun h fresh hL h_ih => h_ih
+  case wfSig_constantDeclaration => exact fun h fresh hL h_ih => h_ih
   case wfSig_typeDeclaration => exact fun h hn hL h_ih => h_ih
   case wfSig_lifting => exact fun h hd hF hl h_ih => h_ih
   case wfConstantDefinition_intro => exact fun hA ht hA_ih ht_ih => (hA_ih (.default _ _)).2
@@ -428,10 +428,10 @@ theorem WfSig.typeDeclaration_inv {decl : TypeDeclaration} {sig : Signature} :
 
 theorem WfSig.fresh {e : Entry} {sig : Signature} :
     WfSig (e :: sig) → ∀ e' ∈ sig, ∀ n ∈ e.names, n ∉ e'.names
-  | .constantDefinition _ h, e', he', n, hn => by
+  | .constantDefinition _ h _, e', he', n, hn => by
     simp only [Entry.names, List.mem_singleton] at hn
     exact hn ▸ h e' he'
-  | .constantDeclaration _ h, e', he', n, hn => by
+  | .constantDeclaration _ h _, e', he', n, hn => by
     simp only [Entry.names, List.mem_singleton] at hn
     exact hn ▸ h e' he'
   | .typeDeclaration h _ _, e', he', n, hn => h.fresh e' he' n hn

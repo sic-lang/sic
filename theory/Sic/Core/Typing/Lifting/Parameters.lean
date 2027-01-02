@@ -35,6 +35,25 @@ open Sic.Grading
 
 variable {sig : Signature} {k : Nat}
 
+/-! ## Parameters Whose Type Is a Sort
+
+A parameter of a well-formed context whose type is written as a sort, over its telescope, is a type
+at the variables of this telescope, which the marks of the nested fields ask for. -/
+
+theorem WfCtx.liftsTypes {S : List Nat} : {Δ : Scope} → {ctx : Context k Δ} → WfCtx sig ctx →
+    (∀ i ∈ S, ctx.SortAt i) → ctx.LiftsTypes sig S
+  | _, .empty, _, _ => trivial
+  | _, .var _ _, .var hA, h => by
+    refine ⟨(contextPresuppositions.wfType hA).liftsTypes fun i hi => (h i hi).1, fun hi => ?_⟩
+    obtain ⟨κ, rfl⟩ := (h _ hi).2 rfl
+    exact .ofSort (κ := κ) (.var (.var hA) .zero)
+  | _, .secondOrder _ _ _ ψ, .secondOrder hA, h => by
+    have hΘ := contextPresuppositions.wfType hA
+    refine ⟨(WfCtx.of_append hΘ).liftsTypes fun i hi => (h i hi).1, fun hi => ?_⟩
+    obtain ⟨κ, rfl⟩ := (h _ hi).2 rfl
+    exact .ofSort (κ := κ) (HasType.eta .zero
+      ((TypedRen.weakenSecondOrder (ψ := ψ) (.secondOrder hA)).liftN hΘ).wfCtx)
+
 /-! ## Parameters Lifted at Other Levels
 
 The parameters lifted stay types at instantiated levels. -/
