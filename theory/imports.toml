@@ -450,6 +450,17 @@ forbidden = [
 
 [[rule]]
 reason = """\
+  the fundamental lemma of the run time and the soundness of the extraction read the typing, the \
+  usage, the soundness of the typing and the relation of run time, and not the ownership"""
+modules = [
+  "Sic.Core.RunTime.Extraction",
+  "Sic.Core.RunTime.Fundamental",
+  "Sic.Core.RunTime.Signature",
+]
+forbidden = ["Sic.Core.Ownership"]
+
+[[rule]]
+reason = """\
   the ownership at run time reads the ownership, the erasure, the evaluation, the relation of run \
   time and the usage, which gives the nested fields of a recursor their shapes and makes those \
   that its recursion eliminates used at run time when the recursor uses its term there, and not \
