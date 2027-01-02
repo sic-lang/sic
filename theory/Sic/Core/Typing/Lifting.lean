@@ -2,9 +2,9 @@ module
 
 public import Sic.Core.Lifting.Existence
 public import Sic.Core.Lifting.Extension
-import Sic.Core.Lifting.Levels
 public import Sic.Core.Lifting.Positivity
 public import Sic.Core.Typing.Lifting.Context
+import Sic.Core.Lifting.Levels
 import Sic.Core.Lifting.MotivePositions
 import Sic.Core.Lifting.Strengthening
 import Sic.Core.Positivity.Substitution
