@@ -13,7 +13,8 @@ Two conditions are premises of the formation of a block of codata types, in `Sic
 levels of the declared types that the destructors go through, and the uniformity of the destructors
 over the instances of the declaration.
 The third, that the signature declares the liftings of these declared types, is a hypothesis of the
-existence of the lifting.
+existence of the lifting in this signature, and holds in an extension of it by liftings alone, as
+`Sic.Core.WfSig.exists_liftingExtension` shows.
 Each condition reads the declared types and the positions of their arguments, and supposes no
 lifting of a result.
 
@@ -188,6 +189,27 @@ def Outline.AllDeclared (sig : Signature) (names : List Name) (p : Nat → Bool)
 
 end
 
+mutual
+
+theorem Outline.Declared.mono {sig sig' : Signature} (hs : sig ⊆ sig') {names : List Name}
+    {p : Nat → Bool} : {o : Outline} → o.Declared sig names p → o.Declared sig' names p
+  | .inst .., h => by
+    simp only [Outline.Declared] at h ⊢
+    exact fun hD => ⟨fun hA =>
+      let ⟨decl, ns, body, hd, hn, hL⟩ := (h hD).1 hA
+      ⟨decl, ns, body, hs hd, hn, hs hL⟩, Outline.AllDeclared.mono hs (h hD).2⟩
+  | .var .., _ | .other, _ => by simp only [Outline.Declared]
+
+theorem Outline.AllDeclared.mono {sig sig' : Signature} (hs : sig ⊆ sig') {names : List Name}
+    {p : Nat → Bool} :
+    {os : List Outline} → Outline.AllDeclared sig names p os → Outline.AllDeclared sig' names p os
+  | [], _ => by simp only [Outline.AllDeclared]
+  | _ :: _, h => by
+    simp only [Outline.AllDeclared] at h ⊢
+    exact ⟨h.1.mono hs, Outline.AllDeclared.mono hs h.2⟩
+
+end
+
 /-! ## Conditions of a Type Declaration -/
 
 /-- At every instance, each declared type out of the block that a result of a destructor of a type
@@ -233,7 +255,9 @@ theorem TypeDeclaration.liftedAt_iff {decl : TypeDeclaration} {S : List Nat} {l 
 `F` go through down to a parameter lifted, at each admissible instance.
 It excludes a signature that declares `F` and no lifting of a type that its destructors nest the
 parameter in, since the lifting of a result is an instance of this lifting, which only the signature
-gives. -/
+gives.
+No rule makes a signature declare a lifting, and `Sic.Core.WfSig.exists_liftingExtension` extends it
+by those that it lacks. -/
 def TypeDeclaration.LiftingsDeclared (sig : Signature) (decl : TypeDeclaration) (F : Name)
     (S : List Nat) : Prop :=
   ∀ T ∈ decl.codataTypes, T.name = F → ∀ I, decl.constraint I →
