@@ -2,6 +2,7 @@ module
 
 public import SicFront.Checking.Typing
 public import SicFront.Refusal
+public import SicFront.Typing
 import Sic.Core.Typing.Presuppositions
 import SicFront.Checking.Declaration
 import SicFront.Checking.Signature
